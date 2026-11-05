@@ -6,7 +6,7 @@ no warnings 'redefine';
 
 use Data::Dumper;
 $Data::Dumper::Sortkeys=1;
-use MIME::Base64();
+use Session::Token();
 use Encode();
 use Storable 'dclone';
 use DBI();
@@ -215,17 +215,18 @@ sub modify_results ($$$$) {
 
         {
             my $url   = $config->{locations}->{local_media_url} // '';
-            my $image = $result->{image};
             my $conf  = $config->{locations};
             my $basic_url = "$url/images/";
 
             if (defined $result->{image}) {
+                my $image = $result->{image};
                 $result->{thumb_url} = ($conf->{thumbs_url} // $basic_url) . $image;
                 $result->{icon_url}  = ($conf->{icons_url}  // $basic_url) . $image;
                 $result->{image_url} = ($conf->{images_url} // $basic_url) . $image;
             }
 
             if (defined $result->{series_image}) {
+                my $image = $result->{series_image};
                 $result->{series_thumb_url} = ($conf->{thumbs_url} // $basic_url) . $image;
                 $result->{series_icon_url}  = ($conf->{icons_url}  // $basic_url) . $image;
                 $result->{series_image_url} = ($conf->{images_url} // $basic_url) . $image;
@@ -436,7 +437,6 @@ sub calc_dates {
     $result->{weekday} = $start->{dow};
     $result->{weekday_name} = $start->{weekday_long};
     $result->{weekday_short_name} = $start->{weekday_short};
-
     return $result;
 }
 
@@ -478,10 +478,7 @@ sub set_listen_key{
     my @files = glob($archive_dir . '/' . $datetime . '*.mp3');
     return if @files <= 0;
 
-    my $key  = int(rand(99999999999999999));
-    $key = MIME::Base64::encode_base64($key);
-    $key =~ s/[^a-zA-Z0-9]//g;
-    $key .='.mp3';
+    my $key = Session::Token->new->get . ".mp3";
 
     my $audio_file = Encode::decode("UTF-8", $files[0]);
     my $link = $archive_dir . '/' . $key;
@@ -515,7 +512,7 @@ sub set_upload_status($$){
     my $query = qq{
         update calcms_events
         set upload_status=?
-        where id=? and upload_status!=?;
+        where id=? and not(upload_status <=> ?);
     };
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
@@ -1340,19 +1337,15 @@ sub check_params ($$) {
     my $exclude_event_images = (($params->{exclude_event_images}//'') eq '1') ?1:0;
 
     #show future events by default
-    my $phase = $params->{phase} // (defined $params->{time} ? time::check_time($params->{time}) : 'future');
-    if ($phase =~ /^(?:future|upcoming)$/) {
-        $phase = 'future';
-    } elsif ($phase =~/^(?:ongoing|running)$/) {
-        $phase = 'ongoing';
-    } elsif ($phase eq 'all' or ($from_date ne '' && $till_date ne '')) {
-        $phase = 'all';
-    } elsif ($phase =~ /^(?:past|completed)$/) {
-        $phase = 'past'    ;
-    } else {
-        die "invalid phase";
-    }
-    #show all on defined timespans
+    my $archive = { coming => 'future', gone => 'past' }->{ $params->{archive} // '' };
+    my $phase = $params->{phase}
+             // $archive
+             // (defined $params->{time} ? time::check_time($params->{time}) : 'future');
+    if    ($phase =~ /^(?:future|upcoming)$/)       { $phase = 'future'  }
+    elsif ($phase =~ /^(?:ongoing|running|now)$/)   { $phase = 'ongoing' }
+    elsif ($phase eq 'all' or ($from_date ne '' && $till_date ne '')) { $phase = 'all' }
+    elsif ($phase =~ /^(?:past|completed)$/)        { $phase = 'past'    }
+    else  { log::error($config, "invalid phase '$phase'") }
 
     my $last_days = defined $params->{last_days} ? int($params->{last_days}) : 0;
     my $next_days = defined $params->{next_days} ? int($params->{next_days}) : 0;
@@ -1467,7 +1460,7 @@ sub check_params ($$) {
         extern               => $extern,
         all_recordings       => $all_recordings,
         active_recording     => $active_recording,
-        only_active_recordings => $only_active_recording,
+        only_active_recording => $only_active_recording,
         set_no_listen_keys   => $set_no_listen_keys,
         ro                   => ($params->{ro}//'') ? 1 : 0
     };

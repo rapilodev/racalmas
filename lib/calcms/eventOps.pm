@@ -205,7 +205,8 @@ sub createEvent($$$) {
     my $checklist = [ 'studio', 'user', 'create_events', 'studio_timeslots' ];
     push @$checklist, 'schedule' if $action eq 'create_event_from_schedule';
 
-    my $start = $event->{start_date}, my $end = time::add_minutes_to_datetime($event->{start_date}, $event->{duration});
+    my $start = $event->{start_date};
+    my $end = time::add_minutes_to_datetime($event->{start_date}, $event->{duration});
 
     my $result = series_events::check_permission(
         $request,

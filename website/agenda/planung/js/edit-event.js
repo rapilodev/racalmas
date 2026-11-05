@@ -126,8 +126,8 @@ function loadEvent(projectId,studioId,seriesId,eventId, callback){
         updateCheckBox( "#edit_event input[name='playout']", event.playout);
         updateCheckBox( "#edit_event input[name='draft']", event.draft);
 
-        $("#edit_event textarea[name='excerpt'").html(event.excerpt);
-        $("#edit_event textarea[name='user_excerpt'").html(event.user_excerpt);
+        $("#edit_event textarea[name='excerpt']").html(event.excerpt);
+        $("#edit_event textarea[name='user_excerpt']").html(event.user_excerpt);
         $("#edit_event textarea[name='topic']").html(event.topic);
         $("#edit_event textarea[name='content']").html(event.content);
 

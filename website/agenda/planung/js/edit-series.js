@@ -233,6 +233,13 @@ $(document).ready(
             function(){
                 addBackButton();
                 updateWeekdays();
+                updateScheduleButtonName();
+                //if value is not selected in a option, replace select box by input field
+                initSelectChangeHandler('#tabs-schedule .frequency select', 'frequency', 'frequency_days');
+                addSelectChangeHandler( '#tabs-schedule .frequency select', 'frequency', 'frequency_days');
+    
+                initSelectChangeHandler('#tabs-schedule .duration select', 'duration', 'duration_in_minutes');
+                addSelectChangeHandler( '#tabs-schedule .duration select', 'duration', 'duration_in_minutes');
             }
         );
 
@@ -248,16 +255,8 @@ $(document).ready(
 
         setTabs('#tabs');
 
-        updateScheduleButtonName();
         initScheduleFields();
         setSelectedOptions();
-
-        //if value is not selected in a option, replace select box by input field
-        initSelectChangeHandler('#tabs-schedule .frequency select', 'frequency', 'frequency_days');
-        addSelectChangeHandler( '#tabs-schedule .frequency select', 'frequency', 'frequency_days');
-
-        initSelectChangeHandler('#tabs-schedule .duration select', 'duration', 'duration_in_minutes');
-        addSelectChangeHandler( '#tabs-schedule .duration select', 'duration', 'duration_in_minutes');
 
         setInputWidth();
 

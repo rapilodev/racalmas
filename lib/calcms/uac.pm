@@ -4,9 +4,13 @@ use strict;
 use warnings;
 no warnings 'redefine';
 
+use Scalar::Util qw(blessed);
+use JSON();
 use CGI::Session qw(-ip-match);
 use CGI::Cookie();
 use Data::Dumper;
+use Storable qw(dclone);
+
 use auth();
 use db();
 use template();
@@ -398,9 +402,10 @@ sub get_user_roles($$) {
     }
 
     #get all admin roles
-    delete $condition->{studio_id}  if defined $condition->{studio_id};
-    delete $condition->{project_id} if defined $condition->{project_id};
-    my $admin_roles = get_admin_user_roles($config, $condition);
+    my $admin_conds = dclone $condition;
+    delete $admin_conds->{studio_id};
+    delete $admin_conds->{project_id};
+    my $admin_roles = get_admin_user_roles($config, $admin_conds);
 
     #add admin roles to user roles
     return [@$admin_roles, @$user_roles];
@@ -825,7 +830,6 @@ Content-Type:application/json; charset=utf-8
 }
 
 sub error_handler {
-    #print STDERR Dumper(\@_);
     my $last = $_[-1];
     if (blessed($last) and $last->isa("APR::Request::Error")){
         print json({error => $last->{func}});

@@ -303,13 +303,13 @@ sub upload_file {
     $time =~ s/\s/\_/g;
     $time =~ s/[^a-zA-Z0-9\.\-\_]//g;
 
-    my $extension =~ (split(/\./, $filename))[-1];
+    my $extension = (split(/\./, $filename))[-1];
     $filename     =~ s/\.$extension$//;
     $extension    =~ s/[^a-zA-Z0-9\.\-\_]//g;
 
     $filename = join('-', ($time, 'id' . $eventId, $userName, $filename));
     $filename =~ s/[^a-zA-Z0-9\.\-\_]//g;
-    $filename .= $extension;
+    $filename .= ".$extension";
 
     my $tempFile = "$targetDir/$filename";
     print STDERR "tempFile=$tempFile\n";

@@ -1,3 +1,6 @@
+if (!$.isFunction) $.isFunction = f => typeof f === 'function';
+if (!$.isArray)    $.isArray    = Array.isArray;
+
 function getController(){
     var url=window.location.href;
 
@@ -162,7 +165,7 @@ function showDialog(options){
     if (options.buttons) {
         Object.keys(options.buttons).forEach( function (key) {
             var value = options.buttons[key];
-            dialog.append("<button>"+key+"</button");
+            dialog.append("<button>"+key+"</button>");
             var button=$("#content #dialog button").last();
             button.on("click", value);
             button.addClass( 'dialog-'+key.toLowerCase().replace( /[^a-zA-Z0-9]/g, '-') )

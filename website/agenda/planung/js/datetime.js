@@ -70,7 +70,7 @@ function parseDateTime(datetime){
 
 function formatDateTime(datetime){
     var string= 1900+datetime.getYear()+'-';
-    if (datetime.getMonth()<10)  { string+='0'+(datetime.getMonth()+1)  } else {string+=(datetime.getMonth()+1) };
+    if (datetime.getMonth()<9)  { string+='0'+(datetime.getMonth()+1)  } else {string+=(datetime.getMonth()+1) };
     string+='-'
     if (datetime.getDate()<10)   { string+='0'+datetime.getDate()    } else {string+=datetime.getDate()    };
     string+=' '

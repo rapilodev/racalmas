@@ -84,10 +84,6 @@ sub check_password{
         error("password should contains at least one number");
         return 0;
     }
-    unless($password=~/[^a-zA-Z0-9]/){
-        error("password should contains at least one special character");
-        return 0;
-    }
     return 1;
 }
 

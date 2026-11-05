@@ -717,9 +717,9 @@ sub showEventList {
     my $draftIcon   = qq{<img src="image/dark/draft.svg" title="$params->{loc}->{label_draft}">};
     my $archiveIcon = qq{<img src="image/dark/archive.svg" title="$params->{loc}->{label_archived}">};
     my $playoutIcon    = qq{<img src="image/dark/play.svg">};
-    my $processingIcon = qq{<img src="image/dark/processsing.svg">};
-    my $preparedIcon   = qq{<img src="image/dark/prepared.svg>};
-    my $creoleIcon     = qq{<img src="image/dark/creole.svg>};
+    my $processingIcon = qq{<img src="image/dark/processing.svg">};
+    my $preparedIcon   = qq{<img src="image/dark/prepared.svg">};
+    my $creoleIcon     = qq{<img src="image/dark/creole.svg">};
 
     my $out = '';
     $out = qq{

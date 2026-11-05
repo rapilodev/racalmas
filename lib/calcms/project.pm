@@ -351,7 +351,7 @@ sub assign_series($$) {
 
     if (is_series_assigned($config, $entry)) {
         print STDERR "series $series_id already assigned to project $project_id and studio $studio_id\n";
-        return return undef;
+        return undef;
     }
     my $dbh = db::connect($config);
     my $id = db::insert($dbh, 'calcms_project_series', $entry);

@@ -187,7 +187,7 @@ sub get_dates {
     my $end_time = sprintf('%02d:%02d:%02d', $end[3], $end[4], $end[5]);
 
     my @stop = @{ time::date_to_array($stop_date) };
-    return unless @end >= 3;
+    return unless @stop >= 3;
     my @stop_date = ($stop[0], $stop[1], $stop[2]);
     $stop_date = sprintf("%04d-%02d-%02d", @stop_date);
 

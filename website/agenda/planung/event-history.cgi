@@ -6,7 +6,6 @@ no warnings 'redefine';
 
 use URI::Escape();
 use Data::Dumper;
-use MIME::Base64();
 
 use params();
 use config();

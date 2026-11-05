@@ -52,7 +52,7 @@ $params = uac::set_template_permissions($request->{permissions}, $params);
 $params->{loc} = localization::get($config, { user => $user, file => 'select-event' });
 
 #process header
-print "Content-type:text/text; charset=UTF-8;\n\n";
+print "Content-type:text/plain; charset=UTF-8;\n\n";
 
 return unless uac::check($config, $params, $user_presets) == 1;
 set_start_date($config, $request);

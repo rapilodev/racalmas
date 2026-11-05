@@ -7,7 +7,6 @@ no warnings 'redefine';
 use URI::Escape();
 use Encode();
 use Data::Dumper;
-use MIME::Base64();
 use Encode::Locale();
 
 use params();

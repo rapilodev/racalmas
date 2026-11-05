@@ -486,7 +486,7 @@ sub get_events ($$) {
     }
 
     my $limit = '';
-    if ((defined $options->{limit}) && ($limit =~ /(\d+)/)) {
+    if (($options->{limit}//'') =~ m/(\d+)/) {
         $limit = 'limit ' . $1;
     }
 

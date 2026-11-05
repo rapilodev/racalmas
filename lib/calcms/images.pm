@@ -211,10 +211,10 @@ sub delete($$) {
     my $bind_values = [$filename];
 
     push @$conditions,  'project_id=?';
-    push @$bind_values, $studio_id;
+    push @$bind_values, $project_id;
 
     push @$conditions,  'studio_id=?';
-    push @$bind_values, $project_id;
+    push @$bind_values, $studio_id;
 
     $conditions = join(' and ', @$conditions);
     my $query = qq{

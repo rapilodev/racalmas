@@ -53,7 +53,7 @@ sub crypt_password($) {
     my ($password) = @_;
 
     my $ppr = Authen::Passphrase::BlowfishCrypt->new(
-        cost        => 8,
+        cost        => 12,
         salt_random => 1,
         passphrase  => $password
     );
@@ -68,7 +68,7 @@ sub login($$$) {
     my $result = authenticate($config, $user, $password);
 
     return show_login_form($user, 'Could not authenticate you') unless defined $result;
-    return unless defined $result->{login} eq '1';
+    return unless ($result->{login}//'') eq '1';
 
     my $timeout = $result->{timeout} || $defaultExpiration;
     my $session_id = create_session($config, $user, $timeout * 60);
@@ -123,7 +123,7 @@ sub delete_cookie($) {
     my $cookie = $cgi->cookie(
         -name    => 'sessionID',
         -value   => '',
-        -expires => '+1s'
+        -expires => '+1s',
     );
     print $cgi->header(-cookie => $cookie);
     return 1;
@@ -200,9 +200,12 @@ sub authenticate($$$) {
     };
 }
 
+sub esc { HTML::Entities::encode_entities($_[0] // '', q{&<>"'}) }
+
 sub show_login_form ($$) {
     my ($user, $message) = @_;
-    my $uri     = $ENV{HTTP_REFERER} || '';
+    ($user, $message) = (esc($user), esc($message));
+    my $uri = esc($ENV{HTTP_REFERER});
     my $requestReset = '';
 
     if (($user ne '') && ($message ne '')) {

@@ -84,7 +84,7 @@ sub getColors($$) {
     }
 
     my $settings = user_settings::get($config, { user => $user });
-    $settings->{colors} |= '';
+    $settings->{colors} ||= '';
 
     #overwrite colors from user settings
     for my $line (split(/\n+/, $settings->{colors})) {

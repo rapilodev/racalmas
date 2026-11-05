@@ -57,9 +57,10 @@ state $lines = q{
 ^serie/(.*?)/(.*?)/                               events.cgi?template=event_list.html&project=$1&series_name=$2& [L]
 ^serie/(.*?)/                                     events.cgi?template=event_list.html&series_name=$1& [L]
 
-^calendar/(\d{4}-\d{2}-\d{2})/$                             cal.cgi?date= [L]
-^calendar/(\d{4}-\d{2}-\d{2})/(\d{4}-\d{2}-\d{2})/$         cal.cgi?from_date=$1&till_date= [L]
-^calendar/                                             cal.cgi? [L]
+^calendar/(\d{4}-\d{2}-\d{2})/$                      cal.cgi?date=$1& [L]
+^calendar/(\d{4}-\d{2}-\d{2})/(\d{4}-\d{2}-\d{2})/$  cal.cgi?from_date=$1&till_date=$2& [L]
+^calendar/(\d{4}-\d{2})/$                            cal.cgi?date=$1& [L]
+^calendar/                                           cal.cgi? [L]
 
 ^feed/                                                 events.cgi?template=event.atom.xml&time=future&limit=100& [L]
 ^feed.xml[\?]?                                         events.cgi?template=event.atom.xml&time=future&limit=100& [L]
@@ -77,6 +78,7 @@ state $lines = q{
 ^ical/                                                  events.cgi?template=event.ics& [L]
 ^ical\.ics[\?]?                                         events.cgi?template=event.ics& [L]
 
+^search/(.*?)/project/(.*?)/series/(.*?)/phase/(upcoming|completed)/  events.cgi?template=event_list.html&search=$1&project=$2&series_name=$3&phase=$4& [L]
 ^search/(.*?)/(.*?)/coming/        events.cgi?template=event_list.html&project=$1&search=$2&archive=coming& [L]
 ^search/(.*?)/(.*?)/over/          events.cgi?template=event_list.html&project=$1&search=$2&archive=gone& [L]
 ^search/(.*?)/(.*?)/               events.cgi?template=event_list.html&project=$1&search=$2& [L]

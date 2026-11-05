@@ -7,7 +7,7 @@ no warnings 'redefine';
 use Encode();
 use Data::Dumper;
 $Data::Dumper::Sortkeys = 1;
-use MIME::Base64();
+use Session::Token();
 use Encode::Locale();
 use File::Basename qw(basename);
 
@@ -193,11 +193,11 @@ sub show_event {
         : $permissions->{update_event_after_day} ? 7
         : 1;
     my $editLock = (series::is_event_older_than_days(
-        $config,
-        {
-            uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id'),
+                $config,
+                {
+                    uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id'),
             max_age => $max_age
-        }
+                }
     ));
 
     # for rerun, deprecated
@@ -336,7 +336,7 @@ sub get_json {
         uac::print_error("event not found");
     }
 
-    $event->{rerun} = 1 if ($event->{rerun} =~ /a-z/);
+    $event->{rerun} = 1 if ($event->{rerun} =~ /[a-z]/);
     $event->{series_id} = $params->{series_id};
     $event->{start} =~ s/(\d\d:\d\d)\:\d\d/$1/;
     $event->{end} =~ s/(\d\d:\d\d)\:\d\d/$1/;
@@ -710,20 +710,13 @@ sub download {
 
     if (@files > 0) {
         my $file = $files[0];
-        my $key  = int(rand(99999999999999999));
-        $key = MIME::Base64::encode_base64($key);
-        $key =~ s/[^a-zA-Z0-9]//g;
-        $key = 'shared-' . $key;
+        my $key = 'shared-' . Session::Token->new->get;
 
         #decode filename
         $file = Encode::decode("UTF-8", $file);
 
-        my $cmd = "ln -s '" . $file . "' '" . $archive_dir . '/' . $key . ".mp3'";
-        my $url = $archive_url . '/' . $key . '.mp3';
-
-        #print $cmd."\n";
-        print `$cmd`;
-
+        symlink($file, "$archive_dir/$key.mp3") or die "Link konnte nicht erstellt werden: $!";
+        my $url = "$archive_url/$key.mp3";
         $request->{params}->{checked}->{download} = ''
           . qq{<a href="$url" style="color:#39a1f4;" download="$event->{series_name}#$event->{episode}.mp3">}
           . q{Download: }

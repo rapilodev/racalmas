@@ -206,7 +206,8 @@ sub epoch_to_utc_datetime($) {
 sub datetime_to_rfc5545($) {
     my ($datetime) = @_;
     $datetime =~ tr/-: //d;
-    return substr($datetime, 8, 0, 'T');
+    substr($datetime, 8, 0, 'T'); # modifies datetime in place!
+    return $datetime; # dont mix with line above!
 }
 
 # RFC3339, like 2025-06-01T12:00:00+02:00

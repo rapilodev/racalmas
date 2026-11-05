@@ -151,6 +151,7 @@ sub sendToken ($$) {
     );
 
     password_requests::insert($config, $entry);
+    return 1;
 }
 
 sub changePassword ($$$) {
@@ -159,14 +160,13 @@ sub changePassword ($$$) {
     my $params      = $request->{params}->{checked};
     my $permissions = $request->{permissions};
 
-    unless ((defined $userName) || ($userName eq '')) {
+    if (($userName//'') eq '') {
         return { error => 'The User could not be found.' };
     }
 
     my $user = uac::get_user($config, $userName);
-
-    unless ((defined $user) && (defined $user->{id}) && ($user->{id} ne '')) {
-        return { error => 'Te User ID could not be found.' };
+    if ((!defined $user) || (($user->{id}//'') eq '')) {
+        return { error => 'The User ID could not be found.' };
     }
 
     if (my $msg = password_requests::isPasswordInvalid($params->{user_password})) {
@@ -189,7 +189,7 @@ sub changePassword ($$$) {
 
 sub isPasswordInvalid($) {
     my ($password) = @_;
-    unless (defined $password || $password eq '') {
+    if (($password//'') eq '') {
         return "The password must not be empty.";
     }
     if (length($password) < 8) {

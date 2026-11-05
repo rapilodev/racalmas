@@ -14,11 +14,7 @@ function selectCheckbox(selector){
     })
 }
 
-function unselectCheckbox(selector){
-    $(selector).each(function(){
-        $(this).removeProp('checked');
-    })
-}
+function unselectCheckbox(sel){ $(sel).prop('checked', false); }
 
 function isChecked(selector){
     return $(selector).prop('checked');

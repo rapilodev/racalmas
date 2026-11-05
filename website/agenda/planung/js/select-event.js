@@ -49,7 +49,7 @@ function updateEventSelection(resultElemId){
     if (projectId == null) return;
     if (studioId  == null) return;
     if (seriesId  == null) return;
-    if (year      == null) return;
+    //if (year      == null) return;
 
     var url="select-event.cgi";
     url+="?project_id="   + getProjectId();

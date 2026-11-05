@@ -50,7 +50,7 @@ if (comments::check($dbh, $config, $comment)) {
     my $nslookup = nslookup();
 
     if (is_blocked($nslookup)==1){
-        send_mail($comment, $nslookup, 'blocked');
+        send_mail($config, $comment, $nslookup, 'blocked');
         return;
     };
 

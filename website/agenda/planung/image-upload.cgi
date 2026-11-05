@@ -119,7 +119,7 @@ sub update_database {
     $params->{local_media_url} = $config->{locations}->{local_media_url};
 
     my $name = $params->{name} || '';
-    $name = 'neu' unless $params =~ /\S/;
+    $name = 'neu' unless $params->{name} =~ /\S/;
 
     my $image = {
         filename    => $params->{filename},
@@ -193,13 +193,13 @@ sub process_image {
     $image->Write('jpg:' . $image_path);
     die "Could not create image file!\n" unless -e $image_path;
 
-    my $thumb = $image;
+    my $thumb = $image->Clone();
     $thumb->Trim2Square;
     $thumb->Resize(width => 150, height => 150);
     $thumb->Write('jpg:' . $thumb_path);
     die "Could not create thumb file!\n" unless -e $thumb_path;
 
-    my $icon = $image;
+    my $icon = $image->Clone();
     $icon->Trim2Square;
     $icon->Resize(width => 25, height => 25);
     $icon->Write('jpg:' . $icon_path);
