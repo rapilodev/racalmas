@@ -105,11 +105,11 @@ sub formatLoudness {
     $class = 'error' if $value > -16.0;
     $class = 'warn'  if $value < -24.0;
     $class = 'error' if $value < -27.0;
-    $value = int($value+0.5) if $round;
+    $value = int($value-0.5) if $round;
     return badge($class, "$prefix$value dB");
 }
 
-sub formatFile{
+sub formatFile {
     my ($file, $event_id) = @_;
     my ($id) = ($file//'') =~ /id(\d+)/;
     return badge('error', 'Playout', 'Cannot find audio file') unless $id;

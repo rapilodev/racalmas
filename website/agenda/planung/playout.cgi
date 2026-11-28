@@ -7,6 +7,7 @@ no warnings 'redefine';
 use Data::Dumper;
 use URI::Escape();
 
+use db();
 use localization();
 use params();
 use config();

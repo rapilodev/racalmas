@@ -106,7 +106,7 @@ manage comments:
 $base_domain/agenda/planung/comment.cgi?project_id=1&studio_id=1
 
 lock this comment
-$base_domain/agenda/planung/comment.cgi?event_id=$comment->{event_id}&comment_id=$comment->{comment_id}&set_lock_status=blocked
+$base_domain/agenda/planung/comment.cgi?event_id=$comment->{event_id}&comment_id=$comment->{comment_id}&action=setLock&lockStatus=blocked
 !;
     }
 

@@ -5,9 +5,8 @@ use warnings;
 no warnings 'redefine';
 
 use config();
-use template();
 
-our @EXPORT_OK = qw(get insert update delete delete_files);
+our @EXPORT_OK = qw(get insert update insert_or_update delete delete_files);
 
 #column 'created_at' will be set at insert
 #column 'modified_at' will be set by default (do not update)
@@ -322,7 +321,7 @@ sub getInternalPath ($$) {
     $filename =~ s/^.*\///g;
 
     my $type = 'thumbs';
-    $type = $options->{type} if (defined $options->{type}) && ($options->{type} =~ /^(images|thumbs|icons)$/);
+    $type = $options->{type} if ($options->{type}//'') =~ /images|thumbs|icons/;
 
     my $path = $dir . '/internal/' . $type . '/' . $filename;
     $path =~ s/\/+/\//g;

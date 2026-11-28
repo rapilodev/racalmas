@@ -121,7 +121,7 @@ sub update($$) {
     for ('project_id', 'studio_id', 'schedule_id') {
         return undef unless defined $entry->{$_}
     };
-
+    local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
 
     #delete all existing work dates (by project, studio and schedule id)
@@ -319,7 +319,7 @@ sub get_dates($$$$) {
         );
         $date->{end} = time::array_to_datetime(\@end_datetime);
 
-        last if ($c > 200);
+        last if ($c > 2000);
         $c++;
 
         next if $date->{end} lt $not_before;
@@ -336,7 +336,7 @@ sub delete($$) {
     for ('project_id', 'studio_id', 'schedule_id') {
         return undef unless defined $entry->{$_}
     };
-
+    local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
 
     my $query = qq{

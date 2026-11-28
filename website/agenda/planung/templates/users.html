@@ -34,8 +34,12 @@
     margin:0;
 }
 
-.card input{
-	min-width:20rem;
+.card input:not([type=checkbox]) {
+	min-width: 20rem;
+}
+
+div.card.list td {
+	min-width: 15rem;
 }
 </style>
 
@@ -92,7 +96,7 @@
         <tr>    <td><TMPL_VAR .loc.label_name></td>            <td><input name="user_name"      value="<TMPL_VAR user_name>"></td>    </tr>
         <tr>    <td><TMPL_VAR .loc.label_full_name></td>    <td><input name="user_full_name" value="<TMPL_VAR user_full_name>"></td>    </tr>
         <tr>    <td><TMPL_VAR .loc.label_email></td>        <td><input name="user_email"      value="<TMPL_VAR user_email>" type="email" required pattern="[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}"></td>    </tr>
-        <tr>    <td><TMPL_VAR .loc.label_password></td>        <td><input name="user_password"  value="<TMPL_VAR password>"></td>    </tr>
+        <tr>    <td><TMPL_VAR .loc.label_password></td>        <td><input name="user_password"  value="<TMPL_VAR password>" type="password"></td>    </tr>
         <tr>    <td><TMPL_VAR .loc.label_password2></td>    <td><input name="user_password2" value="<TMPL_VAR password2>"></td>    </tr>
         <tr>    <td class="buttons" colspan="3">
                 <button onclick="cancel_edit_user('new');return false;" class="text"><TMPL_VAR .loc.button_cancel></button>
@@ -198,7 +202,8 @@
                     <div class="right">
                         <button type=submit name="action" value="delete"
                         onclick="commitForm('user_<TMPL_VAR id escape=js>','delete','<TMPL_VAR .loc.button_delete_user escape=js>');return false;"
-                    ><TMPL_VAR .loc.button_delete_user></div>
+                    ><TMPL_VAR .loc.button_delete_user></button>
+                    </div>
                     </TMPL_IF>
                 </td>
             </tr>

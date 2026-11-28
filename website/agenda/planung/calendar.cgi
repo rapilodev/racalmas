@@ -170,8 +170,7 @@ sub showCalendar {
 
     #get range from user settings
     my $user_settings = user_settings::get($config, { user => $params->{presets}->{user} });
-    $params->{range} = $user_settings->{range} unless defined $params->{range};
-    $params->{range} = 28 unless defined $params->{range};
+    $params->{range} //= $user_settings->{period} // 28;
 
     #get colors from user settings
     print user_settings::getColorCss($config, { user => $params->{presets}->{user} })
@@ -243,7 +242,7 @@ sub showCalendar {
         unless ($params->{list} == 1) {
             for my $event (@$events) {
                 $event->{origStart} = $event->{start};
-                $event->{origContent} = $event->{origContent};
+                $event->{origContent} = $event->{content};
             }
             $events = break_dates($events, $start_of_day);
         }
@@ -572,7 +571,7 @@ sub debugDate {
     $date->{series_name} = '' unless defined $date->{series_name};
     $date->{title}       = '' unless defined $date->{title};
     $date->{splitCount}  = 0  unless defined $date->{splitCount};
-    my $dt = ($date->{start} || '') . "   " . ($date->{end} | '');
+    my $dt = ($date->{start} || '') . "   " . ($date->{end} || '');
     my $da = ($date->{start_date} || '') . "    " . ($date->{end_date} || '');
     my $type = "schedule:" . ($date->{schedule} || "") . " grid:" . ($date->{grid} || "");
 }
@@ -834,7 +833,7 @@ sub showEventList {
             my $playout = '-';
             if (defined $event->{upload_status}){
                 $playout = $processingIcon if $event->{upload_status} ne '';
-                $playout = $preparedIcon   if $event->{upload_status} eq 'done';
+                $playout = $preparedIcon   if $event->{upload_status} eq 'uploaded';
             }
             $playout = $playoutIcon if $event->{playout} eq '1';
 
@@ -1194,7 +1193,7 @@ sub printTableBody {
             if ($event->{class} eq 'event') {
                 $event->{duration} = time::parse_duration($event->{duration});
                 $event->{content} .= '<br><span class="weak">';
-                $event->{content} .= audio::formatFile($event->{file}, $event->{event_id});
+                $event->{content} .= audio::formatFile($event->{file}, $event->{event_id}) if !$event->{live};
                 $event->{content} .= audio::formatDuration(
                     $event->{duration},
                     $event->{event_duration},
@@ -1548,14 +1547,14 @@ sub print_event {
 
         my $playoutClass    = qq{<img src="image/dark/play.svg">};
         my $processingClass = qq{<img src="image/dark/processing.svg">};
-        my $preparedClass   = qq{<img src="image/dark/prepare.svg">};
+        my $preparedClass   = qq{<img src="image/dark/prepared.svg">};
         my $icons = '';
 
         if (exists $attr->{event}){
             my $playout = '';
             if (exists $attr->{upload_status}){
                 $playout = $processingClass if $attr->{upload_status} ne '';
-                $playout = $preparedClass   if $attr->{upload_status} eq 'done';
+                $playout = $preparedClass   if $attr->{upload_status} eq 'uploaded';
             }
             $playout = $playoutClass    if exists $attr->{playout};
             $icons.='<img src="image/dark/mic.svg" title="live"/>'

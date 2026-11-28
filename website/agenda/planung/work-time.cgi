@@ -112,7 +112,6 @@ sub save_schedule {
 
     #TODO: check if schedule is in studio_timeslots
 
-    local $config->{access}->{write} = 1;
     if (defined $params->{schedule_id}) {
         $entry->{schedule_id} = $params->{schedule_id};
         work_schedule::update($config, $entry);
@@ -258,7 +257,7 @@ sub check_params {
     $checked->{exclude} = 0;
     entry::set_numbers($checked, $params, [
         'project_id', 'studio_id',                 'default_studio_id',     'schedule_id',
-        'exclude',    'show_hint_to_add_schedule', 'weekday week_of_month', 'month'
+        'exclude',    'show_hint_to_add_schedule', 'weekday', 'week_of_month', 'month'
     ]);
 
     if (defined $checked->{studio_id}) {

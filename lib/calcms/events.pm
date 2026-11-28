@@ -32,7 +32,7 @@ our @EXPORT_OK = qw(
   delete
   check_params
   configure_cache
-  get_duration
+  get_duration_min
   calc_dates
   get_keys
   add_recordings
@@ -1221,19 +1221,23 @@ sub delete ($$$) {
 
     $query = 'delete from calcms_series_events where event_id=?';
     db::put($dbh, $query, [$event_id]);
-
 }
 
-sub get_duration ($$) {
+sub _get_duration_sec ($$) {
     my ($config, $event) = @_;
-
     my $timezone = $config->{date}->{time_zone};
     my $start    = time::get_datetime($event->{start}, $timezone);
     return undef unless defined $start;
     my $end      = time::get_datetime($event->{end}, $timezone);
     return undef unless defined $end;
     my $duration = $end->epoch() - $start->epoch();
-    return $duration / 60;
+    return $duration;
+}
+
+sub get_duration_min ($$) {
+    my ($config, $event) = @_;
+    my $d = _get_duration_sec($config, $event);
+    return defined $d ? $d/60 : undef;
 }
 
 sub check_params ($$) {

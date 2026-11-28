@@ -10,39 +10,9 @@ $Data::Dumper::Sortkeys = 1;
 use config();
 use db;
 use utf8;
+use markup;
 
 my $config = config::get('../website/agenda/config/config.cgi');
-
-sub creole_to_markdown {
-    my ($input) = @_;
-
-    return $input
-      unless ($input =~ /\[\[.*?\]\]/
-        || $input =~ /^=/m
-        || $input =~ /^#[^#].*\n#/m
-        || $input =~ /^\*/m
-        || $input =~ /\/\/.*?\/\//);
-
-    my $output = $input;
-    $output =~ s/\xA0/ /g;
-
-    $output =~ s/^===[ \t]*(.*?)[ \t]*=*$/### $1/mg;
-    $output =~ s/^==[ \t]*(.*?)[ \t]*=*$/## $1/mg;
-    $output =~ s/^[ \t]*=[ \t]*(.*?)[ \t]*=*$/# $1/mg;
-    $output =~ s/^((?:#[ \t]+.*\n){1,}#[ \t]+.*)/
-        my $block = $1;
-        $block =~ s|^#[ \t]+|1. |mg;
-        $block;
-    /mge;
-    $output =~ s/^\*[ \t]+/* /mg;
-    $output =~ s/\{\{([^|\}]+)\|([^\}]+)\}\]/![$2]($1)/g;
-    $output =~ s/\{\{([^\}]+)\}\]/![]($1)/g;    
-    $output =~ s/\[\[([^|\]]+)\|([^\]]+)\]\]/[$2]($1)/g;
-    $output =~ s/\[\[([^\]]+)\]\]/[$1]($1)/g;
-    $output =~ s/(?<!:)\/\/(.*?)\/\//_$1_/g;
-
-    return $output;
-}
 
 my $i=0;
 sub update_events {
@@ -64,8 +34,8 @@ sub update_events {
     for my $entry (@entries){ 
         if (($entry->{content_format}//'') ne 'markdown') {
             $entry->{content_format} = 'markdown';
-            $entry->{content}        = creole_to_markdown($entry->{content});
-            $entry->{topic}          = creole_to_markdown($entry->{topic});
+            $entry->{content}        = markup::creole_to_markdown($entry->{content});
+            $entry->{topic}          = markup::creole_to_markdown($entry->{topic});
         }
         my $query = q{
             update calcms_events 

@@ -149,7 +149,6 @@ sub sendToken ($$) {
             "Data"    => $content
         }
     );
-
     password_requests::insert($config, $entry);
     return 1;
 }

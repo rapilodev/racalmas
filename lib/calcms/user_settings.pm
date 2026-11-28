@@ -121,7 +121,7 @@ sub getColorCss ($$) {
             else               { $g += $shift; }
             if ($b > $limit) { $b -= $shift; }
             else               { $b += $shift; }
-            $c = sprintf("#%x%x%x", $r, $g, $b);
+            my $c = sprintf("#%02x%02x%02x", $r, $g, $b);
             $style .= $color->{css} . ":hover{\n\tbackground-color:" . $c . ";\n}\n";
         }
     }

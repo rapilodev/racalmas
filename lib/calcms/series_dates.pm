@@ -489,7 +489,7 @@ sub get_dates($$$$) {
         push @$dates, $date;
 
         #}
-        last if ($c > 200);
+        last if ($c > 2000);
         $c++;
     }
     return $dates;

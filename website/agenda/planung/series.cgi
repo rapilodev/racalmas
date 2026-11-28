@@ -803,7 +803,7 @@ sub show_series {
 
     $serie->{studio_users} = $studio_users;
 
-    if (($serie->{markup_format} // '') eq 'markdown') {
+    if (($serie->{content_format} // '') eq 'markdown') {
         $serie->{html_content} = markup::markdown_to_html($serie->{content});
     } else {
         $serie->{html_content} = markup::creole_to_html($serie->{content});

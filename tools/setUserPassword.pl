@@ -63,24 +63,24 @@ sub change_password{
 }
 
 sub check_password{
-    my $password=shift;
-    unless(defined $password || $password eq ''){
+    my $password = shift;
+    if(($password//'') eq ''){
         error("password is empty");
         return 0;
     }
-    if(length($password)<8){
+    if(length($password) < 8){
         error("password to short");
         return 0;
     }
-    unless($password=~/[a-z]/){
+    unless($password =~ /[a-z]/){
         error("password should contains at least one small character");
         return 0;
     }
-    unless($password=~/[A-Z]/){
+    unless($password =~ /[A-Z]/){
         error("password should contains at least one big character");
         return 0;
     }
-    unless($password=~/[0-9]/){
+    unless($password =~ /[0-9]/){
         error("password should contains at least one number");
         return 0;
     }

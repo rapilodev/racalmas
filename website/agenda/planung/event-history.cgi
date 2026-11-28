@@ -6,6 +6,7 @@ no warnings 'redefine';
 
 use URI::Escape();
 use Data::Dumper;
+use File::Temp qw(tempfile);
 
 use params();
 use config();
@@ -173,10 +174,19 @@ sub compare {
     print '<textarea>' . $t1 . '</textarea>';
     print '<textarea>' . $t2 . '</textarea>';
 
-    my $cmd="/usr/bin/colordiff /tmp/diff-a.txt /tmp/diff-b.txt | ansi2html";
-    #print  "$cmd\n";
-    log::save_file('/tmp/diff-a.txt', $t1);
-    log::save_file('/tmp/diff-b.txt', $t2);
+use File::Temp qw(tempfile);
+
+    my ($fh1, $file1) = tempfile(UNLINK => 1, SUFFIX => '.txt');
+    my ($fh2, $file2) = tempfile(UNLINK => 1, SUFFIX => '.txt');
+    close($fh1);
+    close($fh2);
+    
+    log::save_file($file1, $t1);
+    log::save_file($file2, $t2);
+    
+    my $cmd = "/usr/bin/colordiff $file1 $file2 | ansi2html";
+    my $diff = qx{$cmd};
+    
     print qq{
         <style>
         pre {
@@ -221,7 +231,6 @@ b.BCYN {background-color: #00aaaa}
 b.BWHI {background-color: #aaaaaa}
     </style>
     };
-    my $diff = qx{$cmd};
     $diff = substr($diff, index($diff, "<body>")+6);
     $diff = substr($diff, 0, index($diff, "</body>"));
     print "$diff\n";

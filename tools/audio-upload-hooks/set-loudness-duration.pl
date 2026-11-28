@@ -4,7 +4,7 @@ use warnings;
 use IPC::Open3;
 use Symbol 'gensym';
 
-die "Usage: $0 <input.m4a>\n" unless $ARGV[0];
+die "Usage: $0 <audio-file>\n" unless $ARGV[0];
 
 my $filename = $ARGV[0];
 
@@ -31,9 +31,9 @@ while (defined(my $line = <$err>)) {
     my @fields = split /\s+/, $line;
     if ($line =~ /^RMS lev dB/) {
         print "calcms_audio_recordings.rmsLeft = "
-            . int($fields[3] + 0.5) . "\n";
+            . int($fields[3] - 0.5) . "\n";
         print "calcms_audio_recordings.rmsRight = "
-            . int($fields[4] + 0.5) . "\n";
+            . int($fields[4] - 0.5) . "\n";
     } elsif ($line =~ /^Length\ss/) {
         print "calcms_audio_recordings.audioDuration = "
             . int($fields[2] + 0.5) . "\n";

@@ -78,8 +78,7 @@ sub setAttributesFromSchedule ($$$){
     }
 
     my $timezone = $config->{date}->{time_zone};
-    $event->{duration} = time::get_duration($event->{start}, $event->{end}, $timezone);
-
+    $event->{duration} = time::get_duration_min($event->{start}, $event->{end}, $timezone);
     return $event;
 }
 
@@ -100,7 +99,7 @@ sub setAttributesFromOtherEvent ($$$){
     if (defined $event2) {
         for my $attr (
             'title',       'user_title',  'excerpt',      'user_excerpt', 'content',       'html_content',
-            'topics',      'image',       'series_image', 'live',         'no_event_sync', 'podcast_url',
+            'topic',       'image',       'series_image', 'live',    'disable_event_sync', 'podcast_url',
             'archive_url', 'image_label', 'series_image_label', 'content_format'
         )
         {
@@ -307,4 +306,4 @@ sub createEvent($$$) {
     return $event_id;
 }
 
-return 1;
+1;

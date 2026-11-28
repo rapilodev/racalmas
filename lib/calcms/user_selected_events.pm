@@ -7,7 +7,7 @@ use Data::Dumper;
 
 # table:   calcms_user_selected_events
 # columns:  user, project_id, studio_id, series_id, <- selection
-#           project_studio_filter, series_filter    <- optional filter params
+#           filter_project_studio, series_filter    <- optional filter params
 #           selected_project, selected_studio, selected_series, selected_event <-result
 
 sub get_columns($) {

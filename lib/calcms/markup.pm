@@ -172,6 +172,37 @@ sub creole_to_plain($) {
     return $s;
 }
 
+sub creole_to_markdown {
+    my ($input) = @_;
+
+    return $input
+      unless ($input =~ /\[\[.*?\]\]/
+        || $input =~ /^=/m
+        || $input =~ /^#[^#].*\n#/m
+        || $input =~ /^\*/m
+        || $input =~ /\/\/.*?\/\//);
+
+    my $output = $input;
+    $output =~ s/\xA0/ /g;
+
+    $output =~ s/^===[ \t]*(.*?)[ \t]*=*$/### $1/mg;
+    $output =~ s/^==[ \t]*(.*?)[ \t]*=*$/## $1/mg;
+    $output =~ s/^[ \t]*=[ \t]*(.*?)[ \t]*=*$/# $1/mg;
+    $output =~ s/^((?:#[ \t]+.*\n){1,}#[ \t]+.*)/
+        my $block = $1;
+        $block =~ s|^#[ \t]+|1. |mg;
+        $block;
+    /mge;
+    $output =~ s/^\*[ \t]+/* /mg;
+    $output =~ s/\{\{([^|\}]+)\|([^\}]+)\}\]/![$2]($1)/g;
+    $output =~ s/\{\{([^\}]+)\}\]/![]($1)/g;    
+    $output =~ s/\[\[([^|\]]+)\|([^\]]+)\]\]/[$2]($1)/g;
+    $output =~ s/\[\[([^\]]+)\]\]/[$1]($1)/g;
+    $output =~ s/(?<!:)\/\/(.*?)\/\//_$1_/g;
+
+    return $output;
+}
+
 sub html_to_plain ($) {
     my ($s) = @_;
 

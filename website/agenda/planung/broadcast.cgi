@@ -107,37 +107,6 @@ if (defined $params->{action}) {
 }
 show_event($config, $request);
 
-sub creole_to_markdown {
-    my ($input) = @_;
-
-    return $input unless (
-        $input =~ /\[\[.*?\]\]/ || 
-        $input =~ /^=/m || 
-        $input =~ /^#[^#].*\n#/m || 
-        $input =~ /^\*/m ||
-        $input =~ /\/\/.*?\/\//
-    );
-
-    my $output = $input;
-    $output =~ s/\xA0/ /g;
-
-    $output =~ s/^===[ \t]*(.*?)[ \t]*=*$/### $1/mg;
-    $output =~ s/^==[ \t]*(.*?)[ \t]*=*$/## $1/mg;
-    $output =~ s/^[ \t]*=[ \t]*(.*?)[ \t]*=*$/# $1/mg;
-    $output =~ s/^((?:#[ \t]+.*\n){1,}#[ \t]+.*)/
-        my $block = $1;
-        $block =~ s|^#[ \t]+|1. |mg;
-        $block;
-    /mge;
-
-    $output =~ s/^\*[ \t]+/* /mg;
-    $output =~ s/\[\[([^|\]]+)\|([^\]]+)\]\]/[$2]($1)/g;
-    $output =~ s/\[\[([^\]]+)\]\]/[$1]($1)/g;
-    $output =~ s/(?<!:)\/\/(.*?)\/\//_$1_/g;
-
-    return $output;
-}
-
 #show existing event for edit
 sub show_event {
     my ($config, $request) = @_;
@@ -217,7 +186,7 @@ sub show_event {
                 'content',            'topic',
                 'image',              'image_label',
                 'series_image',       'series_image_label',
-                'live no_event_sync', 'podcast_url',
+                'live', 'disable_event_sync', 'podcast_url',
                 'archive_url',        'content_format'
            )
             {
@@ -228,10 +197,10 @@ sub show_event {
         }
     }
 
-    $event->{rerun} = 1 if ($event->{rerun} =~ /a-z/);
+    $event->{rerun} = 1 if ($event->{rerun} =~ /[a-z]/);
     $event->{series_id} = $params->{series_id};
 
-    $event->{duration} = events::get_duration($config, $event);
+    $event->{duration} = events::get_duration_min($config, $event);
     $event->{durations} = \@durations;
     if (defined $event->{duration}) {
         for my $duration (@{ $event->{durations} }) {
@@ -357,7 +326,7 @@ sub get_json {
         }
     }
 
-    $event->{duration} = events::get_duration($config, $event);
+    $event->{duration} = events::get_duration_min($config, $event);
 
     # for rerun
     if ($params->{get_rerun} == 1) {
@@ -594,8 +563,8 @@ sub save_event {
 
     if ($entry->{content_format} ne 'markdown'){
         $entry->{content_format} = 'markdown';
-        $entry->{content} = creole_to_markdown($entry->{content});
-        $entry->{topic} = creole_to_markdown($entry->{topic});
+        $entry->{content} = markup::creole_to_markdown($entry->{content});
+        $entry->{topic} = markup::creole_to_markdown($entry->{topic});
     }
 
     #update content
@@ -714,7 +683,6 @@ sub download {
 
         #decode filename
         $file = Encode::decode("UTF-8", $file);
-
         symlink($file, "$archive_dir/$key.mp3") or die "Link konnte nicht erstellt werden: $!";
         my $url = "$archive_url/$key.mp3";
         $request->{params}->{checked}->{download} = ''

@@ -205,7 +205,7 @@ sub increase ($$$) {
         $entry->{$usecase}++;
         return update($config, $entry);
     } else {
-        print STDERR "user_stats: to few options given: $usecase," . Dumper($options) . "\n";
+        print STDERR "user_stats: too many options given: $usecase," . Dumper($options) . "\n";
     }
 
 }

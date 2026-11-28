@@ -7,18 +7,19 @@ no warnings 'redefine';
 use Data::Dumper;
 use ModPerl::Util ();
 
-use config;
-use log;
+use config();
+use log();
 use time();
-use localization;
-use auth;
-use uac;
-use studios;
-use series;
-use template;
-use playout;
-use audio;
-use entry;
+use localization();
+use auth();
+use uac();
+use studios();
+use series();
+use template();
+use playout();
+use params();
+use audio();
+use entry();
 
 binmode STDOUT, ":utf8";
 

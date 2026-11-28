@@ -129,7 +129,7 @@ sub check($$) {
 
     return undef unless defined $entry;
     my $entries = get($config, {session_id => $entry->{session_id}});
-    return undef unless defined $entry;
+    return undef unless defined $entries;
 
     $entry = $entries->[0];
     return undef unless defined $entry;

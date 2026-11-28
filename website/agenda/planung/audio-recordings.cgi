@@ -241,11 +241,11 @@ sub show_audio_recording {
         $recording->{processed} = $recording->{processed} ? 'yes' : 'no';
         $recording->{mastered}  = $recording->{mastered}  ? 'yes' : 'no';
 
-        $recording->{eventDuration} = get_duration($recording->{eventDuration});
+        $recording->{eventDuration} = get_duration_hmsm($recording->{eventDuration});
         $recording->{audioDuration} = audio::formatDuration(
             $recording->{audioDuration},
             $recording->{eventDuration},
-            get_duration($recording->{audioDuration})
+            get_duration_hmsm($recording->{audioDuration})
         );
 
         $recording->{rmsLeft}  = audio::formatLoudness($recording->{rmsLeft}, 'L:');
@@ -267,7 +267,7 @@ sub show_audio_recording {
     $params->{audio_recordings} = $audioRecordings;
 }
 
-sub get_duration {
+sub get_duration_hmsm {
     my $duration = shift;
     my $hour     = int($duration / 3600);
     $duration -= $hour * 3600;
@@ -502,7 +502,7 @@ sub get_event_duration {
     print STDERR "events::get: no event found with event_id=$eventId\n"
         if scalar @$events == 0;
     my $event = $events->[0];
-    my $duration = time::get_duration_seconds($event->{start}, $event->{end},
+    my $duration = time::get_duration_sec($event->{start}, $event->{end},
         $config->{date}->{time_zone});
     return $duration;
 }

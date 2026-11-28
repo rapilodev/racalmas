@@ -91,16 +91,14 @@ sub show_events {
 
     # get events
     my $duration = $params->{duration} // 7;
-    my $options  = {
+    my $events = series::get_events($config, {
         project_id => $params->{project_id},
         studio_id  => $params->{studio_id},
         from_date  => time::time_to_date(),
         till_date  => time::time_to_date(time() + $duration * 24 * 60 * 60),
         draft      => 0,
         published  => 1
-    };
-
-    my $events = series::get_events($config, $options);
+    });
 
     # get series_users
     for my $event (@$events) {

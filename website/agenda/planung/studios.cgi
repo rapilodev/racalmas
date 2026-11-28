@@ -127,7 +127,7 @@ sub save_studio {
     }
 
     local $config->{access}->{write} = 1;
-    if ((defined $entry->{id}) && ($entry ne '')) {
+    if ($entry->{id} ne '') {
         studios::update($config, $entry);
     } else {
         my $studios = studios::get($config, { name => $entry->{name} });

@@ -59,7 +59,7 @@ sub showImage {
     my $params      = $request->{params}->{checked};
     my $permissions = $request->{permissions};
 
-    unless ($permissions->{read_event} == 1) {
+    unless ($permissions->{read_image} == 1) {
         uac::permissions_denied('read_image');
         return;
     }

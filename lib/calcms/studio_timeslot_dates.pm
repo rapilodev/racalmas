@@ -6,6 +6,7 @@ no warnings 'redefine';
 
 use Date::Calc();
 use time();
+use studio_timeslot_schedule();
 
 # schedule dates for calcms_studio_schedule
 # table:   calcms_studio_timeslot_dates
@@ -278,7 +279,7 @@ sub get_week_of_month_dates ($$$$$$$$) {
     }
 
     my $results = [];
-    my $duration = time::get_duration($start, $end, $timezone);
+    my $duration = time::get_duration_sec($start, $end, $timezone);
     my $c = -1;
     for my $start_datetime (@$start_dates) {
         $c++;
@@ -288,7 +289,7 @@ sub get_week_of_month_dates ($$$$$$$$) {
         my @end_datetime = Date::Calc::Add_Delta_DHMS(
             $start[0], $start[1], $start[2],    # start date
             $start[3], $start[4], $start[5],    # start time
-            0, 0, $duration, 0                  # delta days, hours, minutes, seconds
+            0, 0, 0, $duration,                 # delta days, hours, minutes, seconds
         );
         my $end_datetime = time::array_to_datetime(\@end_datetime);
         push @$results, {

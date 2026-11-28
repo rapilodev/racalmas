@@ -84,7 +84,7 @@ sub save_help {
         $entry->{$attr} = $params->{$attr} if defined $params->{$attr};
     }
     my $user_settings = user_settings::get($config, { user => $user });
-    $entry->{lang} = $user_settings->{language} || 'en',
+    $entry->{lang} = $user_settings->{language} || 'en';
     my $results = help_texts::get($config, {
         project_id => $entry->{project_id},
         studio_id => $entry->{studio_id},
@@ -123,7 +123,7 @@ sub delete_help {
         $entry->{$attr} = $params->{$attr} if defined $params->{$attr};
     }
     my $user_settings = user_settings::get($config, { user => $user });
-    $entry->{lang} = $user_settings->{language} || 'en',
+    $entry->{lang} = $user_settings->{language} || 'en';
 
     local $config->{access}->{write} = 1;
     help_texts::delete($config, $entry);
@@ -180,7 +180,7 @@ sub edit_help {
             {table => $table, column => 'image',         value => ($texts_by_column->{image} // '')      },
             {table => $table, column => 'podcast_url',   value => ($texts_by_column->{podcast_url} // '') },
             {table => $table, column => 'archive_url',   value => ($texts_by_column->{archive_url} // '') },
-            {table => $table, column => 'wiki_language', value => ($texts_by_column->{wiki_language} // '') },
+            {table => $table, column => 'content_format', value => ($texts_by_column->{content_format} // '') },
         ]
     }];
 

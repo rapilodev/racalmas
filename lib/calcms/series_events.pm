@@ -71,7 +71,7 @@ sub save_content($$) {
     for my $key (get_content_columns($config)) {
         push @keys, $key if defined $entry->{$key};
     }
-    $entry->{rerun}     = 0 unless $entry->{rerun};
+    $entry->{rerun}     //= 0;
     $entry->{episode}   = undef if (defined $entry->{episode}) && ($entry->{episode} eq '0');
     $entry->{published} = 0     if (defined $entry->{draft})   && ($entry->{draft} eq '1');
 
@@ -84,7 +84,7 @@ sub save_content($$) {
         set    $values
         where  id=?
     };
-
+    local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
     my $result = db::put($dbh, $query, \@bind_values);
     unless (defined $result) {
@@ -95,7 +95,7 @@ sub save_content($$) {
     return $entry;
 }
 
-sub set_episode{
+sub set_episode {
     my ($config, $entry) = @_;
 
     for ('id', 'episode') {
@@ -108,6 +108,7 @@ sub set_episode{
         where  id=?
     };
     my $bind_values= [ $entry->{episode}, $entry->{id} ];
+    local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
     my $result = db::put($dbh, $query, $bind_values);
     unless (defined $result) {
@@ -127,6 +128,7 @@ sub save_event_time($$) {
         return undef unless defined $entry->{$_}
     };
 
+    local $config->{access}->{write} = 1;
     my $dbh   = db::connect($config);
     my $event = {
         id    => $entry->{id},
@@ -175,6 +177,7 @@ sub set_playout_status ($$) {
         return undef unless defined $entry->{$_}
     };
 
+    local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
     # check if event is assigned to project and studio
     my $sql = qq{
@@ -242,6 +245,7 @@ sub delete_event ($$) {
     series::unassign_event($config, $entry);
 
     # delete the event
+    local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
     my $sql = q{
         delete from calcms_events
@@ -324,31 +328,31 @@ sub check_permission($$) {
 
     #check all items from checklist
     if ((defined $check->{user}) && (uac::is_user_assigned_to_studio($request, $options) == 0)) {
-        return "User '$request->{user}' is not assigned to studio $studio_name ($options->{studio_id})";
+        return "User '$request->{user}' is not assigned to studio $studio_name($options->{studio_id})";
     }
 
     if ((defined $check->{studio}) && (project::is_series_assigned($config, $options) == 0)) {
         return
-"Series '$series_name' ($options->{series_id}) is not assigned to studio '$studio_name' ($options->{studio_id})";
+"Series '$series_name' ($options->{series_id}) is not assigned to studio '$studio_name'($options->{studio_id})";
     }
 
     # check series and can user update events
     if ((defined $check->{series}) && (series::can_user_update_events($request, $options) == 0)) {
         return "unknown series" unless defined $series;
-        return "User $request->{user} cannot update events for series '$series_name' ($options->{series_id})";
+        return "User $request->{user} cannot update events for series '$series_name'($options->{series_id})";
     }
 
     # check series and can user create events
     if ((defined $check->{create_events}) && (series::can_user_create_events($request, $options) == 0)) {
         return "unknown series" unless defined $series;
-        return "User $request->{user} cannot create events for series '$series_name' ($options->{series_id})";
+        return "User $request->{user} cannot create events for series '$series_name'($options->{series_id})";
     }
 
     if (($draft == 0)
         && (defined $check->{studio_timeslots})
         && (studio_timeslot_dates::can_studio_edit_events($config, $options) == 0)
     ) {
-        return "requested time is not assigned to studio '$studio_name' ($options->{studio_id})";
+        return "requested time is not assigned to studio '$studio_name'($options->{studio_id})";
     }
 
     #check if event is assigned to user,project,studio,series,location
@@ -384,8 +388,8 @@ sub check_permission($$) {
 
         #TODO: check "is_event_scheduled" if start_at could be moved to start_date
         $options->{start_at} = $options->{start_date};
-        return "No event scheduled for series '$series_name' ($options->{series_id})"
-          if (series_dates::is_event_scheduled($request, $options) == 0);
+        return "No event scheduled for series '$series_name'($options->{series_id})"
+          if series_dates::is_event_scheduled($request, $options) == 0;
     }
 
     return '1';
@@ -435,7 +439,7 @@ sub insert_event ($$) {
 
     #overwrite series values from parameters
     for my $attr (
-        'program', 'series_name', 'title', 'user_title', 'excerpt',     'user_except',
+        'program', 'series_name', 'title', 'user_title', 'excerpt',     'user_excerpt',
         'content', 'topic',       'image', 'episode',    'podcast_url', 'archive_url',
         'content_format'
     ) {

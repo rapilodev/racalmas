@@ -12,6 +12,7 @@ use Data::Dumper;
 use Storable qw(dclone);
 
 use auth();
+use params();
 use db();
 use template();
 use project();
@@ -28,7 +29,7 @@ our @EXPORT_OK = qw(
   assign_user_role remove_user_role
   get_user_permissions get_user_presets
   prepare_request set_template_permissions
-  permission_denied
+  permissions_denied
 );
 
 # get user by name
@@ -330,7 +331,7 @@ sub update_role($$) {
 
     my $dbh         = db::connect($config);
     my $columns     = db::get_columns_hash($dbh, 'calcms_roles');
-    my @keys        = sort keys %$columns;
+    my @keys        = grep {defined $entry->{$_}} sort keys %$columns;
     my $values      = join(",", map { $_ . '=?' } @keys);
     my @bind_values = map { $entry->{$_} } @keys;
     push @bind_values, $entry->{id};

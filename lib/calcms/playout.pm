@@ -438,7 +438,7 @@ sub get_end ($$) {
     my ($start, $duration) = @_;
     # calculate end from start + duration
     my @start = @{ time::datetime_to_array($start) };
-    next unless @start >= 6;
+    return unless @start >= 6;
 
     my @end_datetime = Date::Calc::Add_Delta_DHMS(
         $start[0], $start[1], $start[2],    # start date

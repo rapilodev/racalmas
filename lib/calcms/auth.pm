@@ -319,13 +319,13 @@ Content-type:text/html
         animation-timing-function:ease;
     }
     \@keyframes login{
-        00%   {transform-origin: 0px; transform: scale(0.9); scaleX(1); opacity:0.7; }
-        100% {transform-origin: 0px;  transform: scale(1);   scaleX(1); opacity:1;   }
+        00%  {transform-origin: 0px; transform: scale(0.9); scaleX(1); opacity:0.7; }
+        100% {transform-origin: 0px; transform: scale(1);   scaleX(1); opacity:1;   }
     }
 
     \@keyframes form{
-        00%   { box-shadow: 0rem 0rem 1rem #eee; transform: translateX(1rem) translateY(1rem);}
-        100% { box-shadow: 1rem 1rem 1rem #eee; transform: translateX(0) translateY(0);}
+        00%  { box-shadow: 0rem 0rem 1rem #eee; transform: translateX(1rem) translateY(1rem);}
+        100% { box-shadow: 1rem 1rem 1rem #eee; transform: translateX(0) translateY(0);      }
     }
 </style>
 </head>
@@ -351,7 +351,7 @@ Content-type:text/html
         </form>
         $requestReset
     </div>
-</container>
+</div>
 </body>
 </html>
 };

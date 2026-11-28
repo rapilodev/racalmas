@@ -35,7 +35,22 @@ sub send {
         body_str => $body,
     );
 
-    sendmail($email);
+     use Email::Sender::Transport::SMTP;
+     my $transport = Email::Sender::Transport::SMTP->new({
+         host => '127.0.0.1',
+         port => 25,
+    });
+
+    warn Dumper($email);
+    my $rc=sendmail(
+        $email,
+        {
+            transport => $transport,
+	    #       from      => $from,
+        }
+    );
+    warn Dumper($rc);
+    return $rc;
 }
 
 1;

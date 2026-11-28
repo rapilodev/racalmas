@@ -1,5 +1,5 @@
 <IfModule mod_rewrite.c>
-Options -Multiviews
+Options -MultiViews
 #^ Multiviews destroys URL rewriting!
 RewriteEngine on
 #LogLevel alert rewrite:trace3
