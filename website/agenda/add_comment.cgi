@@ -50,7 +50,7 @@ if (comments::check($dbh, $config, $comment)) {
     my $nslookup = nslookup();
 
     if (is_blocked($nslookup)==1){
-        send_mail($comment, $nslookup, 'blocked');
+        send_mail($config, $comment, $nslookup, 'blocked');
         return;
     };
 
@@ -106,7 +106,7 @@ manage comments:
 $base_domain/agenda/planung/comment.cgi?project_id=1&studio_id=1
 
 lock this comment
-$base_domain/agenda/planung/comment.cgi?event_id=$comment->{event_id}&comment_id=$comment->{comment_id}&set_lock_status=blocked
+$base_domain/agenda/planung/comment.cgi?event_id=$comment->{event_id}&comment_id=$comment->{comment_id}&action=setLock&lockStatus=blocked
 !;
     }
 

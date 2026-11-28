@@ -213,7 +213,6 @@ sub delete($$) {
 
     my $query       = undef;
     my $bind_values = undef;
-    local $config->{access}->{write} = 1;
     
     local $config->{access}->{write} = 1;
     my $dbh         = db::connect($config);
@@ -489,7 +488,7 @@ sub get_events ($$) {
     }
 
     my $limit = '';
-    if ((defined $options->{limit}) && ($limit =~ /(\d+)/)) {
+    if (($options->{limit}//'') =~ m/(\d+)/) {
         $limit = 'limit ' . $1;
     }
 
@@ -1032,9 +1031,10 @@ sub get_rebuild_episodes ($$) {
         push @{ $events_by_episode->{$event->{episode}} }, $event;
     }
 
-    my $done={};
-    my $episode = $events->[0]->{episode} // 0;
-    $episode-=1;
+    my $done = {};
+    my $episode = 0;
+    $episode = $events->[0]->{episode} // 0;
+    $episode -= 1;
 
     for my $i (0..$#$events){
         my $event = $events->[$i];

@@ -13,8 +13,8 @@ sub badge {
 sub named_badge {
     my ($label, $value) = @_;
     return ($value && $label)
-        ? badge("ok", join('&nbsp;|&nbsp;', 
-            $label ? qq{<b>$label</b>} : (), 
+        ? badge("ok", join('&nbsp;|&nbsp;',
+            $label ? qq{<b>$label</b>} : (),
             $value ? $value : ()
           ))
         : '';
@@ -74,7 +74,7 @@ sub formatChannels($) {
 sub formatSamplingRate($) {
     my ($samplingRate) = @_;
     return $samplingRate
-        ? badge(class($samplingRate == 44100), "$samplingRate Hz") 
+        ? badge(class($samplingRate == 44100), "$samplingRate Hz")
         : '';
 }
 
@@ -89,7 +89,7 @@ sub formatBitrate($) {
 
 sub formatBitrateMode($) {
     my ($mode) = @_;
-    return $mode 
+    return $mode
         ? badge(class($mode eq 'CBR'), $mode)
         : '';
 }
@@ -105,7 +105,7 @@ sub formatLoudness {
     $class = 'error' if $value > -16.0;
     $class = 'warn'  if $value < -24.0;
     $class = 'error' if $value < -27.0;
-    $value = int($value+0.5) if $round;
+    $value = int($value-0.5) if $round;
     return badge($class, "$prefix$value dB");
 }
 

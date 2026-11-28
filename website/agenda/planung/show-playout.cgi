@@ -9,18 +9,19 @@ use ModPerl::Util ();
 use Scalar::Util qw(blessed);
 use Try::Tiny;
 
-use config;
-use log;
+use config();
+use params();
+use log();
 use time();
-use localization;
-use auth;
-use uac;
-use studios;
-use series;
-use template;
-use playout;
-use audio;
-use entry;
+use localization();
+use auth();
+use uac();
+use studios();
+use series();
+use template();
+use playout();
+use audio();
+use entry();
 
 binmode STDOUT, ":utf8";
 

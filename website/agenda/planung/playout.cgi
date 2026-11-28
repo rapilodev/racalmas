@@ -9,6 +9,7 @@ use URI::Escape();
 use Scalar::Util qw(blessed);
 use Try::Tiny;
 
+use db();
 use localization();
 use params();
 use config();

@@ -23,7 +23,7 @@ binmode STDOUT, ":utf8";
 
 my $r = shift;
 my $config = config::get('../config/config.cgi');
-my $upload_limit = config::parse_size($config->{permissions}->{audio_upload_limit});
+my $upload_limit = config::parse_size($config->{permissions}->{image_upload_limit});
 print uac::init($r, \&check_params, \&main, {upload => {limit => $upload_limit}});
 
 sub main {
@@ -71,7 +71,7 @@ sub update_database {
     $params->{local_media_url} = $config->{locations}->{local_media_url};
 
     my $name = $params->{name} // '';
-    $name = 'neu' unless $name =~ /\S/;
+    $name = 'neu' unless $params->{name} =~ /\S/;
 
     my $image = {
         filename    => $params->{filename},

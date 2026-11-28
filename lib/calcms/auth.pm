@@ -35,7 +35,7 @@ sub crypt_password($) {
     my ($password) = @_;
 
     my $ppr = Authen::Passphrase::BlowfishCrypt->new(
-        cost        => 8,
+        cost        => 12,
         salt_random => 1,
         passphrase  => $password
     );
@@ -88,7 +88,7 @@ sub delete_cookie() {
     my $cookie = CGI::Cookie->new(
         -name    => 'sessionID',
         -value   => '',
-        -expires => '+1s'
+        -expires => '+1s',
         -secure   => 1,
         -samesite => "Lax"
    )->bake;
@@ -163,7 +163,7 @@ sub show_login_form ($$$) {
     }
 
     return qq{Status: 401
-Cache-Control: no-store, no-cache, must-revalidate, max-age=01
+Cache-Control: no-store, no-cache, must-revalidate, max-age=0
 Pragma: no-cache
 Expires: 0
 Content-type:text/html
@@ -299,7 +299,7 @@ Content-type:text/html
         </form>
         $requestReset
     </div>
-</container>
+</div>
 </body>
 </html>
 };

@@ -447,7 +447,7 @@ qq{<sprite-icon name="archive" title="$params->{loc}->{label_archived}"></sprite
         my $playout = '-';
         if (defined $event->{upload_status}) {
             $playout = $processingIcon if $event->{upload_status} ne '';
-            $playout = $preparedIcon   if $event->{upload_status} eq 'done';
+            $playout = $preparedIcon   if $event->{upload_status} eq 'uploaded';
         }
         $playout = $playoutIcon if $event->{playout} eq '1';
     
@@ -635,7 +635,6 @@ sub getTable {
         </script>
     !;
 
-#style="visibility:hidden"
     $out .= q{
         <div id="calendar">
             <table>
@@ -965,7 +964,7 @@ sub get_event {
     my @class     = ($event->{class} || ());
     my $showIcons = 0;
     if (grep m/(event|schedule)/, @class) {
-        push @class, 'creole' if (grep 'event', @class) && $event->{content_format} ne 'markdown';
+        push @class, 'creole' if (grep /event/, @class) && $event->{content_format} ne 'markdown';
         push @class, 'scheduled' if defined $event->{scheduled};
         push @class,  'no_series' if (grep 'event', @class) && $event->{series_id} eq '-1';
         push @class,  "error x$event->{error}" if defined $event->{error};
@@ -1028,7 +1027,7 @@ sub get_event {
             my $playout = '';
             if (exists $attr->{upload_status}) {
                 $playout = $processingClass if length $attr->{upload_status};
-                $playout = $preparedClass   if $attr->{upload_status} eq 'done';
+                $playout = $preparedClass   if $attr->{upload_status} eq 'uploaded';
             }
             $playout = $playoutClass if exists $attr->{playout};
             push @icons, qq{<span class="header">$event->{series_name}</span>};

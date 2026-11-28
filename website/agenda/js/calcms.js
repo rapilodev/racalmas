@@ -89,7 +89,7 @@ var calcms = (function($) {
     my.setAndGetUrlParameters = function setAndGetUrlParameters(field, value) {
 
         // overwrite fields by field and value
-        if (field != null && value != null && field != '') set(field, value);
+        if (field != null && value != null && field != '') my.set(field, value);
 
         // read fields
         var from_date = my.get('from_date');
@@ -122,12 +122,12 @@ var calcms = (function($) {
 
         if (field == 'month') {
             if (month != null && month != '') {
-                let date = month;
-                let year = date.substring(0,4);
-                let mon = date.substring(5,7);
-                from_date = date;
-                till_date = date.substring(0, date.length - 2) +
-                    new Date(year, mon , 0).getDate();
+                var parts = month.split('-'); // Format "YYYY-MM"
+                var year = parseInt(parts[0], 10);
+                var mon = parseInt(parts[1], 10);
+                var lastDay = new Date(year, mon, 0).getDate();
+                from_date = parts[0] + '-' + String(mon).padStart(2, '0') + '-01';
+                till_date = parts[0] + '-' + String(mon).padStart(2, '0') + '-' + String(lastDay).padStart(2, '0');
             }
             weekday = '';
             date = '';
@@ -260,7 +260,7 @@ var calcms = (function($) {
             if (filter.project != '' && filter.project != null  && filter.project != 'all')
                 url += 'project/' + escapeString(filter.project) + '/';
             if (filter.series != '' && filter.series != null) 
-                url += 'series/' + escapeString(value) + '/';
+                url += 'series/' + escapeString(filter.series) + '/';
         } else {
             if (filter.project != '' && filter.project != null && filter.project != 'all')
                 url += 'project/' + escapeString(filter.project) + '/';

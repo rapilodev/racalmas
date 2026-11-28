@@ -71,9 +71,10 @@ sub save_content($$) {
     for my $key (get_content_columns($config)) {
         push @keys, $key if defined $entry->{$key};
     }
-    $entry->{rerun}     = 0 unless $entry->{rerun};
+    $entry->{rerun}     //= 0;
     $entry->{episode}   = undef if (defined $entry->{episode}) && ($entry->{episode} eq '0');
     $entry->{published} = 0     if (defined $entry->{draft})   && ($entry->{draft} eq '1');
+
     my $values = join(",", map { $_ . '=?' } (@keys));
     my @bind_values = map { $entry->{$_} } (@keys);
 
@@ -348,22 +349,22 @@ sub check_permission($$) {
 
     # prevent editing events that are over for more than 14 days
     if (($draft == 0) && (defined $check->{event_age})) {
-        if (
-            series::is_event_older_than_days(
-                $config,
-                {
-                    project_id => $options->{project_id},
-                    studio_id  => $options->{studio_id},
-                    series_id  => $options->{series_id},
-                    event_id   => $options->{event_id},
-                    max_age    => 14
-                }
-            ) == 1
-        ) {
-            PermissionError->throw(error => "show is over for more than 2 weeks")
-              unless ((defined $permissions->{update_event_after_week})
-                && ($permissions->{update_event_after_week} eq '1'));
-        }
+        my $max_age =
+          ($permissions->{update_event_after_week} // 0) ? 9999999
+        : ($permissions->{update_event_after_day}  // 0) ? 7
+        : 1;
+        PermissionError->throw(
+            error => "show is over for more than $max_age days"
+        ) if (series::is_event_older_than_days(
+            $config,
+            {
+                project_id => $options->{project_id},
+                studio_id  => $options->{studio_id},
+                series_id  => $options->{series_id},
+                event_id   => $options->{event_id},
+                max_age    => $max_age
+            }
+        ));
     }
 
     #check if schedule event exists for given date
@@ -422,7 +423,7 @@ sub insert_event ($$) {
 
     #overwrite series values from parameters
     for my $attr (
-        'program', 'series_name', 'title', 'user_title', 'excerpt',     'user_except',
+        'program', 'series_name', 'title', 'user_title', 'excerpt',     'user_excerpt',
         'content', 'topic',       'image', 'episode',    'podcast_url', 'archive_url',
         'content_format'
     ) {
@@ -483,7 +484,7 @@ sub update_series_images ($$) {
     my ($config, $options) = @_;
 
     ParamError->throw(error => "missing $_") for
-        grep uac::missings($options, 'project_id', 'studio_id', 'series_id', 'series_image');
+        grep uac::missing($options, 'project_id', 'studio_id', 'series_id', 'series_image');
 
     my $events = series::get_events(
         $config, uac::set($options, qw(project_id studio_id series_id))

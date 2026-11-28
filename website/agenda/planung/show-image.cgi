@@ -35,7 +35,7 @@ sub showImage {
     my $params      = $request->{params}->{checked};
     my $permissions = $request->{permissions};
 
-    PermissionError->throw(error=>'Missing permission to read_image') unless $permissions->{read_event};
+    PermissionError->throw(error=>'Missing permission to read_image') unless $permissions->{read_image};
     PermissionError->throw(error=>'Missing permission to missing filename') unless defined $params->{filename};
 
     my $path = images::getInternalPath($config, $params);

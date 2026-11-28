@@ -204,8 +204,10 @@ async function addUser(form) {
 }
 
 function commitRemoveUser(project_id, studio_id, series_id, user_id) {
+    var loc = getLocalization();
+
     let dialog = commitAction(
-        '<TMPL_VAR .loc.button_remove_member escape=js>',
+        loc["button_remove_member"],
         async function() {
             let json = await postJson("series.cgi", {
                 action: "remove_user",
@@ -223,7 +225,9 @@ function commitRemoveUser(project_id, studio_id, series_id, user_id) {
 }
 
 function commitDeleteSeries(project_id, studio_id, series_id) {
-    commitAction('<TMPL_VAR .loc.button_remove_series escape=js>',
+    var loc = getLocalization();
+    commitAction(
+        loc["button_remove_series"],
         async function() {
             let json = await postJson("series.cgi", {
                 action: "delete_series",
@@ -263,7 +267,8 @@ async function saveSchedule(form) {
 }
 
 async function deleteSchedule(form) {
-    commitAction('<TMPL_VAR .loc.button_delete_schedule escape=js>',
+    var loc = getLocalization();
+    commitAction(loc["button_delete_schedule"],
         async function() {
             var formData = new FormData(form.get(0));
             formData.append("action", "delete_schedule");

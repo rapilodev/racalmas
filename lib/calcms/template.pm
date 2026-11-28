@@ -139,11 +139,10 @@ sub setRelativeUrls {
 
     # set recursive for arrays
     if (ref($params) eq 'ARRAY') {
-        for my $i (0 .. @$params) {
-            my $val = $params->[$i];
+        for my $val (@$params) {
             next unless defined $val;
             if ((ref($val) eq 'HASH') || (ref($val) eq 'ARRAY')) {
-                setRelativeUrls($params->[$i], $depth + 1);
+                setRelativeUrls($val, $depth + 1);
             }
         }
         return $params;

@@ -6,7 +6,7 @@ use warnings;
 use Encode();
 use Data::Dumper;
 $Data::Dumper::Sortkeys = 1;
-use MIME::Base64();
+use Session::Token();
 use Encode::Locale();
 use File::Basename qw(basename);
 use Scalar::Util qw(blessed);
@@ -66,37 +66,6 @@ sub main {
     ActionError->throw(error => "invalid action");
 }
 
-sub creole_to_markdown {
-    my ($input) = @_;
-
-    return $input unless (
-        $input =~ /\[\[.*?\]\]/ || 
-        $input =~ /^=/m || 
-        $input =~ /^#[^#].*\n#/m || 
-        $input =~ /^\*/m ||
-        $input =~ /\/\/.*?\/\//
-    );
-
-    my $output = $input;
-    $output =~ s/\xA0/ /g;
-
-    $output =~ s/^===[ \t]*(.*?)[ \t]*=*$/### $1/mg;
-    $output =~ s/^==[ \t]*(.*?)[ \t]*=*$/## $1/mg;
-    $output =~ s/^[ \t]*=[ \t]*(.*?)[ \t]*=*$/# $1/mg;
-    $output =~ s/^((?:#[ \t]+.*\n){1,}#[ \t]+.*)/
-        my $block = $1;
-        $block =~ s|^#[ \t]+|1. |mg;
-        $block;
-    /mge;
-
-    $output =~ s/^\*[ \t]+/* /mg;
-    $output =~ s/\[\[([^|\]]+)\|([^\]]+)\]\]/[$2]($1)/g;
-    $output =~ s/\[\[([^\]]+)\]\]/[$1]($1)/g;
-    $output =~ s/(?<!:)\/\/(.*?)\/\//_$1_/g;
-
-    return $output;
-}
-
 #show existing event for edit
 sub show_event {
     my ($config, $request) = @_;
@@ -140,23 +109,17 @@ sub show_event {
         EventExistError->throw(error => "event not found");
     }
 
-    my $editLock = 1;
-    if ((defined $permissions->{update_event_after_week})
-        && ($permissions->{update_event_after_week} eq '1'))
-    {
-        $editLock = 0;
-    } else {
-        $editLock = 0
-          if (
-            series::is_event_older_than_days(
-                $config,
-                {
-                    uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id'),
-                    max_age    => 14
-                }
-            ) == 0
-          );
-    }
+    my $max_age =
+          $permissions->{update_event_after_week} ? 9999999
+        : $permissions->{update_event_after_day} ? 7
+        : 1;
+    my $editLock = (series::is_event_older_than_days(
+        $config,
+        {
+            uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id'),
+            max_age => $max_age
+        }
+    ));
 
     # for rerun, deprecated
     if (defined $params->{source_event_id}) {
@@ -175,7 +138,7 @@ sub show_event {
                 'content',            'topic',
                 'image',              'image_label',
                 'series_image',       'series_image_label',
-                'live no_event_sync', 'podcast_url',
+                'live', 'disable_event_sync', 'podcast_url',
                 'archive_url',        'content_format'
            )
             {
@@ -186,7 +149,7 @@ sub show_event {
         }
     }
 
-    $event->{rerun} = 1 if ($event->{rerun} =~ /a-z/);
+    $event->{rerun} = 1 if ($event->{rerun} =~ /[a-z]/);
     $event->{series_id} = $params->{series_id};
 
     $event->{duration} = events::get_duration_min($config, $event);
@@ -291,7 +254,7 @@ sub get_json {
         ParamError->throw(error => "event not found");
     }
 
-    $event->{rerun} = 1 if ($event->{rerun} =~ /a-z/);
+    $event->{rerun} = 1 if ($event->{rerun} =~ /[a-z]/);
     $event->{series_id} = $params->{series_id};
     $event->{start} =~ s/(\d\d:\d\d)\:\d\d/$1/;
     $event->{end} =~ s/(\d\d:\d\d)\:\d\d/$1/;
@@ -534,8 +497,8 @@ sub save_event {
 
     if ($entry->{content_format} ne 'markdown'){
         $entry->{content_format} = 'markdown';
-        $entry->{content} = creole_to_markdown($entry->{content});
-        $entry->{topic} = creole_to_markdown($entry->{topic});
+        $entry->{content} = markup::creole_to_markdown($entry->{content});
+        $entry->{topic} = markup::creole_to_markdown($entry->{topic});
     }
 
     #update content
@@ -665,20 +628,12 @@ sub download {
 
     if (@files > 0) {
         my $file = $files[0];
-        my $key  = int(rand(99999999999999999));
-        $key = MIME::Base64::encode_base64($key);
-        $key =~ s/[^a-zA-Z0-9]//g;
-        $key = 'shared-' . $key;
+        my $key = 'shared-' . Session::Token->new->get;
 
         #decode filename
         $file = Encode::decode("UTF-8", $file);
-
-        my $cmd = "ln -s '" . $file . "' '" . $archive_dir . '/' . $key . ".mp3'";
-        my $url = $archive_url . '/' . $key . '.mp3';
-
-        #print $cmd."\n";
-        print `$cmd`;
-
+        symlink($file, "$archive_dir/$key.mp3") or die "Link konnte nicht erstellt werden: $!";
+        my $url = "$archive_url/$key.mp3";
         $request->{params}->{checked}->{download} = ''
           . qq{<a href="$url" style="color:#39a1f4;" download="$event->{series_name}#$event->{episode}.mp3">}
           . q{Download: }

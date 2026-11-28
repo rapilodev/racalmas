@@ -29,7 +29,7 @@ function cancel_edit_studio(elem, name){
 
 // init function
 window.calcms ??= {};
-window.calcms.init_studios = function(el) {
+window.calcms.init_studios = async function(el) {
     await getLocalization();
     registerImageHandler();
 };

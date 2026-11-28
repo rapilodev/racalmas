@@ -3,7 +3,7 @@
 <head>
 <meta http-equiv="content-type" content="text/html; charset=utf-8" />
 <title><TMPL_VAR .doc.title></title>
-<link href="css/series.css" type="text/css" rel="stylesheet"/>
+<link href="css/event.css" type="text/css" rel="stylesheet"/>
 <link href="css/theme.default.css" rel="stylesheet">
 
 <style>
@@ -85,7 +85,7 @@
 <table id="event_history" class="tablesorter">
     <thead>
     <tr>
-        <th class="status" title="<TMPL_VAR .loc.label_diff"><sprite-icon name="diff></sprite-icon></th>
+        <th class="status" title="<TMPL_VAR .loc.label_diff"><sprite-icon name="diff"></sprite-icon></th>
         <th><TMPL_VAR .loc.label_event></th>
         <th><TMPL_VAR .loc.label_start></th>
         <th class="status" title="<TMPL_VAR .loc.label_live>"     ><sprite-icon name="mic"></sprite-icon></th>
@@ -96,7 +96,7 @@
         <th><TMPL_VAR .loc.label_modified_at></th>
         <th><TMPL_VAR .loc.label_modified_by></th>
     </tr>
-    </head>
+    </thead>
     <tbody>
 
 <TMPL_LOOP events>

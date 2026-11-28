@@ -156,7 +156,7 @@ html, body {
   overflow:hidden;
   overflow-x: hidden;
   overflow-y: hidden;
-  height: 100dvh;
+  height: 100%;
   background-size: cover;
   background-repeat: no-repeat;
   background-position: center;
@@ -171,6 +171,7 @@ body #content {
   flex-direction: column;
   min-width: 0;
   height: 100dvh;
+  flex: 1;
 }
 
 @media (min-width: 961px) {
@@ -209,13 +210,20 @@ body,
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  z-index: 99;
   border-radius: 0;
   background-color: var(--nav-bg);
   box-shadow: #000 0 0 6px;
   border-bottom: 1px #fff;
   flex-direction: row;
   padding: 0 var(--space-md);
+  transform: none !important;
+  width: 100%;
+  z-index: 1000;
+  position: relative !important;
+}
+
+main#content {
+  position: relative !important;
 }
 
 nav#calcms_nav {
@@ -443,9 +451,10 @@ nav#calcms_nav {
 
     #calcms_nav .dropdown-content {
       position: absolute;
-      top: 2rem;
+      top: 3rem;
       padding-top:1rem;
-      left: 473px !important;
+      left: auto;
+      right: auto;
     }
 
     #calcms_nav {
@@ -1121,7 +1130,7 @@ sprite-icon svg {
 
 .sidebar {
     width: 220px;
-    padding: 1rem 0;
+    padding: 1rem;
     font-family: sans-serif;
 }
 
@@ -1221,10 +1230,31 @@ sprite-icon[name="progress"] {
   transition: transform var(--transition-standard);
 }
 
+main#content {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/*
+body {
+    display: flex;
+    height: 100dvh;
+}
+nav{
+    flex: 0 0 auto;
+}
+main#content {
+    flex: 1;
+    margin-inline: auto;
+}
+*/
+
 @media (max-width: 960px) {
   body { max-width: 960px; font-size: 1em; }
   input, button { padding: var(--space-md); }
-  body main#content { flex-direction:column }
+  body main#content { 
+      flex-direction:column; 
+  }
   body div.sidebar { order:0; max-width:100%; float:right}
   .scrollable{ order:1; }
   body,

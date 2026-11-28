@@ -39,7 +39,7 @@
 <!-- edit template-->
 <TMPL_IF .allow.update_series_template>
 <div id="tabs-template" class="scrollable">
-<form id="edit_series"#tabs-template">
+<form id="edit_series tabs-template">
 <div id="edit_<TMPL_VAR .series_id>" class="editor">
     <input type="hidden" name="project_id" value="<TMPL_VAR .project_id>">
     <input type="hidden" name="studio_id"  value="<TMPL_VAR .studio_id>">
@@ -292,7 +292,7 @@
                 <TMPL_IF .allow.delete_schedule>
                 <div class="cell delete"><br>
                     <button class="delete"
-                        onclick="deleteSchedule($(this.closest('form'));return false;"
+                        onclick="deleteSchedule($(this.closest('form')));return false;"
                     >
                     <sprite-icon name="delete"></sprite-icon>
                     <TMPL_VAR .loc.button_delete_schedule>

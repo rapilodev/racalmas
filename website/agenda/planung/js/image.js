@@ -123,7 +123,7 @@ class ImageManager {
 
     async processAndRender(json) {
         let images = (json && json.images) ? json.images : [];
-        images = [...new Map(json.images.map(item => [item.filename, item])).values()];
+        images = [...new Map(images.map(item => [item.filename, item])).values()];
 
         if (this.initialFilename) {
             const index = images.findIndex(img => img.filename === this.initialFilename);

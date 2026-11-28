@@ -201,10 +201,10 @@ sub delete($$) {
     my $bind_values = [$filename];
 
     push @$conditions,  'project_id=?';
-    push @$bind_values, $studio_id;
+    push @$bind_values, $project_id;
 
     push @$conditions,  'studio_id=?';
-    push @$bind_values, $project_id;
+    push @$bind_values, $studio_id;
 
     $conditions = join(' and ', @$conditions);
     my $query = qq{
@@ -312,7 +312,7 @@ sub getInternalPath ($$) {
     $filename =~ s/^.*\///g;
 
     my $type = 'thumbs';
-    $type = $options->{type} if (defined $options->{type}) && ($options->{type} =~ /^(images|thumbs|icons)$/);
+    $type = $options->{type} if ($options->{type}//'') =~ /images|thumbs|icons/;
 
     my $path = $dir . '/internal/' . $type . '/' . $filename;
     $path =~ s/\/+/\//g;

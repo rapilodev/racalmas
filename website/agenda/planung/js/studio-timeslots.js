@@ -1,4 +1,4 @@
-if (window.namespace_studio_timeslotes_js) throw "stop"; window.namespace_studio_timeslots_js = true;
+if (window.namespace_studio_timeslots_js) throw "stop"; window.namespace_studio_timeslots_js = true;
 "use strict";
 
 // preselect options in select boxes

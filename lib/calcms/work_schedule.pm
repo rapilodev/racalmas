@@ -84,6 +84,7 @@ sub insert ($$) {
     for ('project_id', 'studio_id', 'start') {
         ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
+    local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
     return db::insert($dbh, 'calcms_work_schedule', $entry);
 }
@@ -95,7 +96,7 @@ sub update ($$) {
     for ('project_id', 'studio_id', 'schedule_id', 'start') {
         ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
-
+    local $config->{access}->{write} = 1;
     my $dbh         = db::connect($config);
     my @keys        = sort keys %$entry;
     my $values      = join(",", map { $_ . '=?' } @keys);
@@ -120,7 +121,7 @@ sub delete($$) {
     for ('project_id', 'studio_id', 'schedule_id') {
         ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
-
+    local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
 
     my $query = qq{

@@ -29,7 +29,7 @@ our @EXPORT_OK = qw(
   datetime_to_array date_to_array array_to_date array_to_datetime array_to_time array_to_time_hm
   date_cond time_cond check_date check_time check_datetime check_year_month
   datetime_to_rfc822 get_datetime datetime_to_epoch epoch_to_utc_datetime datetime_to_utc_datetime datetime_to_ics
-  parse_duration get_duration get_duration_min
+  parse_duration get_duration_sec get_duration_min
   getDurations getWeekdayIndex getWeekdayNames getWeekdayNamesShort getMonthNames getMonthNamesShort
 );
 
@@ -210,7 +210,8 @@ sub epoch_to_utc_datetime($) {
 sub datetime_to_rfc5545($) {
     my ($datetime) = @_;
     $datetime =~ tr/-: //d;
-    return substr($datetime, 8, 0, 'T');
+    substr($datetime, 8, 0, 'T'); # modifies datetime in place!
+    return $datetime; # dont mix with line above!
 }
 
 # RFC3339, like 2025-06-01T12:00:00+02:00
@@ -380,17 +381,17 @@ sub parse_duration($) {
 # get duration in minutes
 sub get_duration_min($$$) {
     my ($start, $end, $timezone) = @_;
-    my $duration = get_duration($start, $end, $timezone);
+    my $duration = get_duration_sec($start, $end, $timezone);
     return $duration / 60;
 }
 
 # get duration in seconds
-sub get_duration($$;$) {
+sub get_duration_sec($$;$) {
     my ($start, $end, $timezone) = @_;
     $timezone //= 'UTC';
 
-    $start = time::get_datetime($start, $timezone) or TimeCalcError->throw(error=>"time::get_duration(): invalid start\n");
-    $end   = time::get_datetime($end,   $timezone) or TimeCalcError->throw(error=>"time::get_duration(): invalid end\n");
+    $start = time::get_datetime($start, $timezone) or TimeCalcError->throw(error=>"time::get_duration_sec(): invalid start\n");
+    $end   = time::get_datetime($end,   $timezone) or TimeCalcError->throw(error=>"time::get_duration_sec(): invalid end\n");
     my $duration = abs($end->epoch() - $start->epoch());
     return $duration;
 }

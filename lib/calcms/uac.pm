@@ -10,10 +10,12 @@ use Try::Tiny qw(try catch finally);
 use CGI::Session qw(-ip-match);
 use CGI::Cookie();
 use List::Util qw(none all);
+use Storable qw(dclone);
 
 use auth();
 use params();
 use db();
+use template();
 use project();
 use studios();
 use user_settings();
@@ -296,6 +298,9 @@ sub get_roles($$) {
 sub insert_role ($$) {
     my ($config, $entry) = @_;
 
+    for ('project_id', 'studio_id', 'role') {
+        ParamError->throw(error=>"insert_role: missing $_") unless defined $entry->{$_}
+    }
     $entry->{created_at}  = time::time_to_datetime(time());
     $entry->{modified_at} = time::time_to_datetime(time());
 
@@ -311,12 +316,14 @@ sub insert_role ($$) {
 #update role, set modified_at
 sub update_role($$) {
     my ($config, $entry) = @_;
-
+    for ('project_id', 'studio_id', 'id', 'role') {
+        ParamError->throw(error=>"update_role: missing $_") unless defined $entry->{$_}
+    }
     $entry->{modified_at} = time::time_to_datetime(time());
 
     my $dbh         = db::connect($config);
     my $columns     = db::get_columns_hash($dbh, 'calcms_roles');
-    my @keys        = sort keys %$columns;
+    my @keys        = grep {defined $entry->{$_}} sort keys %$columns;
     my $values      = join(",", map { $_ . '=?' } @keys);
     my @bind_values = map { $entry->{$_} } @keys;
     push @bind_values, $entry->{id};
@@ -388,9 +395,10 @@ sub get_user_roles($$) {
     }
 
     #get all admin roles
-    delete $condition->{studio_id}  if defined $condition->{studio_id};
-    delete $condition->{project_id} if defined $condition->{project_id};
-    my $admin_roles = get_admin_user_roles($config, $condition);
+    my $admin_conds = dclone $condition;
+    delete $admin_conds->{studio_id};
+    delete $admin_conds->{project_id};
+    my $admin_roles = get_admin_user_roles($config, $admin_conds);
 
     #add admin roles to user roles
     return [@$admin_roles, @$user_roles];

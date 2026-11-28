@@ -34,7 +34,7 @@ sub main {
     $params->{loc} = localization::get($config, { user => $session->{user}, file => 'select-event' });
 
     #process header
-    print "Content-type:text/text; charset=UTF-8;\n\n";
+    print "Content-type:text/plain; charset=UTF-8;\n\n";
 
     uac::check($config, $params, $user_presets);
     set_start_date($config, $request);

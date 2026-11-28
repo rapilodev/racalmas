@@ -139,7 +139,6 @@ msgstr "doy"
 msgid "label_id"
 msgstr "Id"
 
-
 msgid "label_edit_show"
 msgstr "Edit Show"
 

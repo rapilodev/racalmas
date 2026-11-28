@@ -48,7 +48,7 @@ sub main {
 
     my $action = $params->{action} or ParamError->throw("invalid action");
     return show($config, $request, $session->{user}, $local_media_url)   if $action eq 'show';
-    return get_image($config, $request, $session->{user}, $local_media_dir) if $action eq 'get';
+    return get_image($config, $request, $session->{user}, $local_media_url) if $action eq 'get';
     return delete_image( $config, $request, $session->{user}, $local_media_dir) if $action eq 'delete';
     return save_image( $config, $request, $session->{user} ) if $action eq 'save';
 }
@@ -174,7 +174,7 @@ sub delete_image {
         studio_id  => $params->{studio_id},
         filename   => $params->{filename},
     });
-    return return uac::json({result => "deleted"});
+    return uac::json({result => "deleted"});
 }
 
 sub check_permission {

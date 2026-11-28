@@ -3,7 +3,7 @@ package user_sessions;
 use strict;
 use warnings;
 no warnings 'redefine';
-use Digest::MD5();
+use Session::Token();
 
 use time;
 use Exception::Class('SessionError');
@@ -79,12 +79,7 @@ sub insert ($$) {
         ParamError->throw(error=>"user_sessions:insert: $_") unless defined $entry->{$_}
     };
 
-    unless (defined $entry->{session_id}) {
-        my $md5 = Digest::MD5->new();
-        $md5->add($$, time(), rand(time));
-        $entry->{session_id} = $md5->hexdigest();
-    }
-
+    $entry->{session_id} //= Session::Token->new->get;
     $entry->{pid}        = $$;
     $entry->{expires_at} = time::time_to_datetime(time() + $entry->{timeout});
     local $config->{access}->{write} = 1;

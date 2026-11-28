@@ -2,7 +2,7 @@
   transition: all 0.5s ease-out;
 }
 
-div, a, audio, img {
+audio, img {
     border-radius: 1rem !important;
 }
 
@@ -363,6 +363,8 @@ a.load-prev, a.load-next{
 @media all and (max-width: 800px) {
 	body {
 		padding:0!important;
+        padding-left:1rem!important;
+        padding-right:1rem!important;
 	}
     #calcms_list .events-base .event {
 		padding:1rem;
@@ -1024,11 +1026,11 @@ audio{
 @media ( max-width : 800px) {
     calcms-audio-player {
         position: fixed;
-	left:0;
-	top:0;
-	margin:0 !important;
-	width:100%;
-	z-index:100;
+	    left:0;
+	    top:0;
+	    margin:0 !important;
+	    width:100%;
+	    z-index:100;
     }
     calcms-audio-player.first{
         top:0;

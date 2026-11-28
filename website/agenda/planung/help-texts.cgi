@@ -98,7 +98,7 @@ sub delete_help {
         $entry->{$attr} = $params->{$attr} if defined $params->{$attr};
     }
     my $user_settings = user_settings::get($config, { user => $user });
-    $entry->{lang} = $user_settings->{language} || 'en',
+    $entry->{lang} = $user_settings->{language} || 'en';
 
     local $config->{access}->{write} = 1;
     help_texts::delete($config, $entry);
@@ -143,16 +143,16 @@ sub edit_help {
             {table => $table, column => 'live',          value => ($texts_by_column->{live} // '')  },
             {table => $table, column => 'published',     value => ($texts_by_column->{published} // '')  },
             {table => $table, column => 'playout',       value => ($texts_by_column->{playout} // '')  },
-            {table => $table, column => 'archive',       value => ($texts_by_column->{archive} // '')  },
+            {table => $table, column => 'archived',      value => ($texts_by_column->{archived} // '')  },
             {table => $table, column => 'rerun',         value => ($texts_by_column->{rerun} // '')  },
-            {table => $table, column => 'draw',          value => ($texts_by_column->{draw} // '')  },
+            {table => $table, column => 'draft',         value => ($texts_by_column->{draft} // '')  },
             {table => $table, column => 'excerpt',       value => ($texts_by_column->{excerpt} // '')     },
             {table => $table, column => 'topic',         value => ($texts_by_column->{topic} // '')      },
             {table => $table, column => 'content',       value => ($texts_by_column->{content} // '') },
             {table => $table, column => 'image',         value => ($texts_by_column->{image} // '')      },
             {table => $table, column => 'podcast_url',   value => ($texts_by_column->{podcast_url} // '') },
             {table => $table, column => 'archive_url',   value => ($texts_by_column->{archive_url} // '') },
-            {table => $table, column => 'wiki_language', value => ($texts_by_column->{wiki_language} // '') },
+            {table => $table, column => 'content_format', value => ($texts_by_column->{content_format} // '') },
         ]
     }];
 

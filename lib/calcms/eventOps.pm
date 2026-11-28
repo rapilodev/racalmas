@@ -97,7 +97,7 @@ sub setAttributesFromOtherEvent ($$$){
     if (defined $event2) {
         for my $attr (
             'title',       'user_title',  'excerpt',      'user_excerpt', 'content',       'html_content',
-            'topics',      'image',       'series_image', 'live',         'no_event_sync', 'podcast_url',
+            'topic',      'image',       'series_image', 'live',         'disable_event_sync', 'podcast_url',
             'archive_url', 'image_label', 'series_image_label', 'content_format'
         )
         {
@@ -199,7 +199,8 @@ sub createEvent($$$) {
     my $checklist = [ 'studio', 'user', 'create_events', 'studio_timeslots' ];
     push @$checklist, 'schedule' if $action eq 'create_event_from_schedule';
 
-    my $start = $event->{start_date}, my $end = time::add_minutes_to_datetime($event->{start_date}, $event->{duration});
+    my $start = $event->{start_date};
+    my $end = time::add_minutes_to_datetime($event->{start_date}, $event->{duration});
 
     series_events::check_permission(
         $request,

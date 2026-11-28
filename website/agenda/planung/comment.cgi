@@ -7,7 +7,6 @@ no warnings 'redefine';
 use URI::Escape();
 use Encode();
 use Data::Dumper;
-use MIME::Base64();
 use Encode::Locale();
 use Scalar::Util qw(blessed);
 use Try::Tiny;
@@ -157,7 +156,7 @@ sub setRead {
     PermissionError->throw(error=>'Missing permission to update_comment_status_read')
         unless $permissions->{update_comment_status_read} == 1;
 
-    $config->{access}->{write} = 1;
+    local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
 
     my $comment = $params->{comment};

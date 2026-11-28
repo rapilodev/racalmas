@@ -17,7 +17,7 @@ Content-Type: text/html; charset=UTF-8;
 <TMPL_LOOP studios>
 <option value="<TMPL_VAR project_id>_<TMPL_VAR id>" <TMPL_IF selected>selected="selected"</TMPL_IF> ><TMPL_VAR project_name> - <TMPL_VAR name></option>
 </TMPL_LOOP>
-    </select>
+    </search-select>
 </div>
 </TMPL_IF>
 <input id="projectId" value="<TMPL_VAR .project_id>" style="display:none">

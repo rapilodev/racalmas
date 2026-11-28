@@ -5,7 +5,7 @@ use strict;
 
 sub from_valid($$) {
     my ($params, $attrs) = @_;
-    return { map { defined $params->{$_} ? { $_ => $params->{$_} } : () } @$attrs };
+    return { map { defined $params->{$_} ? ( $_ => $params->{$_} ) : () } @$attrs };
 }
 
 sub set_numbers($$$) {
@@ -24,8 +24,10 @@ sub set_bools($$$) {
     for my $field (@$fields) {
         my $value = $params->{$field};
         next unless defined $value;
-        if ($value=~/([01])/){
-            $entry->{$field} = $1;
+        if ($value =~ /^(1|true|on|yes)$/i) {
+            $entry->{$field} = 1;
+        } elsif ($value =~ /^(0|false|off|no)$/i || $value eq '') {
+            $entry->{$field} = 0;
         }
     }
 }

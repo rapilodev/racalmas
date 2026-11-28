@@ -74,7 +74,7 @@ function resizeCalendarTable() {
     requestAnimationFrame(() => {
         cal.style.setProperty('--calendar-col-width', `${colWidth}px`);
         if (content) content.style.maxWidth = `${width}px`;
-        show_events();
+        //show_events();
     });
 }
 
@@ -145,14 +145,13 @@ async function loadCalendarTable(url, mouseButton) {
             url: url,
             target: '#calendarTable'
         });
-        $('#calendarTable').removeClass("loading");
-        setupCalendar();
-        update_url(url);
         resizeCalendarTable();
     } finally{
         isCalendarLoading = false;
         $('#calendarTable').removeClass("loading");
     }
+    setupCalendar();
+    update_url(url);
     initRmsPlot();
     setColors();
 }

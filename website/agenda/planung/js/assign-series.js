@@ -20,7 +20,7 @@ function unassign_series(project_id, studio_id, series_id) {
 
     $('#assignments_form input[name="series_id"]').val(series_id);
     $('#assignments_form input[name="action"]').val("unassign_series");
-    alert("unassign");
+    //alert("unassign");
     //var url="assign-series.cgi?project_id="+project_id+'&studio_id='+studio_id+'&series_id='+series_id+'&action=unassign_series';
     //console.log("url:"+url);
     $('#assignments_form').submit();

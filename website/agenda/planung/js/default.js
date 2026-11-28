@@ -819,7 +819,7 @@ function showDialog(options) {
         let buttons = $('#dialog #buttons');
         Object.keys(options.buttons).forEach(function(key) {
             var value = options.buttons[key];
-            buttons.append("<button>" + key + "</button");
+            buttons.append("<button>" + key + "</button>");
             var button = $("#dialog button").last();
             button.on("click", value);
             button.addClass('dialog-' + key.toLowerCase().replace(/[^a-zA-Z0-9]/g, '-'))
@@ -1061,7 +1061,7 @@ function getTextareaHeight(textarea) {
 function setTextareaAutoHeight() {
     document.body.addEventListener("input", function(e) {
         if (e.target.tagName.toLowerCase() === "textarea") {
-            e.target.style.style.height = getTextareaHeight(e.target) + "px";
+            e.target.style.height = getTextareaHeight(e.target) + "px";
         }
     });
     const observer = new MutationObserver((mutations) => {

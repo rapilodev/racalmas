@@ -103,8 +103,7 @@ sub showCalendar {
     #get range from user settings
     my $user_settings =
       user_settings::get($config, {user => $params->{presets}->{user}});
-    $params->{range} = $user_settings->{range} unless defined $params->{range};
-    $params->{range} = 28                      unless defined $params->{range};
+    $params->{range} //= $user_settings->{range} // 28;
 
     my $out = '';
     #get colors from user settings

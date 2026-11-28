@@ -133,12 +133,10 @@ sub save_schedule {
                 series_schedule::delete($config, $schedule);
             }
             my $updates = series_dates::update($config, $entry);
-            return uac::json({ "entry" => {
-                uac::set($params, 'project_id', 'studio_id', 'series_id'),
-                    },
-                    "status" => "schedule deleted"
-                }
-            );
+            return uac::json({ 
+                "entry" => {uac::set($params, 'project_id', 'studio_id', 'series_id'),},
+                "status" => "schedule deleted"
+            });
         }
     }
 
@@ -150,30 +148,20 @@ sub save_schedule {
         #timeslots are checked inside
         my $updates = series_dates::update($config, $entry);
 
-        return uac::json(
-            {   "entry" => {
-                    uac::set(
-                        $params, 'project_id', 'studio_id', 'series_id'
-                    ),
-                },
-                "status" => "schedule saved"
-            }
-        );
+        return uac::json({
+            "entry" => {uac::set($params, 'project_id', 'studio_id', 'series_id'),},
+            "status" => "schedule saved"
+        });
     } else {
         series_schedule::insert($config, $entry);
 
         #timeslots are checked inside
         my $updates = series_dates::update($config, $entry);
 
-        return uac::json(
-            {   "entry" => {
-                    uac::set(
-                        $params, 'project_id', 'studio_id', 'series_id'
-                    ),
-                },
-                "status" => "schedule added"
-            }
-        );
+        return uac::json({
+            "entry" => {uac::set($params, 'project_id', 'studio_id', 'series_id'),},
+            "status" => "schedule added"
+        });
     }
 }
 
@@ -200,12 +188,10 @@ sub delete_schedule {
     series_schedule::delete($config, $entry);
     series_dates::update($config, $entry);
 
-    return uac::json(
-        {   "entry" =>
-                { uac::set($params, 'project_id', 'studio_id', 'series_id'), },
-            "status" => "schedule deleted"
-        }
-    );
+    return uac::json({
+        "entry" =>{ uac::set($params, 'project_id', 'studio_id', 'series_id'), },
+        "status" => "schedule deleted"
+    });
 }
 
 #todo: check if assigned to studio
@@ -237,12 +223,10 @@ sub delete_series {
         });
     }
 
-    return uac::json(
-        {   "entry" =>
-                { uac::set($params, 'project_id', 'studio_id', 'series_id') },
-            "status" => "series deleted"
-        }
-    );
+    return uac::json({
+        "entry" => { uac::set($params, 'project_id', 'studio_id', 'series_id') },
+        "status" => "series deleted"
+    });
 }
 
 sub save_series {
@@ -446,12 +430,10 @@ sub assign_event {
         $event->{user}        = $params->{presets}->{user};
         event_history::insert($config, $event);
     }
-    return uac::json(
-        {   "entry" =>
-                { uac::set($entry, 'project_id', 'studio_id', 'series_id'), },
-            "status" => "event assigned"
-    }
-    );
+    return uac::json({
+        "entry" => { uac::set($entry, 'project_id', 'studio_id', 'series_id'), },
+        "status" => "event assigned"
+    });
 }
 
 sub unassign_event {
@@ -500,16 +482,10 @@ sub unassign_event {
         uac::set($entry, 'project_id', 'studio_id', 'series_id', 'event_id')
     });
 
-    return uac::json(
-        {   "entry" => {
-                uac::set(
-                    $entry, 'project_id', 'studio_id', 'series_id',
-                    'event_id'
-                ),
-            },
-            "status" => "event unassigned"
-        }
-    );
+    return uac::json({
+       "entry" => {uac::set($entry, 'project_id', 'studio_id', 'series_id', 'event_id'),},
+        "status" => "event unassigned"
+    });
 
     }
 
@@ -560,17 +536,13 @@ sub add_user {
         uac::set($params, 'project_id', 'studio_id', 'series_id', 'user_id'),
         user => $request->{user}
     });
-    return uac::json(
-        {   "entry" => {
-                uac::set(
-                    $params, 'project_id', 'studio_id', 'series_id',
-                    'user_id'
-                ),
-                user => $request->{user}
-            },
-            "status" => "added"
-        }
-    );
+    return uac::json({
+       "entry" => {
+            uac::set($params, 'project_id', 'studio_id', 'series_id', 'user_id'),
+            user => $request->{user}
+        },
+        "status" => "added"
+    });
 }
 
 sub remove_user {
@@ -593,16 +565,12 @@ sub remove_user {
     series::remove_user($config, {
         uac::set($params, 'project_id', 'studio_id', 'series_id', 'user_id')
     });
-    return uac::json(
-        {   "entry" => {
-                uac::set(
-                    $params, 'project_id', 'studio_id', 'series_id',
-                    'user_id'
-                ),
-            },
-            "status" => "user removed"
-        }
-    );
+    return uac::json({
+        "entry" => {
+            uac::set($params, 'project_id', 'studio_id', 'series_id', 'user_id'),
+        },
+        "status" => "user removed"
+    });
 }
 
 sub list_series {
@@ -769,7 +737,7 @@ sub show_series {
 
     $serie->{studio_users} = $studio_users;
 
-    if (($serie->{markup_format} // '') eq 'markdown') {
+    if (($serie->{content_format} // '') eq 'markdown') {
         $serie->{html_content} = markup::markdown_to_html($serie->{content});
     } else {
         $serie->{html_content} = markup::creole_to_html($serie->{content});
@@ -850,8 +818,8 @@ sub set_rebuild_episodes {
 #    warn $request;
     my $params      = $request->{params}->{checked};
     my $permissions = $request->{permissions};
-    PermissionError->throw(error => 'Missing permission to read_series')
-        unless $permissions->{read_series} == 1;
+    PermissionError->throw(error => 'Missing permission to update_series')
+        unless $permissions->{update_series} == 1;
 
     for my $param ('project_id', 'studio_id', 'series_id') {
         ParamError->throw(error => "missing $param")
@@ -883,7 +851,9 @@ sub set_rebuild_episodes {
         $updates++;
     }
     return uac::json({
-        { uac::set($params, 'project_id', 'studio_id', 'series_id'), },
+        "entry" => { 
+            uac::set($params, 'project_id', 'studio_id', 'series_id'), 
+        },
         "status" => "episodes rebuilt"
     });
 }

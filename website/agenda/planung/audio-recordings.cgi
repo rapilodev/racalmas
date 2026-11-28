@@ -86,6 +86,14 @@ sub upload_recording {
     ParamError->throw(error => 'Could not get file handle') unless defined $fh;
     print STDERR "start upload\n";
 
+    my ($start, $end) = get_event($config, $request);
+    my $now      = time();
+    if ($now > $end) {
+        AppError->throw("upload is expired due to the show is over");
+    }
+    my $days = 24 * 60 * 60;
+    AppError->throw("show is more than a week ahead") if ($now + 7 * $days) < $start;
+
     events::set_upload_status($config, {
         event_id => $params->{event_id}, 
         upload_status => 'uploading'
@@ -114,6 +122,7 @@ sub upload_recording {
                 . "Please make it smaller and try again!")
             if $params->{error} =~ /limit/;
     }
+    return uac::json{status=>"uploaded"};
 }
 
 sub delete_file {
@@ -179,6 +188,23 @@ sub delete_recording {
     return uac::json{status=>"deleted"};
 }
 
+sub get_event{
+    my ($config, $request) = @_;
+
+    my $params      = $request->{params}->{checked};
+    my $event = series::get_event($config,{
+        project_id => $params->{project_id},
+        studio_id  => $params->{studio_id},
+        series_id  => $params->{series_id},
+        event_id   => $params->{event_id}
+    });
+    AppError->throw(error => "event not found") unless defined $event;
+    my $timeZone = $config->{date}->{time_zone};
+    my $start    = time::datetime_to_epoch($event->{start}, $timeZone);
+    my $end      = time::datetime_to_epoch($event->{end}, $timeZone);
+    return ($start, $end);    
+}
+
 sub show_audio_recording {
     my ($config, $request) = @_;
 
@@ -189,13 +215,14 @@ sub show_audio_recording {
             unless defined $params->{$attr};
     }
 
-    my $event = series::get_event($config,{
-        project_id => $params->{project_id},
-        studio_id  => $params->{studio_id},
-        series_id  => $params->{series_id},
-        event_id   => $params->{event_id}
-    });
-    AppError->throw(error => "event not found") unless defined $event;
+    my ($start, $end) = get_event($config, $request);
+    my $now      = time();
+    if ($now > $end) {
+        #AppError->throw("upload is expired due to the show is over");
+        $params->{isOver} = 1;
+    }
+    my $days = 24 * 60 * 60;
+    $params->{error} = "show is more than a week ahead" if ($now + 7 * $days) < $start;
 
     my $audioRecordings = audio_recordings::get($config, {
         project_id => $params->{project_id},
@@ -237,7 +264,7 @@ sub show_audio_recording {
 }
 
 
-sub get_duration {
+sub get_duration_hmsm {
     my $duration = shift;
     my $hour     = int($duration / 3600);
     $duration -= $hour * 3600;
@@ -276,7 +303,7 @@ sub upload_file {
     $time =~ s/\s/\_/g;
     $time =~ s/[^a-zA-Z0-9\.\-\_]//g;
 
-    my $extension =~ (split(/\./, $filename))[-1];
+    my $extension = (split(/\./, $filename))[-1];
     $filename     =~ s/\.$extension$//;
     $extension    =~ s/[^a-zA-Z0-9\.\-\_]//g;
 
@@ -411,7 +438,7 @@ sub get_event_duration {
             "events::get: no event found with event_id=$eventId\n")
         if scalar @$events == 0;
     my $event = $events->[0];
-    my $duration = time::get_duration($event->{start}, $event->{end},
+    my $duration = time::get_duration_sec($event->{start}, $event->{end},
         $config->{date}->{time_zone});
     return $duration;
 }

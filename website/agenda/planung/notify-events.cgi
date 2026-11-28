@@ -1,4 +1,4 @@
-##!/usr/bin/perl
+#!/usr/bin/perl
 
 use strict;
 use warnings;
@@ -69,16 +69,14 @@ sub show_events {
 
     # get events
     my $duration = $params->{duration} // 7;
-    my $options  = {
+    my $events = series::get_events($config, {
         project_id => $params->{project_id},
         studio_id  => $params->{studio_id},
         from_date  => time::time_to_date(),
         till_date  => time::time_to_date(time() + $duration * 24 * 60 * 60),
         draft      => 0,
         published  => 1
-    };
-
-    my $events = series::get_events($config, $options);
+    });
 
     # get series_users
     for my $event (@$events) {
@@ -118,16 +116,14 @@ sub sendMail {
         PermissionError->throw(error=> "missing permissions to send notification");
     }
 
-    my $options = {
+    my $events = series::get_events($config, {
         project_id => $params->{project_id},
         studio_id  => $params->{studio_id},
         series_id  => $params->{series_id},
         event_id   => $params->{event_id},
         draft      => 0,
         published  => 0,
-    };
-    my $events = series::get_events($config, $options);
-
+    });
     unless (scalar(@$events) == 1) {
         ExistError->throw(error=> "did not found exactly one event");
     }
@@ -138,7 +134,7 @@ sub sendMail {
     $mail->{Subject} = $params->{subject} if defined $params->{subject};
     $mail->{Data}    = $params->{content} if defined $params->{content};
     my $result = mail::send($mail);
-    return uac::json(message => "send");
+    return uac::json({message => "send"});
 }
 
 sub getMail {

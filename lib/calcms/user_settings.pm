@@ -84,7 +84,7 @@ sub getColors($$) {
     }
 
     my $settings = user_settings::get($config, { user => $user });
-    $settings->{colors} |= '';
+    $settings->{colors} ||= '';
 
     #overwrite colors from user settings
     for my $line (split(/\n+/, $settings->{colors})) {
@@ -121,7 +121,7 @@ sub getColorCss ($$) {
             else               { $g += $shift; }
             if ($b > $limit) { $b -= $shift; }
             else               { $b += $shift; }
-            $c = sprintf("#%x%x%x", $r, $g, $b);
+            my $c = sprintf("#%02x%02x%02x", $r, $g, $b);
             $style .= $color->{css} . ":hover{\n\tbackground-color:" . $c . ";\n}\n";
         }
     }

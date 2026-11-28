@@ -276,7 +276,7 @@ function listEvents(project_id, studio_id, series_id) {
 
 function deleteFromSchedule(project_id, studio_id, series_id, start) {
     console.log(start)
-    alert(start);
+    //alert(start);
     loadUrl( 'series.cgi?' + new URLSearchParams({
         action: 'show_series',
         project_id: project_id,
@@ -305,7 +305,6 @@ async function loadEvent(projectId,studioId,seriesId,eventId, callback) {
     });
     let json = await response.json();
     if (json.error) showError(json.error);
-    else if (callback != null) callback(json);
 
     var event = json;
     $("#edit_event input[name='title']").attr('value', event.title)

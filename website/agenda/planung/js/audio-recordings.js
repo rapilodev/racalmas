@@ -154,7 +154,7 @@ async function deleteFile(elem) {
         showError(json.error);
     } else {
         elem.closest('tr').fadeOut();
-        $('#info').html(s);
+        $('#info').html("file deleted");
     }
 }
 

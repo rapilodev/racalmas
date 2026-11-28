@@ -125,8 +125,9 @@ sub load_widgets{
     my $date=join('-',($year,$month,$day));
 
     my $project_name=$config->{project};
-    my $project=$config->{projects}->{$project_name};
 
+    # TODO: This is not configured anymore
+    my $project=$config->{projects}->{$project_name};
     $date=$project->{start_date}    if ($date lt $project->{start_date});
     $date=$project->{end_date}     if ($date gt $project->{end_date});
 
@@ -167,14 +168,14 @@ sub http_get{
 }
 
 sub check_running_processes{
-    my $cmd=qq{ps -afex 2>/dev/null | grep preload_agenda | grep -v grep | grep -v "$$" };
+    my $cmd=qq{ps -afex 2>/dev/null | grep get_source_page | grep -v grep | grep -v "$$" };
     my $ps=`$cmd`;
     my @lines=split(/\n/,$ps);
     if (@lines>1){
-        print STDERR "ERROR: ".@lines." preload_agenda.pl instances are running!\n"
+        print STDERR "ERROR: ".@lines." get_source_page.pl instances are running!\n"
             ."$cmd\n"
             ."$ps\n"
-            ."stop further processing of this preload_agenda.pl instance\n";
+            ."stop further processing of this get_source_page.pl instance\n";
         exit 1;
     };
 }

@@ -41,7 +41,7 @@ sub read_config {
         $line =~ s/\#.*//;
 
         # trim
-        $line =~ s/(^\s+)|(\s+)$//;
+        $line =~ s/(^\s+)|(\s+)$//g;
         next unless length $line;
         if ($line =~ /^<\/([^>]+)>$/) {
 
