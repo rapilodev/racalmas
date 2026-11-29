@@ -41,7 +41,6 @@ sub send {
          port => 25,
     });
 
-    warn Dumper($email);
     my $rc=sendmail(
         $email,
         {
@@ -49,7 +48,6 @@ sub send {
 	    #       from      => $from,
         }
     );
-    warn Dumper($rc);
     return $rc;
 }
 
