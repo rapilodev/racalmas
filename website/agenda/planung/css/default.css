@@ -329,7 +329,11 @@ nav#calcms_nav {
 }
 #calcms_nav.mobile div { text-align: left; }
 
-#calcms_nav .dropdown { position: relative; display: inline-block; }
+#calcms_nav .dropdown { 
+    position: relative; 
+    display: inline-block; 
+    
+}
 #calcms_nav .dropdown-content {
   display: none;
   position: absolute;
@@ -432,9 +436,6 @@ nav#calcms_nav {
 
 /* Desktop Navigation */
 @media (min-width: 961px) {
-    #calcms_nav .dropdown{
-        display: static;
-    }
     #calcms_nav > #close-menu,
     #calcms_nav > .mobile {
         display: none;
@@ -443,15 +444,15 @@ nav#calcms_nav {
         display:block;
     }
 
-    .dropdown-content:hover,
-    #calcms_nav .dropdown:hover + .dropdown-content{
+    #calcms_nav:has(.dropdown:focus-within) .dropdown-content,
+    #calcms_nav:has(.dropdown-content:focus-within) .dropdown-content {
       display: block !important;
       box-shadow: var(--shadow-light);
     }
 
     #calcms_nav .dropdown-content {
       position: absolute;
-      top: 3rem;
+      top: calc( 3rem - 3px);
       padding-top:1rem;
       left: auto;
       right: auto;

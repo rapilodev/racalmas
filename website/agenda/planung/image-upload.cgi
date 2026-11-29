@@ -10,6 +10,7 @@ use Scalar::Util qw(blessed);
 use Image::Magick();
 use Image::Magick::Square;
 use Try::Tiny;
+use Digest::MD5();
 
 use config();
 use params();
@@ -36,8 +37,11 @@ sub main {
         PermissionError->throw(error => "create_image") unless $permissions->{create_image};
         my $file_info= upload_file($config, $request, $session->{user}, $fh);
         my $result = update_database($config, $params, $file_info, $session->{user});
-        warn Dumper($result);
-        return uac::json $result;
+        return uac::json {
+            status   => 'uploaded',
+            filename => $result->{filename},
+            image_id => $result->{image_id},
+        };    
     }
     ActionError->throw(error => "invalid action");
 }
@@ -47,13 +51,16 @@ sub upload_file {
 
     my $params = $request->{params}->{checked};
     my $filename = $params->{upload} // die "missing filename in param 'upload'\n";
-    
     my $extension = get_extension($filename);
+
     binmode $fh;
     my $content = '';
-    while (read $fh, my $data, 1024) {
-        $content .= $data;
+    while (defined(my $n = read($fh, my $buf, 65536))) {
+        last if $n == 0;
+        $content .= $buf;
     }
+    die "empty upload\n" unless length $content;
+
     my $md5_filename = Digest::MD5::md5_base64($content);
     $md5_filename =~ s/[\/\+]/_/gi;
     return process_image($config, $filename, $extension, $md5_filename, $content);
@@ -71,7 +78,7 @@ sub update_database {
     $params->{local_media_url} = $config->{locations}->{local_media_url};
 
     my $name = $params->{name} // '';
-    $name = 'neu' unless $params->{name} =~ /\S/;
+    $name = 'neu' unless $name =~ /\S/;
 
     my $image = {
         filename    => $params->{filename},
@@ -105,14 +112,14 @@ sub update_database {
 
 sub get_extension {
     my ($filename) = @_;
-    die "missing file\n" unless $filename;
-    my @valid_extensions = ('png', 'jpeg', 'jpg', 'gif', 'pdf', 'txt', 'bmp', 'ps', 'eps', 'wmf', 'svg');
-    if ($filename =~ /\.([a-zA-Z]{3,5})$/) {
+    if (($filename//'') =~ /\.([a-zA-Z]{3,5})$/) {
         my $extension = lc $1;
-        return $extension if grep /$extension/, @valid_extensions;
-        die 'Following file formats are supported: ' . join(",", @valid_extensions) . "!\n";
+        my %valid = map { $_ => 1 } qw(png jpeg jpg gif bmp webp);
+        die 'Following file formats are supported: ' . join(",", sort keys %valid) . "!\n"
+            unless $valid{$extension};
+        return $extension;
     }
-    die 'No matching file extension found! Supported are: ' . join(",", @valid_extensions) . "!\n";
+    die "Invalid filename!\n";
 }
 
 sub process_image {
@@ -128,7 +135,11 @@ sub process_image {
     die $result->{error} if defined $result->{error};
 
     my $image = new Image::Magick;
-    $image->Read($upload_path);
+    # read first image only (animations)
+    my $err = $image->Read("$upload_path\[0]");
+    $image->AutoOrient();
+    
+    die "Could not read image: $err\n" if $err && $err =~ /(\d+)/ && $1 >= 400;
     my $x = $image->Get('width')  || 0;
     my $y = $image->Get('height') || 0;
     if (($x == 0) || ($y == 0)) {

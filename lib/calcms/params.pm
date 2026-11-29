@@ -6,7 +6,10 @@ no warnings 'redefine';
 use Data::Dumper;
 use CGI::Simple();
 use Apache2::Request();
+use Apache2::Upload (); # for $req->upload
 use Exception::Class('ParamError');
+
+my $KEEPALIVE;
 
 {
     my $uri;
@@ -40,12 +43,13 @@ sub get($;$) {
         ) or ParamError->throw(error => "apr error");
         params::set_uri($r->unparsed_uri);
         for my $key ($req->param) {
-            $params->{scalar($key)} = scalar($req->param($key));
+            $params->{"$key"} = "".$req->param($key);
         }
         if (defined $params->{upload}) {
-            my $upload = $req->upload('upload') or die "no upr upload";
-            $params->{upload} = $upload->filename();
-            $fh = $upload->fh() or die "no apr filehandle";
+            my $upload = $req->upload('upload') or ParamError->throw(error => "param 'upload' is not a file");
+            $params->{upload} = $upload->filename;
+            $fh = $upload->fh or ParamError->throw(error => "no filehandle for upload");
+            $KEEPALIVE = [ $req, $upload ];
         } 
     } else {
         $CGI::Simple::POST_MAX = $upload_limit;

@@ -58,11 +58,25 @@ sub main {
             $studio->{selected} = 1 if $params->{studio_id} eq $studio->{id};
         }
     }
+
     $params = $request->{params}->{checked};
     my $headerParams =
       uac::set_template_permissions($request->{permissions}, $params);
     $headerParams->{loc} =
       localization::get($config, {user => $session->{user}, file => 'menu.po'});
+
+    my $orig = $request->{params}->{original};
+    unless (defined $orig->{day_start} && $orig->{day_start} ne '') {
+        my $presets = $params->{presets} // {};
+        if ($request->{user} && $params->{project_id} && $params->{studio_id}) {
+            my $start = user_day_start::get($config, {
+                user       => $request->{user},
+                project_id => $params->{project_id},
+                studio_id  => $params->{studio_id},
+            });
+            $params->{day_start} = $start->{day_start} % 24 if $start;
+        }
+    }    
 
     my $start_of_day = $params->{day_start};
     my $end_of_day   = $start_of_day;
@@ -103,7 +117,7 @@ sub showCalendar {
     #get range from user settings
     my $user_settings =
       user_settings::get($config, {user => $params->{presets}->{user}});
-    $params->{range} //= $user_settings->{range} // 28;
+    $params->{range} //= $user_settings->{period} // 28;
 
     my $out = '';
     #get colors from user settings
@@ -138,7 +152,7 @@ sub getSidebar {
     my $year_month = "$calendar->{month} $calendar->{year}";
     return "<script>
         var day_start='$day_start';
-        var range='$range';
+        var cal_range='$range';
         var year_month='$year_month';
     </script>\n";
 }
@@ -146,7 +160,7 @@ sub getSidebar {
 sub check_params {
     my ($config, $params) = @_;
 
-    my $checked  = {user => $config->{user}};
+    my $checked  = {};
     my $template = '';
     $checked->{template} =
       template::check($config, $params->{template}, 'calendar');
@@ -165,19 +179,7 @@ sub check_params {
         ]
     );
 
-    if ($checked->{user} and $checked->{project_id} and $checked->{studio_id}) {
-        my $start = user_day_start::get(
-            $config,
-            {
-                user       => $checked->{user},
-                project_id => $checked->{project_id},
-                studio_id  => $checked->{studio_id}
-            }
-        );
-        $checked->{day_start} = $start->{day_start} if $start;
-    }
-    $checked->{day_start} = $config->{date}->{day_starting_hour}
-      unless defined $checked->{day_start};
+    $checked->{day_start} = $config->{date}->{day_starting_hour};
     $checked->{day_start} %= 24;
 
     if (defined $checked->{studio_id}) {

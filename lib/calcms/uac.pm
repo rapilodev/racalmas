@@ -850,7 +850,7 @@ sub init{
         return $main->($config, $session, $params, $user_presets, $request, $fh);
     } catch {
         print STDERR uac::error_handler(@_);
-        exit if $_->isa("APR::Error");
+        exit if blessed($_) && $_->isa("APR::Error");
         # ^ silent quit on exit
         print uac::error_handler(@_);
     };

@@ -249,22 +249,27 @@ class ImageManager {
     }
 
     async processUpload(file) {
+        if (!file.type.startsWith("image/")) return showError("Not an image");
+        const nameField = this.getField("name");        
         const fd = new FormData();
         fd.append("project_id", this.projectId);
         fd.append("studio_id", this.studioId);
         fd.append("action", "upload");
-        fd.append("upload", file.name);
-        fd.append("licence", this.getField("licence").value);
-        fd.append("description", this.getField("description").value);
-        fd.append("image", file);
+        fd.append("json", "1");
+        fd.append("name",       nameField?.value || file.name.replace(/\.[^.]+$/, ""));
+        fd.append("licence",    this.getField("licence")?.value || "");
+        fd.append("description",this.getField("description")?.value || "");
+        fd.append("upload",     file, file.name);
 
         const res = await fetch("image-upload.cgi", { method: "POST", body: fd });
-        if (res.ok) {
-            const result = await res.json();
-            this.isUploadMode = false;
-            this.initialFilename = result.filename || file.name;
-            await this.loadData(this.currentSearchQuery);
+        const result = await res.json().catch(() => ({}));
+        if (!res.ok || result.error) {
+            showError(result.error || res.statusText);
+            return;
         }
+        this.isUploadMode = false;
+        this.initialFilename = result.filename || file.name;
+        await this.loadData(this.currentSearchQuery);
     }
 
     async loadImageEditor(filename) {

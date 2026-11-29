@@ -503,14 +503,21 @@ sub reassign_event {
         ParamError->throw(error => "missing $attr at reassign_event") unless defined $params->{$attr};
     }
 
-    $request->{params}->{checked}->{series_id} = $params->{new_series_id};
-    assign_event($config, $request);
+    my $old_series_id = $params->{series_id};
+    my $new_series_id = $params->{new_series_id};
 
-    $request->{params}->{checked}->{series_id} = $params->{series_id};
+    {
+        local $request->{params}->{checked}->{series_id} = $new_series_id;
+        assign_event($config, $request);
+    }
+
     unassign_event($config, $request);
 
     return uac::json({
-        "entry" => {uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id')},
+        "entry" => {
+            uac::set($params, 'project_id', 'studio_id', 'event_id'),
+            series_id => $new_series_id,
+        },
         "status" => "event reassigned"
     });
 }

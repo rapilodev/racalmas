@@ -312,7 +312,7 @@ sub getInternalPath ($$) {
     $filename =~ s/^.*\///g;
 
     my $type = 'thumbs';
-    $type = $options->{type} if ($options->{type}//'') =~ /images|thumbs|icons/;
+    $type = $options->{type} if ($options->{type}//'') =~ /^(?:images|thumbs|icons|upload)$/;
 
     my $path = $dir . '/internal/' . $type . '/' . $filename;
     $path =~ s/\/+/\//g;
@@ -339,7 +339,7 @@ sub readFile($) {
 
 sub writeFile ($$) {
     my ($path, $content) = @_;
-
+    warn "id:".qx{id -a};
     print STDERR "save '$path'\n";
     open my $fh, '> :raw', $path or return { error => 'could not save image. ' . $! . " $path" };
     binmode $fh;

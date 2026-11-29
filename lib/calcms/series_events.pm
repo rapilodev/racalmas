@@ -71,7 +71,8 @@ sub save_content($$) {
     for my $key (get_content_columns($config)) {
         push @keys, $key if defined $entry->{$key};
     }
-    $entry->{rerun}     //= 0;
+    # rerun can be 0, 1, or "b" or ""
+    $entry->{rerun} = $entry->{rerun} ? 1 : 0;
     $entry->{episode}   = undef if (defined $entry->{episode}) && ($entry->{episode} eq '0');
     $entry->{published} = 0     if (defined $entry->{draft})   && ($entry->{draft} eq '1');
 

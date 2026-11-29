@@ -548,6 +548,29 @@ function showWarn(s) {
     }
 }
 
+function createCopyButton(source, { label = "Kopieren", copiedLabel = "Kopiert!" } = {}) {
+    return $("<button type='button' class='copy-btn'></button>")
+        .text(label)
+        .on("click", async function (e) {
+            e.stopPropagation();
+            const text = typeof source === "function" ? source()
+                       : source?.jquery ? source.text()
+                       : source instanceof Element ? source.textContent
+                       : String(source ?? "");
+
+            try {
+                await navigator.clipboard.writeText(text);
+            } catch {
+                const $tmp = $("<textarea>").val(text).appendTo("body").select();
+                document.execCommand("copy");
+                $tmp.remove();
+            }
+
+            $(this).text(copiedLabel);
+            setTimeout(() => $(this).text(label), 1500);
+        });
+}
+
 function showToast(s, options) {
     console.log("showToast", s)
     $('#toast').remove();
@@ -559,6 +582,7 @@ function showToast(s, options) {
         "color": color,
         "background": background,
     }).fadeIn();
+    $("#toast").append(createCopyButton(s));
     $('#toast').on("click", () => $('#toast').remove());
     setTimeout(function() {
         $('#toast').fadeOut(
@@ -579,8 +603,13 @@ async function loadHtmlFragment ({url, selector = null, target = null } = {}) {
     try { 
         const response = await fetch(url);
         if (!response.ok) {
+            if (response.status == 401) {
+                showWarn("Session expired");
+                window.location.reload();
+            }
             throw new Error(`HTTP Error: ${response.status} ${response.statusText}`);
         }
+        console.log(response);
         const rawHtml = await response.text();
         let content = rawHtml;
         if (selector) {

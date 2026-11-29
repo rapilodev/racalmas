@@ -23,17 +23,18 @@ function getJumpRange() {
     return r;
 }
 
-function previousDate() {
-    const range = getJumpRange();
-    const d = addDays(currentDate(), -range);
-    return formatDate(d);
+function shiftDate(dir) {
+    const r = $('#range').val();
+    if (r === 'month') {
+        const d = parseDateTime(currentDate());
+        d.setDate(1);
+        d.setMonth(d.getMonth() + dir);
+        return formatDate(d);
+    }
+    return formatDate(addDays(currentDate(), dir * (parseInt(r, 10) || 7)));
 }
-
-function nextDate() {
-    const range = getJumpRange();
-    const d = addDays(currentDate(), range);
-    return formatDate(d);
-}
+function previousDate() { return shiftDate(-1); }
+function nextDate()     { return shiftDate(+1); }
 
 // --- Layout & UI ---
 
@@ -79,8 +80,10 @@ function resizeCalendarTable() {
 }
 
 function setSelectedOptions() {
-    const selects = document.querySelectorAll('#content select[value]');
-    selects.forEach(s => s.value = s.getAttribute('value'));
+    document.querySelectorAll('#content select[value]').forEach(s => {
+        const v = s.getAttribute('value');
+        if ([...s.options].some(o => o.value === v)) s.value = v;
+    });
 }
 
 // --- URL & Content Loading ---
@@ -110,13 +113,12 @@ function update_urlParameters(url) {
 
     url = setUrlParameter(url, 'w', isChecked('#show_worktime') ? 1 : 0);
     url = setUrlParameter(url, 'p', isChecked('#show_playout') ? 1 : 0);
-    url = setUrlParameter(url, 'day_start', $('#day_start').val());
-    var range = $('#range').val();
-    if (range == 'events') {
-        url = setUrlParameter(url, 'list', 1);
-    } else {
-        url = setUrlParameter(url, 'range', $('#range').val());
-    }
+
+    const r = $('#range').val();
+    if (r) url = setUrlParameter(url, 'range', r);
+
+    const ds = $('#day_start').val();
+    if (ds !== null && ds !== undefined) url = setUrlParameter(url, 'day_start', ds);
     return url;
 }
 
@@ -509,8 +511,24 @@ function initSearch() {
 }
 
 function initSidebar(config, params, date) {
-    let range = getUrlParameter("range");
+    let range = getUrlParameter("range") ?? window.cal_range ?? '28';
     if (window.innerWidth < 960) range = 1;
+    const rangeKeys = [
+        loc.label_month,
+        loc.label_4_weeks,
+        loc.label_2_weeks,
+        loc.label_1_week,
+        loc.label_day
+    ];
+
+    const ranges = {
+        [loc.label_month]: 'month',
+        [loc.label_4_weeks]: '28',
+        [loc.label_2_weeks]: '14',
+        [loc.label_1_week]: '7',
+        [loc.label_day]: '1'
+    };
+    
     let sidebar = `<div class="sidebar">`;
     sidebar += `
         <div class="row">
@@ -538,23 +556,7 @@ function initSidebar(config, params, date) {
             </tool-tip>
         </div>
     `;
-
-    const ranges = {
-        [loc.label_month]: 'month',
-        [loc.label_4_weeks]: '28',
-        [loc.label_2_weeks]: '14',
-        [loc.label_1_week]: '7',
-        [loc.label_day]: '1'
-    };
-    sidebar += `<select id="range" name="range" value="${range}">`;
-
-    const rangeKeys = [
-        loc.label_month,
-        loc.label_4_weeks,
-        loc.label_2_weeks,
-        loc.label_1_week,
-        loc.label_day
-    ];
+    sidebar += `<select id="range" name="range" value="${range??''}">`;
 
     for (const range of rangeKeys) {
         const value = ranges[range] || '';
