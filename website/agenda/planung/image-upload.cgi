@@ -153,14 +153,14 @@ sub update_database {
 
 sub get_extension {
     my ($filename) = @_;
-    die "missing file\n" unless $filename;
-    my @valid_extensions = ('png', 'jpeg', 'jpg', 'gif', 'pdf', 'txt', 'bmp', 'ps', 'eps', 'wmf', 'svg');
-    if ($filename =~ /\.([a-zA-Z]{3,5})$/) {
+    if (($filename//'') =~ /\.([a-zA-Z]{3,5})$/) {
         my $extension = lc $1;
-        return $extension if grep /$extension/, @valid_extensions;
-        die 'Following file formats are supported: ' . join(",", @valid_extensions) . "!\n";
+        my %valid = map { $_ => 1 } qw(png jpeg jpg gif bmp webp);
+        die 'Following file formats are supported: ' . join(",", sort keys %valid) . "!\n"
+            unless $valid{$extension};
+        return $extension;
     }
-    die 'No matching file extension found! Supported are: ' . join(",", @valid_extensions) . "!\n";
+    die "Invalid filename!\n";
 }
 
 sub process_image {
