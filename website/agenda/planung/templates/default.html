@@ -5,7 +5,7 @@
 <div id="sidebar-left-btn"  class="mobile"><sprite-icon name="left-panel-open"></sprite-icon></div>
 <div id="sidebar-right-btn" class="mobile"><sprite-icon name="right-panel-open"></sprite-icon></div>
 
-<div id="bars" class="mobile"> <a><sprite-icon name="more"></sprite-icon>Menu</a></div>
+<div id="bars" class="mobile"> <a role="button"><sprite-icon name="more"></sprite-icon>Menu</a></div>
 
 
 <TMPL_IF .allow.read_event>
@@ -23,7 +23,7 @@
 
 <!-- start menu -->
 <div class="desktop dropdown">
-<a href="#">
+<a role="button" tabindex="-1" style="cursor:pointer">
 <sprite-icon name="more"></sprite-icon><TMPL_VAR .loc.more></a>
 </div>
 

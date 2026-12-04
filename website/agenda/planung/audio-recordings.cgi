@@ -86,7 +86,7 @@ sub upload_recording {
     ParamError->throw(error => 'Could not get file handle') unless defined $fh;
     print STDERR "start upload\n";
 
-    my ($start, $end) = get_event($config, $request);
+    my ($event, $start, $end) = get_event($config, $request);
     my $now      = time();
     if ($now > $end) {
         AppError->throw("upload is expired due to the show is over");
@@ -188,7 +188,7 @@ sub delete_recording {
     return uac::json{status=>"deleted"};
 }
 
-sub get_event{
+sub get_event {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
@@ -202,7 +202,7 @@ sub get_event{
     my $timeZone = $config->{date}->{time_zone};
     my $start    = time::datetime_to_epoch($event->{start}, $timeZone);
     my $end      = time::datetime_to_epoch($event->{end}, $timeZone);
-    return ($start, $end);    
+    return ($event, $start, $end);    
 }
 
 sub show_audio_recording {
@@ -215,7 +215,7 @@ sub show_audio_recording {
             unless defined $params->{$attr};
     }
 
-    my ($start, $end) = get_event($config, $request);
+    my ($event, $start, $end) = get_event($config, $request);
     my $now      = time();
     if ($now > $end) {
         #AppError->throw("upload is expired due to the show is over");
@@ -239,24 +239,13 @@ sub show_audio_recording {
         $recording->{audioDuration} = audio::formatDuration(
             $recording->{audioDuration},
             $recording->{eventDuration},
-            format_duration($recording->{audioDuration})
+            time::array_to_time_hm($recording->{audioDuration}/60, $recording->{audioDuration}%60)
         );
-        $recording->{eventDuration} = format_duration($recording->{eventDuration});
+        $recording->{eventDuration} = time::array_to_time_hm($recording->{eventDuration}/60, $recording->{eventDuration}%60);
 
         $recording->{rmsLeft}  = audio::formatLoudness($recording->{rmsLeft}, 'L:');
         $recording->{rmsRight} = audio::formatLoudness($recording->{rmsRight}, 'R:');
     }
-
-    my $now      = time();
-    my $timeZone = $config->{date}->{time_zone};
-    my $start    = time::datetime_to_epoch($event->{start}, $timeZone);
-    my $end      = time::datetime_to_epoch($event->{end}, $timeZone);
-    if ($now > $end) {
-        #AppError->throw("upload is expired due to the show is over");
-        $params->{isOver} = 1;
-    }
-    my $days = 24 * 60 * 60;
-    $params->{error} = "show is more than a week ahead" if ($now + 7 * $days) < $start;
 
     $params->{event}            = $event;
     $params->{audio_recordings} = $audioRecordings;

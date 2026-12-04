@@ -90,7 +90,7 @@ sub read_po_file($$) {
 
 sub getJavascript ($){
     my ($loc) = @_;
-    return '<script defer>var loc=' . JSON->new->encode($loc) . '</script>';
+    return '<script>var loc=' . JSON->new->encode($loc) . '</script>';
 }
 
 1;

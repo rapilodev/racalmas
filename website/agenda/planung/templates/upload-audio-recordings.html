@@ -2,8 +2,10 @@
 <main id="content"
     data-js-init="calcms.init_audio_recordings"
     title="<TMPL_VAR loc.title> - <TMPL_VAR event.full_title> <TMPL_VAR event.weekday_short_name>, <TMPL_VAR event.start_date_name> <TMPL_VAR event.start_time>"
-    class="panel scrollable"
 >
+
+
+<div id="container" class="scrollable">
 <table>
     <tr>
         <th><TMPL_VAR loc.action></th>
@@ -53,6 +55,7 @@
         </tr>
     </TMPL_LOOP>
 </table>
+</div>
 
 <div class="sidebar" >
     <div style="padding-top:1rem;padding-bottom:1rem;">
@@ -103,6 +106,7 @@
     </TMPL_UNLESS>
 </div>
 </TMPL_IF>
+
 </main>
 </body>
 </html>

@@ -30,7 +30,7 @@ document.addEventListener("DOMContentLoaded",
     data-js-init="calcms.init_notify_events"
     title="<TMPL_VAR .loc.title>"
     data-region="<TMPL_VAR loc.region escape=js>"
-    id="forms" class="scrollable"
+    id="container forms" class="scrollable"
 >
 <TMPL_LOOP events>
     <form id="event_<TMPL_VAR event_id>">
@@ -120,9 +120,6 @@ document.addEventListener("DOMContentLoaded",
 </TMPL_LOOP>
 </div>
 
-<div class="sidebar">
-    <div id="result" style="display:none"> </div>
-</div>
 </main>
 </body>
 </html>

@@ -39,7 +39,7 @@
 <!-- edit template-->
 <TMPL_IF .allow.update_series_template>
 <div id="tabs-template" class="scrollable">
-<form id="edit_series tabs-template">
+<form id="edit_series">
 <div id="edit_<TMPL_VAR .series_id>" class="editor">
     <input type="hidden" name="project_id" value="<TMPL_VAR .project_id>">
     <input type="hidden" name="studio_id"  value="<TMPL_VAR .studio_id>">
@@ -103,16 +103,6 @@
             <label><TMPL_VAR .loc.template_duration> (<TMPL_VAR .loc.minutes>)</label>
             <input name="default_duration" value="<TMPL_VAR default_duration>" placeholder=" ">
         </div>
-        <div style="float:right">
-            <TMPL_IF .allow.update_series_template>
-                <button name="action" value="save_series" class="primary"
-                    onclick="saveSeries('form#edit_series', 'save_series');return false;"
-                >
-                    <sprite-icon name="save"></sprite-icon>
-                    <TMPL_VAR .loc.button_save>
-                <TMPL_VAR .loc.button_save_template></button>
-            </TMPL_IF>
-        </div>
     </div>
     <div id="excerpt">
         <label><TMPL_VAR .loc.template_excerpt></label>
@@ -175,7 +165,7 @@
 </TMPL_IF>
 
 <!-- schedule -->
-<div id="tabs-schedule"  class="scrollable">
+<div id="tabs-schedule" class="scrollable" style="width:content">
     <!-- edit schedule -->
     <TMPL_IF .allow.update_schedule>
     <div id="edit_schedule_<TMPL_VAR .series_id>" class="editor">
@@ -546,6 +536,15 @@
 </div><!-- end tabs -->
 
 <div class="sidebar">
+    <TMPL_IF .allow.update_series_template>
+        <button name="action" value="save_series" class="primary"
+            onclick="saveSeries('form#edit_series', 'save_series');return false;"
+        >
+            <sprite-icon name="save"></sprite-icon>
+            <TMPL_VAR .loc.button_save>
+        <TMPL_VAR .loc.button_save_template></button>
+    </TMPL_IF>
+
     <TMPL_IF .allow.create_event>
         <button onclick="showNewEvent('<TMPL_VAR .project_id>','<TMPL_VAR .studio_id>','<TMPL_VAR .series_id>');return false;"
         >

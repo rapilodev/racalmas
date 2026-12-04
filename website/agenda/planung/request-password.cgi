@@ -123,7 +123,7 @@ sub checkToken {
             password_requests::delete($config, { user => $user });
             my $url = $config->{locations}->{editor_base_url};
             print qq{
-                <script type="text/javascript" defer>
+                <script type="text/javascript">
                 setTimeout(() => window.location = "$url", 3000);
                 </script>
                 You will be forwarded to $url …

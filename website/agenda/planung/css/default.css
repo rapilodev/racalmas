@@ -699,6 +699,9 @@ div#tabs > div {
     clear: both;
     background: var(--panel-bg);
     flex-grow:1;
+    flex: 0 1 auto;      
+    width: fit-content; 
+    min-width: 0;
 }
 
 #content ul.tabContainer {
@@ -1234,6 +1237,9 @@ sprite-icon[name="progress"] {
 main#content {
   margin-left: auto;
   margin-right: auto;
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
 }
 
 /*
@@ -1376,4 +1382,25 @@ a#logout {
     position:absolute;
     top:0;
     right:0;
+}
+
+
+@media (min-width: 961px) {
+  body #content {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    width: 100vw;
+    max-width: none;
+  }
+
+  #content #tabs {
+    flex: 0 1 auto;
+    min-width: 0;
+    width: auto;
+  }
+
+  #content .sidebar {
+    flex: 0 0 auto;
+  }
 }

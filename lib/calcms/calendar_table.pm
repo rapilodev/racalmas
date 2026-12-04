@@ -519,7 +519,7 @@ qq{<sprite-icon name="archive" title="$params->{loc}->{label_archived}"></sprite
 
     $out .= qq{
             </main>
-            <script defer>
+            <script>
                 var region='} . $params->{loc}->{region} . q{';
                 var label_events='} . $params->{loc}->{label_events} . q{';
                 var label_schedule='} . $params->{loc}->{label_schedule} . q{';
@@ -630,7 +630,7 @@ sub getTable {
     my $numberOfDays = scalar(@$days);
     my $width        = int(100 / $numberOfDays);
     $out .= qq!
-        <script defer>
+        <script>
             var days=$numberOfDays;
         </script>
     !;

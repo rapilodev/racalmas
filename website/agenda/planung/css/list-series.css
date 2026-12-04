@@ -57,3 +57,7 @@ div#search input {
 .sidebar > div#edit_new input{
     width: 100%;
 }
+
+.sidebar > div#edit_new .formField:nth-child(n+2) {
+    padding-top: 1rem;
+}
