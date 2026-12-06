@@ -30,7 +30,7 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -42,7 +42,6 @@ sub main {
         $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
         $out = template::process($config, template::check($config, 'header.html'), $headerParams);
     };
-    uac::check($config, $params, $user_presets);
 
     if (defined $params->{action}) {
         return $out . getJson($config, $request) if $params->{action} eq 'get_json';
@@ -125,6 +124,16 @@ sub modify_comments {
     return $results;
 }
 
+sub assert_comment_access {
+    my ($config, $request, $comment_id) = @_;
+    my $p = $request->{params}->{checked};
+    my $rows = db::get(db::connect($config), q{
+        select 1 from calcms_comments c, calcms_series_events se
+        where c.id=? and se.event_id=c.event_id and se.project_id=? and se.studio_id=?},
+        [$comment_id, $p->{project_id}, $p->{studio_id}]);
+    PermissionError->throw(error => 'comment not in this studio') unless @$rows;
+}
+
 sub setLock {
     my ($config, $request) = @_;
 
@@ -133,10 +142,11 @@ sub setLock {
 
     PermissionError->throw(error=>'Missing permission to update_comment_status_lock')
         unless $permissions->{update_comment_status_lock} == 1;
-
     my $comment = $params->{comment};
     $comment->{id} = $comment->{comment_id};
     return if $comment->{id} eq '';
+
+    assert_comment_access($config, $request, $comment->{id});
 
     #todo change set_news_status to lock_status in comment module
     $comment->{set_lock_status} = $comment->{lockStatus};
@@ -163,6 +173,7 @@ sub setRead {
     $comment->{id} = $comment->{comment_id};
     return if $comment->{id} eq '';
 
+    assert_comment_access($config, $request, $comment->{id});
     #todo change set_news_status to read_status in comment module
     $comment->{set_news_status} = $comment->{readStatus};
     $comment->{set_news_status} = 'received' unless $comment->{set_news_status} eq 'unread';
@@ -189,12 +200,6 @@ sub check_params {
 
     entry::set_numbers($checked, $params, [
         'project_id', 'studio_id', 'default_studio_id']);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
 
     my $comment = {};
 

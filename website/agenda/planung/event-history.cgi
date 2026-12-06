@@ -29,7 +29,7 @@ use utf8;
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -38,7 +38,6 @@ sub main {
     my $headerParams = uac::set_template_permissions( $request->{permissions}, $params );
     $headerParams->{loc} = localization::get( $config, { user => $session->{user}, file => 'menu.po' } );
     my $out = template::process( $config, template::check( $config, 'default.html' ), $headerParams );
-    uac::check($config, $params, $user_presets);
 
     $out .= q{
         <style>
@@ -216,12 +215,6 @@ sub check_params {
     entry::set_numbers($checked, $params, [
         'id', 'project_id', 'studio_id', 'default_studio_id', 'user_id', 'series_id', 'event_id', 'v1', 'v2'
     ]);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
 
     $checked->{action} = entry::element_of($params->{action}, ['show', 'diff']);
 

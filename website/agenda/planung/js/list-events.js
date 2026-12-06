@@ -27,8 +27,6 @@ function update_urlParameters(url) {
     if (url == null) {
         url = window.location.href;
     }
-    url = setUrlParameter(url, 'project_id', $('#project_id').val());
-    url = setUrlParameter(url, 'studio_id', $('#studio_id').val());
     url = setUrlParameter(url, 's', isChecked('#show_schedule') ? 1 : 0);
     url = setUrlParameter(url, 'e', isChecked('#show_events') ? 1 : 0);
 

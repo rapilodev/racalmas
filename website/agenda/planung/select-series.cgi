@@ -21,14 +21,13 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
     $params = uac::set_template_permissions($request->{permissions}, $params);
     $params->{loc} = localization::get($config, { user => $session->{user}, file => 'select-series' });
-    uac::check($config, $params, $user_presets);
     my $permissions = $request->{permissions};
     PermissionError->throw(error=>'Missing permission to read_series')unless $permissions->{read_series};
     return show_series($config, $request);
@@ -42,6 +41,7 @@ sub show_series {
     unless ($permissions->{read_series} == 1) {
         PermissionError->throw(error=>'Missing permission to read_series');
     }
+    uac::assert_studio_access($config, $request->{user}, $params->{p_id}, $params->{s_id});
 
     # get user projects
     my $user_projects = uac::get_projects_by_user($config, { user => $request->{user} });
@@ -96,12 +96,6 @@ sub check_params {
     # set defaults for project and studio id if not given
     $checked->{s_id} = $params->{studio_id}  || '-1' unless defined $params->{s_id};
     $checked->{p_id} = $params->{project_id} || '-1' unless defined $params->{p_id};
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
 
     $checked->{template} = template::check($config, $params->{template}, 'select-series');
 

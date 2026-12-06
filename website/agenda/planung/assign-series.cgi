@@ -30,7 +30,7 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -39,7 +39,6 @@ sub main {
     #process header
     my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
     $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
-    uac::check($config, $params, $user_presets);
 
     my $permissions = $request->{permissions};
     PermissionError->throw(error=>'Missing permission to scan_series_events')
@@ -226,12 +225,6 @@ sub check_params {
     entry::set_numbers($checked, $params, [
         'id', 'project_id', 'studio_id', 'series_id'
     ]);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
 
     $checked->{template} = template::check($config, $params->{template}, 'assign-series');
 

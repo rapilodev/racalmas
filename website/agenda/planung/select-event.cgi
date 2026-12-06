@@ -23,14 +23,13 @@ use user_selected_events();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
     $params = uac::set_template_permissions($request->{permissions}, $params);
     $params->{loc} = localization::get($config, { user => $session->{user}, file => 'select-event' });
-    uac::check($config, $params, $user_presets);
     return show_events($config, $request);
 }
 
@@ -41,6 +40,8 @@ sub show_events {
     my $params      = $request->{params}->{checked};
     my $permissions = $request->{permissions};
     PermissionError->throw(error=>'Missing permission to read_event') unless $permissions->{read_event} == 1;
+
+    uac::assert_studio_access($config, $request->{user}, $params->{p_id}, $params->{s_id});
 
     my $preset = user_selected_events::get($config, {
         user                    => $request->{user},
@@ -161,12 +162,6 @@ sub check_params {
 
     $checked->{s_id} //= $params->{studio_id}  or die "missing s_id or studio_id";
     $checked->{p_id} //= $params->{project_id} or die "missing p_id or project_id";
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
 
     $checked->{template} = template::check($config, $params->{template}, 'select-event');
 

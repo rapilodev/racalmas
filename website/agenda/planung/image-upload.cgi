@@ -30,7 +30,6 @@ print uac::init($r, \&check_params, \&main, {upload => {limit => $upload_limit}}
 sub main {
     my ($config, $session, $params, $user_presets, $request, $fh) = @_;
     $params = $request->{params}->{checked};
-    uac::check($config, $params, $user_presets);
     my $permissions = $request->{permissions};
 
     if ($params->{action} eq 'upload') {
@@ -183,11 +182,6 @@ sub check_params {
     my $checked = {};
     
     entry::set_numbers($checked, $params, ['project_id', 'studio_id', 'default_studio_id']);
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
     entry::set_strings($checked, $params, [ 'action', 'name', 'description', 'licence', 'upload' ]);
     entry::set_bools($checked, $params, [ 'public' ]);
     $checked->{action} = entry::element_of($params->{action}, ['upload', 'delete', 'show'])

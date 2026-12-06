@@ -32,7 +32,7 @@ use user_stats();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -58,7 +58,6 @@ sub main {
         $out .= template::process($config, template::check($config, $header_template), {})
             if defined $header_template;
     }
-    uac::check($config, $params, $user_presets);
     my %actions = (
         show_series => \&show_series,
         list_series => \&list_series,
@@ -344,7 +343,6 @@ sub assign_event {
 
     # check if event exists,
     # this has to use events::get, since it cannot check for series_id
-    # TODO: check location of studio_id
     my $request2 = {
         params => {
             checked => events::check_params(
@@ -365,8 +363,17 @@ sub assign_event {
     EventExistError->throw(error =>
             "no event found for event_id=$entry->{event_id}, archive=all")
         if scalar(@$events) != 1;
-
     my $event = $events->[0];
+
+    # is event in studio
+    my $studio = studios::get($config, {uac::set($entry,'project_id','studio_id')})->[0]
+        or ExistError->throw(error => 'unknown studio');
+    AssignError->throw(error => 'event location does not match studio')
+        unless ($event->{location}//'') eq ($studio->{location}//'');
+    my $elsewhere = db::get(db::connect($config),
+        'select 1 from calcms_series_events where event_id=? and (project_id<>? or studio_id<>?)',
+        [$entry->{event_id}, $entry->{project_id}, $entry->{studio_id}]);
+    AssignError->throw(error => 'event is assigned to another studio') if @$elsewhere;
 
     #is series assigned to studio
     my $result = series_events::check_permission(
@@ -960,12 +967,6 @@ sub check_params {
         'week_of_month', 'month',
         'nextDay',       'predecessor_id'
     ]);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
 
     if (defined $checked->{series_id}) {
         $checked->{template} = template::check($config, $params->{template}, 'edit-series');

@@ -281,7 +281,7 @@ nav#calcms_nav {
 #calcms_nav select-select,
 #calcms_nav select,
 #calcms_nav option {
-  max-width: 8em;
+  max-width: fit-content;
   border: 0;
   padding: 0;
   border-left: 1px solid var(--nav-border);

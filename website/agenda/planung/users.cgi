@@ -23,7 +23,7 @@ use password_requests();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -33,7 +33,6 @@ sub main {
     my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
     $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
     my $out = template::process($config, template::check($config, 'default.html'), $headerParams);
-    uac::check($config, $params, $user_presets);
 
     our $errors = [];
 
@@ -368,12 +367,6 @@ sub check_params {
 
     entry::set_numbers($checked, $params, [
         'project_id', 'user_id', 'default_studio_id', 'studio_id', 'disabled']);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
 
     entry::set_strings($checked, $params,
         [ 'user_name', 'user_full_name', 'user_email', 'user_password', 'user_password2' ]

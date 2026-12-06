@@ -23,7 +23,7 @@ use user_day_start();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -35,8 +35,6 @@ sub main {
 
     #process header
     print "Content-type:text/plain; charset=UTF-8;\n\n";
-
-    uac::check($config, $params, $user_presets);
     set_start_date($config, $request);
 }
 
@@ -68,11 +66,6 @@ sub check_params {
         'id', 'project_id', 'studio_id', 'day_start'
     ]);
 
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
     return $checked;
 }
 

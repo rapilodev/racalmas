@@ -18,7 +18,7 @@ use JSON;
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -31,7 +31,6 @@ sub main {
         = localization::get($config, {user => $session->{user}, file => 'menu.po'});
     my $out = template::process($config, template::check($config, 'default.html'),
         $headerParams);
-    return unless uac::check($config, $params, $user_presets) == 1;
 
     my $action = $params->{action};
     if (defined $action) {
@@ -193,12 +192,6 @@ sub check_params {
 
     entry::set_numbers($checked, $params, ['project_id', 'studio_id']);
     entry::set_strings($checked, $params, ['table', 'column', 'text']);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
 
     $checked->{template} = template::check($config, $params->{template}, 'edit-help-texts');
     return $checked;

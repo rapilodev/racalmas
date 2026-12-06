@@ -31,13 +31,15 @@ use audio();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {upload => {limit => 700_000_000}});
+print uac::init($r, \&check_params, \&main, {
+    context => 'strict',
+    upload => {limit => 700_000_000}
+});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request, $fh) = @_;
 
     $params = $request->{params}->{checked};
-    uac::check($config, $params, $user_presets);
 
     if ($params->{action} eq 'show') {
         my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
@@ -81,6 +83,11 @@ sub upload_recording {
         ParamError->throw(error => "missing $attr to upload productions")
             unless defined $params->{$attr};
     }
+    series_events::check_permission($request, {
+        permission => 'upload_audio_recordings',
+        check_for  => ['studio','user','events'],
+        uac::set($params,'project_id','studio_id','series_id','event_id'),
+    });
 
     local $config->{access}->{write} = 1;
     ParamError->throw(error => 'Could not get file handle') unless defined $fh;
@@ -157,6 +164,12 @@ sub delete_recording {
             unless defined $params->{$attr};
     }
 
+    series_events::check_permission($request, {
+        permission => 'delete_audio_recordings',
+        check_for  => ['studio','user','events'],
+        uac::set($params,'project_id','studio_id','series_id','event_id'),
+    });
+
     my $audioRecordings = audio_recordings::get($config, {
         project_id => $params->{project_id},
         studio_id  => $params->{studio_id},
@@ -214,6 +227,12 @@ sub show_audio_recording {
         ParamError->throw(error => "missing $attr to show productions")
             unless defined $params->{$attr};
     }
+
+    series_events::check_permission($request, {
+        permission => 'upload_audio_recordings',
+        check_for  => ['studio','user','events'],
+        uac::set($params,'project_id','studio_id','series_id','event_id'),
+    });
 
     my ($event, $start, $end) = get_event($config, $request);
     my $now      = time();
@@ -442,12 +461,6 @@ sub check_params {
     entry::set_numbers($checked, $params, [
         'project_id', 'studio_id', 'default_studio_id', 'series_id', 'event_id', 'id'
     ]);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
 
     $checked->{action} = entry::element_of($params->{action}, ['upload', 'delete', 'show'])
         or ActionError->throw(error => "invalid or missing action");

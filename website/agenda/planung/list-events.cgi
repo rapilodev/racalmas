@@ -38,7 +38,7 @@ use series_dates();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -182,13 +182,6 @@ sub check_params {
     entry::set_numbers($checked, $params,
         ['id', 'project_id', 'studio_id', 'default_studio_id', 'series_id',]);
 
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } elsif (($params->{studio_id}//'') eq '-1') {
-        $checked->{studio_id} = -1;
-    } else {
-        $checked->{studio_id} = $checked->{default_studio_id};
-    }
     entry::set_strings(
         $checked, $params,
         ['search']

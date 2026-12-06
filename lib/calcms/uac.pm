@@ -16,6 +16,7 @@ use auth();
 use params();
 use db();
 use template();
+use context();
 use project();
 use studios();
 use user_settings();
@@ -472,15 +473,13 @@ sub get_user_permissions ($$;$) {
             $max_level                      = $user_role->{level};
         }
         for my $permission (keys %$user_role) {
-            if (($permission ne 'level')
-                && ($permission ne 'id')
-                && ($permission ne 'role')
-                && ($permission ne 'studio_id')
-                && ($permission ne 'project_id'))
-            {
-                $user_permissions->{$permission} = 1
-                  if (defined $user_role->{$permission}) && ($user_role->{$permission} ne '0');
-            }
+            next if ($permission eq 'level')
+              || ($permission eq 'id')
+              || ($permission eq 'role')
+              || ($permission eq 'studio_id')
+              || ($permission eq 'project_id')
+              || !($user_role->{$permission}//'');
+            $user_permissions->{$permission} = 1;
         }
     }
     return $user_permissions;
@@ -570,6 +569,33 @@ sub remove_user_role($$) {
     return 1;
 }
 
+# darf der Nutzer an dieses Projekt/Studio?
+sub user_can_access_studio($$$$) {
+    my ($config, $user, $project_id, $studio_id) = @_;
+    return 0 unless ($project_id//'') =~ /^\d+$/ && ($studio_id//'') =~ /^\d+$/;
+    return 0 unless project::is_studio_assigned($config, {project_id=>$project_id, studio_id=>$studio_id});
+    return 1 if @{ get_admin_user_roles($config, {user=>$user}) };
+    return @{ get_studios_by_user($config, {user=>$user, project_id=>$project_id, studio_id=>$studio_id}) } ? 1 : 0;
+}
+
+sub assert_studio_access($$$$) {
+    my ($config, $user, $project_id, $studio_id) = @_;
+    PermissionError->throw(error => "no access to project $_[2] / studio $_[3]")
+        unless user_can_access_studio($config, $user, $project_id, $studio_id);
+}
+
+# Event darf nur angefasst/kopiert werden, wenn es in einem Studio liegt, auf das der Nutzer Zugriff hat
+sub assert_event_access($$$) {
+    my ($config, $user, $event_id) = @_;
+    ParamError->throw(error => 'invalid event_id') unless ($event_id//'') =~ /^\d+$/;
+    my $rows = db::get(db::connect($config),
+        'select project_id, studio_id from calcms_series_events where event_id=?', [$event_id]);
+    for my $r (@$rows) {
+        return 1 if user_can_access_studio($config, $user, $r->{project_id}, $r->{studio_id});
+    }
+    PermissionError->throw(error => "no access to event $event_id");
+}
+
 #checks
 sub is_user_assigned_to_studio ($$) {
     my ($request, $options) = @_;
@@ -588,137 +614,25 @@ sub is_user_assigned_to_studio ($$) {
     return (@$user_studios == 1);
 }
 
-# print errors at get_user_presets and check for project id and studio id
-# call after header is printed
-sub check($$$) {
-    my ($config, $params, $user_presets) = @_;
-    project::check($config, { project_id => $params->{project_id} });
-    studios::check($config, { studio_id => $params->{studio_id} });
-}
-
 # get user, projects and studios user is assigned to for selected values from params
 # set permissions for selected project and studio
 # return request
 sub get_user_presets($$) {
     my ($config, $options) = @_;
-
     my $user = $options->{user} || '';
     UacError->throw(error => "no user selected") if $user eq '';
+    my $mode = $options->{context} // 'strict';
 
-    my $project_id = $options->{project_id} || '';
-    my $studio_id  = $options->{studio_id}  || '';
+    my $ctx = $mode eq 'none'
+        ? { project => {}, studio => {}, permissions => {}, context_mode => 'none' }
+        : context::validate($config, $user, $options, $mode);
 
-    my $user_settings = user_settings::get($config, { user => $user });
-    $project_id = $user_settings->{project_id} // '' if $project_id eq '';
-    my $defaults = user_default_studios::get($config, { user => $user, project_id => $project_id });
-    $studio_id = $defaults->{studio_id} // $user_settings->{studio_id}  // '' if $studio_id eq '';
-
-    #get
-    my $admin_roles = get_admin_user_roles($config, { user => $user });
-
-    #get all projects by user
-    my $projects = uac::get_projects_by_user($config, { user => $user });
-    UacError->throw(error => "no project is assigned to user") if scalar @$projects == 0;
-
-    $projects = project::get($config) if (@$admin_roles > 0);
-    my @projects = reverse sort { $a->{end_date} cmp $b->{end_date} } (@$projects);
-    $projects = \@projects;
-
-    if ($project_id ne '' && $project_id ne '-1') {
-        UacError->throw(error => "project $project_id is not assigned to user $user")
-        if none { $_->{project_id} eq $project_id } @projects;
-    } else {
-        $project_id = $projects->[0]->{project_id};
-    }
-
-    #check if studios are assigned to project
-    my $studios = project::get_studios($config, { project_id => $project_id });
-    UacError->throw(error => "no studio is assigned to project") if scalar @$studios == 0;
-
-    if (scalar @$admin_roles == 0) {
-
-        #get all studios by user
-        $studios = uac::get_studios_by_user($config, { user => $user, project_id => $project_id });
-        UacError->throw(error =>"no studio is assigned to user") if scalar @$studios == 0;
-        if (($studio_id ne '') && ($studio_id ne '-1')) {
-            UacError->throw(error=>"studio is not assigned to user")
-            if none { $_->{id} eq $studio_id } @$studios;
-        } else {
-            $studio_id = $studios->[0]->{id} unless defined $studio_id;
-        }
-    } else {
-
-        #for admin get studios by project
-        $studios = studios::get($config, { project_id => $project_id });
-        if (($studio_id ne '') && ($studio_id ne '-1')) {
-            UacError->throw(error=>"studio $studio_id is not assigned to project $project_id")
-            if none { $_->{id} eq $studio_id } @$studios;
-        } else {
-            $studio_id = $studios->[0]->{id} unless defined $studio_id;
-        }
-    }
-
-    my $permissions =
-      uac::get_user_permissions($config, { user => $user, project_id => $project_id, studio_id => $studio_id });
-    if ($permissions->{admin} == 1) {
-        for my $key (keys %$permissions) {
-            $permissions->{$key} = 1;
-        }
-    }
-
-    #set studios and projects as selected, TODO:do in JS
-    my $selectedProject = {};
-    for my $project (@$projects) {
-        if ($project_id eq $project->{project_id}) {
-            $project->{selected} = 'selected="selected"';
-            $selectedProject = $project;
-            last;
-        }
-    }
-
-    my $selectedStudio = {};
-    for my $studio (@$studios) {
-        if ($studio_id eq $studio->{id}) {
-            $studio->{selected} = 'selected="selected"';
-            $selectedStudio = $studio;
-            last;
-        }
-    }
-
-    my $logout_url = (split(/\//, $0))[-1];
-
-    my $result = {
+    return {
+        %$ctx,
         user       => $user,
-        logout_url => $logout_url,
-
-        project_id => $project_id,        # from parameter or default
-        projects   => $projects,
-        project    => $selectedProject,
-
-        studio_id => $studio_id,          # from parameter or default
-        studios   => $studios,
-        studio    => $selectedStudio,
-
-        permissions => $permissions,      # from parameter or default
-        config      => $config
+        logout_url => (split(/\//, $0))[-1],
+        config     => $config,
     };
-    return $result;
-}
-
-sub setDefaultProject ($$) {
-    my ($params, $user_presets) = @_;
-
-    $params->{project_id} = $user_presets->{project_id}
-      if (!defined $params->{authAction}) || ($params->{authAction} eq '') || ($params->{authAction} eq 'login');
-    return $params;
-}
-
-sub setDefaultStudio($$) {
-    my ($params, $user_presets) = @_;
-
-    $params->{studio_id} = $user_presets->{studio_id}
-      if (!defined $params->{authAction}) || ($params->{authAction} eq '') || ($params->{authAction} eq 'login');
-    return $params;
 }
 
 #set user preset properties to request
@@ -730,7 +644,7 @@ sub prepare_request ($$) {
     }
 
     #enrich menu parameters
-    for my $key ('studio_id', 'project_id', 'studio', 'project', 'studios', 'projects', 'user', 'logout_url') {
+    for my $key ('studio_id', 'project_id', 'studio', 'project', 'user', 'logout_url') {
         $request->{params}->{checked}->{presets}->{$key} = $user_presets->{$key};
     }
     return $request;
@@ -805,6 +719,7 @@ sub error_handler {
 
 sub init{
     my ($r, $check_params, $main, $options) = @_;
+    $options //= {};
     try {
         my ($params, $fh) = params::get($r, $options);
         my $config = config::get('../config/config.cgi');
@@ -825,33 +740,39 @@ sub init{
         return $error if $error;
         $params = $session->{params};
 
-        my $user_presets = uac::get_user_presets(
-            $config,
-            {
-                user       => $session->{user},
-                project_id => $params->{project_id},
-                studio_id  => $params->{studio_id}
-            }
-       );
+        # check valid user 
+        my $account = uac::get_user($config, $session->{user});
+        PermissionError->throw(error => 'account disabled') if $account->{disabled};
+
+        # the one and only validation of project_id / studio_id
+        my $user_presets = uac::get_user_presets($config, {
+            user       => $session->{user},
+            project_id => $params->{project_id},
+            studio_id  => $params->{studio_id},
+            context    => $options->{context},
+        });
+
+        my $checked = $check_params->($config, $params);
+        if (defined $user_presets->{project_id}) {
+            # validated values are authoritative, whatever check_params did
+            $checked->{project_id}        = $user_presets->{project_id};
+            $checked->{studio_id}         = $user_presets->{studio_id};
+            $checked->{default_studio_id} = $user_presets->{studio_id};   # compat
+            $checked->{context_mode}      = $user_presets->{context_mode};
+        }
         $params->{default_studio_id} = $user_presets->{studio_id};
-        $params = uac::setDefaultStudio($params, $user_presets);
-        $params = uac::setDefaultProject($params, $user_presets);
 
         my $request = {
-            url => $ENV{QUERY_STRING} || '',
-            params => {
-                original => $params,
-                checked  => $check_params->($config, $params),
-            },
+            url    => $ENV{QUERY_STRING} || '',
+            params => { original => $params, checked => $checked },
         };
-
-        #set user at params->presets->user
         $request = uac::prepare_request($request, $user_presets);
         return $main->($config, $session, $params, $user_presets, $request, $fh);
     } catch {
+        my $e = $_;
+        return context::error_response($e) if blessed $e && $e->isa('ContextError');
         print STDERR uac::error_handler(@_);
-        exit if blessed($_) && $_->isa("APR::Error");
-        # ^ silent quit on exit
+        exit if blessed($e) && $e->isa("APR::Error");
         print uac::error_handler(@_);
     };
 }

@@ -26,7 +26,7 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -43,7 +43,6 @@ sub main {
     } else {
         $out .= template::process($config, template::check($config, 'default.html'), $headerParams);
     }
-    uac::check($config, $params, $user_presets);
 
     if ($action eq 'show_dates') {
         print "Content-Type:text/html\n\n";

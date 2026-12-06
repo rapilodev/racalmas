@@ -35,7 +35,7 @@ use eventOps();
 use images();
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -51,7 +51,6 @@ sub main {
             template::check($config, 'event-header.html'),
             $headerParams);
     }
-    uac::check($config, $params, $user_presets);
     $params->{action} //= 'edit';
     return $out . show_event($config, $request) if $params->{action} eq 'edit';
     return $out . show_new_event($config, $request) if ($params->{action} eq 'show_new_event')
@@ -123,6 +122,7 @@ sub show_event {
 
     # for rerun, deprecated
     if (defined $params->{source_event_id}) {
+        uac::assert_event_access($config, $request->{user}, $params->{source_event_id});
         my $event2 = series::get_event(
             $config,
             {
@@ -311,6 +311,8 @@ sub show_new_event {
         ActionError->throw(error => "invalid action");
     }
 
+    uac::assert_event_access($config, $request->{user}, $params->{source_event_id})
+        if defined $params->{source_event_id};
     my $event = eventOps::getNewEvent($config, $params, $params->{action});
 
     #copy event to template params
@@ -687,12 +689,6 @@ sub check_params {
         'user_id', 'series_id',  'event_id',  'source_event_id',
         'episode'
     ]);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
 
     #scalars
     entry::set_strings($checked, $params,

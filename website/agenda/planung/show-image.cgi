@@ -19,12 +19,11 @@ use images();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
-    uac::check($config, $params, $user_presets);
     return showImage($config, $request);
 }
 
@@ -70,12 +69,6 @@ sub check_params {
     entry::set_numbers($checked, $params, [
         'project_id', 'studio_id', 'series_id', 'event_id'
     ]);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
 
     return $checked;
 }

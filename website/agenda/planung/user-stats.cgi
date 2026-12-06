@@ -21,7 +21,7 @@ use user_stats();
 use localization();
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -31,7 +31,6 @@ sub main {
     my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
     $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
     my $out =  template::process($config, template::check($config, 'default.html'), $headerParams);
-    uac::check($config, $params, $user_presets);
     return $out . show_active_users($config, $request) if $params->{action} eq 'show-active-users';
     return $out . show_user_stats($config, $request)  if $params->{action} eq 'show-user-stats';
     ActionError->throw(error=>'Invalid action');
@@ -83,12 +82,6 @@ sub check_params {
 
     entry::set_numbers($checked, $params, [
         'project_id', 'default_studio_id', 'studio_id', 'series_id']);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
 
     return $checked;
 }

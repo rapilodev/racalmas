@@ -24,12 +24,11 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
-    uac::check($config, $params, $user_presets);
     my $permissions = $request->{permissions};
     PermissionError->throw(error=>'Missing permission to create_event_from_schedule')
         unless $permissions->{create_event_from_schedule} == 1;
@@ -207,12 +206,6 @@ sub check_params {
     entry::set_numbers($checked, $params, [
         'id', 'project_id', 'studio_id', 'series_id', 'duration']);
     $checked->{"duration".$checked->{duration}}='selected="selected"';
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
 
     $checked->{template} = template::check($config, $params->{template}, 'create-events');
 

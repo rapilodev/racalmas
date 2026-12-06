@@ -20,6 +20,7 @@ use Try::Tiny();
 use Scalar::Util qw(blessed);
 use Exception::Class(
     'AuthError',
+    'ContextError' => { fields => [ 'code', 'mode' ] },
     'SessionError' => { isa => 'AuthError' },
     'LoginError'   => { isa => 'AuthError', fields => [ 'user' ] },
     'LogoutError'  => { isa => 'AuthError', fields => [ 'user' ] },

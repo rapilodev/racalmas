@@ -27,7 +27,7 @@ use mail();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -40,7 +40,6 @@ sub main {
         $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
         $out .= template::process($config, template::check($config, 'default.html'), $headerParams);
     }
-    uac::check($config, $params, $user_presets);
 
     $config->{access}->{write} = 0;
     if ($params->{action} eq 'send') {
@@ -203,12 +202,6 @@ sub check_params {
 
     entry::set_strings($checked, $params, [
         'subject', 'to', 'cc', 'content']);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
 
     $checked->{action} = entry::element_of($params->{action}, ['send']);
     return $checked;

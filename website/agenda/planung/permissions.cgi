@@ -14,7 +14,7 @@ use uac();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -25,11 +25,6 @@ sub check_params {
     my ($config, $params) = @_;
     my $checked = {};
     entry::set_numbers($checked, $params, ['project_id', 'studio_id',]);
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
 
     return $checked;
 }

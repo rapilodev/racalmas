@@ -10,13 +10,13 @@
 
 <TMPL_IF .allow.read_event>
 <div class="desktop"><a id="menu_calendar" 
-    href="calendar.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR studio_id>">
+    href="calendar.cgi?">
 <sprite-icon name="calendar"></sprite-icon><TMPL_VAR .loc.calendar>
 </a></div>
 </TMPL_IF>
 
 <TMPL_IF .allow.read_series>
-<div class="desktop"><a href="series.cgi?action=list_series&project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR default_studio_id>">
+<div class="desktop"><a href="series.cgi?action=list_series&">
 <sprite-icon name="list"></sprite-icon><TMPL_VAR .loc.series>
 </a></div>
 </TMPL_IF>
@@ -31,90 +31,81 @@
 <div id="close-menu"  onclick="$('#calcms_nav').removeClass('open')"><a><sprite-icon name="close"></sprite-icon><TMPL_VAR .loc.button_close></a></div>
 
 <TMPL_IF allow.create_event_from_schedule>
-<div><a href="create-events.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR default_studio_id>&action=show_events">
+<div><a href="create-events.cgi?&action=show_events">
 <sprite-icon name="create-events"></sprite-icon><TMPL_VAR .loc.create-events>
 </a></div>
 </TMPL_IF>
 
 <TMPL_IF allow.read_user>
-<div><a href="notify-events.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR default_studio_id>&duration=7">
+<div><a href="notify-events.cgi?&duration=7">
 <sprite-icon name="notify"></sprite-icon><TMPL_VAR .loc.notify-events>
 </a></div>
 </TMPL_IF>
 
 <TMPL_IF .allow.read_playout>
-<div><a href="show-playout.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR default_studio_id>">
+<div><a href="show-playout.cgi?">
 <sprite-icon name="play-circle"></sprite-icon><TMPL_VAR .loc.playout>
 </a></div>
 </TMPL_IF>
 
 <TMPL_IF .allow.read_user>
-<div><a href="users.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR default_studio_id>">
+<div><a href="users.cgi?">
 <sprite-icon name="accounts"></sprite-icon><TMPL_VAR .loc.users></a></div>
 </TMPL_IF>
 
 <TMPL_IF .allow.read_role>
-<div><a href="roles.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR default_studio_id>">
+<div><a href="roles.cgi?">
 <sprite-icon name="rule"></sprite-icon><TMPL_VAR .loc.roles></a></div>
 </TMPL_IF>
 
 <TMPL_IF .allow.read_studio_timeslot_schedule>
-<div><a href="studio-timeslots.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR default_studio_id>">
+<div><a href="studio-timeslots.cgi?">
 <sprite-icon name="schedule"></sprite-icon><TMPL_VAR .loc.timeslots></a></div>
 </TMPL_IF>
 
 <TMPL_IF .allow.read_studio>
-<div><a href="studios.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR default_studio_id>">
+<div><a href="studios.cgi?">
 <sprite-icon name="home"></sprite-icon><TMPL_VAR .loc.studios></a></div>
 </TMPL_IF>
 
 <TMPL_IF .allow.read_project>
-<div><a href="projects.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR default_studio_id>">
+<div><a href="projects.cgi?">
 <sprite-icon name="antenna"></sprite-icon><TMPL_VAR .loc.projects></a></div>
 </TMPL_IF>
 
 <TMPL_IF .allow.read_schedule>
-<div><a href="work-time.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR default_studio_id>">
+<div><a href="work-time.cgi?">
 <sprite-icon name="schedule"></sprite-icon><TMPL_VAR .loc.schedule></a></div>
 </TMPL_IF>
 
 <TMPL_IF .allow.read_user_stats>
-<div><a href="user-stats.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR default_studio_id>&action=show-user-stats">
+<div><a href="user-stats.cgi?&action=show-user-stats">
 <sprite-icon name="activity"></sprite-icon><TMPL_VAR .loc.user-stats></a></div>
 </TMPL_IF>
 
 <TMPL_IF .allow.edit_help_texts>
-<div><a id="edit_help_texts" href="help-texts.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR studio_id>&action=edit">
+<div><a id="edit_help_texts" href="help-texts.cgi?&action=edit">
 <sprite-icon name="help"></sprite-icon><TMPL_VAR .loc.edit-help-texts></a></div>
 </TMPL_IF>
 
-<div title="<TMPL_VAR .loc.profile>"><a href="user-settings.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR default_studio_id>">
+<div title="<TMPL_VAR .loc.profile>"><a href="user-settings.cgi?">
 <sprite-icon name="settings"></sprite-icon><TMPL_VAR .loc.profile></a></div>
 
-<div title="<TMPL_VAR .loc.help>"><a href="help.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR default_studio_id>">
+<div title="<TMPL_VAR .loc.help>"><a href="help.cgi?">
 <sprite-icon name="help"></sprite-icon><TMPL_VAR .loc.help></a></div>
 
 <!--end dropdown content -->
 </div>
 
 <div class="mobile desktop">
-<select id="studio_id" name="studio_id" onchange="set_studio($(this).val())">
-<TMPL_LOOP .presets.studios>
-<option value="<TMPL_VAR id>" <TMPL_IF selected> selected="selected"</TMPL_IF> >
-<sprite-icon name="home"></sprite-icon><TMPL_VAR name>
-</option>
-</TMPL_LOOP>
+<select id="project_id" name="project_id">
+  <option value="<TMPL_VAR project_id>" selected="selected"><TMPL_VAR .presets.project.name></option>
 </select>
 </div>
 
 <div class="mobile desktop">
-<select id="project_id" name="project_id" onchange="set_project($(this).val())">
-<TMPL_LOOP .presets.projects>
-<option value="<TMPL_VAR project_id>" <TMPL_IF selected> selected="selected"</TMPL_IF> >
-<sprite-icon name="home"></sprite-icon>
-<TMPL_VAR name>
-</option>
-</TMPL_LOOP>
+<select id="studio_id" name="studio_id">
+  <option value="<TMPL_VAR studio_id>" selected="selected"><TMPL_VAR .presets.studio.name></option>
 </select>
 </div>
 

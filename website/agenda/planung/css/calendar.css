@@ -337,7 +337,7 @@ div#calendar
 }
 
 #calendar table {
-    border-collapse: collapse;
+    border-collapse: separate;
 }
 
 #calendar table td {

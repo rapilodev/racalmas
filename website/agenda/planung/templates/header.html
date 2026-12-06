@@ -12,7 +12,9 @@ Content-Type: text/html; charset=UTF-8;
     <TMPL_IF arefresh_time><meta http-equiv="refresh" content="<TMPL_VAR refresh_time>;url=<TMPL_VAR refresh_url escape=url>"></TMPL_IF>
     <TMPL_INCLUDE header-head.html>
 </head>
-<body>
+<body data-project-id="<TMPL_VAR project_id>"
+      data-studio-id="<TMPL_VAR studio_id>"
+      data-context-mode="<TMPL_VAR context_mode>">
 <TMPL_IF action_result>
     <br/> <br/> <br/>
     <div class="ok head"><TMPL_VAR action_result></div>

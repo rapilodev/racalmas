@@ -31,7 +31,7 @@ use playout();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -40,8 +40,6 @@ sub main {
     #process header
     my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
     $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
-
-    uac::check($config, $params, $user_presets);
 
     if (defined $params->{action}) {
         deleteFromPlayout($config, $request) if ($params->{action} eq 'delete');
@@ -100,12 +98,6 @@ sub check_params {
         if ((defined $params->{$param}) && ($params->{$param} =~ /(\d\d\d\d\-\d\d\-\d\d \d\d\:\d\d)/)) {
             $checked->{$param} = $1 . ':00';
         }
-    }
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
     }
 
     #$checked->{template}=template::check($config, $params->{template},'playout');

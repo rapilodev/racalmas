@@ -37,27 +37,12 @@ use user_day_start();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
     $params->{expires} = $session->{expires};
-
-    #add "all" studio to select box
-    unshift @{$user_presets->{studios}},
-      {
-        id   => -1,
-        name => '-all-'
-      };
-
-    # select studios, TODO: do in JS
-    if ($params->{studio_id} eq '-1') {
-        for my $studio (@{$user_presets->{studios}}) {
-            delete $studio->{selected};
-            $studio->{selected} = 1 if $params->{studio_id} eq $studio->{id};
-        }
-    }
 
     $params = $request->{params}->{checked};
     my $headerParams =
@@ -181,20 +166,6 @@ sub check_params {
 
     $checked->{day_start} = $config->{date}->{day_starting_hour};
     $checked->{day_start} %= 24;
-
-    if (defined $checked->{studio_id}) {
-
-        # a studio is selected, use the studio from parameter
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } elsif ((defined $params->{studio_id}) && ($params->{studio_id} eq '-1')) {
-
-        # all studios selected, use -1
-        $checked->{studio_id} = -1;
-    } else {
-
-        # no studio given, use default studio
-        $checked->{studio_id} = $checked->{default_studio_id};
-    }
 
     for my $param ('expires') {
         $checked->{$param} = time::check_datetime($params->{$param});

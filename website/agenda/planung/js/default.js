@@ -431,66 +431,12 @@ function openNewTab(url) {
     window.open(url, '_blank');
 }
 
-function set_studio(id) {
-    var url = window.location.href;
-    //split by #
-    var comment = url.split(/\#/);
-    url = comment.shift();
-    comment = comment.join('#');
-    //split by ?
-    var parts = url.split(/\?/);
-    url = parts.shift();
-    //split by &
-    parts = parts.join('?').split(/\&+/);
-    var params = [];
-    if (parts.length > 0) {
-        for (index in parts) {
-            //add all name value pairs but studio id
-            var pair = parts[index];
-            if (!pair.match(/^studio_id=/)) params.push(pair);
-        }
-    }
-    //add studio id
-    if (id == null) id = -1;
-    if (id == '') id = -1;
-    params.push('studio_id=' + id);
-    //append parameters to url
-    url += '?' + params.join('&');
-    if ((comment != null) && (comment != '')) url += '#' + comment;
-    window.location = url;
-}
+function getProjectId() { return Context.projectId; }
+function getStudioId()  { return Context.studioId; }
 
-function set_project(id) {
-    var url = window.location.href;
-    //split by #
-    var comment = url.split(/\#/);
-    url = comment.shift();
-    comment = comment.join('#');
-    //split by ?
-    var parts = url.split(/\?/);
-    url = parts.shift();
-    //split by &
-    parts = parts.join('?').split(/\&+/);
-    var params = [];
-    if (parts.length > 0) {
-        for (index in parts) {
-            //add all name value pairs but project id
-            var pair = parts[index];
-            if (
-                (!pair.match(/^project_id=/))
-                && (!pair.match(/^studio_id=/))
-            ) params.push(pair);
-        }
-    }
-    //add project id
-    if (id == null) id = -1;
-    if (id == '') id = -1;
-    params.push('project_id=' + id);
-    //append parameters to url
-    url += '?' + params.join('&');
-    if ((comment != null) && (comment != '')) url += '#' + comment;
-    window.location = url;
-}
+// kept for old inline handlers
+function set_project(id) { return Context.setProject(id); }
+function set_studio(id)  { return Context.setStudio(id); }
 
 function contains(s, t) {
     if (s == false) return false;
@@ -895,41 +841,6 @@ function getUrlParameter(name) {
     return params.get(name);
 }
 
-function getProjectId() {
-    return $('#project_id').val();
-}
-
-function getStudioId() {
-    return $('#studio_id').val();
-}
-
-//set project id and studio id
-function setMissingUrlParameters() {
-    console.log("check");
-    var project_id = $('#project_id').val();
-    var studio_id = $('#studio_id').val();
-    if (project_id == null) project_id = '';
-    if (studio_id == null) studio_id = '';
-    if (
-        (project_id != getUrlParameter('project_id'))
-        || (studio_id != getUrlParameter('studio_id'))
-    ) {
-        var project_id = $('#project_id').val();
-        var studio_id = $('#studio_id').val();
-        var url = window.location.href;
-        if (project_id == null) {
-            console.log("check called too fast");
-            return;
-        }
-        if (studio_id == null) {
-            console.log("check called too fast");
-            return;
-        }
-        url = setUrlParameter(url, 'project_id', project_id);
-        url = setUrlParameter(url, 'studio_id', studio_id);
-    }
-}
-
 function checkSession() {
     var datetime = $('#logout').attr('expires');
     if (datetime == '') return;
@@ -1207,7 +1118,6 @@ async function initComponents(container){
 async function setupComponents(container) {
   //  $('body').css("visibility", "hidden");
     checkSession();
-    setMissingUrlParameters();
 
     /*
 //    if (getController() == 'calendar') {

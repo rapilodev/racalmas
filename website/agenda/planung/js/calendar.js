@@ -105,8 +105,6 @@ function update_urlParameters(url) {
     if (url == null) url = window.location.href;
     url = url.replace("calendar-content.cgi", "calendar.cgi");
 
-    url = setUrlParameter(url, 'project_id', $('#project_id').val());
-    url = setUrlParameter(url, 'studio_id', $('#studio_id').val());
     url = setUrlParameter(url, 'date', currentDate());
     url = setUrlParameter(url, 's', isChecked('#show_schedule') ? 1 : 0);
     url = setUrlParameter(url, 'e', isChecked('#show_events') ? 1 : 0);
@@ -249,10 +247,8 @@ function stopMouseTracking() {
 // --- Dialogs ---
 
 function checkStudio() {
-    if ($('#studio_id').val() != '-1') {
-        return 1;
-    }
-    showDialog({ title: "please select a studio" });
+    if (getProjectId() !== '-1' && getStudioId() !== '-1') return 1;
+    showDialog({ title: "please select a studio", buttons: { Cancel() { $(this).closest('div#dialog').remove(); } } });
     return 0;
 }
 

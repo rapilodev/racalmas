@@ -23,12 +23,11 @@ use user_selected_events();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
-    return unless uac::check($config, $params, {}) == 1;
     return log_event_selection($config, $request, $session->{user});
 }
 

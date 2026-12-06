@@ -31,7 +31,7 @@ our $actions = {
 };
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -40,7 +40,6 @@ sub main {
     my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
     $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
     my $out = template::process($config, template::check($config, 'roles.html'), $headerParams);
-    uac::check($config, $params, $user_presets);
 
     if (defined $params->{action}) {
         return $out .= save_roles($config, $request) if ($params->{action} eq 'save');
@@ -408,12 +407,6 @@ sub check_params {
     entry::set_numbers($checked, $params, [
         'project_id', 'studio_id', 'default_studio_id'
         ]);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
 
     #permission fields
     for my $key (keys %$params) {

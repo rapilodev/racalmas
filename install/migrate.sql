@@ -381,3 +381,12 @@ RENAME TABLE calcms_series_events TO calcms_series_events_old,
 
 ALTER TABLE `calcms`.`calcms_roles`
 ADD COLUMN `update_event_after_day` TINYINT(1) UNSIGNED NOT NULL AFTER `update_event_time`;
+
+-- 2026-12-05 add admin
+
+create table calcms_project_admins (
+    project_id int not null,
+    user_id    int not null,
+    created_at timestamp default current_timestamp,
+    primary key (project_id, user_id)
+);

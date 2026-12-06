@@ -18,7 +18,7 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, { context => 'none' });
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;

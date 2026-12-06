@@ -32,13 +32,12 @@ binmode STDOUT, ":encoding(utf8)";
 
 my $r = shift;
 
-print uac::init($r, \&check_params, \&main);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
 
-    uac::check($config, $params, $user_presets);
     my $local_media_dir = $config->{locations}->{local_media_dir};
     my $local_media_url = $config->{locations}->{local_media_url};
 
@@ -236,12 +235,6 @@ sub check_params {
     ]);
     $checked->{limit} //= 100;
     $checked->{limit} = 100 if $checked->{limit} < 0 or $checked->{limit} > 100;
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
 
     entry::set_strings($checked, $params, [
         'name', 'description', 'licence', 'filename', 'target', 'search' ]);
