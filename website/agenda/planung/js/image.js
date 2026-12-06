@@ -84,6 +84,10 @@ class ImageManager {
             if (e.target.closest("#sidebar-upload-btn")) this.prepareUpload();
         });
 
+        this.container.addEventListener("change", (e) => {
+            if (e.target.matches("#filter-studio, #filter-mine")) this.handleSearch();
+        });
+
         const urlParams = new URLSearchParams({
             action: "show", project_id: this.projectId, studio_id: this.studioId
         }).toString();
@@ -94,13 +98,13 @@ class ImageManager {
         ]);
         this.permissions = perms;
 
-        const searchInput = this.container.querySelector("input#search-field"); 
-        if (searchInput) { 
-            searchInput.value = this.currentSearchQuery; 
-            searchInput.addEventListener('keypress', (event) => { 
+        const searchInput = this.container.querySelector("input#search-field");
+        if (searchInput) {
+            searchInput.value = this.currentSearchQuery;
+            searchInput.addEventListener('keypress', (event) => {
                 if (event.key === 'Enter') {
-                    event.preventDefault(); 
-                    this.handleSearch(); 
+                    event.preventDefault();
+                    this.handleSearch();
                 }
             });
         }
@@ -115,7 +119,10 @@ class ImageManager {
     }
 
     async loadData(query) {
-        const params = { action: "get", project_id: this.projectId, studio_id: this.studioId };
+        const params = { action: "get", project_id: this.projectId, studio_id: this.studioId, limit: 100 };
+        // project/studio only as optional pre-filter, all images are visible
+        if (this.container.querySelector("#filter-studio")?.checked) { params.pid = this.projectId; params.sid = this.studioId; }
+        if (this.container.querySelector("#filter-mine")?.checked) params.mine = 1;
         if (query) params.search = query;
         const json = await getJson("image.cgi", params);
         await this.processAndRender(json);
@@ -159,8 +166,8 @@ class ImageManager {
                 id: "img_" + image.id,
                 className: `image inactive ${isNew ? "upload-placeholder" : ""}`,
                 dataset: { filename: image.filename },
-                style: isNew 
-                    ? { backgroundColor: "#e0e0e0", display: "flex" } 
+                style: isNew
+                    ? { backgroundColor: "#e0e0e0", display: "flex" }
                     : { backgroundImage: `url('${url}')` },
                 onclick: () => {
                     this.setActiveThumbnail(div);
@@ -250,7 +257,7 @@ class ImageManager {
 
     async processUpload(file) {
         if (!file.type.startsWith("image/")) return showError("Not an image");
-        const nameField = this.getField("name");        
+        const nameField = this.getField("name");
         const fd = new FormData();
         fd.append("project_id", this.projectId);
         fd.append("studio_id", this.studioId);
@@ -299,7 +306,8 @@ class ImageManager {
         const saveBtn = this.container.querySelector("#save-image");
         if (saveBtn) {
             saveBtn.innerHTML = "";
-            saveBtn.append(this._btn("save", loc.button_save_image || "Save", () => this.saveImage(this.getFormData())));
+            if (image.permissions?.update_image)
+                saveBtn.append(this._btn("save", loc.button_save_image || "Save", () => this.saveImage(this.getFormData())));
         }
     }
 
@@ -319,7 +327,7 @@ class ImageManager {
         let cancel_button = this._btn("cancel", loc["button_cancel"] || "Back", () => { this.close(); this.commitHandler(image); });
         cancel_button.classList.add("primary");
         tools.append(cancel_button);
-        
+
         if (image.public == 1 || image.public === "1") {
             let assign_btn =             this._btn("assign", loc["label_assign_to_" + this.target] || "Assign", () => { this.close(); this.commitHandler(image); });
             assign_btn.classList.add("primary");
@@ -336,7 +344,7 @@ class ImageManager {
             tools.append(this._btn("upload", loc.button_upload_image || "Upload New Image", () => this.prepareUpload(), "width-full"));
         }
 
-        if (this.permissions.delete_image_others) {
+        if (image.permissions?.delete_image) {
             let btn = this._btn("delete", loc.button_delete_image || "Delete", () => {
                 if (confirm("Delete this image?")) this.deleteImage(image.filename);
             });

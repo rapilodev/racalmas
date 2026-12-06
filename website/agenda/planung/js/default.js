@@ -14,15 +14,15 @@ if (!customElements.get('tool-tip')) {
       z-index: 999999;
       pointer-events: none;
       white-space: nowrap;
-      
+
       display: block;
-      padding: 8px 14px; 
+      padding: 8px 14px;
       background: #666;
       color: #ffffff;
       border-radius: 6px;
       font-size: 0.875rem;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-      
+
       opacity: 0.0;
       transform: translateY(4px);
       transition: opacity 0.5s ease, transform 0.5s ease;
@@ -48,7 +48,7 @@ if (!customElements.get('tool-tip')) {
     connectedCallback() {
       const trigger = this.firstElementChild;
       const tipText = this.getAttribute('text');
-      
+
       if (!trigger || !tipText) return;
 
       const visibleText = trigger.textContent.trim();
@@ -86,13 +86,13 @@ if (!customElements.get('tool-tip')) {
 
       const trigger = this.firstElementChild;
       const triggerRect = trigger.getBoundingClientRect();
-      
+
       this.#tipEl.style.display = 'block';
       const tipRect = this.#tipEl.getBoundingClientRect();
 
       const gap = 8;
       const spaceAtTop = triggerRect.top - tipRect.height - gap;
-      
+
       let topPosition;
       let leftPosition = triggerRect.left + (triggerRect.width / 2) - (tipRect.width / 2);
 
@@ -104,7 +104,7 @@ if (!customElements.get('tool-tip')) {
 
       this.#tipEl.style.top = `${topPosition}px`;
       this.#tipEl.style.left = `${leftPosition}px`;
-      
+
       requestAnimationFrame(() => {
         this.#tipEl.classList.add('visible');
       });
@@ -214,7 +214,7 @@ if (!customElements.get('enhanced-select')) {
         this._btnText = null;
       }
       get value() { return this._realSelect?.value; }
-      set value(val) { 
+      set value(val) {
         if (this._realSelect) {
           this._realSelect.value = val;
           this._realSelect.dispatchEvent(new Event('change', { bubbles: true }));
@@ -282,17 +282,17 @@ if (!customElements.get('sprite-icon')) {
         static get observedAttributes() {
             return ['name'];
         }
-    
+
         connectedCallback() {
             this.renderIcon();
         }
-    
+
         attributeChangedCallback(attrName, oldValue, newValue) {
             if (attrName === 'name' && oldValue !== newValue) {
                 this.renderIcon();
             }
         }
-    
+
         renderIcon() {
             const iconName = this.getAttribute('name');
             if (!iconName) return;
@@ -321,7 +321,7 @@ if (!customElements.get('link-button')) {
           if (!url) return;
           const isMiddleClick = event.button === 1;
           const isPrimaryWithModifiers = event.button === 0 && (event.ctrlKey || event.metaKey || event.shiftKey);
-    
+
           if (isMiddleClick || isPrimaryWithModifiers) {
             window.open(url, '_blank', 'noopener,noreferrer');
             return;
@@ -392,7 +392,7 @@ if (!customElements.get('copyable-id')) {
             <span class="c" id="t"><slot></slot></span>
           </div>
         `;
-    
+
         this.shadowRoot.getElementById('b').addEventListener('click', () => {
           const s = window.getSelection();
           const r = document.createRange();
@@ -466,7 +466,7 @@ function icon(project_id, studio_id, filename) {
 
 function set_breadcrumb(s) {
     document.getElementById('breadcrumb').innerHTML = s;
-    document.title = s;    
+    document.title = s;
 }
 
 function showError(s) {
@@ -545,8 +545,8 @@ function loadCss(url) {
 }
 
 // should replace updateContainer
-async function loadHtmlFragment ({url, selector = null, target = null } = {}) { 
-    try { 
+async function loadHtmlFragment ({url, selector = null, target = null } = {}) {
+    try {
         const response = await fetch(url);
         if (!response.ok) {
             if (response.status == 401) {
@@ -563,7 +563,7 @@ async function loadHtmlFragment ({url, selector = null, target = null } = {}) {
             temp.innerHTML = rawHtml.trim();
             const element = temp.content.querySelector(selector);
             if (element) {
-                content = element.outerHTML; 
+                content = element.outerHTML;
             } else {
                 console.warn(`Selector "${selector}" not found in response. Returning full response.`);
                 content = rawHtml;
@@ -613,7 +613,7 @@ async function fetchJson(url, options = {}) {
         headers = {},
         showErrors = true
     } = options;
-    
+
     try {
         const fetchOptions = {
             method: method.toUpperCase(),
@@ -623,7 +623,7 @@ async function fetchJson(url, options = {}) {
                 ...headers
             }
         };
-        
+
         // Handle URL params for GET/DELETE or body for POST/PUT/PATCH
         if (['GET', 'HEAD', 'DELETE'].includes(fetchOptions.method)) {
             // Add params to URL
@@ -661,7 +661,7 @@ async function fetchJson(url, options = {}) {
             error.type = 'INVALID_CONTENT_TYPE';
             throw error;
         }
-        
+
         // Parse JSON
         let json;
         try {
@@ -672,14 +672,14 @@ async function fetchJson(url, options = {}) {
             error.cause = e;
             throw error;
         }
-        
+
         // Check application-level errors
         if (json.error) {
             const error = new Error(json.error);
             error.type = 'APPLICATION_ERROR';
             throw error;
         }
-        
+
         // Check HTTP status
         if (!response.ok) {
             const error = new Error(response.statusText || `HTTP ${response.status}`);
@@ -687,9 +687,9 @@ async function fetchJson(url, options = {}) {
             error.status = response.status;
             throw error;
         }
-        
+
         return json;
-        
+
     } catch (error) {
         if (showErrors) {
             showError(error.message);
@@ -994,8 +994,8 @@ function setInputAutoWidth() {
 }
 
 function getTextareaHeight(textarea) {
-    textarea.style.height = "auto"; 
-    return textarea.scrollHeight + 32; 
+    textarea.style.height = "auto";
+    return textarea.scrollHeight + 32;
 }
 
 function setTextareaAutoHeight() {
@@ -1072,7 +1072,7 @@ function adjustGrowYElements() {
             overflowY: 'auto',
             boxSizing: 'border-box'
         });
-        
+
         if (el.tagName === 'TBODY') {
             el.style.display = 'block';
             el.querySelectorAll('tr').forEach(r => {
@@ -1098,14 +1098,14 @@ async function initComponents(container){
             set_breadcrumb(title);
             document.title = title;
         }
-        
+
         if (typeof initFunc === 'function') {
             try {
                 console.log("run "+funcName)
                 await initFunc($el);
-                
+
                 $el.removeAttr('data-js-init');
-                $el.attr('data-js-initialized', funcName); 
+                $el.attr('data-js-initialized', funcName);
             } catch (error) {
                 console.error(`Fehler bei der Initialisierung von "${funcName}" auf Element:`, el, error);
             }
@@ -1128,7 +1128,7 @@ async function setupComponents(container) {
         addBackButton();
     }
     */
-   
+
     appendHistory();
     initLabels();
     setInputAutoWidth();
@@ -1139,14 +1139,14 @@ async function setupComponents(container) {
     $(document).on('click', '.toggle-rotate', function() {
         $(this).toggleClass('rotated');
     });
-    
+
     initComponents(container);
 
     const observer = new ResizeObserver(() => adjustGrowYElements());
     document.querySelectorAll('.grow-y').forEach(el => {
         if (el.parentElement) observer.observe(el.parentElement);
         observer.observe(el);
-    });    
+    });
     adjustGrowYElements();
     $(window).resize(() => debounce(adjustGrowYElements, 500));
     setTabs('#tabs');
@@ -1184,12 +1184,12 @@ document.addEventListener("DOMContentLoaded",async function() {
         sidebars[1].classList.add('glas');
         sidebars[1].classList.toggle('active');
     });
-        
+
     document.querySelector('#content').addEventListener('click', function() {
         document.querySelectorAll('.sidebar').forEach(side => {
             side.classList.remove('active');
         });
     });
-    
+
 });
 

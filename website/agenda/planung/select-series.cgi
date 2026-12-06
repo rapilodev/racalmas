@@ -41,21 +41,18 @@ sub show_series {
     unless ($permissions->{read_series} == 1) {
         PermissionError->throw(error=>'Missing permission to read_series');
     }
-    uac::assert_studio_access($config, $request->{user}, $params->{p_id}, $params->{s_id});
 
-    # get user projects
-    my $user_projects = uac::get_projects_by_user($config, { user => $request->{user} });
-    my $projects = {};
-    for my $project (@$user_projects) {
-        $projects->{ $project->{project_id} } = $project;
-    }
+    uac::assert_permission($config, $request->{user}, $params->{p_id}, $params->{s_id}, 'read_series');
 
-    # get user studios
-    my $user_studios = uac::get_studios_by_user($config, { user => $request->{user} });
+    # only studios where the user may read series
+    my $user_studios = [ map { +{
+            %{ $_->{studio} },
+            project_id   => $_->{project}->{project_id},
+            project_name => $_->{project}->{name},
+        } } @{ uac::get_accessible_studios($config, $request->{user}, 'read_series') } ];
     for my $studio (@$user_studios) {
         my $project_id = $studio->{project_id};
         my $studio_id  = $studio->{id};
-        $studio->{project_name} = $projects->{$project_id}->{name};
         $studio->{selected} = 1 if ($project_id eq $params->{p_id}) && ($studio_id eq $params->{s_id});
     }
 

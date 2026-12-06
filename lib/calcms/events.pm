@@ -134,7 +134,7 @@ sub modify_results ($$$$) {
     my $is_atom = $params->{template} =~ /\.atom\.xml/;
     my $is_rss_xml = $params->{template} =~ /\.rss\.xml/;
     my $time_zone = $config->{date}->{time_zone};
-    
+
     for my $result (@$results) {
         if (defined $params->{template}) {
             if ($is_ics) {
@@ -416,7 +416,7 @@ sub calc_dates {
     $result->{start_hour} = $start->{hour};
     $result->{start_minute} = $start->{minute};
     $result->{start_second} = $start->{second};
-    
+
     $result->{day} = time::datetime_to_array($result->{start})->[3] < 6
         ? time::add_days_to_date($result->{start}, -1)
         : time::datetime_to_date($result->{start});

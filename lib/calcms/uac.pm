@@ -352,137 +352,136 @@ sub delete_role($$) {
     db::put($dbh, $query, [$id]);
 }
 
-# get all roles for given conditions: project_id, studio_id, user_id, name
-# includes global admin user role
+my @GLOBAL_ONLY = qw(create_project delete_project assign_project_studio create_studio delete_studio);
+my %META = map { $_ => 1 } qw(id role level project_id studio_id created_at modified_at);
+my $ROLE_COLUMNS = undef;
+
+sub get_admin_project_ids($$) {
+    my ($config, $user) = @_;
+    my $rows = db::get(db::connect($config), q{
+        select pa.project_id from calcms_project_admins pa, calcms_users u
+        where pa.user_id=u.id and u.name=?}, [$user]);
+    return { map { $_->{project_id} => 1 } @$rows };
+}
+
+sub is_global_admin($$) {
+    my ($config, $user) = @_;
+    return 0 unless defined $user && $user ne '';
+    my $rows = db::get(db::connect($config),
+        'select 1 from calcms_users where binary name=? and global_admin=1 and coalesce(disabled,0)=0', [$user]);
+    return @$rows ? 1 : 0;
+}
+
+sub is_project_admin($$$) {
+    my ($config, $user, $project_id) = @_;
+    return 0 unless ($project_id // '') =~ /^\d+$/;
+    return get_admin_project_ids($config, $user)->{$project_id} ? 1 : 0;
+}
+
+# nur echte Rollen dieses (Projekt, Studio). Keine Admin-Eskalation mehr.
 sub get_user_roles($$) {
     my ($config, $condition) = @_;
-
-    my @conditions  = ();
-    my @bind_values = ();
-
-    if (defined $condition->{user}) {
-        push @conditions,  'u.name=?';
-        push @bind_values, $condition->{user};
+    my (@c, @b);
+    for my $f (['user','u.name'],['user_id','ur.user_id'],['studio_id','ur.studio_id'],['project_id','ur.project_id']) {
+        next unless defined $condition->{$f->[0]};
+        push @c, "$f->[1]=?"; push @b, $condition->{$f->[0]};
     }
-    if (defined $condition->{user_id}) {
-        push @conditions,  'ur.user_id=?';
-        push @bind_values, $condition->{user_id};
-    }
-    if (defined $condition->{studio_id}) {
-        push @conditions,  'ur.studio_id=?';
-        push @bind_values, $condition->{studio_id};
-    }
-    if (defined $condition->{project_id}) {
-        push @conditions,  'ur.project_id=?';
-        push @bind_values, $condition->{project_id};
-    }
-
-    my $conditions = '';
-    $conditions = " and " . join(" and ", @conditions) if (@conditions > 0);
-
-    my $query = qq{
-        select    distinct r.*
-        from     calcms_users u, calcms_user_roles ur, calcms_roles r
-        where     ur.user_id=u.id and ur.role_id=r.id
-            $conditions
-    };
-
-    my $dbh = db::connect($config);
-    my $user_roles = db::get($dbh, $query, \@bind_values);
-
-    #return roles, if the contain an admin role
-    for my $role (@$user_roles) {
-        return $user_roles if $role->{role} eq 'Admin';
-    }
-
-    #get all admin roles
-    my $admin_conds = dclone $condition;
-    delete $admin_conds->{studio_id};
-    delete $admin_conds->{project_id};
-    my $admin_roles = get_admin_user_roles($config, $admin_conds);
-
-    #add admin roles to user roles
-    return [@$admin_roles, @$user_roles];
+    my $where = @c ? ' and ' . join(' and ', @c) : '';
+    return db::get(db::connect($config), qq{
+        select distinct r.* from calcms_users u, calcms_user_roles ur, calcms_roles r
+        where ur.user_id=u.id and ur.role_id=r.id $where}, \@b);
 }
 
-#return admin user roles for given conditions: project_id, studio_id, user, user_id
-sub get_admin_user_roles ($$) {
-    my ($config, $condition) = @_;
-
-    my @conditions  = ();
-    my @bind_values = ();
-
-    if ((defined $condition->{user}) && ($condition->{user} ne '')) {
-        push @conditions,  'u.name=?';
-        push @bind_values, $condition->{user};
-    }
-    if ((defined $condition->{user_id}) && ($condition->{user_id} ne '')) {
-        push @conditions,  'ur.user_id=?';
-        push @bind_values, $condition->{user_id};
-    }
-    if ((defined $condition->{studio_id}) && ($condition->{studio_id} ne '')) {
-        push @conditions,  'ur.studio_id=?';
-        push @bind_values, $condition->{studio_id};
-    }
-    if ((defined $condition->{project_id}) && ($condition->{project_id} ne '')) {
-        push @conditions,  'ur.project_id=?';
-        push @bind_values, $condition->{project_id};
-    }
-
-    my $conditions = '';
-    $conditions = " and " . join(" and ", @conditions) if (@conditions > 0);
-
-    my $query = qq{
-        select    distinct r.*, ur.studio_id, ur.project_id
-        from     calcms_users u, calcms_user_roles ur, calcms_roles r
-        where     ur.user_id=u.id and ur.role_id=r.id and r.admin=1
-                $conditions
-        limit 1
-    };
-
-    my $dbh = db::connect($config);
-    my $user_roles = db::get($dbh, $query, \@bind_values);
-    return $user_roles;
-}
-
-# read permissions for given conditions and add to user_permissions
-# return user_permissions
-# studio_id, user_id, name
+# permissions of a user for exactly one (project, studio):
+# global admin: everything, project admin: everything in the project,
+# studio admin (role with admin=1): everything in this studio
 sub get_user_permissions ($$;$) {
-    my ($config, $conditions, $user_permissions) = @_;
+    my ($config, $c, $perm) = @_;
+    $perm //= {};
+    my $user    = $c->{user} // '';
+    my $roles   = get_user_roles($config, $c);
+    my $global  = is_global_admin($config, $user);
+    my $project = $global || is_project_admin($config, $user, $c->{project_id});
+    my $admin   = ($project || scalar(grep { $_->{admin} } @$roles)) ? 1 : 0;
 
-    my $user_roles = get_user_roles($config, $conditions);
-    my $admin_roles = get_admin_user_roles($config, $conditions);
-    my @user_roles = (@$admin_roles, @$user_roles);
-
-    #set default permissions
-    $user_permissions = {} unless defined $user_permissions;
-    $user_permissions->{is_admin} = 1 if scalar @$admin_roles > 0;
-
-    my $max_level = 0;
-
-    # aggregate max permissions
-    # should be limited by project and studio
-    for my $user_role (@user_roles) {
-        if ($user_role->{level} > $max_level) {
-            $user_permissions->{level}      = $user_role->{level};
-            $user_permissions->{id}         = $user_role->{id};
-            $user_permissions->{role}       = $user_role->{role};
-            $user_permissions->{studio_id}  = $user_role->{studio_id};
-            $user_permissions->{project_id} = $user_role->{project_id};
-            $max_level                      = $user_role->{level};
+    my $max = -1;
+    for my $role (@$roles) {
+        if ($role->{level} > $max) {
+            $max = $role->{level};
+            @$perm{qw(level id role)} = @$role{qw(level id role)};
         }
-        for my $permission (keys %$user_role) {
-            next if ($permission eq 'level')
-              || ($permission eq 'id')
-              || ($permission eq 'role')
-              || ($permission eq 'studio_id')
-              || ($permission eq 'project_id')
-              || !($user_role->{$permission}//'');
-            $user_permissions->{$permission} = 1;
+        for my $key (keys %$role) {
+            next if $META{$key} || !($role->{$key} // '');
+            $perm->{$key} = 1;
         }
     }
-    return $user_permissions;
+    @$perm{qw(project_id studio_id)} = @$c{qw(project_id studio_id)};
+
+    if ($admin) {
+        $ROLE_COLUMNS //= get_role_columns($config);
+        $perm->{$_} = 1 for grep { !$META{$_} } keys %$ROLE_COLUMNS;
+        $perm->{is_admin} = 1;
+        $perm->{level}    = 100;
+        $perm->{role}   //= 'Admin';
+    }
+    $perm->{is_global_admin}  = 1 if $global;
+    $perm->{is_project_admin} = 1 if $project;
+    delete @$perm{@GLOBAL_ONLY} unless $global;
+    return $perm;
+}
+
+sub has_permission($$$$$) {
+    my ($config, $user, $project_id, $studio_id, $permission) = @_;
+    return 0 unless ($project_id // '') =~ /^\d+$/ && ($studio_id // '') =~ /^\d+$/;
+    return 0 unless project::is_studio_assigned($config, { project_id => $project_id, studio_id => $studio_id });
+    my $p = get_user_permissions($config, { user => $user, project_id => $project_id, studio_id => $studio_id });
+    return (($p->{$permission} // '') eq '1') ? 1 : 0;
+}
+
+sub assert_permission($$$$$) {
+    my ($config, $user, $project_id, $studio_id, $permission) = @_;
+    PermissionError->throw(error => "missing permission to $permission in project $project_id / studio $studio_id")
+        unless has_permission($config, $user, $project_id, $studio_id, $permission);
+}
+
+# Admins brauchen keine explizite Rollenzeile, aber nur im validierten Kontext
+sub is_user_assigned_to_studio ($$) {
+    my ($request, $options) = @_;
+    for ('project_id', 'studio_id') {
+        ParamError->throw(error => "is_user_assigned_to_studio: missing $_") unless defined $options->{$_};
+    }
+    ParamError->throw(error => "is_user_assigned_to_studio: missing user") unless defined $request->{user};
+    return 1 if ($request->{permissions}{is_admin} // '') eq '1'
+        && $options->{project_id} == $request->{project_id}
+        && $options->{studio_id}  == $request->{studio_id};
+    my $s = uac::get_studios_by_user($request->{config}, {
+        user => $request->{user}, studio_id => $options->{studio_id}, project_id => $options->{project_id} });
+    return (@$s == 1);
+}
+
+# may $actor change/lock/delete the account $target_id?
+sub can_manage_user($$$$) {
+    my ($config, $perm, $actor, $target_id) = @_;
+    return 1 if $perm->{is_global_admin};
+    return 0 unless ($target_id // '') =~ /^\d+$/;
+    my $dbh = db::connect($config);
+    my $u = db::get($dbh, 'select name, created_by, global_admin from calcms_users where id=?', [$target_id])->[0]
+        or return 0;
+    return 0 if $u->{global_admin};
+    my $pa = db::get($dbh, 'select project_id from calcms_project_admins where user_id=?', [$target_id]);
+    return 0 if grep { $_->{project_id} != $perm->{project_id} } @$pa;
+    return 0 if @$pa && !$perm->{is_project_admin};
+    my $rows = db::get($dbh, 'select project_id, studio_id from calcms_user_roles where user_id=?', [$target_id]);
+    unless (@$rows) {
+        return 1 if @$pa && $perm->{is_project_admin};
+        return (($u->{created_by} // '') eq $actor) ? 1 : 0;
+    }
+    for my $r (@$rows) {
+        my $mine = $r->{project_id} == $perm->{project_id}
+            && ($perm->{is_project_admin} || $r->{studio_id} == $perm->{studio_id});
+        return 0 unless $mine;    # user also has roles outside my scope
+    }
+    return 1;
 }
 
 #get user id by user name
@@ -569,13 +568,10 @@ sub remove_user_role($$) {
     return 1;
 }
 
-# darf der Nutzer an dieses Projekt/Studio?
+# Eintrittsrecht ins Studio = read_series
 sub user_can_access_studio($$$$) {
     my ($config, $user, $project_id, $studio_id) = @_;
-    return 0 unless ($project_id//'') =~ /^\d+$/ && ($studio_id//'') =~ /^\d+$/;
-    return 0 unless project::is_studio_assigned($config, {project_id=>$project_id, studio_id=>$studio_id});
-    return 1 if @{ get_admin_user_roles($config, {user=>$user}) };
-    return @{ get_studios_by_user($config, {user=>$user, project_id=>$project_id, studio_id=>$studio_id}) } ? 1 : 0;
+    return has_permission($config, $user, $project_id, $studio_id, 'read_series');
 }
 
 sub assert_studio_access($$$$) {
@@ -584,34 +580,46 @@ sub assert_studio_access($$$$) {
         unless user_can_access_studio($config, $user, $project_id, $studio_id);
 }
 
-# Event darf nur angefasst/kopiert werden, wenn es in einem Studio liegt, auf das der Nutzer Zugriff hat
 sub assert_event_access($$$) {
     my ($config, $user, $event_id) = @_;
-    ParamError->throw(error => 'invalid event_id') unless ($event_id//'') =~ /^\d+$/;
+    ParamError->throw(error => 'invalid event_id') unless ($event_id // '') =~ /^\d+$/;
     my $rows = db::get(db::connect($config),
         'select project_id, studio_id from calcms_series_events where event_id=?', [$event_id]);
     for my $r (@$rows) {
-        return 1 if user_can_access_studio($config, $user, $r->{project_id}, $r->{studio_id});
+        return 1 if has_permission($config, $user, $r->{project_id}, $r->{studio_id}, 'read_event');
     }
     PermissionError->throw(error => "no access to event $event_id");
 }
 
-#checks
-sub is_user_assigned_to_studio ($$) {
-    my ($request, $options) = @_;
+# all (project, studio) pairs where the user has $permission (default: read_series = entry right)
+sub get_accessible_studios($$;$) {
+    my ($config, $user, $permission) = @_;
+    $permission //= 'read_series';
+    my $dbh      = db::connect($config);
+    my $global   = is_global_admin($config, $user);
+    my $admin_of = get_admin_project_ids($config, $user);
+    my @roles = @{ db::get($dbh, q{
+        select ur.project_id, ur.studio_id from calcms_user_roles ur, calcms_users u
+        where ur.user_id=u.id and u.name=?}, [$user]) };
+    my %has_role = map { join("_",$_->{project_id},$_->{studio_id}) => 1 } @roles;
+    my %role_project = map { my ($p) = split /_/; ($p => 1) } keys %has_role;
 
-    my $config = $request->{config};
-    for ('project_id', 'studio_id') {
-        ParamError->throw(error=>"is_user_assigned_to_studio: missing $_") unless defined $options->{$_}
+    my @result;
+    for my $project (@{ project::get($config) }) {
+        my $pid = $project->{project_id};
+        my $all = $global || $admin_of->{$pid};
+        next unless $all || $role_project{$pid};
+        for my $studio (@{ studios::get($config, { project_id => $pid }) }) {
+            my $sid = $studio->{id};
+            unless ($all) {
+                next unless $has_role{"${pid}_$sid"};
+                my $p = get_user_permissions($config, { user => $user, project_id => $pid, studio_id => $sid });
+                next unless ($p->{$permission} // '') eq '1';
+            }
+            push @result, { project => $project, studio => $studio };
+        }
     }
-    ParamError->throw(error=>"is_user_assigned_to_studio: missing user") unless defined $request->{user};
-
-    my $user_studios = uac::get_studios_by_user($config, {
-        user       => $request->{user},
-        studio_id  => $options->{studio_id},
-        project_id => $options->{project_id}
-    });
-    return (@$user_studios == 1);
+    return \@result;
 }
 
 # get user, projects and studios user is assigned to for selected values from params
@@ -653,10 +661,13 @@ sub prepare_request ($$) {
 #TODO: shift to permissions sub entry
 sub set_template_permissions ($$) {
     my ($permissions, $params) = @_;
-
     for my $usecase (keys %$permissions) {
-        $params->{'allow'}->{$usecase} = 1 if ($permissions->{$usecase} eq '1');
+        $params->{allow}->{$usecase} = 1 if ($permissions->{$usecase} // '') eq '1';
     }
+    my $allow = $params->{allow} //= {};
+    $allow->{menu_calendar}      = 1 if $allow->{read_series};
+    $allow->{menu_create_events} = 1 if $allow->{create_event_from_schedule} && $allow->{assign_series_events} && $allow->{read_event};
+    $allow->{menu_notify}        = 1 if $allow->{read_event};
     return $params;
 }
 
@@ -740,7 +751,7 @@ sub init{
         return $error if $error;
         $params = $session->{params};
 
-        # check valid user 
+        # check valid user
         my $account = uac::get_user($config, $session->{user});
         PermissionError->throw(error => 'account disabled') if $account->{disabled};
 

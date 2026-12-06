@@ -101,6 +101,12 @@ msgstr "use image for project"
 msgid "label_assign_to_projects"
 msgstr "use image for project"
 
+msgid "label_filter_studio"
+msgstr "Studio"
+
+msgid "label_filter_mine"
+msgstr "mine"
+
 msgid "label_warn_not_public_broadcast"
 msgstr "image must has been published before assigning to event"
 

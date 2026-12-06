@@ -161,7 +161,7 @@ async function deleteFile(elem) {
 // init function
 window.calcms??={};
 window.calcms.init_audio_recordings = function(el){
-    
+
     $('#uploadButton').on('click', function() {
         uploadFile(this);
         return false;

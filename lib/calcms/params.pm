@@ -50,7 +50,7 @@ sub get($;$) {
             $params->{upload} = $upload->filename;
             $fh = $upload->fh or ParamError->throw(error => "no filehandle for upload");
             $KEEPALIVE = [ $req, $upload ];
-        } 
+        }
     } else {
         $CGI::Simple::POST_MAX = $upload_limit;
         $CGI::Simple::DISABLE_UPLOADS = 0;

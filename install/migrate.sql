@@ -384,9 +384,22 @@ ADD COLUMN `update_event_after_day` TINYINT(1) UNSIGNED NOT NULL AFTER `update_e
 
 -- 2026-12-05 add admin
 
+ALTER TABLE calcms_users ADD COLUMN global_admin tinyint unsigned NOT NULL DEFAULT 0;
+UPDATE calcms_users SET global_admin=1 WHERE name='<dein-account>';
+
 create table calcms_project_admins (
     project_id int not null,
     user_id    int not null,
     created_at timestamp default current_timestamp,
     primary key (project_id, user_id)
 );
+
+-- insert admin users into project admins
+INSERT INTO calcms_project_admins (project_id, user_id)
+    SELECT DISTINCT ur.project_id, ur.user_id
+    FROM calcms_user_roles ur
+    JOIN calcms_roles r ON r.id = ur.role_id AND r.admin = 1
+    WHERE ur.project_id IS NOT NULL;
+
+-- Bilder: filename muss eindeutig sein (siehe Abschnitt 5)
+-- SELECT filename, count(*) FROM calcms_images GROUP BY filename HAVING count(*)>1;

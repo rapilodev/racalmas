@@ -435,7 +435,7 @@
     <table class="table">
     <TMPL_LOOP events>
         <tr id="event_<TMPL_VAR event_id>" style="cursor:pointer"
-            <TMPL_IF .allow.update_event>
+            <TMPL_IF .allow.update_series>
             onclick="edit_event('<TMPL_VAR event_id escape=js>','<TMPL_VAR .series_id escape=js>','<TMPL_VAR .studio_id escape=js>','<TMPL_VAR .project_id escape=js>','hide_series')"
             </TMPL_IF>
         >
@@ -533,6 +533,8 @@
     </TMPL_LOOP>
     </table>
 </div><!-- end series members -->
+</TMPL_UNLESS> <!-- end has single events-->
+
 </div><!-- end tabs -->
 
 <div class="sidebar">
@@ -553,7 +555,7 @@
         </button>
     </TMPL_IF>
 
-    <TMPL_IF .allow.update_event>
+    <TMPL_IF .allow.update_series>
         <button 
             onclick="previewRebuildEpisodes('<TMPL_VAR .project_id>','<TMPL_VAR .studio_id>','<TMPL_VAR .series_id>');return false;"
             class="text"
@@ -577,7 +579,6 @@
     <div class="label right"><TMPL_VAR .loc.modified> <TMPL_VAR .loc.at> <TMPL_VAR modified_at> <TMPL_VAR .loc.by> <TMPL_VAR modified_by>.</div>
 </div>
 
-</TMPL_UNLESS> <!-- end has single events-->
 </main>
 </body>
 </html>

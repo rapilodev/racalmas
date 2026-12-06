@@ -21,7 +21,7 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'project'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -40,6 +40,15 @@ sub main {
     }
     $config->{access}->{write} = 0;
     return $out . show_projects($config, $request);
+}
+
+# global admin: any project; project admin / update_project holder: only the current project
+sub can_edit_project {
+    my ($request, $pid) = @_;
+    my $p = $request->{permissions};
+    return 1 if $p->{is_global_admin};
+    return 0 unless ($pid // '') =~ /^\d+$/ && $pid == $request->{project_id};
+    return ($p->{is_project_admin} || ($p->{update_project} // '') eq '1') ? 1 : 0;
 }
 
 sub delete_project {
@@ -90,8 +99,11 @@ sub save_project {
     if ($project_id ne '') {
         unless ($permissions->{update_project} == 1) {
             PermissionError->throw(error=>'Missing permission to update_project');
-}
-        $entry->{project_id} = $project_id;
+        }
+        PermissionError->throw(error => 'Missing permission to update this project')
+            unless can_edit_project($request, $project_id);
+
+         $entry->{project_id} = $project_id;
         delete $entry->{studio_id};
 
         local $config->{access}->{write} = 1;
@@ -129,7 +141,7 @@ sub assign_studio {
             return;
         }
     }
-    $config->{access}->{write} = 1;
+    local $config->{access}->{write} = 1;
     project::assign_studio(
         $config,
         {
@@ -180,7 +192,12 @@ sub show_projects {
     }
 
     my $projects = project::get($config);
-    my $studios  = studios::get($config);
+    my $studios  = $permissions->{is_global_admin}
+        ? studios::get($config)
+        : studios::get($config, { project_id => $request->{project_id} });
+    $projects = [ grep { $_->{project_id} == $request->{project_id} } @$projects ]
+        unless $permissions->{is_global_admin};
+
     my @projects = reverse sort { $a->{end_date} cmp $b->{end_date} } (@$projects);
     $projects = \@projects;
 
@@ -190,7 +207,7 @@ sub show_projects {
         my $project_studio_assignements =
           project::get_studio_assignments($config, { project_id => $project->{project_id} });
         $project->{pid} = $project->{project_id};
-
+        $project->{can_update} = can_edit_project($request, $project->{project_id});
         # get assigned studios by id
         my $assigned_studio_by_id = { map { $_->{studio_id} => 1 } @$project_studio_assignements };
         my $assigned_studios   = [];

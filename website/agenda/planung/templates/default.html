@@ -8,7 +8,7 @@
 <div id="bars" class="mobile"> <a role="button"><sprite-icon name="more"></sprite-icon>Menu</a></div>
 
 
-<TMPL_IF .allow.read_event>
+<TMPL_IF .allow.menu_calendar>
 <div class="desktop"><a id="menu_calendar" 
     href="calendar.cgi?">
 <sprite-icon name="calendar"></sprite-icon><TMPL_VAR .loc.calendar>
@@ -30,13 +30,13 @@
 <div class="dropdown-content">
 <div id="close-menu"  onclick="$('#calcms_nav').removeClass('open')"><a><sprite-icon name="close"></sprite-icon><TMPL_VAR .loc.button_close></a></div>
 
-<TMPL_IF allow.create_event_from_schedule>
+<TMPL_IF .allow.menu_create_events>
 <div><a href="create-events.cgi?&action=show_events">
 <sprite-icon name="create-events"></sprite-icon><TMPL_VAR .loc.create-events>
 </a></div>
 </TMPL_IF>
 
-<TMPL_IF allow.read_user>
+<TMPL_IF .allow.menu_notify>
 <div><a href="notify-events.cgi?&duration=7">
 <sprite-icon name="notify"></sprite-icon><TMPL_VAR .loc.notify-events>
 </a></div>

@@ -57,6 +57,8 @@ sub showPlayout {
 
     my $params      = $request->{params}->{checked};
     my $permissions = $request->{permissions};
+    PermissionError->throw(error => 'Missing permission to read_playout')
+        unless ($permissions->{read_playout} // '') eq '1';
 
     for my $attr ('project_id', 'studio_id') {
         unless (defined $params->{$attr}) {

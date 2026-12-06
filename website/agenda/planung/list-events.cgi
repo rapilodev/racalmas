@@ -106,6 +106,16 @@ sub get_search_events {
     my $events = events::get($config, $request2);
     series::add_series_ids_to_events($request->{config}, $events);
 
+    # search runs over all events: keep only those the user may read
+    my $accessible = uac::get_accessible_studios($config, $request->{user}, 'read_event');
+    my %ok  = map { join("_",$_->{project}->{project_id},$_->{studio}->{id}) => 1 } @$accessible;
+    my %loc = map { ($_->{studio}->{location} // '') => 1 } @$accessible;
+    @$events = grep {
+        defined $_->{project_id} && defined $_->{studio_id}
+            ? $ok{join("_", $_->{project_id}, $_->{studio_id})}
+            : $loc{ $_->{location} // '' }
+    } @$events;
+
     my $studios = studios::get(
         $request->{config},
         { project_id => $options->{project_id} }
@@ -140,7 +150,7 @@ sub list_events {
         $headerParams
     );
     $out .= user_settings::getColorCss($config, {user => $params->{presets}->{user}});
-    
+
     $params->{loc} = localization::get($config,
         {user => $params->{presets}->{user}, file => 'menu.po,all.po,calendar.po'});
     my $user_settings =
@@ -151,20 +161,20 @@ sub list_events {
 
     my $events;
     if ($params->{search}) {
-        $events = get_search_events($config, $request, $params) 
+        $events = get_search_events($config, $request, $params)
     } elsif ($params->{series_id}) {
         $events = get_series_events($config, $request, $params);
-    } else { 
+    } else {
         ActionError->throw(error => "invalid action");
     }
-    
+
     my %event_dates = map {$_->{start} => 1 } @$events;
-    my @series_dates = 
+    my @series_dates =
         grep { !exists $event_dates{$_->{start}} }
         @{get_series_dates($config, $request, $params)}
         ;
     my @events= (@$events, @series_dates);
-    events::calc_dates($config, $_) for @events; 
+    events::calc_dates($config, $_) for @events;
     @events = sort { $a->{start} cmp $b->{start} } @events;
     $out .= calendar_table::showEventList($config, $permissions, $params, \@events);
     $out .= qq{</main></body></html>};

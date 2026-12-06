@@ -163,7 +163,17 @@ sub save_roles {
         }
 
         my $role_from_db = undef;
+
         $role_from_db = $role_by_name->{ $role->{role} } if defined $role_by_name->{ $role->{role} };
+        # never hand out permissions the editor does not have
+        unless ($permissions->{is_admin}) {
+            my $old = $role_by_id->{$id} // {};
+            for my $column (keys %$columns) {
+                next if grep { $column eq $_ } qw(id role level project_id studio_id created_at modified_at);
+                next if ($permissions->{$column} // '') eq '1';
+                $role->{$column} = $old->{$column} // 0;
+            }
+        }
 
         if ($id eq '') {
 

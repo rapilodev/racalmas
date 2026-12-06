@@ -40,7 +40,7 @@ sub showImage {
     my $path = images::getInternalPath($config, $params);
     PermissionError->throw(error=>"Missing permission to could not find path") unless defined $path;
     PermissionError->throw(error=>"Missing permission to read $path") unless -e $path;
-    
+
     my $image = images::readFile($path);
     PermissionError->throw(error=>"Missing permission to read $path, $image->{error}") if defined $image->{error};
 

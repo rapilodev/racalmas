@@ -62,7 +62,7 @@
     </div>
 </div>
 
-<TMPL_IF .allow.update_project>
+<TMPL_IF can_update>
     <button class="" onclick="edit_project($(this), '<TMPL_VAR project_id escape=js>')"
         data-action="<TMPL_VAR .loc.button_edit escape=HTML>"
         data-cancel="<TMPL_VAR .loc.button_cancel escape=HTML>"
@@ -73,7 +73,7 @@
 </TMPL_IF>
 
 <!-- update project -->
-<TMPL_IF .allow.update_project>
+<TMPL_IF can_update>
 <form method="post" action="projects.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>"
     id="project_<TMPL_VAR project_id>"
 >
@@ -165,7 +165,7 @@
         </TMPL_IF>
     </div>
 
-    <TMPL_IF .allow.update_project>
+    <TMPL_IF can_update>
     <button onclick="edit_project_assignments('<TMPL_VAR project_id escape=js>')"
         class="text" style="float:left;margin:0;padding:0;text-align:left;"
     >

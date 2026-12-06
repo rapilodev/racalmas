@@ -59,7 +59,7 @@ async function selectOldEventFromSeries(resultSelector, tillDate) {
         selectRange: 1
     }).toString();
     await loadHtmlFragment({
-        url: url, 
+        url: url,
         target: '#import_rerun'
     });
 }
@@ -81,7 +81,7 @@ async function selectOtherEvent(resultSelector) {
         selectSeries: 1,
     }).toString();
     await loadHtmlFragment({
-        url: url, 
+        url: url,
         target: '#import_rerun'
     });
 }
@@ -117,7 +117,7 @@ async function selectChangeSeries(resultSelector) {
         selectSeries: 1,
     }).toString();
     await loadHtmlFragment({
-        url: url, 
+        url: url,
         target: '#changeSeriesContainer'
     });
     $('#selectSeries').removeClass('panel');
@@ -292,9 +292,12 @@ async function loadEvent(projectId,studioId,seriesId,eventId, callback) {
 
     var url="broadcast.cgi?" + new URLSearchParams({
         action: "get_json",
-        project_id : projectId,
-        studio_id : studioId,
-        series_id : seriesId,
+        project_id : getProjectId(),
+        studio_id : getStudioId(),
+        series_id : getUrlParameter('series_id'),
+        source_project_id : projectId,
+        source_studio_id : studioId,
+        source_series_id : seriesId,
         event_id : eventId,
         json: 1,
         get_rerun: 1,

@@ -164,7 +164,7 @@ sub showCalendar {
     #get all series dates with no event
     my $series_dates = series_dates::get_series($config, $options);
     my @series_dates = @$series_dates;
-    
+
     my $id = 0;
     for my $date (@$series_dates) {
         $date->{schedule} = 1;
@@ -236,7 +236,7 @@ sub showCalendar {
             $date->{'stream_size'} ?  audio::named_badge("size", int(($date->{'stream_size'}//'0') / (1024 * 1024)) . 'MB') : '',
             $format ? $format : '',
             $date->{'writing_library'} ? audio::named_badge("lib", $date->{writing_library}) : '',
-            $date->{rms_left} ? audio::formatLoudness($date->{rms_left}, 'L: ') : '', 
+            $date->{rms_left} ? audio::formatLoudness($date->{rms_left}, 'L: ') : '',
             $date->{rms_right} ? audio::formatLoudness($date->{rms_right}, 'R: ') : '',
             $date->{file} ? audio::named_badge('path', $date->{file}) : '',
             $date->{updated_at} ?  audio::named_badge('updated_at', $date->{updated_at}) : '',
@@ -324,7 +324,7 @@ sub showCalendar {
 
     calendar_table::calcCalendarTable($config, $permissions, $params, $calendar,
         $events_by_day, $cal_options);
-    
+
     $out .= calendar_table::getTable($config, $permissions, $params, $cal_options);
     #TODO: load dynamically
     if ($params->{part} == 0) {
@@ -355,7 +355,7 @@ sub check_params {
         [
             'id',        'project_id',
             'studio_id', 'default_studio_id',
-            'user_id',   
+            'user_id',
             'event_id',
             'day_start', 'open_end'
         ]

@@ -91,22 +91,22 @@ window.calcms ??= {};
 window.calcms.init_studio_timeslots = async function(el) {
     await loadLocalization();
     addBackButton();
-    
+
     initTextWidth();
-    
+
     setTextWidth('.datetimepicker.start',     130);
     setTextWidth('.datetimepicker.end',       130);
     setTextWidth('.datepicker.end_date',  90);
     setTextWidth('.datetimepicker.weekday',   20);
     setTextWidth('.datetimepicker.frequency', 20);
-    
+
     showDateTimePicker('.datetimepicker.start');
     showDateTimePicker('.datetimepicker.end');
     showDatePicker('.datepicker.end_date');
-    
+
     initScheduleFields();
     setSelectedOptions();
-    
+
     showYearPicker('#show_date', {
         onSelect: function(){
             showDates();

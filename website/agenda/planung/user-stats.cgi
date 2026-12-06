@@ -58,6 +58,8 @@ sub show_active_users{
     my $params      = $request->{params}->{checked};
     my $permissions = $request->{permissions};
     PermissionError->throw(error=>'Missing permission to read_user_stats') unless $permissions->{read_user_stats};
+    PermissionError->throw(error=>'active users of all projects: global admins only')
+        unless $permissions->{is_global_admin};
 
     my $user_stats  = user_stats::get_active_users($config, $params);
     for my $user (@$user_stats){

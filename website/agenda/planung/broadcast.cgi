@@ -236,34 +236,43 @@ sub get_json {
     }
     }
 
-    series_events::check_permission(
-        $request,
-        {
-            permission => 'update_event_of_series,update_event_of_others',
-            check_for  => [ 'studio', 'user', 'series', 'events' ],
-            uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id')
-        }
-    );
+    # project_id/studio_id/series_id are the validated TARGET context,
+    # the event to read comes from source_* (copy from another studio/project)
+    my $src = {
+        project_id => $params->{source_project_id} // $params->{project_id},
+        studio_id  => $params->{source_studio_id}  // $params->{studio_id},
+        series_id  => $params->{source_series_id}  // $params->{series_id},
+        event_id   => $params->{event_id},
+    };
+    my $foreign = $src->{project_id} != $params->{project_id} || $src->{studio_id} != $params->{studio_id};
+    if ($foreign) {
+        uac::assert_permission($config, $request->{user}, $src->{project_id}, $src->{studio_id}, 'read_event');
+        AssignError->throw(error => 'event is not assigned to the given series')
+            unless series_events::is_event_assigned($config, $src);
+    } else {
+        series_events::check_permission(
+            $request,
+            {
+                permission => 'update_event_of_series,update_event_of_others',
+                check_for  => [ 'studio', 'user', 'series', 'events' ],
+                %$src
+            }
+        );
+    }
     $permissions->{update_event} = 1;
-
-    my $event = series::get_event(
-        $config,
-        { uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id') }
-    );
+    my $event = series::get_event($config, {%$src});
     unless (defined $event) {
         ParamError->throw(error => "event not found");
     }
+    ParamError->throw(error => "draft of another studio") if $foreign && $event->{draft};
 
     $event->{rerun} = 1 if ($event->{rerun} =~ /[a-z]/);
-    $event->{series_id} = $params->{series_id};
+    $event->{series_id} = $src->{series_id};
     $event->{start} =~ s/(\d\d:\d\d)\:\d\d/$1/;
     $event->{end} =~ s/(\d\d:\d\d)\:\d\d/$1/;
 
     # get event series
-    my $series = series::get(
-        $config,
-        { uac::set($params, 'project_id', 'studio_id', 'series_id') }
-    );
+    my $series = series::get($config, {%$src{qw(project_id studio_id series_id)}});
 
     if (scalar @$series == 1) {
         my $serie = $series->[0];
@@ -453,7 +462,7 @@ sub save_event {
     }
 
     #status field
-    for my $key ('live', 'published', 'playout', 'archived', 'rerun', 
+    for my $key ('live', 'published', 'playout', 'archived', 'rerun',
       'disable_event_sync', 'draft'
     ) {
         next unless defined $permissions->{ 'update_event_status_' . $key };
@@ -687,7 +696,7 @@ sub check_params {
     entry::set_numbers($checked, $params, [
         'id',      'project_id', 'studio_id', 'default_studio_id',
         'user_id', 'series_id',  'event_id',  'source_event_id',
-        'episode'
+        'episode', 'source_project_id', 'source_studio_id', 'source_series_id'
     ]);
 
     #scalars

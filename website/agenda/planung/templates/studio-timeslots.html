@@ -12,14 +12,14 @@
 >
 <div id="tabs" class="panel container">
     <ul class="tabContainer">
-        <TMPL_IF .allow.update_schedule>
+        <TMPL_IF .allow.update_studio_timeslot_schedule>
         <li><a href="#tabs-schedule"><TMPL_VAR .loc.tab_schedule></a></li>
         </TMPL_IF>
         <li><a href="#tabs-events"><TMPL_VAR .loc.tab_events></a></li>
     </ul>
 
     <!-- schedule -->
-    <TMPL_IF .allow.update_schedule>
+    <TMPL_IF .allow.update_studio_timeslot_schedule>
     <div id="tabs-schedule" class="scrollable">
 
         <!-- edit schedule -->
@@ -117,7 +117,7 @@
                     </button>
                 </div>
 
-                <TMPL_IF .allow.delete_schedule>
+                <TMPL_IF .allow.update_studio_timeslot_schedule>
                 <div class="cell">
                     <button class="text" type="submit" name="action" value="delete_schedule"
                         onclick="commitForm('form_schedule_<TMPL_VAR schedule_id escape=js>','delete_schedule','<TMPL_VAR .loc.button_delete escape=js>');return false;"
@@ -228,7 +228,7 @@
                     </select>
                 </div>
 
-                <TMPL_IF .allow.update_schedule>
+                <TMPL_IF .allow.update_studio_timeslot_schedule>
                 <div class="cell">
                     <button type="submit" name="action" value="save_schedule"><TMPL_VAR .loc.button_create></button>
                 </div>

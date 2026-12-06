@@ -12,7 +12,7 @@ function initSearch() {
             row.style.display = text.includes(query) ? "" : "none";
         });
     };
-    
+
     search.onSearch = (query) => {
         loadUrl("list-events.cgi?" + new URLSearchParams({
             action: "search",
@@ -45,6 +45,7 @@ function update_url(url) {
 window.calcms ??= {};
 window.calcms.init_list_events = async function(el) {
     await loadLocalization('calendar');
+    await Context.permissions();
     initSearch();
     let url = update_url();
     setColors();

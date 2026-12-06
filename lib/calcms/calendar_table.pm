@@ -405,7 +405,7 @@ qq{<sprite-icon name="archive" title="$params->{loc}->{label_archived}"></sprite
             $class .= ' error'     if defined $event->{error};
             $class .= ' no_series'
                 if (($class eq 'event') && ($event->{series_id} eq '-1'));
-    
+
             for my $filter(qw(
                 rerun archived playout published
                 live disable_event_sync draft
@@ -416,7 +416,7 @@ qq{<sprite-icon name="archive" title="$params->{loc}->{label_archived}"></sprite
             $class .= ' no_playout'  unless ($event->{'playout'} // '') eq '1';
             $class .= ' no_rerun'    unless ($event->{'rerun'} // '') eq '1';
         }
-    
+
         $event->{start}              ||= '';
         $event->{weekday_short_name} ||= '';
         $event->{start_date_name}    ||= '';
@@ -431,26 +431,26 @@ qq{<sprite-icon name="archive" title="$params->{loc}->{label_archived}"></sprite
         $event->{playout}            ||= '';
         $id                          ||= '';
         $class                       ||= '';
-    
+
         my $archived = $event->{archived} eq '1' ? $archiveIcon : '-';
         my $live = $event->{live} eq '1' ? $liveIcon : '-';
-    
+
         my $rerun = $event->{rerun} || '-';
         $rerun =
             " [" . markup::base26($event->{recurrence_count} + 1) . "]"
             if (defined $event->{recurrence_count})
             && ($event->{recurrence_count} ne '')
             && ($event->{recurrence_count} > 0);
-    
+
         my $draft = $event->{draft} eq '1' ? $draftIcon : '-';
-    
+
         my $playout = '-';
         if (defined $event->{upload_status}) {
             $playout = $processingIcon if $event->{upload_status} ne '';
             $playout = $preparedIcon   if $event->{upload_status} eq 'uploaded';
         }
         $playout = $playoutIcon if $event->{playout} eq '1';
-    
+
         my $title = join ': ', ($event->{title}, $event->{user_title});
         my $other_studio  = $params->{studio_id} ne $event->{studio_id};
         my $other_project = $params->{project_id} ne $event->{project_id};
@@ -485,7 +485,7 @@ qq{<sprite-icon name="archive" title="$params->{loc}->{label_archived}"></sprite
             . qq!<td class="series_id">$event->{series_id}</td>!
             . qq!<td class="id">$event->{id}</td>!
             . qq{-->}
-            . qq!</tr>! 
+            . qq!</tr>!
             . "\n"
         ;
     }
@@ -761,15 +761,15 @@ sub getTable {
                     sprintf("%d s", $sec)
                   )
                 : '';
-                    
+
             $event->{content} .= join '', (
                 q{<br><span class="weak">}, $sec,
                 ($event->{rms_left}
-                    ? audio::formatLoudness($event->{rms_left}, 'L: ', 'round') 
+                    ? audio::formatLoudness($event->{rms_left}, 'L: ', 'round')
                     : ''
                 ),
-                ($event->{rms_right} 
-                    ? audio::formatLoudness($event->{rms_right}, 'R: ', 'round') 
+                ($event->{rms_right}
+                    ? audio::formatLoudness($event->{rms_right}, 'R: ', 'round')
                     : ''
                 ),
                 audio::formatFile($event->{file}, $event->{event_id}),

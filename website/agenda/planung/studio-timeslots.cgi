@@ -75,6 +75,17 @@ sub save_schedule {
         ParamError->throw(error=> "missing $attr") unless defined $params->{$attr};
     }
 
+    # target studio (and the old studio on update) must belong to the project and be editable
+    uac::assert_permission($config, $request->{user}, $params->{project_id},
+        $params->{schedule_studio_id}, 'update_studio_timeslot_schedule');
+    if (defined $params->{schedule_id}) {
+        my $old = studio_timeslot_schedule::get($config,
+            { project_id => $params->{project_id}, schedule_id => $params->{schedule_id} })->[0]
+            or ParamError->throw(error => 'unknown schedule');
+        uac::assert_permission($config, $request->{user}, $params->{project_id},
+            $old->{studio_id}, 'update_studio_timeslot_schedule');
+    }
+
     my $entry = {map {$_ => $params->{$_}} ('project_id', 'start', 'end', 'end_date')};
     if ($params->{period_type} eq 'days') {
         entry::set_numbers($entry, $params, ['frequency']);
@@ -120,6 +131,13 @@ sub delete_schedule {
         }
     }
 
+    my $old = studio_timeslot_schedule::get($config,
+        { project_id => $params->{project_id}, schedule_id => $params->{schedule_id} })->[0]
+        or ParamError->throw(error => 'unknown schedule');
+    uac::assert_permission($config, $request->{user}, $params->{project_id},
+        $old->{studio_id}, 'update_studio_timeslot_schedule');
+    $entry->{studio_id} = $old->{studio_id};
+
     local $config->{access}->{write} = 1;
     $entry->{schedule_id} = $params->{schedule_id};
     studio_timeslot_schedule::delete($config, $entry);
@@ -155,6 +173,10 @@ sub showTimeslotSchedule {
 
     #list of all studios by id
     my $studios = studios::get($config, {project_id => $project_id});
+
+    my %editable = map { $_->{studio}->{id} => 1 }
+        @{ uac::get_accessible_studios($config, $request->{user}, 'update_studio_timeslot_schedule') };
+    @$studios = grep { $editable{$_->{id}} } @$studios;
 
     #remove seconds from dates
     for my $schedule (@$schedules) {

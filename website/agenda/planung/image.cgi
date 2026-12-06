@@ -93,7 +93,7 @@ sub get_image {
             studio_id  => $params->{studio_id},
             series_id  => $params->{series_id}
         });
-        
+
     } else {
         for my $field (qw(sid pid search filename)) {
             die "empty $field" if defined $params->{$field} && $params->{$field} !~ /\S/;
@@ -103,98 +103,70 @@ sub get_image {
         $conds{search}     = $params->{search} if $params->{search};
         $conds{project_id} = $params->{pid} if $params->{pid};
         $conds{studio_id}  = $params->{sid} if $params->{sid};
+        $conds{created_by} = $user if $params->{mine};
+        $conds{limit}      = $params->{limit};
         $images = images::get($config, \%conds);
     }
-    my $results = modify_results($images, $permissions, $user, $local_media_url);
+    my $results = modify_results($config, $request, $images, $local_media_url);
     return uac::json({images => $results});
+}
+
+sub get_image_row {
+    my ($config, $filename) = @_;
+    my $rows = images::get($config, { filename => $filename });
+    ParamError->throw(error => 'image not found') unless @$rows;
+    return (sort { ($a->{created_at} // '') cmp ($b->{created_at} // '') } @$rows)[0];
+}
+
+# update: uploader (update_image_own here), or admin / update_image_others at the image's origin studio
+# delete: only the uploader (delete_image_own here) or an admin of the image's origin
+sub image_permissions {
+    my ($config, $request, $image, $cache) = @_;
+    my $user = $request->{user};
+    my $o = $cache->{ ($image->{project_id} // '') . '_' . ($image->{studio_id} // '') } //=
+        uac::get_user_permissions($config, {
+            user => $user, project_id => $image->{project_id}, studio_id => $image->{studio_id} });
+    my $own = (($image->{created_by} // '') eq $user);
+    my $cur = $request->{permissions};
+    return {
+        update_image => ($o->{is_admin} || ($o->{update_image_others} // '') eq '1'
+                         || ($own && ($cur->{update_image_own} // '') eq '1')) ? 1 : 0,
+        delete_image => ($o->{is_admin}
+                         || ($own && ($cur->{delete_image_own} // '') eq '1')) ? 1 : 0,
+    };
 }
 
 sub save_image {
     my ($config, $request, $user) = @_;
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-
-    unless (check_permission($config, $user, $permissions, 'update_image', $params->{filename}) eq '1') {
-        die("missing permission to update image");
-        return 0;
-    }
-    die "empty filename" unless ($params->{filename} // '');
-    #die "empty name" unless ($params->{name} // '');
-    #die "empty description" unless ($params->{description} // '');
-
-    my $image = {};
-    $image->{filename}    = $params->{filename};
-    $image->{name}        = $params->{name};
-    $image->{description} = $params->{description};
-    $image->{project_id}  = $params->{project_id};
-    $image->{studio_id}   = $params->{studio_id};
-    $image->{licence}     = $params->{licence};
-    $image->{public}      = $params->{public};
-    $image->{modified_by} = $user;
+    my $params = $request->{params}{checked};
+    my $old = get_image_row($config, $params->{filename});
+    PermissionError->throw(error => 'missing permission to update image')
+        unless image_permissions($config, $request, $old, {})->{update_image};
+    my $image = {
+        filename => $old->{filename}, project_id => $old->{project_id}, studio_id => $old->{studio_id},  # Herkunft bleibt
+        name => $params->{name} // 'new', description => $params->{description},
+        licence => $params->{licence}, public => $params->{public}, modified_by => $user,
+    };
     $image->{name} = 'new' if $image->{name} eq '';
-
     images::checkLicence($config, $image);
-
-    my $entries = images::get($config, {
-        filename   => $image->{filename},
-        project_id => $image->{project_id},
-        studio_id  => $image->{studio_id}
-    });
-    #use Data::Dumper;print STDERR Dumper($entries, {
-    #    filename   => $image->{filename},
-    #    project_id => $image->{project_id},
-    #    studio_id  => $image->{studio_id}
-    #});
-
-    die 'more than one matching result found' if scalar @$entries > 1;
-    die 'image not found in database (for this studio)' if @$entries == 0;
-    my $entry = $entries->[0];
-    if (defined $entry) {
-        images::update($config, $image);
-        images::publish($config, $image->{filename}) if (($image->{public} == 1) && ($entry->{public} == 0));
-        images::depublish($config, $image->{filename}) if (($image->{public} == 0) && ($entry->{public} == 1));
-    } else {
-        $image->{created_by} = $user;
-        images::insert($config, $image);
-    }
-    return uac::json({result => "saved"});
-
+    images::update($config, $image);
+    images::publish($config, $image->{filename})   if $image->{public} == 1 && $old->{public} == 0;
+    images::depublish($config, $image->{filename}) if $image->{public} == 0 && $old->{public} == 1;
+    return uac::json({ result => 'saved' });
 }
 
 sub delete_image {
-    my ($config, $request, $user, $local_media_dir) = @_;
-
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    PermissionError->throw(error=>'Missing permission to delete image') 
-        unless check_permission($config, $user, $permissions, 'delete_image', $params->{filename}) eq '1';
-    my $result = images::delete($config, {
-        project_id => $params->{project_id},
-        studio_id  => $params->{studio_id},
-        filename   => $params->{filename},
-    });
-    return uac::json({result => "deleted"});
-}
-
-sub check_permission {
-    my ($config, $user, $permissions, $permission, $filename) = @_;
-    return 0 unless defined $user && $user ne '';
-    if ($permissions->{$permission . '_others'} eq '1') {
-        print STDERR "$user has update_image_others\n";
-        return 1;
-    } elsif ($permissions->{$permission . '_own'} eq '1') {
-        print STDERR "$user has update_image_own\n";
-        my $results = images::get($config, {
-            filename   => $filename,
-            created_by => $user
-        });
-        return (@$results == 1) ? 1 : 0;
-    }
-    return 0;
+    my ($config, $request, $user) = @_;
+    my $old = get_image_row($config, $request->{params}{checked}{filename});
+    PermissionError->throw(error => 'Missing permission to delete image')
+        unless image_permissions($config, $request, $old, {})->{delete_image};
+    images::delete($config, { map { $_ => $old->{$_} } qw(project_id studio_id filename) });
+    return uac::json({ result => 'deleted' });
 }
 
 sub modify_results {
-    my ($results, $permissions, $user, $local_media_url) = @_;
+    my ($config, $request, $results, $local_media_url) = @_;
+    my $cache = {};
     for my $result (@$results) {
         unless (defined $result->{filename}) {
             $result = undef;
@@ -206,18 +178,7 @@ sub modify_results {
 
         #reduce
         $result->{missing_licence} = 1 if (!defined $result->{licence}) || ($result->{licence} !~ /\S/);
-        for my $permission ('update_image', 'delete_image') {
-            if ((defined $permissions->{$permission . '_others'})
-                && ($permissions->{$permission . '_others'} eq '1'))
-            {
-                $result->{permissions}->{$permission} = 1;
-            } elsif ((defined $permissions->{$permission . '_own'})
-                && ($permissions->{$permission . '_own'} eq '1'))
-            {
-                next if $user eq '';
-                $result->{permissions}->{$permission} = 1 if $user eq $result->{created_by};
-            }
-        }
+        $result->{permissions} = image_permissions($config, $request, $result, $cache);
     }
     return $results;
 }
@@ -239,6 +200,6 @@ sub check_params {
     entry::set_strings($checked, $params, [
         'name', 'description', 'licence', 'filename', 'target', 'search' ]);
 
-    entry::set_bools($checked, $params, [ 'public']);
+    entry::set_bools($checked, $params, [ 'public', 'mine' ]);
     return $checked;
 }

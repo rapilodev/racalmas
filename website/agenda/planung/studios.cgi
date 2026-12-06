@@ -21,7 +21,7 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'project'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -40,13 +40,23 @@ sub main {
     return $out . show_studios($config, $request);
 }
 
+# studio must belong to the current project; global/project admin or update_studio of that studio
+sub can_edit_studio {
+    my ($request, $sid) = @_;
+    my $p = $request->{permissions};
+    return 0 unless ($sid // '') =~ /^\d+$/;
+    return 0 unless project::is_studio_assigned($request->{config},
+        { project_id => $request->{project_id}, studio_id => $sid });
+    return 1 if $p->{is_global_admin} || $p->{is_project_admin};
+    return (($p->{update_studio} // '') eq '1' && $sid == $request->{studio_id}) ? 1 : 0;
+}
+
 sub delete_studio {
     my ($config, $request) = @_;
 
     my $permissions = $request->{permissions};
-    unless ($permissions->{update_studio} == 1) {
-        PermissionError->throw(error=>'Missing permission to update_studio');
-        return;
+    unless (($permissions->{delete_studio} // '') eq '1') {
+        PermissionError->throw(error=>'Missing permission to delete_studio');
     }
 
     my $params  = $request->{params}->{checked};
@@ -61,6 +71,9 @@ sub delete_studio {
 
     my $studio_id = $entry->{id} || '';
     if ($studio_id ne '') {
+        PermissionError->throw(error => 'studio is not part of this project')
+            unless project::is_studio_assigned($config, { project_id => $params->{project_id}, studio_id => $studio_id });
+
         local $config->{access}->{write} = 1;
 
         project::unassign_studio(
@@ -93,9 +106,13 @@ sub save_studio {
 
     my $params      = $request->{params}->{checked};
     my $permissions = $request->{permissions};
-    unless ($permissions->{update_studio} == 1) {
-        PermissionError->throw(error=>'Missing permission to update_studio');
-        return;
+
+    if (($params->{id} // '') ne '') {
+        PermissionError->throw(error => 'Missing permission to update this studio')
+            unless can_edit_studio($request, $params->{id});
+    } else {
+        PermissionError->throw(error => 'Missing permission to create_studio')
+            unless ($permissions->{create_studio} // '') eq '1';
     }
 
     #filter entry for studio columns
@@ -158,6 +175,8 @@ sub show_studios {
 
     my $params      = $request->{params}->{checked};
     my $permissions = $request->{permissions};
+    PermissionError->throw(error => 'Missing permission to read_studio')
+        unless ($permissions->{read_studio} // '') eq '1';
 
     my $studios = studios::get(
         $config,
@@ -174,6 +193,7 @@ sub show_studios {
     }
 
     $params->{studios} = $studios;
+    $_->{can_update} = can_edit_studio($request, $_->{id}) for @$studios;
     $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'studios.po' });
     uac::set_template_permissions($permissions, $params);
 

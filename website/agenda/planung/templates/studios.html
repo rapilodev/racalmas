@@ -37,7 +37,7 @@
             </div>
         </div>
 
-        <TMPL_IF .allow.update_studio> <!-- update studio -->
+        <TMPL_IF can_update> <!-- update studio -->
         <form method="post" id="studio_<TMPL_VAR id>">
             <div id="edit_<TMPL_VAR id>" class="editor" style="display: none">
                 <input type="hidden" name="id" value="<TMPL_VAR id>">
@@ -108,12 +108,14 @@
                         <sprite-icon name="save"></sprite-icon>
                         <TMPL_VAR .loc.button_save>
                     </button>
+                    <TMPL_IF .allow.delete_studio>
                     <button type=submit class="text" name="action"
                         value="delete"
                         onclick="commitForm('studio_<TMPL_VAR id escape=js>','delete','<TMPL_VAR .loc.button_delete escape=js>');return false;">
                         <sprite-icon name="delete"></sprite-icon>
                         <TMPL_VAR .loc.button_delete>
                     </button>
+                    </TMPL_IF>
                 </div>
             </div>
         </form>
@@ -129,7 +131,7 @@
             </TMPL_IF>
             -->
 
-            <TMPL_IF .allow.update_studio>
+            <TMPL_IF can_update>
             <button class="bottom right"
                 onclick="edit_studio($(this), '<TMPL_VAR id escape=js>')"
                 data-action="<TMPL_VAR .loc.button_edit escape=HTML>"
@@ -146,7 +148,7 @@
 </div>
 
 <div class="sidebar">
-    <TMPL_IF .allow.update_studio>
+    <TMPL_IF .allow.create_studio>
     <!--  <div class="newstudio">-->
         <button onclick="add_studio('<TMPL_VAR name escape=js>')">
             <sprite-icon name="add"></sprite-icon>

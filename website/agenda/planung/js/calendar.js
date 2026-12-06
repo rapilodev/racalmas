@@ -52,7 +52,7 @@ function resizeCalendarTable() {
     const content = document.getElementById('content');
     const tdCol0 = cal.querySelector('td.col0');
     const timeEl = tdCol0?.querySelector('.time:not(.now)');
-    
+
     // Query collections for counts
     const weekHeaders = cal.querySelectorAll('th.week');
     const col1Headers = cal.querySelectorAll('th.col1');
@@ -64,7 +64,7 @@ function resizeCalendarTable() {
     const width = calRect.width;
     const dateWidth = timeRect.width;
     const dateHeight = 0.5 * timeRect.height;
-    
+
     const weekCount = weekHeaders.length;
     const cols = col1Headers.length;
     const space = weekCount * 24;
@@ -524,7 +524,7 @@ function initSidebar(config, params, date) {
         [loc.label_1_week]: '7',
         [loc.label_day]: '1'
     };
-    
+
     let sidebar = `<div class="sidebar">`;
     sidebar += `
         <div class="row">
@@ -577,6 +577,7 @@ function initSidebar(config, params, date) {
 window.calcms ??= {};
 window.calcms.init_calendar = async function(el) {
     await loadLocalization('calendar');
+    await Context.permissions();
     let url = update_urlParameters();
     initSidebar();
     initSearch();

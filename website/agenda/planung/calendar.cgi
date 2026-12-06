@@ -61,7 +61,7 @@ sub main {
             });
             $params->{day_start} = $start->{day_start} % 24 if $start;
         }
-    }    
+    }
 
     my $start_of_day = $params->{day_start};
     my $end_of_day   = $start_of_day;

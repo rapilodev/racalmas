@@ -73,7 +73,7 @@ function updateScheduleFields() {
             []
         );
         // 'single' type leaves visible empty (everything hidden)
-    
+
         Object.entries(cells).filter(Boolean).forEach(([key, cell]) => {
             cell.style.display = visible.has(cell) ? '' : 'none';
         });
@@ -344,9 +344,9 @@ async function previewRebuildEpisodes(project_id, studio_id, series_id) {
     closeButton.addEventListener("click", () => {
         $("#rebuild").remove();
         $("#tabs").show();
-    });    
+    });
     doc.append(closeButton)
-    
+
     if(json.result.total==0){
         doc.append(loc["no_action_needed"])
         showInfo(loc["no_action_needed"]);
@@ -404,26 +404,26 @@ async function previewRebuildEpisodes(project_id, studio_id, series_id) {
 window.calcms??={};
 window.calcms.init_edit_series = async function(el) {
     await loadLocalization();
-    
+
     showDateTimePicker('input.datetimepicker.start');
     showDatePicker('input.datetimepicker.end');
-    
+
     initCheckBoxes();
     addCheckBoxHandler();
-    
+
     updateScheduleButtonName();
     updateScheduleFields();
     setSelectedOptions();
-    
+
     //if value is not selected in a option, replace select box by input field
     initSelectChangeHandler('#tabs-schedule .frequency select', 'frequency', 'frequency_days');
     addSelectChangeHandler('#tabs-schedule .frequency select', 'frequency', 'frequency_days');
-    
+
     initSelectChangeHandler('#tabs-schedule .duration select', 'duration', 'duration_in_minutes');
     addSelectChangeHandler('#tabs-schedule .duration select', 'duration', 'duration_in_minutes');
-    
+
     checkFields();
-    
+
     $('table#schedule_table').tablesorter({
         widgets: ["filter"],
         usNumberFormat: false

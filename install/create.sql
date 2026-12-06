@@ -1532,7 +1532,7 @@ CREATE TABLE `calcms_user_series` (
   KEY `project_id` (`project_id`),
   KEY `studio_id` (`studio_id`),
   KEY `series_id` (`series_id`),
-  KEY `user_id` (`user_id`),
+  KEY `user_id` (`user_id`)
 ) ENGINE=MyISAM AUTO_INCREMENT=1019 DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1542,7 +1542,7 @@ CREATE TABLE `calcms_user_series` (
 
 LOCK TABLES `calcms_user_series` WRITE;
 /*!40000 ALTER TABLE `calcms_user_series` DISABLE KEYS */;
-INSERT INTO `calcms_user_series` (`id`, `project_id`, `studio_id`, `series_id`, `user_id`, `active`, `modified_by`, `modified_at`) VALUES (800,1,1,1,4,'','ccAdmin','2023-02-19 20:15:03');
+INSERT INTO `calcms_user_series` (`id`,`project_id`,`studio_id`,`series_id`,`user_id`,`modified_by`,`modified_at`) VALUES (800,1,1,1,4,'ccAdmin','2023-02-19 20:15:03');
 /*!40000 ALTER TABLE `calcms_user_series` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1663,6 +1663,7 @@ CREATE TABLE `calcms_users` (
   `salt` varchar(32) NOT NULL,
   `disabled` int unsigned DEFAULT '0',
   `session_timeout` int unsigned NOT NULL DEFAULT '120',
+  `global_admin` tinyint unsigned NOT NULL DEFAULT '0',  
   `created_by` varchar(30) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `modified_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -1861,8 +1862,15 @@ CREATE TABLE `calcms_user_day_start` (
   UNIQUE KEY `select` (`project_id`,`studio_id`,`user`)
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
-/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
+CREATE TABLE IF NOT EXISTS `calcms_project_admins` (
+  `project_id` int NOT NULL,
+  `user_id` int NOT NULL,
+  `created_at` timestamp DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`project_id`,`user_id`)
+);
+
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
 /*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
 /*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
@@ -1870,3 +1878,4 @@ CREATE TABLE `calcms_user_day_start` (
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+

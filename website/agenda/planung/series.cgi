@@ -75,7 +75,7 @@ sub main {
         set_rebuild_episodes => \&set_rebuild_episodes,
     );
     my $action = $actions{$params->{action}};
-    
+
     return $out . $action->($config, $request) if defined $action;
     ActionError->throw(error => "invalid action <$params->{action}>");
 }
@@ -132,7 +132,7 @@ sub save_schedule {
                 series_schedule::delete($config, $schedule);
             }
             my $updates = series_dates::update($config, $entry);
-            return uac::json({ 
+            return uac::json({
                 "entry" => {uac::set($params, 'project_id', 'studio_id', 'series_id'),},
                 "status" => "schedule deleted"
             });
@@ -545,6 +545,11 @@ sub add_user {
     AssignError->throw(error => 'series is not assigned to project!')
         unless project::is_series_assigned($config, $params) == 1;
 
+    AssignError->throw(error => 'user is not a member of this studio')
+        unless grep { $_->{id} == $params->{user_id} }
+            @{ uac::get_users_by_studio($config, { uac::set($params, 'project_id', 'studio_id') }) };
+
+
     local $config->{access}->{write} = 1;
     series::add_user($config, {
         uac::set($params, 'project_id', 'studio_id', 'series_id', 'user_id'),
@@ -608,7 +613,7 @@ sub list_series {
     my $series = series::get_event_age($config, $series_conditions);
 
     for my $serie (@$series) {
-        next unless $serie->{series_id}; 
+        next unless $serie->{series_id};
         if ($serie->{days_over} > 30) {
             $serie->{is_old} = 1;
         } else {
@@ -821,7 +826,7 @@ sub show_series {
     }
 
     $params->{loc} = localization::get($config, {
-        user => $params->{presets}->{user}, 
+        user => $params->{presets}->{user},
         file => 'all,series.po'
     });
     return template::process($config, $params->{template}, $params);
@@ -865,8 +870,8 @@ sub set_rebuild_episodes {
         $updates++;
     }
     return uac::json({
-        "entry" => { 
-            uac::set($params, 'project_id', 'studio_id', 'series_id'), 
+        "entry" => {
+            uac::set($params, 'project_id', 'studio_id', 'series_id'),
         },
         "status" => "episodes rebuilt"
     });
@@ -900,7 +905,7 @@ sub preview_rebuild_episodes {
     for my $event (@$events) {
         $events_by_id->{ $event->{id} } = $event;
     }
- 
+
     my $prev        = undef;
     my $max_episode = 0;
     my $changes     = 0;
@@ -951,7 +956,7 @@ sub check_params {
             save_schedule delete_schedule
             add_user remove_user
             assign_event unassign_event reassign_event
-            preview_rebuild_episodes 
+            preview_rebuild_episodes
             set_rebuild_episodes
         ) ]
     );

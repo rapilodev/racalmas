@@ -102,7 +102,7 @@ sub upload_recording {
     AppError->throw("show is more than a week ahead") if ($now + 7 * $days) < $start;
 
     events::set_upload_status($config, {
-        event_id => $params->{event_id}, 
+        event_id => $params->{event_id},
         upload_status => 'uploading'
     });
 
@@ -215,7 +215,7 @@ sub get_event {
     my $timeZone = $config->{date}->{time_zone};
     my $start    = time::datetime_to_epoch($event->{start}, $timeZone);
     my $end      = time::datetime_to_epoch($event->{end}, $timeZone);
-    return ($event, $start, $end);    
+    return ($event, $start, $end);
 }
 
 sub show_audio_recording {

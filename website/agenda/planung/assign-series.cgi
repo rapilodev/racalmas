@@ -55,6 +55,12 @@ sub main {
 
 }
 
+sub visible_studios {
+    my ($config, $request) = @_;
+    return { map { join("_", $_->{project}->{project_id}, $_->{studio}->{id}) => 1 }
+        @{ uac::get_accessible_studios($config, $request->{user}, 'read_series') } };
+}
+
 sub show_series {
     my ($config, $request) = @_;
 
@@ -85,6 +91,8 @@ sub show_series {
         order  by series_name, title
     };
     my $results = db::get($dbh, $query);
+    my $ok = visible_studios($config, $request);
+    @$results = grep { $ok->{join("_", $_->{project_id}, $_->{studio_id})} } @$results;
 
     # get projects by id
     my $projects_by_id = {};
@@ -112,7 +120,7 @@ sub show_series {
     $params->{project_name} = $project_name;
     $params->{studio_name}  = $studio_name;
 
-    print template::process($config, $params->{template}, $params);
+    return template::process($config, $params->{template}, $params);
 }
 
 sub assign_series {
@@ -134,6 +142,10 @@ sub assign_series {
     }
 
     local $config->{access}->{write} = 1;
+    my $ok = visible_studios($config, $request);
+    AssignError->throw(error => 'series is not visible for this user')
+        unless grep { $ok->{join("_", $_->{project_id}, $_->{studio_id}) } }
+            @{ project::get_series_assignments($config, { series_id => $entry->{series_id} }) };
 
     #check if series is assigned to project/studio
     my $series = series::get(
@@ -219,7 +231,7 @@ sub check_params {
     my ($config, $params) = @_;
     my $checked = {};
 
-    $checked->{action} = entry::element_of($params->{action}, ['assign_series','unassign_series']);
+    $checked->{action} = entry::element_of($params->{action}, ['get','assign_series','unassign_series']);
 
     $checked->{exclude} = 0;
     entry::set_numbers($checked, $params, [

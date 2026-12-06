@@ -58,8 +58,9 @@ sub logout($) {
     delete_session($config, $session_id);
     delete_cookie();
     my $uri = params::get_uri() || '';
-    $uri =~ s/authAction=logout//;
+    $uri =~ s/\?.*//;
     return CGI::Simple->new()->redirect($uri);
+    return;
 }
 
 #read and write data from browser, http://perldoc.perl.org/CGI/Cookie.html

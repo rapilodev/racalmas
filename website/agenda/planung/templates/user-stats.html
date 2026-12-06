@@ -14,12 +14,14 @@
         <sprite-icon name="accounts"></sprite-icon>
         <TMPL_VAR .loc.button_show_user_stats>
     </button>
+    <TMPL_IF .allow.is_global_admin>
     <button
         onclick="loadUrl('user-stats.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&action=show-active-users');"
      >
         <sprite-icon name="activity"></sprite-icon>
         <TMPL_VAR .loc.button_show_active_users>
     </button>
+    </TMPL_IF>
 </div>
 
 <div class="panel scrollable">

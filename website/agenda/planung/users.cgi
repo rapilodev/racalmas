@@ -116,6 +116,11 @@ sub show_users {
         $user->{studio_id}  = $studio_id;
         $user->{project_id} = $project_id;
         uac::set_template_permissions($permissions, $user);
+
+        # account buttons and e-mail only for accounts inside my scope
+        unless (uac::can_manage_user($config, $permissions, $request->{user}, $user->{id})) {
+           delete @{ $user->{allow} }{qw(update_user delete_user disable_user)};
+        }
     }
 
     my $sort_by = 'name';
@@ -200,6 +205,8 @@ sub update_user {
             PermissionError->throw(error=>'Missing permission to update_user');
             return;
         }
+        PermissionError->throw(error => 'cannot manage this user')
+            unless uac::can_manage_user($config, $permissions, $request->{user}, $user->{id});
         $user->{modified_at} = time::time_to_datetime(time());
         local $config->{access}->{write} = 1;
         uac::update_user($config, $user);
@@ -235,6 +242,10 @@ sub delete_user {
 
     local $config->{access}->{write} = 1;
     my $params = $request->{params}->{checked};
+
+    PermissionError->throw(error => 'cannot manage this user')
+      unless uac::can_manage_user($config, $permissions, $request->{user}, $params->{user_id});
+
     return uac::delete_user($config, $params->{user_id});
 }
 
@@ -299,6 +310,7 @@ sub update_user_roles {
     for my $user_role_id (keys %$user_role_by_id) {
         my $user_role = $user_role_by_id->{$user_role_id};
         my $role      = $role_by_id->{$user_role_id};
+        next unless defined $role;
 
         #        print "$user_role_id - $params->{role_ids}->{$user_role_id} ($studio_id)<br>";
         unless (defined $params->{role_ids}->{$user_role_id}) {
@@ -329,7 +341,12 @@ sub update_user_roles {
     #insert/update user roles
     for my $role_id (keys %{ $params->{role_ids} }) {
         my $role = $role_by_id->{$role_id};
+        PermissionError->throw(error => "role $role_id does not belong to this studio")
+            unless defined $role;
+
         unless (defined $user_role_by_id->{$role_id}) {
+            PermissionError->throw(error => "only admins may assign admin roles")
+                if $role->{admin} && !$permissions->{is_admin};
             my $message =
 "assign role $role->{role} (level $role->{level}) to user (level $max_user_level). Your level is $max_level";
 

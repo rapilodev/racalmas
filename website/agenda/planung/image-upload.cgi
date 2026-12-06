@@ -40,7 +40,7 @@ sub main {
             status   => 'uploaded',
             filename => $result->{filename},
             image_id => $result->{image_id},
-        };    
+        };
     }
     ActionError->throw(error => "invalid action");
 }
@@ -89,18 +89,10 @@ sub update_database {
         licence     => $params->{licence}
     };
 
-    my $entries = images::get(
-        $config,
-        {
-            filename   => $image->{filename},
-            project_id => $image->{project_id},
-            studio_id  => $image->{studio_id}
-        }
-    );
-    if ((defined $entries) && (scalar(@$entries) > 0)) {
-        images::update($config, $image);
-        my $entry = $entries->[0];
-        $params->{image_id} = $entry->{id};
+    # filename = md5 of the content: one row per file, origin and owner are never overwritten
+    my $entries = images::get($config, { filename => $image->{filename} });
+    if (@$entries) {
+        $params->{image_id} = $entries->[0]->{id};
     } else {
         $image->{created_by} = $user;
         $params->{image_id} = images::insert($config, $image);
@@ -137,7 +129,7 @@ sub process_image {
     # read first image only (animations)
     my $err = $image->Read("$upload_path\[0]");
     $image->AutoOrient();
-    
+
     die "Could not read image: $err\n" if $err && $err =~ /(\d+)/ && $1 >= 400;
     my $x = $image->Get('width')  || 0;
     my $y = $image->Get('height') || 0;
@@ -180,7 +172,7 @@ sub check_params {
     my ($config, $params) = @_;
     warn "check:params";
     my $checked = {};
-    
+
     entry::set_numbers($checked, $params, ['project_id', 'studio_id', 'default_studio_id']);
     entry::set_strings($checked, $params, [ 'action', 'name', 'description', 'licence', 'upload' ]);
     entry::set_bools($checked, $params, [ 'public' ]);

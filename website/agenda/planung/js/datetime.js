@@ -3,8 +3,8 @@ if (window.namespace_datetime_js) throw "stop"; window.namespace_datetime_js = t
 
 function showDateTimePicker(selector, options){
     const userLang = navigator.language.split('-')[0] || "default";
-    const activeLocale = (flatpickr.l10ns && flatpickr.l10ns[userLang]) 
-        ? flatpickr.l10ns[userLang] 
+    const activeLocale = (flatpickr.l10ns && flatpickr.l10ns[userLang])
+        ? flatpickr.l10ns[userLang]
         : "default";
     const defaults = {
         locale: activeLocale,
@@ -24,8 +24,8 @@ function showDateTimePicker(selector, options){
 
 function showDatePicker(selector, options){
     const userLang = navigator.language.split('-')[0] || "default";
-    const activeLocale = (flatpickr.l10ns && flatpickr.l10ns[userLang]) 
-        ? flatpickr.l10ns[userLang] 
+    const activeLocale = (flatpickr.l10ns && flatpickr.l10ns[userLang])
+        ? flatpickr.l10ns[userLang]
         : "default";
     const defaults = {
         locale: activeLocale,
@@ -77,7 +77,7 @@ function parseDateTime(datetime){
 }
 
 function formatDate(date){
-    if (!(date instanceof Date) || isNaN(date)) return '';    
+    if (!(date instanceof Date) || isNaN(date)) return '';
     const year  = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, "0");
     const day   = String(date.getDate()).padStart(2, "0");
@@ -116,7 +116,7 @@ if (!window.DTF) {
         constructor() {
             const b = { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' };
             const t = { hour: '2-digit', minute: '2-digit', hour12: false };
-            
+
             // Pre-initialize the three formatters
             this.f = {
                 dt: new Intl.DateTimeFormat(undefined, { ...b, ...t }),
@@ -124,11 +124,11 @@ if (!window.DTF) {
                 t:  new Intl.DateTimeFormat(undefined, t)
             };
         }
-    
+
         _fmt(s, k) {
             const d = new Date(s);
             if (isNaN(d)) return s;
-    
+
             // Use formatToParts to precisely replace commas with spaces
             return this.f[k].formatToParts(d)
                 .map(p => p.type === 'literal' ? p.value.replace(/,/g, ' ') : p.value)
@@ -136,7 +136,7 @@ if (!window.DTF) {
                 .replace(/\s+/g, ' ') // Clean up any resulting double spaces
                 .trim();
         }
-    
+
         datetime(s) { return this._fmt(s, 'dt'); } // DateTime
         date(s)  { return this._fmt(s, 'd');  } // Date
         time(s)  { return this._fmt(s, 't');  } // Time

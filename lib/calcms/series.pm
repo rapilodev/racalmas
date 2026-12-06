@@ -213,7 +213,7 @@ sub delete($$) {
 
     my $query       = undef;
     my $bind_values = undef;
-    
+
     local $config->{access}->{write} = 1;
     my $dbh         = db::connect($config);
     $bind_values = [ $project_id, $studio_id, $series_id ];
@@ -638,11 +638,11 @@ sub get_event_age($$) {
         $conditions = join(' and ', @conditions);
     }
     my $query = qq{
-        select 
-        s.id series_id, 
-        s.series_name, 
-        s.title, 
-        s.has_single_events has_single_events, 
+        select
+        s.id series_id,
+        s.series_name,
+        s.title,
+        s.has_single_events has_single_events,
         (to_days(now())-to_days(max(e.start))) days_over,
         s.image
         from      calcms_project_series ps
@@ -969,14 +969,16 @@ sub is_event_assigned_to_user ($$) {
     ParamError->throw(error => "series:is_event_assigned_to_user: missing user") unless defined $request->{user};
 
     #check roles
-    my $user_studios = uac::get_studios_by_user(
-        $config,
-        {
+    my $is_admin_here = ($request->{permissions}->{is_admin} // '') eq '1'
+        && $options->{project_id} == ($request->{project_id} // -1)
+        && $options->{studio_id}  == ($request->{studio_id}  // -1);
+    my $user_studios = $is_admin_here
+        ? studios::get($config, { project_id => $options->{project_id}, studio_id => $options->{studio_id} })
+        : uac::get_studios_by_user($config, {
             project_id => $options->{project_id},
             studio_id  => $options->{studio_id},
             user       => $request->{user},
-        }
-    );
+        });
     return "user is not assigned to studio" if scalar @$user_studios == 0;
     my $studio   = $user_studios->[0];
     my $location = $studio->{location};

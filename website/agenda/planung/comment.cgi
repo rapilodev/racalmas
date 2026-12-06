@@ -57,7 +57,7 @@ sub show {
 
     my $params      = $request->{params}->{checked};
     my $permissions = $request->{permissions};
-    
+
     PermissionError->throw(error=>'Missing permission to read_comment')
         unless $permissions->{read_comment} == 1;
 
@@ -78,6 +78,12 @@ sub show {
     } else {
         $results = comments::get_by_time($dbh, $config, $comment);
     }
+
+    # only comments of events assigned to this project/studio
+    my $allowed = { map { $_->{event_id} => 1 } @{ db::get($dbh,
+        'select event_id from calcms_series_events where project_id=? and studio_id=?',
+        [ $params->{project_id}, $params->{studio_id} ]) } };
+    @$results = grep { $allowed->{ $_->{event_id} } } @$results;
 
     my $events        = [];
     my $comment_count = 0;

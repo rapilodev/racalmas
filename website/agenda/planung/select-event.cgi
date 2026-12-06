@@ -41,8 +41,6 @@ sub show_events {
     my $permissions = $request->{permissions};
     PermissionError->throw(error=>'Missing permission to read_event') unless $permissions->{read_event} == 1;
 
-    uac::assert_studio_access($config, $request->{user}, $params->{p_id}, $params->{s_id});
-
     my $preset = user_selected_events::get($config, {
         user                    => $request->{user},
         project_id              => $params->{p_id},
@@ -52,19 +50,20 @@ sub show_events {
         filter_series           => $params->{selectSeries},
     });
 
-    # get user projects
-    my $user_projects = uac::get_projects_by_user($config, { user => $request->{user} });
-    my $project_by_id = {};
-    for my $project (@$user_projects) {
-        $project_by_id->{ $project->{project_id} } = $project;
-    }
+    # the preset is user-writable: check the studio that is really used
+    my ($eff_p, $eff_s) = $preset
+        ? ($preset->{selected_project}, $preset->{selected_studio})
+        : ($params->{p_id}, $params->{s_id});
+    uac::assert_permission($config, $request->{user}, $eff_p, $eff_s, 'read_event');
 
-    # get user studios
-    my $user_studios = uac::get_studios_by_user($config, { user => $request->{user} });
+    my $user_studios = [ map { +{
+            %{ $_->{studio} },
+            project_id   => $_->{project}->{project_id},
+           project_name => $_->{project}->{name},
+        } } @{ uac::get_accessible_studios($config, $request->{user}, 'read_event') } ];
     for my $studio (@$user_studios) {
         my $project_id = $studio->{project_id};
         my $studio_id  = $studio->{id};
-        $studio->{project_name} = $project_by_id->{$project_id}->{name};
         if ($preset) {
             $studio->{selected} = 1 if $project_id eq $preset->{selected_project} and $studio_id eq $preset->{selected_studio};
         } else {
@@ -103,6 +102,8 @@ sub show_events {
     $options->{from_date} = $params->{from_date} if defined $params->{from_date};
     $options->{till_date} = $params->{till_date} if defined $params->{till_date};
     $options->{set_no_listen_keys} = 1;
+    # no drafts from foreign studios
+    $options->{draft} = 0 unless $eff_p == $request->{project_id} && $eff_s == $request->{studio_id};
     my $events = series::get_events($config, $options);
 
     my $preset_year = '';

@@ -127,8 +127,9 @@ sub show_work_schedule {
 
     my $params      = $request->{params}->{checked};
     my $permissions = $request->{permissions};
-    PermissionError->throw(error=>'Missing permission to read_series')
-        unless $permissions->{read_series} == 1;
+    PermissionError->throw(error=>'Missing permission to read_schedule')
+        unless ($permissions->{read_schedule} // '') eq '1';
+
 
     for my $param ('project_id', 'studio_id') {
         ParamError->throw(error=>"missing $param") unless defined $params->{$param};
