@@ -1410,9 +1410,9 @@ div#sidebar-left-btn, div#sidebar-right-btn {
 #calcms_nav {
     display: flex;
     flex-direction: column;
-    flex-wrap:wrap;
+    flex-wrap:no-wrap;
     overflow-y: auto;
-    overflow-x: auto;
+    overflow-x: hidden;
     z-index: 100;
     background-color: var(--nav-bg);
 }
@@ -1448,13 +1448,17 @@ nav {
     background: var(--nav-active, rgba(0, 0, 0, .08));
 }
 
-.nav-group>summary {
+#calcms_nav summary {
     cursor: pointer;
     text-transform: uppercase;
-    text-align: left
+    text-align: left;
+    border-top: 2px solid #ccc;
+    border-radius:0;
+    padding: 1rem 0;
 }
 
 #nav-account {
+    flex-shrink:0;
     margin-top: auto;
     text-align: left; 
     border-top : 1px solid rgba( 0, 0, 0, .15);

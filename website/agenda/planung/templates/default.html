@@ -5,31 +5,22 @@
 <nav id="calcms_nav" aria-label="Main">
   <div id="nav-main">
 
-
   <div id="nav-head">
-  <div id="breadcrumb"></div>
+    <div id="breadcrumb"></div>
     <div id="nav-sub"></div>
     <select id="project_id" name="project_id"><option value="<TMPL_VAR project_id>" selected="selected"><TMPL_VAR .presets.project.name></option></select>
     <select id="studio_id"  name="studio_id"><option value="<TMPL_VAR studio_id>"  selected="selected"><TMPL_VAR .presets.studio.name></option></select>
   </div>
-  
+
   <TMPL_IF .allow.menu_group_program>
-      <!--  
-          <details class="nav-group" data-group="program" open> 
-      -->
-    <!-- 
-        <summary><TMPL_VAR .loc.nav_program></summary> 
-    -->
+    <summary><TMPL_VAR .loc.nav_program></summary>
     <TMPL_IF .allow.menu_calendar><a data-nav="calendar" id="menu_calendar" href="calendar.cgi?"><sprite-icon name="calendar"></sprite-icon><TMPL_VAR .loc.calendar></a></TMPL_IF>
     <TMPL_IF .allow.read_series><a data-nav="series" href="series.cgi?action=list_series&"><sprite-icon name="list"></sprite-icon><TMPL_VAR .loc.series></a></TMPL_IF>
     <TMPL_IF .allow.menu_create_events><a data-nav="create-events" href="create-events.cgi?&action=show_events"><sprite-icon name="create-events"></sprite-icon><TMPL_VAR .loc.create-events></a></TMPL_IF>
     <TMPL_IF .allow.menu_notify><a data-nav="notify" href="notify-events.cgi?&duration=7"><sprite-icon name="notify"></sprite-icon><TMPL_VAR .loc.notify-events></a></TMPL_IF>
-  <!-- 
-    </details>
-   -->
   </TMPL_IF>
 
-<details class="nav-group" data-group="admin" open>
+<details class="nav-group" data-group="admin">
  <summary><TMPL_VAR .loc.nav_admin></summary>
 
   <TMPL_IF .allow.menu_group_operation>
@@ -46,12 +37,13 @@
     <TMPL_IF .allow.read_user_stats><a data-nav="stats" href="user-stats.cgi?&action=show-user-stats"><sprite-icon name="activity"></sprite-icon><TMPL_VAR .loc.user-stats></a></TMPL_IF>
     <TMPL_IF .allow.edit_help_texts><a data-nav="helptexts" id="edit_help_texts" href="help-texts.cgi?&action=edit"><sprite-icon name="help"></sprite-icon><TMPL_VAR .loc.edit-help-texts></a></TMPL_IF>
   </TMPL_IF>
-    <a data-nav="settings" href="user-settings.cgi?"><sprite-icon name="settings"></sprite-icon><TMPL_VAR .loc.profile></a>
-    <a data-nav="help" href="help.cgi?"><sprite-icon name="help"></sprite-icon><TMPL_VAR .loc.help></a>
-  
-  </div>
+  </details>
 
   <div id="nav-account">
+     <summary><TMPL_VAR .loc.nav_account></summary>
+    <a data-nav="settings" href="user-settings.cgi?"><sprite-icon name="settings"></sprite-icon><TMPL_VAR .loc.profile></a>
+    <a data-nav="help" href="help.cgi?"><sprite-icon name="help"></sprite-icon><TMPL_VAR .loc.help></a>
     <a id="logout" title="<TMPL_VAR .presets.user>" href="<TMPL_VAR .presets.logout_url>?authAction=logout" expires="<TMPL_VAR .expires>"><sprite-icon name="logout"></sprite-icon><TMPL_VAR .loc.logout></a>
   </div>
+  
 </nav>
