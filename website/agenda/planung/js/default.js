@@ -1093,7 +1093,7 @@ async function initComponents(container){
         console.log("find "+funcName)
 
         if (el.getAttribute("data-get-back")) getBack();
-        let title = el.getAttribute("data-title");
+        let title = el.getAttribute("data-title") ?? el.getAttribute("title");        
         if (title) {
             set_breadcrumb(title);
             document.title = title;
@@ -1116,18 +1116,8 @@ async function initComponents(container){
 }
 
 async function setupComponents(container) {
-  //  $('body').css("visibility", "hidden");
+    $('body').css("visibility", "hidden");
     checkSession();
-
-    /*
-//    if (getController() == 'calendar') {
-        addBackButton();
-        return;
-    } else {
-        await loadLocalization();
-        addBackButton();
-    }
-    */
 
     appendHistory();
     initLabels();
@@ -1151,7 +1141,7 @@ async function setupComponents(container) {
     $(window).resize(() => debounce(adjustGrowYElements, 500));
     setTabs('#tabs');
     setTextareaAutoHeight();
-//    $('body').css("visibility", "visible");
+    $('body').css("visibility", "visible");
 }
 
 function assert(input) {
@@ -1166,30 +1156,10 @@ function assert(input) {
 
 document.addEventListener("DOMContentLoaded",async function() {
     await setupComponents();
-    document.getElementById('bars').addEventListener('click', () => {
-        document.getElementById('calcms_nav').classList.toggle('open');
-    });
 
-
-    document.getElementById('sidebar-left-btn').addEventListener('click', function() {
-        const sidebars = document.querySelectorAll('.sidebar');
-        sidebars[0].classList.add('left');
-        sidebars[0].classList.add('glas');
-        sidebars[0].classList.toggle('active');
-    });
-
-    document.getElementById('sidebar-right-btn').addEventListener('click', function() {
-        const sidebars = document.querySelectorAll('.sidebar');
-        sidebars[1].classList.add('right');
-        sidebars[1].classList.add('glas');
-        sidebars[1].classList.toggle('active');
-    });
-
-    document.querySelector('#content').addEventListener('click', function() {
-        document.querySelectorAll('.sidebar').forEach(side => {
-            side.classList.remove('active');
-        });
-    });
-
+    Nav.init();
+    const nav = document.getElementById('calcms_nav');
+    document.getElementById('bars')?.addEventListener('click', () => nav.classList.toggle('open'));
+    document.querySelector('#content')?.addEventListener('click', () => nav.classList.remove('open'));
 });
 

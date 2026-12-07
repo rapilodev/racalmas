@@ -73,3 +73,14 @@ msgstr "Hilfe bearbeiten"
 msgid "notify-events"
 msgstr "Erinnerungen verschicken"
 
+msgid "nav_program"
+msgstr "Programm"
+
+msgid "nav_operation"
+msgstr "Sendebetrieb"
+
+msgid "nav_admin"
+msgstr "Verwaltung"
+
+msgid "comments"
+msgstr "Kommentare"

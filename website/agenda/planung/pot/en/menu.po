@@ -73,3 +73,14 @@ msgstr "Remind Of Editors Broadcasts"
 msgid "edit-help-texts"
 msgstr "Edit Help"
 
+msgid "nav_program"
+msgstr "Program"
+
+msgid "nav_operation"
+msgstr "Operation"
+
+msgid "nav_admin"
+msgstr "Admin"
+
+msgid "comments"
+msgstr "Comments"

@@ -90,7 +90,6 @@ function initScheduleFields(){
 window.calcms ??= {};
 window.calcms.init_studio_timeslots = async function(el) {
     await loadLocalization();
-    addBackButton();
 
     initTextWidth();
 

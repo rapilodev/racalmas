@@ -179,7 +179,6 @@ function setInputWidth(){
 document.addEventListener("DOMContentLoaded",
     async function(){
         await loadLocalization();
-        addBackButton();
 
         showDateTimePicker('.datetimepicker.start');
         showDatePicker('.datetime.end');

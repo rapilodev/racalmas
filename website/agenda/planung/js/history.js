@@ -115,7 +115,7 @@ function addBackButton(){
     var history=getHistory();
     //console.log(history.length);
     if (history.length>1){
-        $('#calcms_nav').first().prepend(
+        $('#nav-sub').first().prepend(
             '<div><a id="backButton" href="#" onclick="getBack();">'
             +'<sprite-icon name="back"></sprite-icon>'
             +loc['button_back']
