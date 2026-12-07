@@ -7,7 +7,7 @@
 <main id="content"
     data-js-init="calcms.init_edit_series"
     title="<TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_IF title>&gt; <TMPL_VAR title></TMPL_IF>
-    <TMPL_ELSE><TMPL_VAR .loc.title><TMPL_IF series_name> &gt; <TMPL_VAR series_name></TMPL_IF><TMPL_IF title> - <TMPL_VAR title></TMPL_IF></TMPL_IF>"
+    <TMPL_ELSE><TMPL_IF series_name><TMPL_VAR series_name></TMPL_IF><TMPL_IF title> - <TMPL_VAR title></TMPL_IF></TMPL_IF>"
     data-region="<TMPL_VAR loc.region escape=js>"
 >
 <div class="sidebar">
@@ -534,8 +534,6 @@
     </table>
 </div><!-- end series members -->
 </TMPL_UNLESS> <!-- end has single events-->
-
-</div><!-- end tabs -->
 
 <div class="sidebar">
     <TMPL_IF .allow.update_series_template>

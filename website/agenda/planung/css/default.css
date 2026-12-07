@@ -908,6 +908,7 @@ div:has(label ~ *:not(input[type="hidden"]):is(:focus, :not(:placeholder-shown))
     color: var(--label-color-focus);
     font-size: var(--label-font-size-float);
     z-index: 2;
+    position: initial;
 }
 
 div:has(label ~ *:not(input[type="hidden"]))>label ~ *:not(input[type="hidden"])
