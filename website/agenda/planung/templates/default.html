@@ -1,50 +1,61 @@
 <TMPL_INCLUDE header.html>
 
-<button id="bars" class="nav-toggle" aria-label="Menu"><sprite-icon name="more"></sprite-icon></button>
+<button id="bars" class="nav-toggle" type="button" aria-label="Menu" aria-controls="calcms_nav" aria-expanded="false"><sprite-icon name="more"></sprite-icon></button>
 
 <nav id="calcms_nav" aria-label="Main">
-  <div id="nav-main">
 
   <div id="nav-head">
-    <div id="nav-sub">
-        <div id="breadcrumb"></div>
+    <div id="nav-top">
+      <div id="breadcrumb"></div>
+      <button id="nav-collapse" class="nav-tool" type="button" aria-controls="calcms_nav" aria-expanded="true" title="<TMPL_VAR .loc.nav_collapse>"><sprite-icon name="navigate-before"></sprite-icon></button>
     </div>
-    <select id="project_id" name="project_id"><option value="<TMPL_VAR project_id>" selected="selected"><TMPL_VAR .presets.project.name></option></select>
-    <select id="studio_id"  name="studio_id"><option value="<TMPL_VAR studio_id>"  selected="selected"><TMPL_VAR .presets.studio.name></option></select>
+    <details id="nav-context">
+      <summary title="<TMPL_VAR .loc.nav_context>"><sprite-icon name="antenna"></sprite-icon><span class="label"><span id="ctx-project"><TMPL_VAR .presets.project.name></span><span class="sep">&rsaquo;</span><span id="ctx-studio"><TMPL_VAR .presets.studio.name></span></span></summary>
+      <div id="nav-context-list"></div>
+    </details>
   </div>
+
+  <div id="nav-main">
 
   <TMPL_IF .allow.menu_group_program>
-    <summary><TMPL_VAR .loc.nav_program></summary>
-    <TMPL_IF .allow.menu_calendar><a data-nav="calendar" id="menu_calendar" href="calendar.cgi?"><sprite-icon name="calendar"></sprite-icon><TMPL_VAR .loc.calendar></a></TMPL_IF>
-    <TMPL_IF .allow.read_series><a data-nav="series" href="series.cgi?action=list_series&"><sprite-icon name="list"></sprite-icon><TMPL_VAR .loc.series></a></TMPL_IF>
-    <TMPL_IF .allow.menu_create_events><a data-nav="create-events" href="create-events.cgi?&action=show_events"><sprite-icon name="create-events"></sprite-icon><TMPL_VAR .loc.create-events></a></TMPL_IF>
-    <TMPL_IF .allow.menu_notify><a data-nav="notify" href="notify-events.cgi?&duration=7"><sprite-icon name="notify"></sprite-icon><TMPL_VAR .loc.notify-events></a></TMPL_IF>
+    <div class="nav-group" data-group="program">
+      <div class="nav-title"><TMPL_VAR .loc.nav_program></div>
+      <TMPL_IF .allow.menu_calendar><a data-nav="calendar" id="menu_calendar" href="calendar.cgi?" title="<TMPL_VAR .loc.calendar>"><sprite-icon name="calendar"></sprite-icon><span class="label"><TMPL_VAR .loc.calendar></span></a></TMPL_IF>
+      <TMPL_IF .allow.read_series><a data-nav="series" href="series.cgi?action=list_series&" title="<TMPL_VAR .loc.series>"><sprite-icon name="list"></sprite-icon><span class="label"><TMPL_VAR .loc.series></span></a></TMPL_IF>
+      <TMPL_IF .allow.menu_create_events><a data-nav="create-events" href="create-events.cgi?&action=show_events" title="<TMPL_VAR .loc.create-events>"><sprite-icon name="create-events"></sprite-icon><span class="label"><TMPL_VAR .loc.create-events></span></a></TMPL_IF>
+      <TMPL_IF .allow.menu_notify><a data-nav="notify" href="notify-events.cgi?&duration=7" title="<TMPL_VAR .loc.notify-events>"><sprite-icon name="notify"></sprite-icon><span class="label"><TMPL_VAR .loc.notify-events></span></a></TMPL_IF>
+    </div>
   </TMPL_IF>
 
-<details class="nav-group" data-group="admin">
- <summary><TMPL_VAR .loc.nav_admin></summary>
-
-  <TMPL_IF .allow.menu_group_operation>
-    <TMPL_IF .allow.read_studio_timeslot_schedule><a data-nav="timeslots" href="studio-timeslots.cgi?"><sprite-icon name="schedule"></sprite-icon><TMPL_VAR .loc.timeslots></a></TMPL_IF>
-    <TMPL_IF .allow.read_schedule><a data-nav="worktime" href="work-time.cgi?"><sprite-icon name="schedule"></sprite-icon><TMPL_VAR .loc.schedule></a></TMPL_IF>
-    <TMPL_IF .allow.read_playout><a data-nav="playout" href="show-playout.cgi?"><sprite-icon name="play-circle"></sprite-icon><TMPL_VAR .loc.playout></a></TMPL_IF>
+  <TMPL_IF .allow.menu_group_manage>
+    <details class="nav-group" data-group="admin">
+      <summary><TMPL_VAR .loc.nav_admin></summary>
+      <TMPL_IF .allow.menu_group_operation>
+        <TMPL_IF .allow.read_studio_timeslot_schedule><a data-nav="timeslots" href="studio-timeslots.cgi?" title="<TMPL_VAR .loc.timeslots>"><sprite-icon name="schedule"></sprite-icon><span class="label"><TMPL_VAR .loc.timeslots></span></a></TMPL_IF>
+        <TMPL_IF .allow.read_schedule><a data-nav="worktime" href="work-time.cgi?" title="<TMPL_VAR .loc.schedule>"><sprite-icon name="schedule"></sprite-icon><span class="label"><TMPL_VAR .loc.schedule></span></a></TMPL_IF>
+        <TMPL_IF .allow.read_playout><a data-nav="playout" href="show-playout.cgi?" title="<TMPL_VAR .loc.playout>"><sprite-icon name="play-circle"></sprite-icon><span class="label"><TMPL_VAR .loc.playout></span></a></TMPL_IF>
+      </TMPL_IF>
+      <TMPL_IF .allow.menu_group_admin>
+        <TMPL_IF .allow.read_project><a data-nav="projects" href="projects.cgi?" title="<TMPL_VAR .loc.projects>"><sprite-icon name="antenna"></sprite-icon><span class="label"><TMPL_VAR .loc.projects></span></a></TMPL_IF>
+        <TMPL_IF .allow.read_studio><a data-nav="studios" href="studios.cgi?" title="<TMPL_VAR .loc.studios>"><sprite-icon name="home"></sprite-icon><span class="label"><TMPL_VAR .loc.studios></span></a></TMPL_IF>
+        <TMPL_IF .allow.read_user><a data-nav="users" href="users.cgi?" title="<TMPL_VAR .loc.users>"><sprite-icon name="accounts"></sprite-icon><span class="label"><TMPL_VAR .loc.users></span></a></TMPL_IF>
+        <TMPL_IF .allow.read_role><a data-nav="roles" href="roles.cgi?" title="<TMPL_VAR .loc.roles>"><sprite-icon name="rule"></sprite-icon><span class="label"><TMPL_VAR .loc.roles></span></a></TMPL_IF>
+        <TMPL_IF .allow.read_user_stats><a data-nav="stats" href="user-stats.cgi?&action=show-user-stats" title="<TMPL_VAR .loc.user-stats>"><sprite-icon name="activity"></sprite-icon><span class="label"><TMPL_VAR .loc.user-stats></span></a></TMPL_IF>
+        <TMPL_IF .allow.edit_help_texts><a data-nav="helptexts" id="edit_help_texts" href="help-texts.cgi?&action=edit" title="<TMPL_VAR .loc.edit-help-texts>"><sprite-icon name="help"></sprite-icon><span class="label"><TMPL_VAR .loc.edit-help-texts></span></a></TMPL_IF>
+      </TMPL_IF>
+    </details>
   </TMPL_IF>
 
-  <TMPL_IF .allow.menu_group_admin>
-    <TMPL_IF .allow.read_project><a data-nav="projects" href="projects.cgi?"><sprite-icon name="antenna"></sprite-icon><TMPL_VAR .loc.projects></a></TMPL_IF>
-    <TMPL_IF .allow.read_studio><a data-nav="studios" href="studios.cgi?"><sprite-icon name="home"></sprite-icon><TMPL_VAR .loc.studios></a></TMPL_IF>
-    <TMPL_IF .allow.read_user><a data-nav="users" href="users.cgi?"><sprite-icon name="accounts"></sprite-icon><TMPL_VAR .loc.users></a></TMPL_IF>
-    <TMPL_IF .allow.read_role><a data-nav="roles" href="roles.cgi?"><sprite-icon name="rule"></sprite-icon><TMPL_VAR .loc.roles></a></TMPL_IF>
-    <TMPL_IF .allow.read_user_stats><a data-nav="stats" href="user-stats.cgi?&action=show-user-stats"><sprite-icon name="activity"></sprite-icon><TMPL_VAR .loc.user-stats></a></TMPL_IF>
-    <TMPL_IF .allow.edit_help_texts><a data-nav="helptexts" id="edit_help_texts" href="help-texts.cgi?&action=edit"><sprite-icon name="help"></sprite-icon><TMPL_VAR .loc.edit-help-texts></a></TMPL_IF>
-  </TMPL_IF>
-  </details>
-
-  <div id="nav-account">
-     <summary><TMPL_VAR .loc.nav_account></summary>
-    <a data-nav="settings" href="user-settings.cgi?"><sprite-icon name="settings"></sprite-icon><TMPL_VAR .loc.profile></a>
-    <a data-nav="help" href="help.cgi?"><sprite-icon name="help"></sprite-icon><TMPL_VAR .loc.help></a>
-    <a id="logout" title="<TMPL_VAR .presets.user>" href="<TMPL_VAR .presets.logout_url>?authAction=logout" expires="<TMPL_VAR .expires>"><sprite-icon name="logout"></sprite-icon><TMPL_VAR .loc.logout></a>
+    <!-- Seitenaktionen (.sidebar), wenn rechts kein Platz ist; nav.js verschiebt sie unter den aktiven Link -->
+    <div id="nav-sub"></div>
   </div>
-  
+
+  <div id="nav-account" class="nav-group">
+    <div class="nav-title"><TMPL_VAR .loc.nav_account></div>
+    <a data-nav="settings" href="user-settings.cgi?" title="<TMPL_VAR .loc.profile>"><sprite-icon name="settings"></sprite-icon><span class="label"><TMPL_VAR .loc.profile></span></a>
+    <a data-nav="help" href="help.cgi?" title="<TMPL_VAR .loc.help>"><sprite-icon name="help"></sprite-icon><span class="label"><TMPL_VAR .loc.help></span></a>
+    <a id="logout" title="<TMPL_VAR .presets.user>" href="<TMPL_VAR .presets.logout_url>?authAction=logout" expires="<TMPL_VAR .expires>"><sprite-icon name="logout"></sprite-icon><span class="label"><TMPL_VAR .loc.logout></span></a>
+  </div>
+
 </nav>
+<div id="nav-resizer" role="separator" aria-orientation="vertical" tabindex="0"></div>

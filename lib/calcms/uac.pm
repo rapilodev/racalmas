@@ -673,6 +673,7 @@ sub set_template_permissions ($$) {
     $allow->{menu_group_program}   = 1 if $any->(qw(menu_calendar read_series read_comment menu_create_events menu_notify));
     $allow->{menu_group_operation} = 1 if $any->(qw(read_studio_timeslot_schedule read_schedule read_playout));
     $allow->{menu_group_admin}     = 1 if $any->(qw(read_project read_studio read_user read_role read_user_stats edit_help_texts));    
+    $allow->{menu_group_manage}    = 1 if $any->(qw(read_studio_timeslot_schedule read_schedule read_playout read_project read_studio read_user read_role read_user_stats edit_help_texts));
 
     return $params;
 }

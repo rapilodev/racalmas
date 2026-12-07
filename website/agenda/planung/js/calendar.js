@@ -434,7 +434,13 @@ function setup_filter() {
 function getSwitch(id, text, active, klass) {
     var cssClass = klass || '';
     var checked = active ? 'checked' : '';
-    return `<div class="switch ${cssClass}"><label>${text}<input id="${id}" type="checkbox" ${checked}><span class="lever"></span></label></div>`;
+    return `<div class="switch ${cssClass}">
+        <label>
+            <input id="${id}" type="checkbox" ${checked}>
+            <span class="lever"></span>
+            ${text}
+        </label>
+    </div>`;
 }
 
 function setup_date_select() {
@@ -534,15 +540,15 @@ function initSidebar(config, params, date) {
                     ><sprite-icon name="navigate-before"></sprite-icon></button>
                 </tool-tip>
             </div>
-            <div id="selectDate" data-toggle>
-                <input id="start_date" data-input/>
-                <div id="current_date">${year_month}</div>
-            </div>
             <div id="next_month">
                 <tool-tip text="${loc.label_cal_nav_next}">
                 <button id="next" class="primary"
                     ><sprite-icon name="navigate-next"></sprite-icon></button>
                 </tool-tip>
+            </div>
+            <div id="selectDate" data-toggle>
+                <input id="start_date" data-input/>
+                <div id="current_date">${year_month}</div>
             </div>
             <tool-tip text="${loc.label_cal_nav_next}">
             <button id="setToday" class="primary">

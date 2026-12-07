@@ -1158,8 +1158,5 @@ document.addEventListener("DOMContentLoaded",async function() {
     await setupComponents();
 
     Nav.init();
-    const nav = document.getElementById('calcms_nav');
-    document.getElementById('bars')?.addEventListener('click', () => nav.classList.toggle('open'));
-    document.querySelector('#content')?.addEventListener('click', () => nav.classList.remove('open'));
 });
 

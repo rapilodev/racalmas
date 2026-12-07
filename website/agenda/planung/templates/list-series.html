@@ -3,7 +3,7 @@
     title="<TMPL_VAR .loc.title>"
     data-region="<TMPL_VAR loc.region escape=js>"
 >
-<div class="sidebar">
+<div class="sidebar nav">
     <button onclick="$('#oldSeries').slideToggle()" class="toggle-rotate">
         <TMPL_VAR .loc.button_old_series>
         <sprite-icon name="arrow-up" ></sprite-icon>
@@ -41,7 +41,7 @@
 </div>
 <!-- container end-->
 
-<div class="sidebar">
+<div class="sidebar action">
     <search-input id="search" placeholder="<TMPL_VAR loc.label_search>"></search-input>
 
     <button id="add-series" onclick="addSeries('<TMPL_VAR series_name escape=js>')">

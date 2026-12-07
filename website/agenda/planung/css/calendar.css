@@ -75,12 +75,6 @@ body #content {
     border-bottom: 1px solid #fff;
 }
 
-div.sidebar,
-a#calendar {
-    border: 0;
-    border-radius: 0;
-}
-
 input.search {
     width: 100%;
 }
@@ -95,7 +89,7 @@ div.sidebar input {
     padding: 8px;
 }
 
-#content div#selectDate input.input {
+div#selectDate input#start_date {
     display: none;
 }
 

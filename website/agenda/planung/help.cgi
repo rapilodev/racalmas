@@ -35,7 +35,7 @@ sub main {
     return $out . qq{
     <link rel="stylesheet" href="../css/help.css" type="text/css" />
     <script src="../js/help.js" type="text/javascript"></script>
-    <div id="toc" class="sidebar scrollable"><h1 class="hide"></div>
+    <div id="toc" class="sidebar nav scrollable"><h1 class="hide"></div>
     <div
         data-js-init="calcms.init_help"
         title="$loc->{title}"
