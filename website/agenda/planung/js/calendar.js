@@ -104,6 +104,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         if (gen !== S.gen) return;
         [S.data.work, S.data.play] = rest;
         render(); prefetch();
+        if (new URLSearchParams(location.search).has('debug')) console.table(Object.fromEntries(Object.entries(S.data).map(([k, v]) => [k, v?.length ?? 'FEHLER'])));
     }
 
     /* ============ Modell: normalisieren, Konflikte ============ */
@@ -127,6 +128,8 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const have = new Set(ev.map(e => `${e.series_id}|${e.s}|${e.e}`));
         sc.forEach(s => { if (have.has(`${s.series_id}|${s.s}|${s.e}`)) s.hidden = true; });   // Plantermin bereits als Sendung angelegt
         ev.forEach(e => { e.pl = pl.get(e.r.start); e.running = e.s <= now && now < e.e; });
+        const evStart = new Set(ev.map(e => e.r.start));
+        all.forEach(i => { if (i.kind === 'play') i.matched = evStart.has(i.r.start); });   // Playout gehört zu einer Sendung
         // Konflikte: echte Überschneidung von Sendungen/Planterminen (Entwürfe ausgenommen)
         const c = [...ev.filter(e => !on(e.r.draft)), ...sc.filter(s => !s.hidden)].sort((a, b) => a.s - b.s || a.e - b.e);
         for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length && c[j].s < c[i].e; j++) c[i].error = c[j].error = true;
@@ -221,7 +224,6 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
             + `<div class="text"><div class="header">${esc(title(it))}</div><span class="weak">${audioLine(it)}</span></div>`;
         if (it.kind === 'schedule') { const f = freq(r); return `<div class="text"><div class="header">${esc(title(it))}</div>${f ? `(${f})` : ''}</div>`; }
         if (it.kind === 'work') return `<div class="header">${esc(title(it))}</div>`;
-        if (it.kind === 'play') return `<div class="pl-more">${r.rms_image ? `<img loading="lazy" src="/media/playout/${esc(r.rms_image)}">` : ''}${playHtml(r)}</div>`;
         return '';
     }
 
@@ -243,7 +245,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
 
     function renderGrid(m, sc) {
         const ds = S.dayStart * 60, hh = innerWidth < 960 ? 72 : 90, tn = todayNo(), d0 = m.days[0];
-        const cols = m.days.map(d => ({ d, cs: d * 1440 + ds, segs: [] }));
+        let cols = m.days.map(d => ({ d, cs: d * 1440 + ds, segs: [] }));
         for (const it of m.all) {                       // jeden Eintrag auf die Tagesspalten aufteilen
             if (it.hidden) continue;
             const a = Math.max(0, Math.floor((it.s - ds) / 1440) - d0), b = Math.min(cols.length - 1, Math.floor((it.e - 1 - ds) / 1440) - d0);
@@ -252,15 +254,21 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
                 if (to > from) c.segs.push({ it, from, to });
             }
         }
+        // nur Tage mit Sendezeit, Sendung oder Planung (Dienstzeiten nur wenn eingeblendet), wie bisher
+        const work = isChecked('#show_worktime');
+        cols = cols.filter(c => c.segs.some(s => ['event', 'schedule', 'grid'].includes(s.it.kind) || (work && s.it.kind === 'work')));
+        if (!cols.length) { S.view = null; return `<div class="ag-empty">${esc(L('label_no_events', '–'))}</div>`; }
+        sc.style.setProperty('--n', cols.length);
+        const next = cols.some(c => c.d === tn) ? -1 : cols.findIndex(c => c.d > tn);   // kein Eintrag heute: nächster Tag als Marke
         let mn = 1440, mx = 0;
         for (const c of cols) { c.segs.forEach(s => { mn = Math.min(mn, s.from - c.cs); mx = Math.max(mx, s.to - c.cs); }); layout(c.segs); }
         if (mx <= mn) [mn, mx] = [0, 1440];
         const top = Math.floor(mn / 60), bot = Math.ceil(mx / 60);
         S.view = { top, hh };
-        sc.style.setProperty('--hh', hh + 'px'); sc.style.setProperty('--n', cols.length);
+        sc.style.setProperty('--hh', hh + 'px');
 
-        const wd = d => fmt({ weekday: 'short' }).format(new Date(d * 864e5)), dm = d => fmt({ day: '2-digit', month: 'short' }).format(new Date(d * 864e5));
-        const dayHead = d => `<div class="cal-dayhead${d === tn ? ' today' : ''}" data-date="${ymd(d)}" title="${esc(fmt({ dateStyle: 'full' }).format(new Date(d * 864e5)))}"><b>${wd(d)}</b> ${dm(d)}</div>`;
+        const wd = d => fmt({ weekday: 'short' }).format(new Date(d * 864e5)), dm = d => fmt({ day: '2-digit', month: '2-digit' }).format(new Date(d * 864e5));
+        const dayHead = (d, i) => `<div class="cal-dayhead${d === tn ? ' today' : i === next ? ' today next' : ''}" data-date="${ymd(d)}" title="${esc(fmt({ dateStyle: 'full' }).format(new Date(d * 864e5)))}"><b>${wd(d)}</b><span>${dm(d)}</span></div>`;
         const colHtml = c => {
             const seg = s => {
                 const it = s.it, y = (s.from - c.cs - top * 60) * hh / 60, h = Math.max((s.to - s.from) * hh / 60, 12);
@@ -269,16 +277,16 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
                 return `<div class="${cls(it)} it${cont}" id="${it.id}${s.from > it.s ? '_' + c.d : ''}" data-iid="${it.id}" start="${esc(it.r.start)}" `
                     + `style="top:${y.toFixed(1)}px;height:${h.toFixed(1)}px${pos}" title="${esc(tip(it))}">${inner(it)}</div>`;
             };
-            return `<div class="cal-col${c.d === tn ? ' today' : ''}" data-cs="${c.cs}">${c.segs.filter(s => !s.n).map(seg).join('')}`
+            return `<div class="cal-col${c.d === tn ? ' today' : ''}" data-d="${c.d}" data-cs="${c.cs}">${c.segs.filter(s => !s.n).map(seg).join('')}`
                 + `<div class="lanes">${c.segs.filter(s => s.n).map(seg).join('')}</div></div>`;
         };
 
         const tpl = ['4.5rem'], head = ['<div class="cal-corner" id="position"></div>'];
-        const hours = Array.from({ length: bot - top }, (_, i) => `<span style="top:${i * hh}px">${pad((top + i) % 24)}:00</span>`).join('');
+        const hours = Array.from({ length: bot - top }, (_, i) => `<span style="top:${i * hh}px">${pad((S.dayStart + top + i) % 24)}:00</span>`).join('');
         const body = [`<div class="cal-times">${hours}</div>`];
         cols.forEach((c, i) => {
-            if (i && (c.d + 3) % 7 === 0) { tpl.push('.4rem'); head.push('<i class="cal-gap"></i>'); body.push('<i class="cal-gap"></i>'); }   // Wochentrenner
-            tpl.push('minmax(3.4rem,1fr)'); head.push(dayHead(c.d)); body.push(colHtml(c));
+            if (i && Math.floor((c.d + 3) / 7) !== Math.floor((cols[i - 1].d + 3) / 7)) { tpl.push('.4rem'); head.push('<i class="cal-gap"></i>'); body.push('<i class="cal-gap"></i>'); }   // Wochentrenner
+            tpl.push('minmax(3.4rem,1fr)'); head.push(dayHead(c.d, i)); body.push(colHtml(c));
         });
         const t = tpl.join(' ');
         return `<div class="cal-head" style="grid-template-columns:${t}">${head.join('')}</div>`
@@ -301,10 +309,10 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
             const ex = [r.excerpt, r.user_excerpt].filter(Boolean).join(' ');
             main = `<div class="c-series">${esc(r.series_name)}</div><div class="c-title">${esc(title(it))}</div>`
                 + (ex ? `<div class="c-excerpt">${esc(ex)}</div>` : '') + (r.topic ? `<div class="c-topic">${esc(r.topic)}</div>` : '')
-                + `<div class="c-meta">${icons(it)}${audioLine(it)}${+r.comment_count ? ` <span title="${esc(L('label_comments'))}"><sprite-icon name="comment"></sprite-icon> ${+r.comment_count}</span>` : ''}</div>`;
+                + `<div class="c-meta">${icons(it)}${audioLine(it)}${it.pl ? `<button type="button" class="c-playbtn" data-play="${it.id}" title="${esc(L('label_playout', 'Playout'))}"><sprite-icon name="play"></sprite-icon> ${esc(it.pl.file || 'Playout')}</button>` : ''}${+r.comment_count ? ` <span title="${esc(L('label_comments'))}"><sprite-icon name="comment"></sprite-icon> ${+r.comment_count}</span>` : ''}</div>`;
         } else if (it.kind === 'schedule') { const f = freq(r); main = `<div class="c-title">${esc(title(it))}</div>${f ? `<div class="c-meta">(${f})</div>` : ''}`; }
         else if (it.kind === 'work') main = `<div class="c-title">${esc(title(it))}</div><div class="c-series">${esc(r.type)}</div>`;
-        else main = `<div class="c-meta">${playHtml(r)}</div>`;
+        else main = `<div class="c-series">${esc(L('label_playout', 'Playout'))}</div>${r.rms_image ? `<img class="c-rms" loading="lazy" src="/media/playout/${esc(r.rms_image)}">` : ''}<div class="c-meta">${playHtml(r)}</div>`;
         return `<div class="${cls(it)} ag-card" id="${it.id}" data-iid="${it.id}" start="${esc(r.start)}" title="${esc(tip(it))}">`
             + `<div class="c-time"><b>${hm(it.s)}</b><span>${hm(it.e)}</span><small>${dur} min</small></div>`
             + (it.kind === 'event' ? iconImg(r, 'c-icon') : '') + `<div class="c-main">${main}</div></div>`;
@@ -312,7 +320,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     function renderDay(m) {
         S.view = null;
         const d = m.days[0], cs = d * 1440 + S.dayStart * 60, ce = cs + 1440, inDay = i => i.e > cs && i.s < ce;
-        const rows = m.all.filter(i => !i.hidden && i.kind !== 'grid' && inDay(i)).sort((a, b) => a.s - b.s || a.e - b.e);
+        const rows = m.all.filter(i => !i.hidden && i.kind !== 'grid' && !(i.kind === 'play' && i.matched) && inDay(i)).sort((a, b) => a.s - b.s || a.e - b.e);
         const slots = m.all.filter(i => i.kind === 'grid' && inDay(i)).sort((a, b) => a.s - b.s);
         return `<div class="ag-head"><h2>${esc(fmt({ dateStyle: 'full' }).format(new Date(d * 864e5)))}</h2><div class="ag-slots">`
             + slots.map(i => `<button type="button" class="grid" id="${i.id}" data-iid="${i.id}" data-at="${dt(Math.max(i.s, cs))}" title="${esc(L('label_create_schedule'))}"><sprite-icon name="add"></sprite-icon> ${hm(i.s)}–${hm(i.e)}</button>`).join('')
@@ -356,32 +364,53 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     }
     window.getNearestDatetime = () => S.pointAt || dt(nowMin());     // wird von calendar-tools.js::handleGrid benutzt
 
+    /* ---- Playout: Hover = schwebende Vorschau (nimmt keine Maus-Ereignisse an), Klick = Dialog ---- */
+    const playRec = el => { const it = S.byId.get(el.dataset.play || el.dataset.iid); return it && (el.dataset.play ? it.pl : it.r); };
+    const rmsImg = (r, c = '') => r.rms_image ? `<img class="${c}" src="/media/playout/${esc(r.rms_image)}">` : '';
+    let tipEl = null;
+    function hideTip() { if (tipEl) tipEl.hidden = true; }
+    function showTip(el, e) {
+        const r = playRec(el); if (!r) return hideTip();
+        if (!tipEl) { tipEl = document.createElement('div'); tipEl.id = 'play-tip'; document.body.append(tipEl); }
+        if (tipEl.dataset.k !== el.id) { tipEl.dataset.k = el.id; tipEl.innerHTML = `<b>${esc(DTF.datetime(r.start.replace(' ', 'T')))}</b>${rmsImg(r)}<div>${playHtml(r)}</div>`; }
+        tipEl.hidden = false;
+        const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+        let x = e.clientX + 16; if (x + w > innerWidth - 8) x = Math.max(8, e.clientX - w - 16);
+        tipEl.style.left = x + 'px'; tipEl.style.top = Math.min(Math.max(8, e.clientY - 24), Math.max(8, innerHeight - h - 8)) + 'px';
+    }
+    function playDialog(r) {
+        hideTip();
+        const buttons = {};
+        if (Context.can('update_event_status_playout')) buttons.Delete = () => deletePlayout(r);
+        buttons.Close = closeDialog;
+        showDialog({ width: 'min(940px, 94vw)', title: esc(DTF.datetime(r.start.replace(' ', 'T'))), buttons,
+            content: `<div class="play-dialog">${rmsImg(r)}<div>${playHtml(r)}</div></div>` }).addClass('play-dialog-box');
+    }
+    const closeDialog = () => $('#dialog').remove();
+    async function deletePlayout(r) {
+        closeDialog();
+        await fetch('playout.cgi?' + new URLSearchParams({ action: 'delete', project_id: r.project_id, studio_id: r.studio_id, start_date: r.start }));
+        S.cache.clear(); show();
+    }
+
     function bindCalendar() {
         const root = document.getElementById('calendar');
         root.addEventListener('click', e => { S.pointAt = timeAt(e); }, true);   // Capture: läuft vor den jQuery-Handlern
+        root.addEventListener('mousedown', e => { if (e.target.closest('[data-play]')) e.stopPropagation(); }, true);   // Playout-Button öffnet nicht den Editor
         root.addEventListener('click', e => {
             const h = e.target.closest('.cal-dayhead'); if (h) return go({ date: h.dataset.date, range: '1' });
-            const p = e.target.closest('.play'); if (p) playDialog(p);
+            const p = e.target.closest('.play, [data-play]'), r = p && playRec(p); if (r) playDialog(r);
         });
         root.addEventListener('contextmenu', e => e.preventDefault());           // Rechtsklick = Ausnahme-Termin
         let raf = 0;
         root.addEventListener('mousemove', e => {
+            const p = e.target.closest('.it.play'); p ? showTip(p, e) : hideTip();
             cancelAnimationFrame(raf);
             raf = requestAnimationFrame(() => { const t = timeAt(e), el = document.getElementById('position'); if (el) el.textContent = t ? DTF.datetime(t.replace(' ', 'T')) : ''; });
         });
-    }
-    function playDialog(el) {
-        const it = S.byId.get(el.dataset.iid); if (!it) return;
-        const r = it.r, buttons = {};
-        if (Context.can('update_event_status_playout')) buttons.Delete = () => deletePlayout(r);
-        buttons.Close = () => $('#dialog').remove();
-        showDialog({ width: 940, title: esc(DTF.datetime(r.start.replace(' ', 'T'))), buttons,
-            content: (r.rms_image ? `<img src="/media/playout/${esc(r.rms_image)}" style="width:100%">` : '') + `<div>${playHtml(r)}</div>` });
-    }
-    async function deletePlayout(r) {
-        $('#dialog').remove();
-        await fetch('playout.cgi?' + new URLSearchParams({ action: 'delete', project_id: r.project_id, studio_id: r.studio_id, start_date: r.start }));
-        S.cache.clear(); show();
+        root.addEventListener('mouseleave', hideTip);
+        root.addEventListener('scroll', hideTip, true);
+        if (!S.keys) { S.keys = 1; document.addEventListener('keydown', e => { if (e.key === 'Escape') { hideTip(); if (document.querySelector('#dialog.play-dialog-box')) closeDialog(); } }); }
     }
 
     /* ============ Sidebar ============ */
@@ -404,10 +433,12 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const nav = dir => ({ click: () => go({ date: shift(dir) }), auxclick: e => e.which === 2 && openNewTab(makeUrl({ date: shift(dir) })) });
         $('#previous_month').on(nav(-1)); $('#next_month').on(nav(1));
         $('#setToday').on({ click: () => go({ date: ymd(todayNo()) }), auxclick: e => e.which === 2 && openNewTab(makeUrl({ date: null })) });
-        $('#selectDate').on('click', () => {
-            const dp = showDatePicker('#selectDate', { wrap: true, onSelect: d => go({ date: formatDate(d[0]) }) });
-            dp.setDate(S.date); dp.toggle();
-        });
+        // Datumsauswahl: das Eingabefeld bleibt unsichtbar, die angezeigte Spanne ist der Auslöser
+        S.fp?.destroy();
+        S.fp = showDatePicker('#start_date', { config: { altInput: false, clickOpens: false, positionElement: document.getElementById('current_date'),
+            onChange: d => d[0] && go({ date: formatDate(d[0]) }) } });
+        let wasOpen = false;
+        $('#selectDate').on({ mousedown: () => { wasOpen = S.fp.isOpen; }, click: () => { if (wasOpen) return S.fp.close(); S.fp.setDate(S.date, false); S.fp.open(); } });
         $('#range').on('change', e => go({ range: e.target.value }));
         $('#day_start').on('change', e => {
             S.dayStart = (+e.target.value) % 24;
@@ -418,8 +449,8 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         search.onInput = q => { S.q = q.toLowerCase(); applySearch(); };
         search.onSearch = q => loadUrl('list-events.cgi?' + new URLSearchParams({ action: 'search', ...ids(), search: q }));
         const sb = $('#search').closest('.sidebar');
-        FILTERS.forEach(([, q, id, lab, def]) => { const v = getUrlParameter(q); sb.append(getSwitch(id, window[lab] || lab, v === null ? !!def : v !== '0')); });
-        $(FILTERS.map(f => '#' + f[2]).join()).on('click', () => { applyFilters(); pushUrl(); });
+        FILTERS.forEach(([, q, id, lab, def]) => { const v = getUrlParameter(q); sb.append(getSwitch(id, esc(L(lab, lab)), v === null ? !!def : v !== '0')); });
+        $(FILTERS.map(f => '#' + f[2]).join()).on('click', e => { applyFilters(); pushUrl(); if (e.target.id === 'show_worktime') render(); });
     }
 
     /* ============ Dialoge (global, werden von calendar-tools.js benutzt) ============ */

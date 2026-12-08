@@ -34,6 +34,7 @@ use localization();
 use eventOps();
 use images();
 
+binmode STDOUT, ":encoding(UTF-8)";
 my $r = shift;
 print uac::init($r, \&check_params, \&main, {context => 'strict'});
 

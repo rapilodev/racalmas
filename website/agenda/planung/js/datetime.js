@@ -37,6 +37,7 @@ function showDatePicker(selector, options){
         if (options["onSelect"]) defaults["onChange"] = options["onSelect"];
         if (options["onChange"]) defaults["onChange"] = options["onChange"];
         if (options["wrap"]) defaults["wrap"] = options["wrap"];
+        if (options["config"]) Object.assign(defaults, options["config"]);   // z.B. altInput:false, positionElement, clickOpens
     }
     return $(selector).flatpickr(defaults);
 }

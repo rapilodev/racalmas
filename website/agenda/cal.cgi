@@ -12,7 +12,6 @@ use calendar();
 
 my $r = shift;
 
-#binmode STDOUT, ":utf8";
 binmode STDOUT, ":encoding(UTF-8)";
 
 if ($0 =~ /cal.*?\.cgi$/) {
