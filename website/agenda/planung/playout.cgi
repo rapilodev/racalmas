@@ -42,7 +42,7 @@ sub main {
     $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
 
     if (defined $params->{action}) {
-        deleteFromPlayout($config, $request) if ($params->{action} eq 'delete');
+        return deleteFromPlayout($config, $request) if ($params->{action} eq 'delete');
     } else {
         print "missing action\n";
     }
@@ -74,6 +74,7 @@ sub deleteFromPlayout {
             start      => $params->{start_date}
         }
     );
+    return uac::json({status => 'deleted'});
 }
 
 sub check_params {

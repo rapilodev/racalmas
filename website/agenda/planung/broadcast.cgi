@@ -57,6 +57,7 @@ sub main {
         || ($params->{action} eq 'show_new_event_from_schedule');
     return $out . create_event($config, $request)if ($params->{action} eq 'create_event')
         || ($params->{action} eq 'create_event_from_schedule');
+    return $out . list_events($config, $request) if $params->{action} eq 'list';
     return $out . get_json($config, $request) if $params->{action} eq 'get_json';
     return $out . delete_event($config, $request) if $params->{action} eq 'delete';
     return $out . save_event($config, $request) if $params->{action} eq 'save';
@@ -223,6 +224,54 @@ sub show_event {
         { user => $params->{presets}->{user}, file => 'broadcast.po,image.po' });
     return template::process($config, template::check($config, 'edit-event'),
         $params);
+}
+
+# GET broadcast.cgi?action=list&json=1&from=YYYY-MM-DD HH:MM&till=YYYY-MM-DD HH:MM[&details=1]
+# Sendungen des aktuellen Studios, die sich mit [from, till) überschneiden
+sub list_events {
+    my ($config, $request) = @_;
+    my $params = $request->{params}->{checked};
+    PermissionError->throw(error => 'Missing permission to read_series')
+        unless ($request->{permissions}->{read_series} // '') eq '1';
+    ParamError->throw(error => "missing $_") for grep { !$params->{$_} } qw(from till);
+
+    my ($from_date, $from_time) = split /[ T]/, $params->{from};
+    my ($till_date, $till_time) = split /[ T]/, $params->{till};
+    my $details  = $params->{details} ? 1 : 0;
+    my $location = $request->{studio}->{location} // '';
+
+    my $options = {
+        from_date => $from_date, from_time => $from_time,
+        till_date => $till_date, till_time => $till_time,
+        date_range_include => 1, phase => 'all', template => 'no', limit => 500,
+        excerpt     => $details ? 'summary' : 'none',
+        description => $details ? 'text'    : 'none',
+        project     => $request->{project}->{name},
+    };
+    $options->{location} = $location if $location =~ /\S/;
+
+    my $request2 = {
+        params => { checked => events::check_params($config, $options) },
+        config => $config, permissions => $request->{permissions},
+    };
+    $request2->{params}->{checked}->{published} = 'all';
+    $request2->{params}->{checked}->{stop_nav}  = 1;
+    my $events = events::get($config, $request2);
+    series::add_series_ids_to_events($config, $events);
+
+    my @keep = qw(event_id project_id studio_id series_id start end series_name title user_title
+        full_title_no_series episode rerun live playout archived published draft upload_status
+        content_format recurrence recurrence_count comment_count series_icon_url location
+        excerpt user_excerpt modified_by modified_at);
+    my @items = map {
+        my $e = $_;
+        my $i = { map { $_ => $e->{$_} } @keep };
+        $i->{project_id} //= $request->{project_id};
+        $i->{studio_id}  //= $request->{studio_id};
+        $i->{topic} = substr($e->{topic} // '', 0, 400) if $details;
+        $i;
+    } @$events;
+    return uac::json({ items => \@items });
 }
 
 sub get_json {
@@ -707,7 +756,7 @@ sub check_params {
 
     entry::set_bools($checked, $params, [
         'live',  'published', 'playout',            'archived',
-        'rerun', 'draft',     'disable_event_sync', 'get_rerun'
+        'rerun', 'draft',     'disable_event_sync', 'get_rerun', 'details'
     ]);
 
     entry::set_strings($checked, $params, [
@@ -726,11 +775,15 @@ sub check_params {
         }
     }
 
+    # from/till strikt validieren (set_strings oben übernimmt sie ungeprüft)
+    for my $attr ('from', 'till') {
+        ($checked->{$attr}) = ($params->{$attr} // '') =~ /^(\d{4}-\d\d-\d\d[ T]\d\d:\d\d)/;
+    }
     $checked->{action} = entry::element_of($params->{action},
         [ 'save', 'delete', 'download', 'download_audio', 'show_new_event',
-            'show_new_event_from_schedule',
-          'create_event', 'create_event_from_schedule', 'get_json', 'edit'
-        ]
+          'show_new_event_from_schedule', 'create_event', 'create_event_from_schedule',
+          'get_json', 'edit', 'list' ]
     ) // '';
+    
     return $checked;
 }

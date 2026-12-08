@@ -10,29 +10,6 @@ function setColors() {
     $('.schedule').css('background', gradient);
 }
 
-function show_events() {
-    const val = isChecked('#show_events') ? 'block' : 'none';
-    const root = document.getElementById('calendar');
-    if (root) root.style.setProperty('--event-display', val);
-}
-
-function show_schedule() {
-    let val = isChecked('#show_schedule') ? '' : 'none';
-    const root = document.getElementById('calendar');
-    if (root) root.style.setProperty('--schedule-display', val);
-}
-
-function show_worktime() {
-    let val = isChecked('#show_worktime') ? '' : 'none';
-    const root = document.getElementById('calendar');
-    if (root) root.style.setProperty('--worktime-display', val);
-}
-
-function show_playout() {
-    let val = isChecked('#show_playout') ? '' : 'none';
-    const root = document.getElementById('calendar');
-    if (root) root.style.setProperty('--playout-display', val);
-}
 
 function setup_actions() {
     var base = $('#event_list, #calendar').first();
@@ -50,8 +27,8 @@ function setup_actions() {
         handleGrid($(this).attr("id"));
     });
     base.on("mousedown", ".work", function(e) {
-        handleWorktime($(this).attr("id"), e);
-    });
+        handleWorktime($(this).attr("id"), e, $(this).attr("start"));
+    });    
 }
 
 function handleEvent(id, event) {
@@ -72,12 +49,9 @@ function handleEvent(id, event) {
 
 function handleUnassignedEvent(id) {
     const [, project_id, studio_id, series_id, event_id] = id.split('_');
-    if (checkStudio() == 0 || project_id < 0 || event_id < 0) {
-        return;
-    }
+    if (checkStudio() == 0 || project_id < 0 || event_id < 0) return;
     if (!Context.can('assign_series_events')) return;
-    $('#assign_series_events input[name="event_id"]').attr('value', event_id);
-    show_not_assigned_to_series_dialog();
+    show_not_assigned_to_series_dialog(project_id, studio_id, event_id);   // war: ohne Parameter, Dialog konnte nichts zuordnen
 }
 
 function handleSchedule(id, start_date, event) {
@@ -109,19 +83,11 @@ function handleGrid(id) {
     show_schedule_series_dialog(project_id, studio_id, series_id, startTime);
 }
 
-function handleWorktime(id, event) {
+function handleWorktime(id, event, startDate) {
     const [, project_id, studio_id, work_id] = id.split('_');
-    if (checkStudio() == 0 || project_id < 0 || work_id < 0) {
-        return;
-    }
+    if (checkStudio() == 0 || project_id < 0 || work_id < 0) return;
     if (!Context.can('read_schedule')) return;
-    var startDate = $('#' + id).attr("start");
-    var params = new URLSearchParams({ action: "show_new_event_from_schedule", project_id, studio_id, work_id, start_date: startDate });
-    var url = "work-time.cgi?" + params.toString();
-    if (event.which == 1) {
-        loadUrl(url);
-    }
-    if (event.which == 2) {
-        openNewTab(url);
-    }
+    var url = "work-time.cgi?" + new URLSearchParams({ project_id, studio_id, schedule_id: work_id, start_date: startDate }).toString();
+    if (event.which == 1) loadUrl(url);
+    if (event.which == 2) openNewTab(url);
 }

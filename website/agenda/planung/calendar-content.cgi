@@ -3,398 +3,57 @@
 use strict;
 use warnings;
 no warnings 'redefine';
-
 use utf8;
 
-use JSON();
-use Data::Dumper;
 use URI::Escape();
-use DateTime();
-use Try::Tiny qw(try catch);
-use Exception::Class qw(
-    ActionError AppError AssignError AuthError ConfigError DatabaseError
-    DateTimeError  DbError EventError EventExistError ExistError InsertError
-    InvalidIdError LocalizationError  LoginError ParamError PermissionError
-    ProjectError SeriesError SessionError StudioError  TimeCalcError UacError
-    UpdateError UserError
-);
-
-use utf8();
-use params();
-use config();
-use log();
 use entry();
-use template();
-use calendar();
-use calendar_table();
-use auth();
 use uac();
-use project();
-use studios();
-use events();
-use series();
 use series_dates();
-use markup();
-use localization();
 use studio_timeslot_dates();
 use work_dates();
 use playout();
-use user_settings();
-use audio_recordings();
-use audio();
-use user_day_start();
 
 binmode STDOUT, ":utf8";
 
 my $r = shift;
 print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
+# GET calendar-content.cgi?part=schedule|grid|work|playout&from=YYYY-MM-DD&till=YYYY-MM-DD
+# Sendungen kommen aus broadcast.cgi?action=list
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
+    PermissionError->throw(error => 'Missing permission to read_series')
+        unless ($request->{permissions}->{read_series} // '') eq '1';
+    ParamError->throw(error => "missing $_") for grep { !$params->{$_} } qw(part from till);
 
-    my $p = $request->{params}->{checked};
-    $config->{access}->{write} = 0;
-
-    my $start_of_day = $params->{day_start};
-    my $end_of_day   = $start_of_day;
-    $end_of_day += 24 if ($end_of_day <= $start_of_day);
-    our $hour_height = 60;
-    our $yzoom       = 1.5;
-
-    return showCalendar(
-        $config, $request,
-        {
-            hour_height  => $hour_height,
-            yzoom        => $yzoom,
-            start_of_day => $start_of_day,
-            end_of_day   => $end_of_day,
-        }
-    );
-};
-
-sub showCalendar {
-    my $config      = shift;
-    my $request     = shift;
-    my $cal_options = shift;
-
-    my $hour_height  = $cal_options->{hour_height};
-    my $yzoom        = $cal_options->{yzoom};
-    my $start_of_day = $cal_options->{start_of_day};
-    my $end_of_day   = $cal_options->{end_of_day};
-
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions} || {};
-    PermissionError->throw(error=>'Missing permission to read_series') unless $permissions->{read_series} == 1;
-
-    #get range from user settings
-    my $user_settings =
-        user_settings::get($config, { user => $params->{presets}->{user} });
-    $params->{range} = $user_settings->{range} unless defined $params->{range};
-    $params->{range} = 28                      unless defined $params->{range};
-
-    $params->{loc} =
-        localization::get($config,
-        { user => $params->{presets}->{user}, file => 'all,calendar.po' });
-    my $language = $user_settings->{language} || 'en';
-    $params->{language} = $language;
-
-    my $calendar = calendar_table::getCalendar($config, $params, $language);
-    my $options  = {};
-    my $events   = [];
-
-    #set date range
-    my $from = $calendar->{from_date};
-    my $till = $calendar->{till_date};
-
-    my $project_id = $params->{project_id};
-    my $studio_id  = $params->{studio_id};
-
-    #build event filter
-    $options = {
-        project_id => $project_id,
-        template   => 'html',
-        limit      => 600,
-        from_date          => $from,
-        till_date          => $till,
-        date_range_include => 1,
-        archive            => 'all',
+    my $q = {
+        project_id => $params->{project_id}, studio_id => $params->{studio_id},
+        from => $params->{from}, till => $params->{till}, date_range_include => 1,
     };
+    my $items = {
+        schedule => sub { series_dates::get_series($config, { %$q, exclude => 0 }) },
+        grid     => sub { studio_timeslot_dates::get($config, $q) },
+        work     => sub { work_dates::get($config, { %$q, exclude => 0 }) },
+        playout  => sub { playout::get_scheduled($config, $q) },
+    }->{ $params->{part} }->();
 
-    # set options depending on switches
-    if ($params->{studio_id} ne '-1') {
-        $options->{studio_id} = $studio_id;
-        my $location = $params->{presets}->{studio}->{location};
-        $options->{location} = $location if $location =~ /\S/;
+    for my $item (@$items) {
+        $item->{project_id} //= $params->{project_id};
+        $item->{studio_id}  //= $params->{studio_id};
+        $item->{rms_image} = URI::Escape::uri_unescape($item->{rms_image}) if defined $item->{rms_image};
+        delete @$item{qw(start_weekday end_weekday weekday day start_date end_date)};
     }
-
-    if ($params->{project_id} ne '-1') {
-        $options->{project_id} = $project_id;
-        my $project = $params->{presets}->{project}->{name};
-        $options->{project} = $project if $project =~ /\S/;
-    }
-
-    $options->{from_time} = '00:00' if defined $options->{from_date};
-    $options->{draft} = 0 unless $params->{list} == 1;
-
-    #get events sorted by date
-    $events = calendar_table::getSeriesEvents($config, $request, $options, $params);
-    for my $event (@$events) {
-        $event->{origStart}   = $event->{start};
-        $event->{origContent} = $event->{content};
-    }
-    $events = calendar_table::break_dates($events, $start_of_day);
-
-    # overwrite events with same start
-    my $events_by_start = {};
-    for my $event (@$events) {
-        $events_by_start->{ $event->{start} } = $event;
-    }
-
-    #build series filter
-    $options = {
-        project_id         => $project_id,
-        studio_id          => $studio_id,
-        from               => $from,
-        till               => $till,
-        date_range_include => 1,
-        exclude            => 0
-    };
-
-    #get all series dates with no event
-    my $series_dates = series_dates::get_series($config, $options);
-    my @series_dates = @$series_dates;
-
-    my $id = 0;
-    for my $date (@$series_dates) {
-        $date->{schedule} = 1;
-        $date->{event_id}  = $id;
-        $date->{origStart} = $date->{start};
-        $id++;
-    }
-    $series_dates = calendar_table::break_dates($series_dates, $start_of_day);
-    #merge series and events
-    push @$events, @$series_dates;
-
-    #get timeslot_dates
-    my $studio_dates = studio_timeslot_dates::get($config, $options);
-    $id = 0;
-    for my $date (@$studio_dates) {
-        $date->{grid}      = 1;
-        $date->{series_id} = -1;
-        $date->{event_id}  = $id;
-        $date->{origStart} = $date->{start};
-        $id++;
-    }
-    $studio_dates = calendar_table::break_dates($studio_dates, $start_of_day);
-    push @$events, @$studio_dates;
-
-    #get work_dates
-    my $work_dates = work_dates::get($config, $options);
-    for my $date (@$work_dates) {
-        $date->{work}      = 1;
-        $date->{series_id} = -1;
-        $date->{event_id}  = -1;
-        $date->{origStart} = $date->{start};
-    }
-    $work_dates = calendar_table::break_dates($work_dates, $start_of_day);
-    push @$events, @$work_dates;
-
-    #get playout
-    delete $options->{exclude};
-    my $playout_dates = playout::get_scheduled($config, $options);
-    $id = 0;
-    for my $date (@$playout_dates) {
-        my $format = undef;
-        if (defined $date->{'format'}) {
-            $format =
-                  ($date->{'format'}         || '') . " "
-                . ($date->{'format_version'} || '') . " "
-                . ($date->{'format_profile'} || '');
-            $format =~ s/MPEG Audio Version 1 Layer 3/MP3/g;
-            $format .= ' ' . ($date->{'format_settings'} || '')
-                if defined $date->{'format_settings'};
-            $format .= '<br>';
-        }
-
-        $date->{play}      = 1;
-        $date->{series_id} = -1;
-        $date->{event_id}  = $id;
-        $date->{title} = join '', (
-            $date->{errors} ? '<b>errors</b>: ' . $date->{errors} : '',
-            $date->{duration} ? audio::formatDuration(
-                $date->{duration},
-                $date->{event_duration},
-                sprintf("%.1g h", $date->{duration} / 3600),
-                sprintf("%d s",             $date->{duration})
-            ) : '',
-            $date->{bitrate} ? audio::formatBitrate($date->{bitrate}) : ' ',
-            $date->{bitrate_mode} ? audio::formatBitrateMode($date->{bitrate_mode}) : '',
-            $date->{replay_gain} ? sprintf("<b>replay gain</b> %.1f", $date->{replay_gain}) : '',
-            $date->{sampling_rate} ? audio::formatSamplingRate($date->{sampling_rate}) : '',
-            $date->{channels} ? audio::formatChannels($date->{channels}) : '',
-            $date->{'stream_size'} ?  audio::named_badge("size", int(($date->{'stream_size'}//'0') / (1024 * 1024)) . 'MB') : '',
-            $format ? $format : '',
-            $date->{'writing_library'} ? audio::named_badge("lib", $date->{writing_library}) : '',
-            $date->{rms_left} ? audio::formatLoudness($date->{rms_left}, 'L: ') : '',
-            $date->{rms_right} ? audio::formatLoudness($date->{rms_right}, 'R: ') : '',
-            $date->{file} ? audio::named_badge('path', $date->{file}) : '',
-            $date->{updated_at} ?  audio::named_badge('updated_at', $date->{updated_at}) : '',
-            $date->{modified_at} ? audio::named_badge('modified_at', $date->{modified_at}) : ''
-        );
-        $date->{rms_image} = URI::Escape::uri_unescape($date->{rms_image})
-            if defined $date->{rms_image};
-        $date->{origStart} = $date->{start};
-
-      # set end date seconds to 00 to handle error at break_dates/join_dates
-        $date->{end} =~ s/(\d\d\:\d\d)\:\d\d/$1\:00/;
-        $id++;
-    }
-    for my $date (grep  {defined $_} @$playout_dates) {
-        $date = events::calc_dates($config, $date);
-        if (defined $events_by_start->{ $date->{start} }) {
-            $events_by_start->{ $date->{start} }->{duration} =
-                $date->{duration} || 0;
-            $events_by_start->{ $date->{start} }->{event_duration} =
-                $date->{event_duration} || 0;
-            $events_by_start->{ $date->{start} }->{rms_left} =
-                $date->{rms_left} || 0;
-            $events_by_start->{ $date->{start} }->{rms_right} =
-                $date->{rms_right} || 0;
-            $events_by_start->{ $date->{start} }->{playout_modified_at} =
-                $date->{modified_at};
-            $events_by_start->{ $date->{start} }->{playout_updated_at} =
-                $date->{updated_at};
-            $events_by_start->{ $date->{start} }->{file} = $date->{file};
-        }
-        push @$events, $date;
-    }
-    $playout_dates = calendar_table::break_dates($playout_dates, $start_of_day);
-
-    @$events = grep {defined $_} @$events;
-    events::calc_dates($config, $_) for @$events;
-
-    my $out = "Content-type:text/html; charset=utf-8;\n\n";
-    if ($params->{list} ==1 ) {
-        return $out . calendar_table::showEventList($config, $permissions, $params, $events);
-    }
-
-    #filter events by time (for new events splitted before)
-    $events = calendar_table::filterEvents($events, $options, $start_of_day);
-
-    #sort events by start
-    @$events = sort {$a->{start} cmp $b->{start}} @$events;
-
-    #separate by day (e.g. to 6 pm)
-    my $events_by_day = {};
-    for my $event (@$events) {
-        my $day =
-            time::datetime_to_date(
-            time::add_hours_to_datetime($event->{start}, -$start_of_day));
-        push @{ $events_by_day->{$day} }, $event;
-    }
-
-    #get min and max hour from all events
-    my $min_hour = 48;
-    my $max_hour = 0;
-
-    for my $event (@$events) {
-        if ($event->{start} =~ /(\d\d)\:\d\d\:\d\d$/) {
-            my $hour = $1;
-            $hour += 24 if $hour < $start_of_day;
-            $min_hour = $hour
-                if ($hour < $min_hour) && ($hour >= $start_of_day);
-        }
-        if ($event->{end} =~ /(\d\d)\:\d\d\:\d\d$/) {
-            my $hour = $1;
-            $hour += 24 if $hour <= $start_of_day;
-            $max_hour = $hour
-                if ($hour > $max_hour) && ($hour <= $end_of_day);
-        }
-    }
-    $cal_options->{min_hour} = $min_hour;
-    $cal_options->{max_hour} = $max_hour;
-
-    # calculate positions and find schedule errors (depending on position)
-    for my $date (sort (keys %$events_by_day)) {
-        my $events = $events_by_day->{$date};
-        calendar_table::calc_positions($events, $cal_options);
-        calendar_table::find_errors($events);
-    }
-
-    calendar_table::calcCalendarTable($config, $permissions, $params, $calendar,
-        $events_by_day, $cal_options);
-
-    $out .= calendar_table::getTable($config, $permissions, $params, $cal_options);
-    #TODO: load dynamically
-    if ($params->{part} == 0) {
-        $out .= calendar_table::getSeries($config, $permissions, $params, $cal_options);
-        $out.= qq{
-                </main>
-        };
-    }
-
-    # time has to be set when events come in
-    $out .= calendar_table::getJavascript($config, $permissions, $params, $cal_options);
-    return $out;
+    return uac::json({ part => $params->{part}, items => $items });
 }
-
 
 sub check_params {
     my ($config, $params) = @_;
-
-    my $checked  = { user => $config->{user} };
-    my $template = '';
-    $checked->{template} =
-        template::check($config, $params->{template}, 'calendar');
-
-    #numeric values
-    $checked->{open_end} = 1;
-    entry::set_numbers(
-        $checked, $params,
-        [
-            'id',        'project_id',
-            'studio_id', 'default_studio_id',
-            'user_id',
-            'event_id',
-            'day_start', 'open_end'
-        ]
-    );
-
-    if ($checked->{user} and $checked->{project_id} and $checked->{studio_id}) {
-        my $start = user_day_start::get(
-            $config,
-            {
-                user       => $checked->{user},
-                project_id => $checked->{project_id},
-                studio_id  => $checked->{studio_id}
-            }
-        );
-        $checked->{day_start} = $start->{day_start} if $start;
+    my $checked = {};
+    entry::set_numbers($checked, $params, ['project_id', 'studio_id']);
+    $checked->{part} = entry::element_of($params->{part}, [qw(schedule grid work playout)]);
+    for my $attr ('from', 'till') {
+        ($checked->{$attr}) = ($params->{$attr} // '') =~ /^(\d{4}-\d\d-\d\d)/;
     }
-    $checked->{day_start} = $config->{date}->{day_starting_hour}
-        unless defined $checked->{day_start};
-    $checked->{day_start} %= 24;
-
-    for my $param ('expires') {
-        $checked->{$param} = time::check_datetime($params->{$param});
-    }
-
-    #scalars
-    $checked->{filter} = '';
-
-    for my $param ('date', 'from_date', 'till_date') {
-        $checked->{$param} = time::check_date($params->{$param});
-    }
-
-    entry::set_strings(
-        $checked, $params,
-        [
-            'filter',  'range',   'series_name',
-            'title',  'excerpt', 'content', 'program',
-            'image',  'user_content'
-        ]
-    );
-
     return $checked;
 }

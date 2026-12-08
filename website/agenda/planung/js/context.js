@@ -1,0 +1,247 @@
+if (window.Context) throw "stop";
+"use strict";
+
+(function () {
+    const KEY = 'calcms.context';
+    const _fetch = window.fetch.bind(window);
+    const str = v => String(v ?? '');
+    const de = (navigator.language || '').startsWith('de');
+    const T = de
+        ? { title: 'Projekt und Studio wählen', project: 'Projekt', studio: 'Studio', ok: 'Weiter', all: '-alle-', none: 'Dem Konto ist kein Projekt zugewiesen.' }
+        : { title: 'Select project and studio', project: 'Project', studio: 'Studio', ok: 'Continue', all: '-all-', none: 'No project assigned to this account.' };
+
+    let ctxPromise = null;
+    let dialog = null;
+
+    const Context = {
+        // --- current (server validated) selection -------------------------
+        get projectId() { return document.body?.dataset.projectId || new URLSearchParams(location.search).get('project_id') || ''; },
+        get studioId()  { return document.body?.dataset.studioId  || new URLSearchParams(location.search).get('studio_id')  || ''; },
+        get mode()      { return document.body?.dataset.contextMode || 'strict'; },
+
+        load() {
+            return ctxPromise ??= _fetch('context.cgi', { cache: 'no-store' }).then(async r => {
+                const j = await r.json();
+                if (j.error) throw new Error(j.error);
+                this._user = j.user;
+                return j;
+            });
+        },
+        key() { return KEY + (this._user ? '.' + this._user : ''); },
+        stored() { try { return JSON.parse(localStorage.getItem(this.key())); } catch { return null; } },
+        remember() {
+            if (this.projectId && this.studioId && this.studioId !== '0' && this.studioId !== '-1' && this.projectId !== '-1')
+                localStorage.setItem(this.key(), JSON.stringify({ project_id: this.projectId, studio_id: this.studioId }));
+        },
+
+        // --- validation / resolution (client side only) -------------------
+        isValid(ctx, c) {
+            const p = ctx.projects.find(p => str(p.project_id) === str(c?.project_id));
+            return !!p && p.studios.some(s => str(s.id) === str(c.studio_id));
+        },
+
+        // first candidate whose project exists; studio completed with first studio if needed
+        resolve(ctx, candidates) {
+            for (const c of candidates) {
+                const p = ctx.projects.find(p => str(p.project_id) === str(c?.project_id));
+                if (!p) continue;
+                const s = p.studios.find(s => str(s.id) === str(c.studio_id)) || p.studios[0];
+                if (s) return { project_id: str(p.project_id), studio_id: str(s.id) };
+            }
+            return null;
+        },
+
+        // concrete project/studio, even if the page shows "all studios"
+        concrete(ctx) {
+            const cur = { project_id: this.projectId, studio_id: this.studioId };
+            if (this.isValid(ctx, cur)) return cur;
+            const same = c => (c && str(c.project_id) === str(cur.project_id)) ? c : null;
+            return this.resolve(ctx, [
+                same(this.stored()), same(ctx.default), { project_id: cur.project_id },
+                this.stored(), ctx.default
+            ]);
+        },
+
+        // --- navigation ---------------------------------------------------
+        // URL of the current page with a changed context (used for links and redirects)
+        url(changes, drop = []) {
+            const u = new URL(location.href);
+            if (drop.some(k => u.searchParams.has(k))) {
+                u.pathname = u.pathname.replace(/[^/]*$/, 'calendar.cgi');
+                u.search = '';
+                u.hash = '';
+            }
+            for (const [k, v] of Object.entries(changes)) u.searchParams.set(k, v);
+            drop.forEach(k => u.searchParams.delete(k));
+            return u.toString();
+        },
+        go(changes, drop = []) {
+            location.assign(this.url(changes, drop));
+        },
+        async setProject(id) {
+            const ctx = await this.load();
+            const proj = ctx.projects.find(p => str(p.project_id) === str(id));
+            if (proj && !proj.studios.length)       // project without studios (admins only)
+                return location.assign('projects.cgi?project_id=' + encodeURIComponent(id) + '&studio_id=0');
+
+            const c = this.resolve(ctx, [
+                (s => s && str(s.project_id) === str(id) ? s : null)(this.stored()),
+                (d => d && str(d.project_id) === str(id) ? d : null)(ctx.default),
+                { project_id: id },
+            ]);
+            if (c) this.go(c, ['series_id', 'event_id', 'schedule_id']);
+        },
+        setStudio(id) { this.go({ studio_id: id }, ['series_id', 'event_id', 'schedule_id']); },
+
+        // --- UI -------------------------------------------------------------
+        renderSelectors(ctx) {
+            const list = document.getElementById('nav-context-list');
+            if (!list) return;
+            const DROP = ['series_id', 'event_id', 'schedule_id'];
+            const el = (tag, props = {}, kids = []) => {
+                const e = Object.assign(document.createElement(tag), props);
+                e.append(...kids);
+                return e;
+            };
+            const cur = ctx.projects.find(p => str(p.project_id) === this.projectId);
+            const curStudio = cur?.studios.find(s => str(s.id) === this.studioId);
+            const label = (id, text) => { const e = document.getElementById(id); if (e && text) e.textContent = text; };
+            label('ctx-project', cur && (cur.name || cur.title));
+            label('ctx-studio', curStudio ? curStudio.name : '-');
+            list.replaceChildren(...ctx.projects.map(p => {
+                const isCur = str(p.project_id) === this.projectId;
+                const studios = p.studios.length
+                    ? p.studios.map(s => {
+                        const a = el('a', {
+                            className: 'ctx-studio', textContent: s.name,
+                            href: this.url({ project_id: p.project_id, studio_id: s.id }, DROP),
+                        });
+                        if (isCur && str(s.id) === this.studioId) {
+                            a.classList.add('active');
+                            a.setAttribute('aria-current', 'true');
+                        }
+                        return a;
+                    })
+                    : [el('a', {
+                        className: 'ctx-studio', textContent: '+',
+                        href: 'projects.cgi?project_id=' + encodeURIComponent(p.project_id) + '&studio_id=0',
+                    })];
+                const d = el('details', { className: 'ctx-project', open: isCur },
+                    [el('summary', { textContent: p.name || p.title }), ...studios]);
+                d.setAttribute('name', 'ctx-project');          // native Akkordeon-Logik (neuere Browser)
+                d.addEventListener('toggle', () => {            // Fallback für alle anderen
+                    if (!d.open) return;
+                    list.querySelectorAll('details.ctx-project[open]').forEach(o => { if (o !== d) o.open = false; });
+                });
+                return d;                    
+            }));
+            if (!list.querySelector('details.ctx-project[open]'))
+            list.querySelector('details.ctx-project')?.setAttribute('open', '');            
+        },
+         fixLinks(ctx) {
+            const c = this.concrete(ctx);
+            if (!c) return;
+            document.querySelectorAll('#nav-main a[href], #nav-account a[href]').forEach(a => {
+                const raw = a.getAttribute('href');
+                if (a.id === 'logout' || !raw || raw.startsWith('#') || !/\.cgi(\?|#|$)/.test(raw)) return;
+                const u = new URL(raw, location.href);
+                u.searchParams.set('project_id', c.project_id);
+                u.searchParams.set('studio_id', c.studio_id);
+                a.setAttribute('href', u.pathname.split('/').pop() + u.search + u.hash);
+            });
+        },
+
+        // permissions of the validated context (for hiding actions)
+        async permissions() {
+            return this._perm ??= await _fetch('permissions.cgi?' + new URLSearchParams({
+                project_id: this.projectId, studio_id: this.studioId }), { cache: 'no-store' })
+                .then(r => r.json()).catch(() => ({}));
+        },
+        can(name) { return String(this._perm?.[name]) === '1'; },
+
+        // chooser dialog: the user must pick a valid combination
+        select(info = {}) {
+            if (dialog) return;
+            this.load().then(ctx => {
+                if (dialog) return;
+                dialog = document.createElement('dialog');
+                dialog.style.cssText = 'padding:1.5rem;border-radius:1rem;border:1px solid #ccc;font-family:sans-serif';
+                if (!ctx.projects.length) {
+                    dialog.textContent = T.none;
+                    document.body.appendChild(dialog);
+                    return dialog.showModal();
+                }
+                const pre = this.resolve(ctx, [this.stored(), ctx.default, { project_id: this.projectId }]) || {};
+                const mk = (label, el) => {
+                    const l = document.createElement('label');
+                    l.style.cssText = 'display:block;margin:.5rem 0';
+                    l.append(label + ' ', el);
+                    return l;
+                };
+                const ps = document.createElement('select');
+                const ss = document.createElement('select');
+                const fillStudios = (keep) => {
+                    const p = ctx.projects.find(p => str(p.project_id) === ps.value);
+                    ss.replaceChildren(...(p?.studios || []).map(s => Object.assign(document.createElement('option'),
+                        { value: s.id, textContent: s.name, selected: str(s.id) === str(keep) })));
+                    if (!(p?.studios || []).length)
+                        ss.append(Object.assign(document.createElement('option'), { value: '0', textContent: '-' }));
+                };
+                ctx.projects.forEach(p => ps.append(Object.assign(document.createElement('option'),
+                    { value: p.project_id, textContent: p.name || p.title, selected: str(p.project_id) === str(pre.project_id) })));
+                fillStudios(pre.studio_id);
+                ps.onchange = () => fillStudios();
+                const ok = Object.assign(document.createElement('button'), { textContent: T.ok });
+                ok.onclick = () => ss.value === '0'
+                    ? location.assign('projects.cgi?project_id=' + encodeURIComponent(ps.value) + '&studio_id=0')
+                    : this.go({ project_id: ps.value, studio_id: ss.value });
+                const h = document.createElement('b');
+                h.textContent = T.title;
+                dialog.append(h, mk(T.project, ps), mk(T.studio, ss), ok);
+                dialog.addEventListener('cancel', e => e.preventDefault());   // no way around the choice
+                document.body.appendChild(dialog);
+                dialog.showModal();
+            });
+        },
+
+        // server answered 409 on a page navigation
+        async recover(reason) {
+            const ctx = await this.load();
+            const u = new URL(location.href);
+            if (reason.startsWith('missing') && !u.searchParams.has('_ctx')) {
+                // only take a stored/default selection that is exactly valid
+                const c = [this.stored(), ctx.default].find(c => c && this.isValid(ctx, c));
+                if (c) {
+                    u.searchParams.set('project_id', c.project_id);
+                    u.searchParams.set('studio_id', c.studio_id);
+                    u.searchParams.set('_ctx', '1');           // loop guard
+                    return location.replace(u);
+                }
+            }
+            this.select({ reason });
+        },
+
+        async init() {
+            const b = document.body;
+            if (b.dataset.contextError) return this.recover(b.dataset.contextError);
+            const ctx = await this.load().catch(() => null);
+            if (!ctx) return;
+            this.remember();
+            this.renderSelectors(ctx);
+            if (this.studioId !== '0') this.fixLinks(ctx);        },
+    };
+
+    // our server answers 409 only for an invalid project/studio context
+    window.fetch = async (...args) => {
+        const res = await _fetch(...args);
+        if (res.status === 409) Context.select();
+        return res;
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (window.jQuery) jQuery(document).ajaxError((e, xhr) => { if (xhr.status === 409) Context.select(); });
+        Context.init();
+    });
+
+    window.Context = Context;
+})();

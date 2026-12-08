@@ -1,615 +1,478 @@
 if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = true;
 "use strict";
 
-var days = 1;
-var leftMouseButton = 1;
-var middleMouseButton = 2;
-var rightMouseButton = 3;
+(() => {
+    /* ============ Hilfsfunktionen ============
+       Alle Zeiten sind "naive" Minuten (Date.UTC-Arithmetik):
+       keine Zeitzonen-/Sommerzeitfehler im Browser. */
+    const pad = n => String(n).padStart(2, '0');
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const on = v => String(v) === '1';
+    const L = (k, d = '') => loc[k] || d;
+    const toMin = s => { const m = /(\d+)-(\d+)-(\d+)[ T](\d+):(\d+)/.exec(s || ''); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) / 60000 : NaN; };
+    const iso = min => new Date(min * 60000).toISOString();
+    const dayNo = d => toMin(d + ' 00:00') / 1440;
+    const ymd = n => iso(n * 1440).slice(0, 10);
+    const hm = min => iso(min).slice(11, 16);
+    const dt = min => iso(min).slice(0, 16).replace('T', ' ') + ':00';
+    const nowMin = () => { const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes()) / 60000; };
+    const fmt = o => { try { return new Intl.DateTimeFormat(window.region, { timeZone: 'UTC', ...o }); } catch { return new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', ...o }); } };
+    const ids = () => ({ project_id: getProjectId(), studio_id: getStudioId() });
 
-var _viewDate = null;
-function currentDate() {
-    if (_viewDate) return _viewDate;
-    const urlParams = new URLSearchParams(location.search);
-    const urlDate = urlParams.get("date");
-    _viewDate = urlDate || formatDate(new Date());
-    return _viewDate;
-}
+    const S = { date: '', range: '28', dayStart: 6, gen: 0, cache: new Map(), data: {}, first: true, view: null, pointAt: null, byId: new Map(), q: '' };
+    const DAY = () => S.range === '1';
+    const todayNo = () => Math.floor((nowMin() - S.dayStart * 60) / 1440);
+    const FILTERS = [['event', 'e', 'show_events', 'label_events', 1], ['schedule', 's', 'show_schedule', 'label_schedule', 1],
+                     ['play', 'p', 'show_playout', 'label_playout', 1], ['work', 'w', 'show_worktime', 'label_worktime', 0]];
 
-function getJumpRange() {
-    let r = parseInt($("#range").val());
-    if (isNaN(r)) {
-        return 7;
+    /* ============ Zustand <-> URL ============ */
+    function readUrl() {
+        const p = new URLSearchParams(location.search);
+        S.dayStart = (Number(p.get('day_start') ?? window.day_start) || 0) % 24;
+        S.range = p.get('range') ?? (innerWidth < 960 ? '1' : (window.cal_range || '28'));
+        const d = p.get('date') || '';
+        S.date = /^\d{4}-\d\d-\d\d/.test(d) ? d.slice(0, 10) : ymd(todayNo());
     }
-    return r;
-}
-
-function shiftDate(dir) {
-    const r = $('#range').val();
-    if (r === 'month') {
-        const d = parseDateTime(currentDate());
-        d.setDate(1);
-        d.setMonth(d.getMonth() + dir);
-        return formatDate(d);
+    function makeUrl(o = {}) {
+        const u = new URL(location.href);
+        const v = { date: S.date, range: S.range, day_start: S.dayStart,
+                    ...Object.fromEntries(FILTERS.map(f => [f[1], +isChecked('#' + f[2])])), ...o };
+        for (const k in v) v[k] === null ? u.searchParams.delete(k) : u.searchParams.set(k, v[k]);
+        return u.toString();
     }
-    return formatDate(addDays(currentDate(), dir * (parseInt(r, 10) || 7)));
-}
-function previousDate() { return shiftDate(-1); }
-function nextDate()     { return shiftDate(+1); }
-
-// --- Layout & UI ---
-
-function cancel_edit_event() {
-    $('#calendar').show();
-    $('#event_editor').hide();
-    stopMouseTracking();
-    return false;
-}
-
-function resizeCalendarTable() {
-    const cal = document.getElementById('calendar');
-    if (!cal) return;
-    const calRect = cal.getBoundingClientRect();
-    const content = document.getElementById('content');
-    const tdCol0 = cal.querySelector('td.col0');
-    const timeEl = tdCol0?.querySelector('.time:not(.now)');
-
-    // Query collections for counts
-    const weekHeaders = cal.querySelectorAll('th.week');
-    const col1Headers = cal.querySelectorAll('th.col1');
-
-    if (!timeEl) return;
-    const timeRect = timeEl.getBoundingClientRect();
-
-    // --- PHASE 2: CALCULATE (No DOM interaction) ---
-    const width = calRect.width;
-    const dateWidth = timeRect.width;
-    const dateHeight = 0.5 * timeRect.height;
-
-    const weekCount = weekHeaders.length;
-    const cols = col1Headers.length;
-    const space = weekCount * 24;
-
-    let colWidth = Math.round((width - dateWidth - space) / cols) - 20;
-    colWidth = dateHeight * Math.round(colWidth / dateHeight);
-
-    requestAnimationFrame(() => {
-        cal.style.setProperty('--calendar-col-width', `${colWidth}px`);
-        if (content) content.style.maxWidth = `${width}px`;
-        //show_events();
-    });
-}
-
-function setSelectedOptions() {
-    document.querySelectorAll('#content select[value]').forEach(s => {
-        const v = s.getAttribute('value');
-        if ([...s.options].some(o => o.value === v)) s.value = v;
-    });
-}
-
-// --- URL & Content Loading ---
-
-function update_url(url) {
-    if (url == null) url = update_urlParameters();
-    url = removeUrlParameter(url, 'part');
-    url = url.replace("calendar-content.cgi", "calendar.cgi");
-
-    const urlObj = new URL(url, window.location.origin);
-    const d = urlObj.searchParams.get("date");
-    if (d) _viewDate = d;
-
-    history.pushState(null, null, url);
-    appendHistory(url, 'replace');
-}
-
-function update_urlParameters(url) {
-    if (url == null) url = window.location.href;
-    url = url.replace("calendar-content.cgi", "calendar.cgi");
-
-    url = setUrlParameter(url, 'date', currentDate());
-    url = setUrlParameter(url, 's', isChecked('#show_schedule') ? 1 : 0);
-    url = setUrlParameter(url, 'e', isChecked('#show_events') ? 1 : 0);
-
-    url = setUrlParameter(url, 'w', isChecked('#show_worktime') ? 1 : 0);
-    url = setUrlParameter(url, 'p', isChecked('#show_playout') ? 1 : 0);
-
-    const r = $('#range').val();
-    if (r) url = setUrlParameter(url, 'range', r);
-
-    const ds = $('#day_start').val();
-    if (ds !== null && ds !== undefined) url = setUrlParameter(url, 'day_start', ds);
-    return url;
-}
-
-let isCalendarLoading = false;
-async function loadCalendarTable(url, mouseButton) {
-    if (isCalendarLoading) return;
-
-    if (mouseButton === middleMouseButton) {
-        openNewTab(url);
-        return true;
+    function pushUrl(replace) {
+        const url = makeUrl();
+        history[replace ? 'replaceState' : 'pushState'](null, '', url);
+        appendHistory(url);
     }
-    const urlObj = new URL(url, window.location.origin);
-    const targetDate = urlObj.searchParams.get("date");
-
-    if (targetDate) {
-        _viewDate = targetDate;
-        $('#current_date').html(formatLocalDate(targetDate));
+    // [erster Tag, letzter Tag] als Tagesnummern
+    function span(date = S.date) {
+        if (S.range === 'month') { const [y, m] = date.split('-').map(Number); return [Date.UTC(y, m - 1, 1) / 864e5, Date.UTC(y, m, 1) / 864e5 - 1]; }
+        const n = +S.range || 7, d = dayNo(date), f = n === 28 ? d - (d + 3) % 7 : d;   // 28 Tage: ab Montag
+        return [f, f + n - 1];
+    }
+    function shift(dir) {
+        if (S.range === 'month') { const [y, m] = S.date.split('-').map(Number); return ymd(Date.UTC(y, m - 1 + dir, 1) / 864e5); }
+        return ymd(dayNo(S.date) + dir * (+S.range || 7));
+    }
+    function go(o = {}) {
+        if (o.date) S.date = o.date;
+        if (o.range) S.range = o.range;
+        S.first = true; syncControls(); pushUrl(); show();
     }
 
-    url = setUrlParameter(url, 'part', '1');
-    url = url.replace("calendar.cgi", "calendar-content.cgi");
-    try {
-        isCalendarLoading = true;
-        $('#calendarTable').addClass("loading");
-        await loadHtmlFragment({
-            url: url,
-            target: '#calendarTable'
-        });
-        resizeCalendarTable();
-    } finally{
-        isCalendarLoading = false;
-        $('#calendarTable').removeClass("loading");
+    /* ============ Laden (parallel, gecacht, mit Prefetch) ============ */
+    function cached(k, fn) {
+        const e = S.cache.get(k);
+        if (e && Date.now() - e.t < 60000) return e.p;
+        const p = fn().then(r => { if (!r) S.cache.delete(k); return r; });
+        S.cache.set(k, { t: Date.now(), p });
+        return p;
     }
-    setupCalendar();
-    update_url(url);
-    initRmsPlot();
-    setColors();
-}
+    const key = (...a) => [getProjectId(), getStudioId(), ...a].join(':');
 
-async function loadCalendarList(url) {
-    console.log("loadCalendarList");
-    document.title = "Sendungen ";
-    url = setUrlParameter(url, 'part', '1');
-    url = url.replace("calendar.cgi", "calendar-content.cgi");
-    await loadHtmlFragment({
-        url: url,
-        target: '#calendarTable'
-    });
-    $('#calendarTable').removeClass("loading");
-    setupCalendar();
-    update_url(url);
-    setColors();
-}
+    // Sendungen wochenweise: Limit pro Request greift nie, Teilstücke sind wiederverwendbar
+    async function loadEvents(f, l) {
+        const end = l + 2, details = DAY() ? 1 : 0, parts = [], seen = new Map();
+        for (let a = f; a < end; a += 7) parts.push([a, Math.min(a + 7, end)]);
+        const res = await Promise.all(parts.map(([a, b]) => cached(key('ev', a, b, details),
+            () => getJson('broadcast.cgi', { ...ids(), action: 'list', json: 1, details, from: ymd(a) + ' 00:00', till: ymd(b) + ' 00:00' }))));
+        res.forEach(r => (r?.items || []).forEach(i => seen.set(i.event_id, i)));
+        return [...seen.values()];
+    }
+    async function loadPart(part, f, l) {   // ±1 Tag Rand: start_date in der DB ist um day_starting_hour verschoben
+        const r = await cached(key(part, f, l), () => getJson('calendar-content.cgi', { ...ids(), part, from: ymd(f - 1), till: ymd(l + 1) }));
+        return r?.items || [];
+    }
+    function prefetch() {
+        (window.requestIdleCallback || setTimeout)(() => [1, -1].forEach(dir => {
+            const [f, l] = span(shift(dir));
+            loadEvents(f, l); loadPart('schedule', f, l); loadPart('grid', f, l);
+        }));
+    }
 
-// --- Filter Visibility Controls ---
+    async function show() {
+        const gen = ++S.gen, [f, l] = span(), root = document.getElementById('calendar');
+        root.classList.add('loading');
+        const jobs = { event: loadEvents(f, l), schedule: loadPart('schedule', f, l), grid: loadPart('grid', f, l),
+                       work: loadPart('work', f, l), play: loadPart('playout', f, l) };
+        const core = await Promise.all([jobs.event, jobs.schedule, jobs.grid]);
+        if (gen !== S.gen) return;
+        [S.data.event, S.data.schedule, S.data.grid] = core;
+        render(); root.classList.remove('loading');
+        const rest = await Promise.all([jobs.work, jobs.play]);      // kommt später, kein Neuladen der Ansicht
+        if (gen !== S.gen) return;
+        [S.data.work, S.data.play] = rest;
+        render(); prefetch();
+    }
 
-function getNearestDatetime() {
-    let date = "";
-    let hour = "00";
-    let xMin = Infinity;
-    let yMin = Infinity;
+    /* ============ Modell: normalisieren, Konflikte ============ */
+    let seq = 0;
+    function norm(kind, r) {
+        const s = toMin(r.start);
+        if (isNaN(s)) return null;
+        let e = toMin(r.end); if (!(e > s)) e = s + 1;
+        const n = ++seq, p = r.project_id ?? getProjectId(), st = r.studio_id ?? getStudioId(), series = r.series_id ? +r.series_id : -1;
+        // gleiche id-Schemata wie bisher, calendar-tools.js zerlegt sie unverändert
+        const id = { event: `event_${p}_${st}_${series}_${r.event_id}`, schedule: `event_${p}_${st}_${series}_s${n}`,
+                     grid: `grid_${p}_${st}_${series}_g${n}`, work: `work_${p}_${st}_${r.schedule_id}_w${n}`, play: `play_${p}_${st}_p${n}` }[kind];
+        return { kind, r, s, e, id, series_id: series };
+    }
+    function model() {
+        const [f, l] = span(), days = [], all = [], now = nowMin();
+        for (let d = f; d <= l; d++) days.push(d);
+        for (const k in S.data) for (const r of S.data[k] || []) { const it = norm(k, r); if (it) all.push(it); }
+        const ev = all.filter(i => i.kind === 'event'), sc = all.filter(i => i.kind === 'schedule');
+        const pl = new Map(all.filter(i => i.kind === 'play').map(i => [i.r.start, i.r]));
+        const have = new Set(ev.map(e => `${e.series_id}|${e.s}|${e.e}`));
+        sc.forEach(s => { if (have.has(`${s.series_id}|${s.s}|${s.e}`)) s.hidden = true; });   // Plantermin bereits als Sendung angelegt
+        ev.forEach(e => { e.pl = pl.get(e.r.start); e.running = e.s <= now && now < e.e; });
+        // Konflikte: echte Überschneidung von Sendungen/Planterminen (Entwürfe ausgenommen)
+        const c = [...ev.filter(e => !on(e.r.draft)), ...sc.filter(s => !s.hidden)].sort((a, b) => a.s - b.s || a.e - b.e);
+        for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length && c[j].s < c[i].e; j++) c[i].error = c[j].error = true;
+        S.byId = new Map(all.map(i => [i.id, i]));
+        return { days, all };
+    }
 
-    const dateDivs = $('#calendar tr#weekdays div.date');
-    const timeDivs = $('#calendar div.time');
-
-    dateDivs.each(function() {
-        const offset = $(this).offset();
-        const delta = Math.abs(mouseX - offset.left - ($(this).width() / 2));
-        if (delta < xMin) {
-            xMin = delta;
-            date = $(this).attr('date');
-        }
-    });
-
-    let minute = 0;
-    timeDivs.each(function() {
-        const offset = $(this).offset();
-        const height = $(this).height() + 14;
-        const delta = mouseY - offset.top - (height / 2);
-        const absDelta = Math.abs(delta);
-
-        if (absDelta < yMin) {
-            yMin = absDelta;
-            hour = $(this).attr('time').substr(0, 2);
-            let m = ((delta + height * 1.5) - 8) % height;
-            m = m * 60 / height;
-            minute = Math.floor(m / 15) * 15;
-            minute = String((minute + 60) % 60).padStart(2, '0');
-        }
-    });
-
-    if (parseInt(hour) < startOfDay) date = formatDate(addDays(date, 1));
-    return `${date} ${hour}:${minute}:00`;
-}
-
-let rafId = null;
-let mouseX = 0, mouseY = 0;
-let mouseMoved = false;
-
-function showMouse() {
-
-    const calendar = document.getElementById('calendar');
-    $(calendar).off('mousemove').on('mousemove', (e) => {
-        mouseX = e.pageX;
-        mouseY = e.pageY;
-        mouseMoved = true;
-    });
-
-    const updateLoop = () => {
-        if (mouseMoved) {
-            // Calculate once instead of searching DOM
-            const posText = getNearestDatetime();
-            $('#position').text(formatLocalDateTime(posText));
-            mouseMoved = false;
-        }
-        rafId = requestAnimationFrame(updateLoop);
-    };
-
-    if (rafId) cancelAnimationFrame(rafId);
-    rafId = requestAnimationFrame(updateLoop);
-}
-
-function stopMouseTracking() {
-    if (rafId) cancelAnimationFrame(rafId);
-    $("#calendar").off('mousemove');
-}
-
-// --- Dialogs ---
-
-function checkStudio() {
-    if (getProjectId() !== '-1' && getStudioId() !== '-1') return 1;
-    showDialog({ title: "please select a studio", buttons: { Cancel() { $(this).closest('div#dialog').remove(); } } });
-    return 0;
-}
-
-function show_not_assigned_to_series_dialog() {
-    var loc = getLocalization();
-    showDialog({
-        title: loc['label_event_not_assigned_to_series'],
-        buttons: {
-            Cancel: function() { $(this).closest('div#dialog').remove(); }
-        }
-    });
-}
-
-function show_schedule_series_dialog(project_id, studio_id, series_id, start_date) {
-    var loc = getLocalization();
-    var listParams = new URLSearchParams({ action: "list_series", json: 1, project_id, studio_id });
-    jQuery.getJSON("series.cgi?" + listParams.toString()).done(function(data) {
-        var html = `<table><tr><td>${loc['label_series']}</td><td><select id="series_select">`;
-        for (const serie of data["series"]) {
-            let name = serie['has_single_events'] == '1' ? loc['single_events'] : (serie["series_name"] || '');
-            let titleText = serie["title"] ? ' - ' + serie["title"] : '';
-            html += `<option value="${serie["series_id"] || -1}">${name}${titleText}</option>`;
-        }
-        html += `</select></td></tr><tr><td>${loc["label_date"]}</td><td><input id="series_date"></td></tr>
-                 <tr><td>${loc["label_duration"]}</td><td><input id="series_duration" value="60"></td></tr></table>`;
-        showDialog({
-            title: loc['label_schedule_series'],
-            content: html,
-            width: "50rem",
-            buttons: {
-                "Schedule": function() {
-                    var params = new URLSearchParams({
-                        action: 'show_series',
-                        project_id,
-                        studio_id,
-                        series_id: $('#series_select').val(),
-                        start: $('#series_date').val(),
-                        duration: $('#series_duration').val(),
-                        show_hint_to_add_schedule: 1
-                    });
-                    loadUrl('series.cgi?' + params.toString() + '#tabs-schedule');
-                },
-                Cancel: function() { $(this).closest('div#dialog').remove(); }
-            }
-        });
-        $('#series_date').val(start_date);
-        var dateObj = parseDateTime(start_date);
-        showDateTimePicker('#series_date', { date: dateObj });
-    });
-}
-
-// --- Visual Features (RMS, Colors) ---
-
-function initRmsPlot() {
-    $("#calendar div.play").hover(
-        function() {
-            var plot = $(this).attr("rms");
-            var id = $(this).attr("id");
-            var field = id.split('_');
-            var project_id = field[1];
-            var studio_id = field[2];
-            var start = $(this).attr("start");
-            if (!project_id || !studio_id || !start) {
-                return;
-            }
-            if (!$(this).hasClass("clickHandler")) {
-                $(this).addClass("clickHandler").click(function(e) {
-                    e.stopImmediatePropagation();
-                    showRmsPlot(id, project_id, studio_id, start, $(this));
-                });
-            }
-            if (!$(this).hasClass("rms_image") && plot) {
-                $(this).addClass("rms_image");
-                var imgId = createId("rms_img");
-                var url = '/media/playout/' + plot;
-                var img = `<img src="${url}">`;
-                var del = `onclick="deleteFromPlayout('${imgId}', '${project_id}', '${studio_id}', '${start}')"`;
-                var details = `<div id="${imgId}" class="rms_detail" style="display:none"><div class="image">${img}</div><div class="text">${$(this).html()}</div><button ${del}>delete</button></div>`;
-                $(this).prepend(img + details);
-            }
-            $(this).find('img').show();
+    /* ============ Badges (Port von audio.pm) ============ */
+    const badge = (c, txt, title) => `<div class="badge-${c}"${title ? ` title="${esc(title)}"` : ''}>${txt}</div>`;
+    const nb = (l, v) => v ? badge('ok', `<b>${l}</b>&nbsp;|&nbsp;${esc(v)}`) : '';
+    const min = s => Math.floor((s + 30) / 60);
+    const A = {
+        dur(a, e, txt, tip) {
+            if (!(a && e)) return '';
+            const d = 100 * a / e;
+            if (d > 101) return badge('warn', txt, `file is too long! It should be ${min(e)} minutes, but is ${min(a)}`);
+            if (d < 99.97) return badge('error', txt, `file is too short! should be ${min(e)} minutes, but is ${min(a)}`);
+            return badge('ok', txt, tip);
         },
-        function() {
-            if ($(this).attr("rms")) {
-                $(this).find('img').hide();
+        loud(v, pre, round) {
+            v = +(+v).toFixed(1); if (!v) return '';
+            let c = 'ok'; if (v > -18.5) c = 'warn'; if (v > -16) c = 'error'; if (v < -24) c = 'warn'; if (v < -27) c = 'error';
+            return badge(c, `${pre}${round ? Math.trunc(v - .5) : v} dB`);
+        },
+        file(file, id) {
+            const m = /id(\d+)/.exec(file || '');
+            if (!m) return badge('error', 'Playout', 'Cannot find audio file');
+            return +m[1] === +id ? '' : badge('error', 'Playout', `Wrong Audio File: ${file}?`);
+        },
+    };
+    function audioLine(it) {
+        const r = it.r, p = it.pl;
+        return [
+            p ? A.dur(+p.duration, +p.event_duration || (it.e - it.s) * 60, `${min(p.duration)} min`, `${Math.round(p.duration)} s`) : '',
+            p && p.rms_left ? A.loud(p.rms_left, 'L: ', 1) : '', p && p.rms_right ? A.loud(p.rms_right, 'R: ', 1) : '',
+            !on(r.live) ? A.file(p?.file, r.event_id) : '',      // vorproduziert ohne passende Datei im Playout
+        ].join('');
+    }
+    function playHtml(r) {
+        const f = [r.format, r.format_version, r.format_profile].filter(Boolean).join(' ').replace('MPEG Audio Version 1 Layer 3', 'MP3') + (r.format_settings ? ' ' + r.format_settings : '');
+        return [
+            r.errors ? `<b>errors</b>: ${esc(r.errors)}` : '',
+            A.dur(+r.duration, +r.event_duration, `${+(r.duration / 3600).toPrecision(1)} h`, `${Math.round(r.duration)} s`),
+            r.bitrate ? badge(r.bitrate < 192 ? 'error' : r.bitrate >= 200 ? 'warn' : 'ok', `${r.bitrate} kBit/s`) : '',
+            r.bitrate_mode ? badge(r.bitrate_mode === 'CBR' ? 'ok' : 'error', esc(r.bitrate_mode)) : '',
+            r.replay_gain ? `<b>replay gain</b> ${(+r.replay_gain).toFixed(1)}` : '',
+            r.sampling_rate ? badge(+r.sampling_rate === 44100 ? 'ok' : 'error', `${r.sampling_rate} Hz`) : '',
+            r.channels ? badge(+r.channels === 2 ? 'ok' : 'error', `${r.channels} ch.`) : '',
+            r.stream_size ? nb('size', Math.round(r.stream_size / 1048576) + 'MB') : '',
+            nb('format', f.trim()), nb('lib', r.writing_library),
+            r.rms_left ? A.loud(r.rms_left, 'L: ') : '', r.rms_right ? A.loud(r.rms_right, 'R: ') : '',
+            nb('path', r.file), nb('updated_at', r.updated_at), nb('modified_at', r.modified_at),
+        ].join('');
+    }
+
+    /* ============ Darstellung einzelner Einträge ============ */
+    const freq = r => {
+        const f = +r.frequency; if (r.period_type !== 'days' || !(f > 0)) return '';
+        return f >= 7 && f % 7 === 0 ? (f / 7 === 1 ? '1 week' : `${f / 7} weeks`) : (f === 1 ? '1 day' : `${f} days`);
+    };
+    const schedTitle = r => [r.series_name === '_single_' ? L('single_events', L('single_event')) : r.series_name, r.title].filter(Boolean).join(' – ');
+    const title = it => it.kind === 'event' ? (it.r.full_title_no_series || it.r.title || '') : it.kind === 'schedule' ? schedTitle(it.r) : (it.r.title || it.r.type || '');
+    const tip = it => `${hm(it.s)}–${hm(it.e)} ${it.kind === 'event' ? [it.r.series_name, title(it)].filter(Boolean).join(' – ') : title(it)}`
+        + ({ event: L('label_edit_show'), schedule: L('label_create_show'), grid: L('label_create_schedule') }[it.kind] ? '\n' + L({ event: 'label_edit_show', schedule: 'label_create_show', grid: 'label_create_schedule' }[it.kind]) : '');
+
+    function cls(it) {
+        const r = it.r, c = [it.kind];
+        if (it.kind === 'event' || it.kind === 'schedule') {
+            if (it.kind === 'event') { if (r.content_format !== 'markdown') c.push('creole'); if (it.series_id < 0) c.push('no_series'); }
+            for (const k of ['rerun', 'archived', 'playout', 'published', 'live', 'disable_event_sync', 'draft']) if (on(r[k])) c.push(k);
+            if (!on(r.live)) c.push('preproduced'); if (!on(r.playout)) c.push('no_playout'); if (!on(r.rerun)) c.push('no_rerun');
+            if (it.error) c.push('error');
+            if (it.running) c.push('running');
+        }
+        return c.join(' ');
+    }
+    function icons(it) {
+        const r = it.r, i = (n, t) => `<sprite-icon name="${n}" title="${esc(t)}"></sprite-icon>`, o = [];
+        if (!on(r.rerun)) o.push(on(r.live) ? i('mic', L('label_live', 'live')) : i('mic-off', 'preproduced'));
+        else o.push(i('replay', L('label_rerun', 'rerun')));
+        if (on(r.playout)) o.push(i('play', it.pl ? 'playout: ' + it.pl.file : 'playout'));
+        else if (r.upload_status) o.push(i(r.upload_status === 'uploaded' ? 'prepare' : 'processing', r.upload_status));
+        if (on(r.archived)) o.push(i('archive', L('label_archived', 'archived')));
+        if (on(r.draft)) o.push(i('draft', L('label_draft', 'draft')));
+        return o.join('');
+    }
+    const iconImg = (r, c) => r.series_icon_url ? `<img class="${c}" loading="lazy" src="${esc(r.series_icon_url)}">` : '';
+
+    function inner(it) {   // Inhalt in der Wochenansicht
+        const r = it.r;
+        if (it.kind === 'event') return `<div class="icons"><span class="header">${esc(r.series_name)}</span>${icons(it)}${iconImg(r, 'icon')}</div>`
+            + `<div class="text"><div class="header">${esc(title(it))}</div><span class="weak">${audioLine(it)}</span></div>`;
+        if (it.kind === 'schedule') { const f = freq(r); return `<div class="text"><div class="header">${esc(title(it))}</div>${f ? `(${f})` : ''}</div>`; }
+        if (it.kind === 'work') return `<div class="header">${esc(title(it))}</div>`;
+        if (it.kind === 'play') return `<div class="pl-more">${r.rms_image ? `<img loading="lazy" src="/media/playout/${esc(r.rms_image)}">` : ''}${playHtml(r)}</div>`;
+        return '';
+    }
+
+    /* ============ Wochen-/Mehrtagesansicht ============ */
+    // überlappende Einträge einer Spalte nebeneinander (Lanes)
+    function layout(segs) {
+        const act = segs.filter(s => s.it.kind === 'event' || s.it.kind === 'schedule').sort((a, b) => a.from - b.from || b.to - a.to);
+        let cluster = [], end = -1, lanes = [];
+        const flush = () => { cluster.forEach(s => s.n = lanes.length); cluster = []; lanes = []; };
+        for (const s of act) {
+            if (s.from >= end) flush();
+            let l = lanes.findIndex(e => e <= s.from);
+            if (l < 0) l = lanes.push(0) - 1;
+            lanes[l] = s.to; s.lane = l; cluster.push(s);
+            end = cluster.length === 1 ? s.to : Math.max(end, s.to);
+        }
+        flush();
+    }
+
+    function renderGrid(m, sc) {
+        const ds = S.dayStart * 60, hh = innerWidth < 960 ? 72 : 90, tn = todayNo(), d0 = m.days[0];
+        const cols = m.days.map(d => ({ d, cs: d * 1440 + ds, segs: [] }));
+        for (const it of m.all) {                       // jeden Eintrag auf die Tagesspalten aufteilen
+            if (it.hidden) continue;
+            const a = Math.max(0, Math.floor((it.s - ds) / 1440) - d0), b = Math.min(cols.length - 1, Math.floor((it.e - 1 - ds) / 1440) - d0);
+            for (let i = a; i <= b; i++) {
+                const c = cols[i], from = Math.max(it.s, c.cs), to = Math.min(it.e, c.cs + 1440);
+                if (to > from) c.segs.push({ it, from, to });
             }
         }
-    );
-}
+        let mn = 1440, mx = 0;
+        for (const c of cols) { c.segs.forEach(s => { mn = Math.min(mn, s.from - c.cs); mx = Math.max(mx, s.to - c.cs); }); layout(c.segs); }
+        if (mx <= mn) [mn, mx] = [0, 1440];
+        const top = Math.floor(mn / 60), bot = Math.ceil(mx / 60);
+        S.view = { top, hh };
+        sc.style.setProperty('--hh', hh + 'px'); sc.style.setProperty('--n', cols.length);
 
-function showRmsPlot(id, pid, sid, start, elem) {
-    showDialog({
-        width: 940,
-        height: 560,
-        content: elem.html(),
-        buttons: { Close: function() { $(this).closest('div#dialog').remove(); } }
-    });
-}
+        const wd = d => fmt({ weekday: 'short' }).format(new Date(d * 864e5)), dm = d => fmt({ day: '2-digit', month: 'short' }).format(new Date(d * 864e5));
+        const dayHead = d => `<div class="cal-dayhead${d === tn ? ' today' : ''}" data-date="${ymd(d)}" title="${esc(fmt({ dateStyle: 'full' }).format(new Date(d * 864e5)))}"><b>${wd(d)}</b> ${dm(d)}</div>`;
+        const colHtml = c => {
+            const seg = s => {
+                const it = s.it, y = (s.from - c.cs - top * 60) * hh / 60, h = Math.max((s.to - s.from) * hh / 60, 12);
+                const pos = s.n ? `;left:${(100 * s.lane / s.n).toFixed(2)}%;width:${(100 / s.n).toFixed(2)}%` : '';
+                const cont = (s.from > it.s ? ' cu' : '') + (s.to < it.e ? ' cd' : '');
+                return `<div class="${cls(it)} it${cont}" id="${it.id}${s.from > it.s ? '_' + c.d : ''}" data-iid="${it.id}" start="${esc(it.r.start)}" `
+                    + `style="top:${y.toFixed(1)}px;height:${h.toFixed(1)}px${pos}" title="${esc(tip(it))}">${inner(it)}</div>`;
+            };
+            return `<div class="cal-col${c.d === tn ? ' today' : ''}" data-cs="${c.cs}">${c.segs.filter(s => !s.n).map(seg).join('')}`
+                + `<div class="lanes">${c.segs.filter(s => s.n).map(seg).join('')}</div></div>`;
+        };
 
-function deleteFromPlayout(id, pid, sid, start) {
-    var params = new URLSearchParams({ action: 'delete', project_id: pid, studio_id: sid, start_date: start });
-    $('#' + id).load('playout.cgi?' + params.toString());
-}
-
-function createId(prefix) {
-    var randomStr = Math.random().toString(16).substr(2, 8);
-    return prefix + '_' + randomStr;
-}
-
-// --- Initialization ---
-
-function setDatePicker() {
-    $('#selectDate').off().on('click', function() {
-        let dp = showDatePicker('#selectDate', {
-            wrap: true,
-            onSelect: function(dates) {
-                var formatted = formatDate(dates[0]);
-                var url = setUrlParameter(window.location.href, 'date', formatted);
-                loadCalendarTable(url);
-            }
+        const tpl = ['4.5rem'], head = ['<div class="cal-corner" id="position"></div>'];
+        const hours = Array.from({ length: bot - top }, (_, i) => `<span style="top:${i * hh}px">${pad((top + i) % 24)}:00</span>`).join('');
+        const body = [`<div class="cal-times">${hours}</div>`];
+        cols.forEach((c, i) => {
+            if (i && (c.d + 3) % 7 === 0) { tpl.push('.4rem'); head.push('<i class="cal-gap"></i>'); body.push('<i class="cal-gap"></i>'); }   // Wochentrenner
+            tpl.push('minmax(3.4rem,1fr)'); head.push(dayHead(c.d)); body.push(colHtml(c));
         });
-        dp.setDate(currentDate());
-        dp.toggle();
-    });
-    initTodayButton();
-}
-
-function initTodayButton() {
-    $('button#setToday').on('mousedown', function(e) {
-        let url = removeUrlParameter(update_urlParameters(), 'date');
-        if (e.which == leftMouseButton) {
-            loadCalendarTable(url);
-        }
-        if (e.which == middleMouseButton) {
-            openNewTab(url);
-        }
-    });
-}
-
-function setup_filter() {
-    var eventsLabel = label_events || "events";
-    var scheduleLabel = label_schedule || "schedule";
-    $('.sidebar').append(getSwitch('show_events', eventsLabel, true));
-    $('.sidebar').append(getSwitch('show_schedule', scheduleLabel, true));
-
-    if (getUrlParameter('s') == '0') {
-        unselectCheckbox('#show_schedule');
-    }
-    if (getUrlParameter('e') == '0') {
-        unselectCheckbox('#show_events');
+        const t = tpl.join(' ');
+        return `<div class="cal-head" style="grid-template-columns:${t}">${head.join('')}</div>`
+            + `<div class="cal-body" style="grid-template-columns:${t};height:${(bot - top) * hh}px">${body.join('')}</div>`;
     }
 
-    show_schedule();
-    show_events();
-    $('#show_events, #show_schedule').on("click", function() {
-        show_events();
-        show_schedule();
-        update_url();
-    });
-
-    var playoutLabel = label_playout || "playout";
-    var workLabel = label_worktime || "work";
-    $('.sidebar').append(getSwitch('show_playout', playoutLabel, true));
-    $('.sidebar').append(getSwitch('show_worktime', workLabel, false));
-
-    if (getUrlParameter('p') == '0') {
-        unselectCheckbox('#show_playout');
-    }
-    if (getUrlParameter('w') == '0') {
-        unselectCheckbox('#show_worktime');
+    function tickNow() {   // rote Linie "jetzt"
+        document.querySelectorAll('.cal-now').forEach(l => l.remove());
+        if (!S.view) return;
+        const n = nowMin(), c = [...document.querySelectorAll('#calendar .cal-col')].find(c => n >= +c.dataset.cs && n < +c.dataset.cs + 1440);
+        const y = c ? (n - c.dataset.cs - S.view.top * 60) * S.view.hh / 60 : -1;
+        if (c && y >= 0) c.insertAdjacentHTML('beforeend', `<div class="cal-now" style="top:${y}px"></div>`);
     }
 
-    show_playout();
-    show_worktime();
-
-    $('#show_playout, #show_worktime').on("click", function() {
-        show_playout();
-        show_worktime();
-        update_url();
-    });
-}
-
-function getSwitch(id, text, active, klass) {
-    var cssClass = klass || '';
-    var checked = active ? 'checked' : '';
-    return `<div class="switch ${cssClass}">
-        <label>
-            <input id="${id}" type="checkbox" ${checked}>
-            <span class="lever"></span>
-            ${text}
-        </label>
-    </div>`;
-}
-
-function setup_date_select() {
-    $('#previous_month, #next_month').off().on('mouseup', function(e) {
-        if (e.which == rightMouseButton) {
-            return;
-        }
-        var date = (this.id === 'next_month') ? nextDate() : previousDate();
-        var url = setUrlParameter(update_urlParameters(), 'date', date);
-        loadCalendarTable(url, e.which);
-    });
-    const headerDate = formatLocalDate(currentDate());
-    $('#current_date').html(headerDate);
-}
-
-function setupCalendar() {
-    setup_actions();
-    setup_date_select();
-    showMouse();
-    $('#calendar .col1 > div').mouseover(function() {
-        const tip = getMouseOverText($(this));
-        $(this).attr("title", tip);
-    });
-    document.oncontextmenu = () => false;
-}
-
-function getMouseOverText(elem) {
-    if (elem.attr('title')) {
-        return elem.attr('title');
+    /* ============ Tagesansicht: Agenda mit mehr Details ============ */
+    function card(it) {
+        const r = it.r, dur = Math.round(it.e - it.s);
+        let main = '';
+        if (it.kind === 'event') {
+            const ex = [r.excerpt, r.user_excerpt].filter(Boolean).join(' ');
+            main = `<div class="c-series">${esc(r.series_name)}</div><div class="c-title">${esc(title(it))}</div>`
+                + (ex ? `<div class="c-excerpt">${esc(ex)}</div>` : '') + (r.topic ? `<div class="c-topic">${esc(r.topic)}</div>` : '')
+                + `<div class="c-meta">${icons(it)}${audioLine(it)}${+r.comment_count ? ` <span title="${esc(L('label_comments'))}"><sprite-icon name="comment"></sprite-icon> ${+r.comment_count}</span>` : ''}</div>`;
+        } else if (it.kind === 'schedule') { const f = freq(r); main = `<div class="c-title">${esc(title(it))}</div>${f ? `<div class="c-meta">(${f})</div>` : ''}`; }
+        else if (it.kind === 'work') main = `<div class="c-title">${esc(title(it))}</div><div class="c-series">${esc(r.type)}</div>`;
+        else main = `<div class="c-meta">${playHtml(r)}</div>`;
+        return `<div class="${cls(it)} ag-card" id="${it.id}" data-iid="${it.id}" start="${esc(r.start)}" title="${esc(tip(it))}">`
+            + `<div class="c-time"><b>${hm(it.s)}</b><span>${hm(it.e)}</span><small>${dur} min</small></div>`
+            + (it.kind === 'event' ? iconImg(r, 'c-icon') : '') + `<div class="c-main">${main}</div></div>`;
     }
-    if (elem.hasClass('event')) {
-        return loc['label_edit_show'];
+    function renderDay(m) {
+        S.view = null;
+        const d = m.days[0], cs = d * 1440 + S.dayStart * 60, ce = cs + 1440, inDay = i => i.e > cs && i.s < ce;
+        const rows = m.all.filter(i => !i.hidden && i.kind !== 'grid' && inDay(i)).sort((a, b) => a.s - b.s || a.e - b.e);
+        const slots = m.all.filter(i => i.kind === 'grid' && inDay(i)).sort((a, b) => a.s - b.s);
+        return `<div class="ag-head"><h2>${esc(fmt({ dateStyle: 'full' }).format(new Date(d * 864e5)))}</h2><div class="ag-slots">`
+            + slots.map(i => `<button type="button" class="grid" id="${i.id}" data-iid="${i.id}" data-at="${dt(Math.max(i.s, cs))}" title="${esc(L('label_create_schedule'))}"><sprite-icon name="add"></sprite-icon> ${hm(i.s)}–${hm(i.e)}</button>`).join('')
+            + `</div></div><div class="ag-list">${rows.map(card).join('') || `<div class="ag-empty">–</div>`}</div>`;
     }
-    if (elem.hasClass('schedule')) {
-        return loc['label_create_show'];
-    }
-    if (elem.hasClass('grid')) {
-        return loc['label_create_schedule'];
-    }
-    return '';
-}
 
-function updateDayStart() {
-    var params = new URLSearchParams({
-        project_id: getProjectId(),
-        studio_id: getStudioId(),
-        day_start: $('#day_start').val()
-    });
-    $.get('set-user-day-start.cgi?' + params.toString());
-}
+    /* ============ Render ============ */
+    const rangeLabel = m => {
+        const a = new Date(m.days[0] * 864e5), b = new Date(m.days[m.days.length - 1] * 864e5);
+        if (m.days.length === 1) return fmt({ dateStyle: 'medium' }).format(a);
+        if (S.range === 'month') return fmt({ month: 'long', year: 'numeric' }).format(a);
+        return fmt({ day: 'numeric', month: 'short' }).format(a) + ' – ' + fmt({ day: 'numeric', month: 'short', year: 'numeric' }).format(b);
+    };
+    function render() {
+        const root = document.getElementById('calendar'), sc = root.firstElementChild, st = sc.scrollTop, m = model();
+        root.dataset.view = DAY() ? 'day' : 'grid';
+        sc.innerHTML = DAY() ? renderDay(m) : renderGrid(m, sc);
+        applyFilters(); applySearch(); tickNow();
+        $('#current_date').text(rangeLabel(m));
+        if (S.first) {      // nach Navigation: zur aktuellen Uhrzeit scrollen, sonst Position behalten
+            S.first = false;
+            const n = sc.querySelector('.cal-now');
+            sc.scrollTop = n ? Math.max(0, n.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - sc.clientHeight / 3) : 0;
+        } else sc.scrollTop = st;
+    }
 
-function initSearch() {
-    const search = document.querySelector('#search');
-    search.onInput = (query) => {
-        const elems = document.querySelectorAll("div.event, div.schedule, div.play");
-        query = query.toLowerCase();
-        elems.forEach(elem => {
-            const text = elem.textContent.toLowerCase();
-            elem.style.display = text.includes(query) ? "" : "none";
+    function applyFilters() { FILTERS.forEach(f => document.getElementById('calendar').classList.toggle('hide-' + f[0], !isChecked('#' + f[2]))); }
+    function applySearch() {
+        document.querySelectorAll('#calendar .event, #calendar .schedule, #calendar .play').forEach(el => {
+            el.style.display = !S.q || el.textContent.toLowerCase().includes(S.q) ? '' : 'none';
+        });
+    }
+
+    /* ============ Interaktion ============ */
+    // Zeit unter dem Mauszeiger (15-Minuten-Raster) bzw. Startzeit des Sendezeit-Buttons
+    function timeAt(e) {
+        const a = e.target.closest?.('[data-at]'); if (a) return a.dataset.at;
+        const col = e.target.closest?.('.cal-col'); if (!col || !S.view) return null;
+        const y = e.clientY - col.getBoundingClientRect().top;
+        return dt(+col.dataset.cs + Math.floor((S.view.top * 60 + y * 60 / S.view.hh) / 15) * 15);
+    }
+    window.getNearestDatetime = () => S.pointAt || dt(nowMin());     // wird von calendar-tools.js::handleGrid benutzt
+
+    function bindCalendar() {
+        const root = document.getElementById('calendar');
+        root.addEventListener('click', e => { S.pointAt = timeAt(e); }, true);   // Capture: läuft vor den jQuery-Handlern
+        root.addEventListener('click', e => {
+            const h = e.target.closest('.cal-dayhead'); if (h) return go({ date: h.dataset.date, range: '1' });
+            const p = e.target.closest('.play'); if (p) playDialog(p);
+        });
+        root.addEventListener('contextmenu', e => e.preventDefault());           // Rechtsklick = Ausnahme-Termin
+        let raf = 0;
+        root.addEventListener('mousemove', e => {
+            cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(() => { const t = timeAt(e), el = document.getElementById('position'); if (el) el.textContent = t ? DTF.datetime(t.replace(' ', 'T')) : ''; });
+        });
+    }
+    function playDialog(el) {
+        const it = S.byId.get(el.dataset.iid); if (!it) return;
+        const r = it.r, buttons = {};
+        if (Context.can('update_event_status_playout')) buttons.Delete = () => deletePlayout(r);
+        buttons.Close = () => $('#dialog').remove();
+        showDialog({ width: 940, title: esc(DTF.datetime(r.start.replace(' ', 'T'))), buttons,
+            content: (r.rms_image ? `<img src="/media/playout/${esc(r.rms_image)}" style="width:100%">` : '') + `<div>${playHtml(r)}</div>` });
+    }
+    async function deletePlayout(r) {
+        $('#dialog').remove();
+        await fetch('playout.cgi?' + new URLSearchParams({ action: 'delete', project_id: r.project_id, studio_id: r.studio_id, start_date: r.start }));
+        S.cache.clear(); show();
+    }
+
+    /* ============ Sidebar ============ */
+    const getSwitch = (id, text, active) => `<div class="switch"><label><input id="${id}" type="checkbox" ${active ? 'checked' : ''}><span class="lever"></span>${text}</label></div>`;
+    function initSidebar() {
+        const ranges = [['month', 'label_month'], ['28', 'label_4_weeks'], ['14', 'label_2_weeks'], ['7', 'label_1_week'], ['1', 'label_day']];
+        document.getElementById('calendarTable').insertAdjacentHTML('beforebegin', `<div class="sidebar">
+            <div class="row">
+                <div id="previous_month"><tool-tip text="${esc(L('label_cal_nav_prev'))}"><button class="primary" id="previous"><sprite-icon name="navigate-before"></sprite-icon></button></tool-tip></div>
+                <div id="next_month"><tool-tip text="${esc(L('label_cal_nav_next'))}"><button class="primary" id="next"><sprite-icon name="navigate-next"></sprite-icon></button></tool-tip></div>
+                <div id="selectDate" data-toggle><input id="start_date" data-input/><div id="current_date"></div></div>
+                <button id="setToday" class="primary"><sprite-icon name="calendar"></sprite-icon> ${esc(L('button_today'))}</button>
+            </div>
+            <select id="range">${ranges.map(([v, k]) => `<option value="${v}">${esc(L(k, v))}</option>`).join('')}</select>
+            <select id="day_start">${Array.from({ length: 25 }, (_, h) => `<option value="${h}">${pad(h)}:00</option>`).join('')}</select>
+            <search-input id="search" placeholder="${esc(L('button_search'))}"></search-input></div>`);
+    }
+    function syncControls() { $('#range').val(S.range); $('#day_start').val(S.dayStart); }
+    function initControls() {
+        const nav = dir => ({ click: () => go({ date: shift(dir) }), auxclick: e => e.which === 2 && openNewTab(makeUrl({ date: shift(dir) })) });
+        $('#previous_month').on(nav(-1)); $('#next_month').on(nav(1));
+        $('#setToday').on({ click: () => go({ date: ymd(todayNo()) }), auxclick: e => e.which === 2 && openNewTab(makeUrl({ date: null })) });
+        $('#selectDate').on('click', () => {
+            const dp = showDatePicker('#selectDate', { wrap: true, onSelect: d => go({ date: formatDate(d[0]) }) });
+            dp.setDate(S.date); dp.toggle();
+        });
+        $('#range').on('change', e => go({ range: e.target.value }));
+        $('#day_start').on('change', e => {
+            S.dayStart = (+e.target.value) % 24;
+            fetch('set-user-day-start.cgi?' + new URLSearchParams({ ...ids(), day_start: e.target.value }));
+            go();
+        });
+        const search = document.querySelector('#search');
+        search.onInput = q => { S.q = q.toLowerCase(); applySearch(); };
+        search.onSearch = q => loadUrl('list-events.cgi?' + new URLSearchParams({ action: 'search', ...ids(), search: q }));
+        const sb = $('#search').closest('.sidebar');
+        FILTERS.forEach(([, q, id, lab, def]) => { const v = getUrlParameter(q); sb.append(getSwitch(id, window[lab] || lab, v === null ? !!def : v !== '0')); });
+        $(FILTERS.map(f => '#' + f[2]).join()).on('click', () => { applyFilters(); pushUrl(); });
+    }
+
+    /* ============ Dialoge (global, werden von calendar-tools.js benutzt) ============ */
+    window.checkStudio = () => {
+        if (getProjectId() !== '-1' && getStudioId() !== '-1') return 1;
+        showDialog({ title: 'please select a studio', buttons: { Cancel() { $('#dialog').remove(); } } });
+        return 0;
+    };
+    const seriesLabel = s => (s.has_single_events == 1 ? L('single_events') : s.series_name || '') + (s.title ? ' - ' + s.title : '');
+
+    // Sendung ohne Serie: Serie auswählen und zuordnen (series.cgi action=assign_event)
+    window.show_not_assigned_to_series_dialog = async (project_id, studio_id, event_id) => {
+        const data = await getJson('series.cgi', { action: 'list_series', json: 1, project_id, studio_id }); if (!data) return;
+        showDialog({
+            title: esc(L('label_event_not_assigned_to_series')),
+            content: `<select id="assign_series">${data.series.filter(s => s.series_id).map(s => `<option value="${s.series_id}">${esc(seriesLabel(s))}</option>`).join('')}</select>`,
+            buttons: {
+                Assign: async () => {
+                    const series_id = $('#assign_series').val(); $('#dialog').remove();
+                    if (await postJson('series.cgi', { action: 'assign_event', project_id, studio_id, series_id, event_id })) { S.cache.clear(); show(); }
+                },
+                Cancel: () => $('#dialog').remove(),
+            },
         });
     };
-    search.onSearch = (query) => loadUrl(
-        "list-events.cgi?" + new URLSearchParams({
-            action: "search",
-            project_id: getUrlParameter('project_id'),
-            studio_id: getUrlParameter('studio_id'),
-            search: query
-        }).toString()
-    );
-}
-
-function initSidebar(config, params, date) {
-    let range = getUrlParameter("range") ?? window.cal_range ?? '28';
-    if (window.innerWidth < 960) range = 1;
-    const rangeKeys = [
-        loc.label_month,
-        loc.label_4_weeks,
-        loc.label_2_weeks,
-        loc.label_1_week,
-        loc.label_day
-    ];
-
-    const ranges = {
-        [loc.label_month]: 'month',
-        [loc.label_4_weeks]: '28',
-        [loc.label_2_weeks]: '14',
-        [loc.label_1_week]: '7',
-        [loc.label_day]: '1'
+    window.show_schedule_series_dialog = async (project_id, studio_id, series_id, start_date) => {
+        const data = await getJson('series.cgi', { action: 'list_series', json: 1, project_id, studio_id }); if (!data) return;
+        showDialog({
+            title: esc(L('label_schedule_series')), width: '50rem',
+            content: `<table><tr><td>${esc(L('label_series'))}</td><td><select id="series_select">${data.series.map(s => `<option value="${s.series_id || -1}">${esc(seriesLabel(s))}</option>`).join('')}</select></td></tr>`
+                + `<tr><td>${esc(L('label_date'))}</td><td><input id="series_date"></td></tr><tr><td>${esc(L('label_duration'))}</td><td><input id="series_duration" value="60"></td></tr></table>`,
+            buttons: {
+                Schedule: () => loadUrl('series.cgi?' + new URLSearchParams({ action: 'show_series', project_id, studio_id, series_id: $('#series_select').val(),
+                    start: $('#series_date').val(), duration: $('#series_duration').val(), show_hint_to_add_schedule: 1 }).toString() + '#tabs-schedule'),
+                Cancel: () => $('#dialog').remove(),
+            },
+            onOpen: () => { $('#series_date').val(start_date); showDateTimePicker('#series_date', { date: parseDateTime(start_date) }); },
+        });
     };
 
-    let sidebar = `<div class="sidebar">`;
-    sidebar += `
-        <div class="row">
-            <div id="previous_month">
-                <tool-tip text="${loc.label_cal_nav_prev}">
-                <button class="primary" id="previous"
-                    ><sprite-icon name="navigate-before"></sprite-icon></button>
-                </tool-tip>
-            </div>
-            <div id="next_month">
-                <tool-tip text="${loc.label_cal_nav_next}">
-                <button id="next" class="primary"
-                    ><sprite-icon name="navigate-next"></sprite-icon></button>
-                </tool-tip>
-            </div>
-            <div id="selectDate" data-toggle>
-                <input id="start_date" data-input/>
-                <div id="current_date">${year_month}</div>
-            </div>
-            <tool-tip text="${loc.label_cal_nav_next}">
-            <button id="setToday" class="primary">
-                <sprite-icon name="calendar"></sprite-icon>
-                ${loc.button_today}
-            </button>
-            </tool-tip>
-        </div>
-    `;
-    sidebar += `<select id="range" name="range" value="${range??''}">`;
-
-    for (const range of rangeKeys) {
-        const value = ranges[range] || '';
-        sidebar += `<option name="${range}" value="${value}">${range}</option>`;
-    }
-    sidebar += "</select>";
-
-    const dayStart = day_start !== undefined ? day_start : '';
-    sidebar += `<select id="day_start" name="day_start" value="${dayStart}">`;
-    for (let hour = 0; hour <= 24; hour++) {
-        const selected = hour == dayStart ? 'selected="selected"' : '';
-        const formattedHour = String(hour).padStart(2, '0') + ':00';
-        sidebar += `<option value="${hour}" ${selected}>${formattedHour}</option>`;
-    }
-    sidebar += `</select>`;
-    sidebar += `<search-input id="search" placeholder="${loc.button_search}"></search-input>`;
-    sidebar += `</div>`;
-    const calendarTable = document.getElementById('calendarTable');
-    calendarTable.insertAdjacentHTML('beforebegin', sidebar);
-}
-
-window.calcms ??= {};
-window.calcms.init_calendar = async function(el) {
-    await loadLocalization('calendar');
-    await Context.permissions();
-    let url = update_urlParameters();
-    initSidebar();
-    initSearch();
-    _viewDate = null;
-    window.onpopstate = function() {
-        _viewDate = null;
-        location.reload();
+    /* ============ Start ============ */
+    window.calcms ??= {};
+    window.calcms.init_calendar = async function () {
+        await loadLocalization('calendar');
+        await Context.permissions();
+        document.getElementById('content').classList.add('conflicts');   // aktiviert die Konfliktfarben aus den Benutzereinstellungen
+        readUrl();
+        initSidebar();
+        document.getElementById('calendarTable').innerHTML = '<div id="calendar"><div class="cal-scroll"></div></div>';
+        initControls(); bindCalendar(); setup_actions(); syncControls(); pushUrl(true);
+        show();
+        setInterval(tickNow, 60000);
+        addEventListener('popstate', () => { readUrl(); syncControls(); S.first = true; show(); });
+        addEventListener('pageshow', e => { if (e.persisted) { S.cache.clear(); show(); } });   // Zurück aus dem Editor: frische Daten
     };
-
-    const resizeObserver = new ResizeObserver(() => {
-        requestAnimationFrame(resizeCalendarTable);
-    }).observe(document.getElementById('calendarTable'));
-
-    setup_filter();
-    setSelectedOptions();
-    setDatePicker();
-    url = update_urlParameters();
-    $('.sidebar select#range, .sidebar select#day_start').on('change', (e) => {
-        if (e.target.id === 'day_start') {
-            updateDayStart();
-        }
-        loadCalendarTable(update_urlParameters());
-    });
-    loadCalendarTable(url);
-};
-
-$(window).on('beforeunload', () => {
-    stopMouseTracking();
-});
+})();
