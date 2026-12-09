@@ -7,7 +7,7 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
     &.loading { opacity: .55; }
     &:not(.hide-work) { --lane-l: 12px; }
     &:not(.hide-play) { --lane-r: 12px; }
-    &.hide-event .event, &.hide-schedule .schedule, &.hide-work .work, &.hide-play .play { display: none; }
+    &.hide-event .event, &.hide-schedule .schedule, &.hide-work .work, &.hide-play .it.play { display: none; }
 
     & .cal-scroll { height: 100%; overflow: auto; position: relative; --hh: 90px; }
 
@@ -80,7 +80,8 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
     & .ag-card .c-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .4rem; }
     & .ag-card.play .c-meta { margin: 0; }
     & .ag-card .c-rms { display: block; width: 100%; max-width: 40rem; margin: .4rem 0; border-radius: .4rem; }
-    & .ag-card .c-playbtn { display: inline-flex; align-items: center; gap: .3rem; padding: .1rem .5rem; font-size: .8rem; }
+    & .ag-card.play .c-file { word-break: break-all; }
+    & .ag-card.past { opacity: .75; }
     & .ag-card.work { border-left: 6px solid rgba(0, 0, 0, .25); }
     & .ag-empty { padding: 2rem; opacity: .5; }
 }

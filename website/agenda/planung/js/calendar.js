@@ -8,7 +8,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     const pad = n => String(n).padStart(2, '0');
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const on = v => String(v) === '1';
-    const L = (k, d = '') => loc[k] || d;
+    const L = (k, ...a) => calText(k, ...a);          // Texte nur aus po-Dateien (calendar-tools.js)
     const toMin = s => { const m = /(\d+)-(\d+)-(\d+)[ T](\d+):(\d+)/.exec(s || ''); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) / 60000 : NaN; };
     const iso = min => new Date(min * 60000).toISOString();
     const dayNo = d => toMin(d + ' 00:00') / 1440;
@@ -137,8 +137,6 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const have = new Set(ev.map(e => `${e.series_id}|${e.s}|${e.e}`));
         sc.forEach(s => { if (have.has(`${s.series_id}|${s.s}|${s.e}`)) s.hidden = true; });   // Plantermin bereits als Sendung angelegt
         ev.forEach(e => { e.pl = pl.get(e.r.start); e.plPending = plPending; e.running = e.s <= now && now < e.e; });
-        const evStart = new Set(ev.map(e => e.r.start));
-        all.forEach(i => { if (i.kind === 'play') i.matched = evStart.has(i.r.start); });   // Playout gehört zu einer Sendung
         // Konflikte: echte Überschneidung von Sendungen/Planterminen (Entwürfe ausgenommen)
         const c = [...ev.filter(e => !on(e.r.draft)), ...sc.filter(s => !s.hidden)].sort((a, b) => a.s - b.s || a.e - b.e);
         for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length && c[j].s < c[i].e; j++) c[i].error = c[j].error = true;
@@ -154,8 +152,8 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         dur(a, e, txt, tip) {
             if (!(a && e)) return '';
             const d = 100 * a / e;
-            if (d > 101) return badge('warn', txt, `file is too long! It should be ${min(e)} minutes, but is ${min(a)}`);
-            if (d < 99.97) return badge('error', txt, `file is too short! should be ${min(e)} minutes, but is ${min(a)}`);
+            if (d > 101) return badge('warn', txt, L('audio_too_long', min(e), min(a)));
+            if (d < 99.97) return badge('error', txt, L('audio_too_short', min(e), min(a)));
             return badge('ok', txt, tip);
         },
         loud(v, pre, round) {
@@ -165,8 +163,8 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         },
         file(file, id) {
             const m = /id(\d+)/.exec(file || '');
-            if (!m) return badge('error', 'Playout', 'Cannot find audio file');
-            return +m[1] === +id ? '' : badge('error', 'Playout', `Wrong Audio File: ${file}?`);
+            if (!m) return badge('error', esc(L('label_playout')), L('audio_no_file'));
+            return +m[1] === +id ? '' : badge('error', esc(L('label_playout')), L('audio_wrong_file', file));
         },
     };
     function audioLine(it) {
@@ -178,20 +176,20 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
             !on(r.live) ? A.file(p?.file, r.event_id) : '',      // vorproduziert ohne passende Datei im Playout
         ].join('');
     }
-    function playHtml(r) {
+    function playHtml(r, skipPath) {
         const f = [r.format, r.format_version, r.format_profile].filter(Boolean).join(' ').replace('MPEG Audio Version 1 Layer 3', 'MP3') + (r.format_settings ? ' ' + r.format_settings : '');
         return [
-            r.errors ? `<b>errors</b>: ${esc(r.errors)}` : '',
+            r.errors ? `<b>${esc(L('audio_errors'))}</b>: ${esc(r.errors)}` : '',
             A.dur(+r.duration, +r.event_duration, `${+(r.duration / 3600).toPrecision(1)} h`, `${Math.round(r.duration)} s`),
             r.bitrate ? badge(r.bitrate < 192 ? 'error' : r.bitrate >= 200 ? 'warn' : 'ok', `${r.bitrate} kBit/s`) : '',
             r.bitrate_mode ? badge(r.bitrate_mode === 'CBR' ? 'ok' : 'error', esc(r.bitrate_mode)) : '',
-            r.replay_gain ? `<b>replay gain</b> ${(+r.replay_gain).toFixed(1)}` : '',
+            r.replay_gain ? `<b>${esc(L('audio_replay_gain'))}</b> ${(+r.replay_gain).toFixed(1)}` : '',
             r.sampling_rate ? badge(+r.sampling_rate === 44100 ? 'ok' : 'error', `${r.sampling_rate} Hz`) : '',
             r.channels ? badge(+r.channels === 2 ? 'ok' : 'error', `${r.channels} ch.`) : '',
-            r.stream_size ? nb('size', Math.round(r.stream_size / 1048576) + 'MB') : '',
-            nb('format', f.trim()), nb('lib', r.writing_library),
+            r.stream_size ? nb(esc(L('audio_size')), Math.round(r.stream_size / 1048576) + 'MB') : '',
+            nb(esc(L('audio_format')), f.trim()), nb(esc(L('audio_library')), r.writing_library),
             r.rms_left ? A.loud(r.rms_left, 'L: ') : '', r.rms_right ? A.loud(r.rms_right, 'R: ') : '',
-            nb('path', r.file), nb('updated_at', r.updated_at), nb('modified_at', r.modified_at),
+            skipPath ? '' : nb(esc(L('audio_path')), r.file), nb(esc(L('audio_updated_at')), r.updated_at), nb(esc(L('audio_modified_at')), r.modified_at),
         ].join('');
     }
 
@@ -200,7 +198,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const f = +r.frequency; if (r.period_type !== 'days' || !(f > 0)) return '';
         return f >= 7 && f % 7 === 0 ? (f / 7 === 1 ? '1 week' : `${f / 7} weeks`) : (f === 1 ? '1 day' : `${f} days`);
     };
-    const schedTitle = r => [r.series_name === '_single_' ? L('single_events', L('single_event')) : r.series_name, r.title].filter(Boolean).join(' – ');
+    const schedTitle = r => [r.series_name === '_single_' ? L('single_events') : r.series_name, r.title].filter(Boolean).join(' – ');
     const title = it => it.kind === 'event' ? (it.r.full_title_no_series || it.r.title || '') : it.kind === 'schedule' ? schedTitle(it.r) : (it.r.title || it.r.type || '');
     const tip = it => `${hm(it.s)}–${hm(it.e)} ${it.kind === 'event' ? [it.r.series_name, title(it)].filter(Boolean).join(' – ') : title(it)}`
         + ({ event: L('label_edit_show'), schedule: L('label_create_show'), grid: L('label_create_schedule') }[it.kind] ? '\n' + L({ event: 'label_edit_show', schedule: 'label_create_show', grid: 'label_create_schedule' }[it.kind]) : '');
@@ -214,16 +212,17 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
             if (it.error) c.push('error');
             if (it.running) c.push('running');
         }
+        if (it.kind === 'play' && it.e <= nowMin()) c.push('past');
         return c.join(' ');
     }
     function icons(it) {
         const r = it.r, i = (n, t) => `<sprite-icon name="${n}" title="${esc(t)}"></sprite-icon>`, o = [];
-        if (!on(r.rerun)) o.push(on(r.live) ? i('mic', L('label_live', 'live')) : i('mic-off', 'preproduced'));
-        else o.push(i('replay', L('label_rerun', 'rerun')));
-        if (on(r.playout)) o.push(i('play', it.pl ? 'playout: ' + it.pl.file : 'playout'));
+        if (!on(r.rerun)) o.push(on(r.live) ? i('mic', L('label_live')) : i('mic-off', L('label_preproduced')));
+        else o.push(i('replay', L('label_rerun')));
+        if (on(r.playout)) o.push(i('play', it.pl ? L('label_playout') + ': ' + it.pl.file : L('label_playout')));
         else if (r.upload_status) o.push(i(r.upload_status === 'uploaded' ? 'prepare' : 'processing', r.upload_status));
-        if (on(r.archived)) o.push(i('archive', L('label_archived', 'archived')));
-        if (on(r.draft)) o.push(i('draft', L('label_draft', 'draft')));
+        if (on(r.archived)) o.push(i('archive', L('label_archived')));
+        if (on(r.draft)) o.push(i('draft', L('label_draft')));
         return o.join('');
     }
     const iconImg = (r, c) => r.series_icon_url ? `<img class="${c}" loading="lazy" src="${esc(r.series_icon_url)}">` : '';
@@ -267,7 +266,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         // nur Tage mit Sendezeit, Sendung oder Planung (Dienstzeiten nur wenn eingeblendet), wie bisher
         const work = isChecked('#show_worktime');
         cols = cols.filter(c => c.segs.some(s => ['event', 'schedule', 'grid'].includes(s.it.kind) || (work && s.it.kind === 'work')));
-        if (!cols.length) { S.view = null; S.shown = null; return `<div class="ag-empty">${esc(L('label_no_events', '–'))}</div>`; }
+        if (!cols.length) { S.view = null; S.shown = null; return `<div class="ag-empty">${esc(L('label_no_events'))}</div>`; }
         sc.style.setProperty('--n', cols.length);
         const next = cols.some(c => c.d === tn) ? -1 : cols.findIndex(c => c.d > tn);   // kein Eintrag heute: nächster Tag als Marke
         let mn = 1440, mx = 0;
@@ -319,10 +318,10 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
             const ex = [r.excerpt, r.user_excerpt].filter(Boolean).join(' ');
             main = `<div class="c-series">${esc(r.series_name)}</div><div class="c-title">${esc(title(it))}</div>`
                 + (ex ? `<div class="c-excerpt">${esc(ex)}</div>` : '') + (r.topic ? `<div class="c-topic">${esc(r.topic)}</div>` : '')
-                + `<div class="c-meta">${icons(it)}${audioLine(it)}${it.pl ? `<button type="button" class="c-playbtn" data-play="${it.id}" title="${esc(L('label_playout', 'Playout'))}"><sprite-icon name="play"></sprite-icon> ${esc(it.pl.file || 'Playout')}</button>` : ''}${+r.comment_count ? ` <span title="${esc(L('label_comments'))}"><sprite-icon name="comment"></sprite-icon> ${+r.comment_count}</span>` : ''}</div>`;
+                + `<div class="c-meta">${icons(it)}${audioLine(it)}${+r.comment_count ? ` <span title="${esc(L('label_comments'))}"><sprite-icon name="comment"></sprite-icon> ${+r.comment_count}</span>` : ''}</div>`;
         } else if (it.kind === 'schedule') { const f = freq(r); main = `<div class="c-title">${esc(title(it))}</div>${f ? `<div class="c-meta">(${f})</div>` : ''}`; }
         else if (it.kind === 'work') main = `<div class="c-title">${esc(title(it))}</div><div class="c-series">${esc(r.type)}</div>`;
-        else main = `<div class="c-series">${esc(L('label_playout', 'Playout'))}</div>${r.rms_image ? `<img class="c-rms" loading="lazy" src="/media/playout/${esc(r.rms_image)}">` : ''}<div class="c-meta">${playHtml(r)}</div>`;
+        else main = `<div class="c-series">${esc(L('label_playout'))}</div><div class="c-title c-file">${esc(r.file)}</div>${r.rms_image ? `<img class="c-rms" loading="lazy" src="/media/playout/${esc(r.rms_image)}">` : ''}<div class="c-meta">${playHtml(r, true)}</div>`;
         return `<div class="${cls(it)} ag-card" id="${it.id}" data-iid="${it.id}" start="${esc(r.start)}" title="${esc(tip(it))}">`
             + `<div class="c-time"><b>${hm(it.s)}</b><span>${hm(it.e)}</span><small>${dur} min</small></div>`
             + (it.kind === 'event' ? iconImg(r, 'c-icon') : '') + `<div class="c-main">${main}</div></div>`;
@@ -330,11 +329,11 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     function renderDay(m) {
         S.view = null; S.shown = null;
         const d = m.days[0], cs = d * 1440 + S.dayStart * 60, ce = cs + 1440, inDay = i => i.e > cs && i.s < ce;
-        const rows = m.all.filter(i => !i.hidden && i.kind !== 'grid' && !(i.kind === 'play' && i.matched) && inDay(i)).sort((a, b) => a.s - b.s || a.e - b.e);
+        const rows = m.all.filter(i => !i.hidden && i.kind !== 'grid' && inDay(i)).sort((a, b) => a.s - b.s || (a.kind === 'play') - (b.kind === 'play') || a.e - b.e);   // Playout direkt nach seiner Sendung
         const slots = m.all.filter(i => i.kind === 'grid' && inDay(i)).sort((a, b) => a.s - b.s);
         return `<div class="ag-head"><h2>${esc(fmt({ dateStyle: 'full' }).format(new Date(d * 864e5)))}</h2><div class="ag-slots">`
             + slots.map(i => `<button type="button" class="grid" id="${i.id}" data-iid="${i.id}" data-at="${dt(Math.max(i.s, cs))}" title="${esc(L('label_create_schedule'))}"><sprite-icon name="add"></sprite-icon> ${hm(i.s)}–${hm(i.e)}</button>`).join('')
-            + `</div></div><div class="ag-list">${rows.map(card).join('') || `<div class="ag-empty">–</div>`}</div>`;
+            + `</div></div><div class="ag-list">${rows.map(card).join('') || `<div class="ag-empty">${esc(L('label_no_events'))}</div>`}</div>`;
     }
 
     /* ============ Render ============ */
@@ -342,7 +341,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     const RANGE_KEYS = { month: 'label_month', 28: 'label_4_weeks', 14: 'label_2_weeks', 7: 'label_1_week', 1: 'label_day' };
     const dayFmt = (d, o) => fmt(o).format(new Date(d * 864e5));
     function rangeLabel(m) {
-        const [a, b] = S.shown || [m.days[0], m.days[m.days.length - 1]], r = L(RANGE_KEYS[S.range], '');
+        const [a, b] = S.shown || [m.days[0], m.days[m.days.length - 1]], r = L(RANGE_KEYS[S.range]);
         const full = a === b ? dayFmt(a, { weekday: 'short', day: 'numeric', month: 'short' })
             : `${dayFmt(a, { day: 'numeric', month: 'numeric' })} – ${dayFmt(b, { day: 'numeric', month: 'numeric' })}`;
         return `<b>${esc(full)}</b><small>${esc(dayFmt(b, { year: 'numeric' }))}${r ? ' · ' + esc(r) : ''}</small>`;
@@ -394,8 +393,8 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     function playDialog(r) {
         hideTip();
         const buttons = {};
-        if (Context.can('update_event_status_playout')) buttons.Delete = () => deletePlayout(r);
-        buttons.Close = closeDialog;
+        if (Context.can('update_event_status_playout')) buttons[L('button_delete')] = () => deletePlayout(r);
+        buttons[L('button_close')] = closeDialog;
         showDialog({ width: 'min(940px, 94vw)', title: esc(DTF.datetime(r.start.replace(' ', 'T'))), buttons,
             content: `<div class="play-dialog">${rmsImg(r)}<div>${playHtml(r)}</div></div>` }).addClass('play-dialog-box');
     }
@@ -440,8 +439,8 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
             </div>
             <input id="start_date" type="text" hidden style="display:none" tabindex="-1" aria-hidden="true">
             <div class="cal-opts">
-                <select id="range" title="${esc(L('label_period', 'Zeitraum'))}">${ranges.map(([v, k]) => `<option value="${v}">${esc(L(k, v))}</option>`).join('')}</select>
-                <select id="day_start" title="${esc(L('label_day_start', 'Tagesbeginn'))}">${Array.from({ length: 24 }, (_, h) => `<option value="${h}">${pad(h)}:00</option>`).join('')}</select>
+                <select id="range" title="${esc(L('label_period'))}">${ranges.map(([v, k]) => `<option value="${v}">${esc(L(k))}</option>`).join('')}</select>
+                <select id="day_start" title="${esc(L('label_day_start'))}">${Array.from({ length: 24 }, (_, h) => `<option value="${h}">${pad(h)}:00</option>`).join('')}</select>
             </div>
             <search-input id="search" placeholder="${esc(L('button_search'))}"></search-input></div>`);
     }
@@ -484,7 +483,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const saved = loadFilters();
         FILTERS.forEach(([, q, id, lab, def]) => {
             const v = getUrlParameter(q), on_ = v !== null && v !== '' ? v !== '0' : q in saved ? !!saved[q] : !!def;
-            sb.append(getSwitch(id, esc(L(lab, lab)), on_));
+            sb.append(getSwitch(id, esc(L(lab)), on_));
         });
         $(FILTERS.map(f => '#' + f[2]).join()).on('click', e => { saveFilters(); applyFilters(); pushUrl(); if (e.target.id === 'show_worktime') render(); });
     }

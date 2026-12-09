@@ -159,3 +159,48 @@ msgstr "weiter"
 
 msgid "label_cal_nav_prev"
 msgstr "zurück"
+
+msgid "label_no_events"
+msgstr "Keine Sendungen"
+
+msgid "label_day_start"
+msgstr "Tagesbeginn"
+
+msgid "label_preproduced"
+msgstr "Vorproduziert"
+
+msgid "audio_too_long"
+msgstr "Audio zu lang: {0} min statt {1} min"
+
+msgid "audio_too_short"
+msgstr "Audio zu kurz: {0} min statt {1} min"
+
+msgid "audio_no_file"
+msgstr "Keine Audiodatei"
+
+msgid "audio_wrong_file"
+msgstr "Falsche Audiodatei: {0}"
+
+msgid "audio_errors"
+msgstr "Fehler"
+
+msgid "audio_replay_gain"
+msgstr "Replay Gain"
+
+msgid "audio_size"
+msgstr "Groesse"
+
+msgid "audio_format"
+msgstr "Format"
+
+msgid "audio_library"
+msgstr "Bibliothek"
+
+msgid "audio_path"
+msgstr "Pfad"
+
+msgid "audio_updated_at"
+msgstr "Aktualisiert"
+
+msgid "audio_modified_at"
+msgstr "Geaendert"

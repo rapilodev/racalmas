@@ -588,26 +588,25 @@ div.editor {
     --input-padding-top: var(--input-padding-v);
 }
 div.editor div:has(> label ~ *:not(input[type="hidden"])) { position: relative; }
+/* label always reserves its line; empty field: label slides down onto the input, floated: back to its own line */
 div.editor label {
-    position: absolute;
-    top: var(--label-top-static);
-    left: var(--input-padding-h);
+    position: relative;
     z-index: 1;
+    display: block;
     margin: 0;
     padding: 0 .25em;
     color: var(--label-color);
     font-size: var(--label-font-size);
-    background: var(--input-bg-color);
+    line-height: 1.3;
+    background: none;
     border: 0;
     pointer-events: none;
-    transition: top var(--transition-speed) ease, font-size var(--transition-speed) ease, color var(--transition-speed) ease;
+    transform: translateY(calc(100% + var(--input-padding-top)));
+    transition: transform var(--transition-speed) ease, color var(--transition-speed) ease;
 }
 div.editor div:has(> label ~ *:not(input[type="hidden"]):is(:focus, :not(:placeholder-shown))) > label {
-    position: initial;
-    top: var(--label-top-float);
-    z-index: 2;
     color: var(--label-color-focus);
-    font-size: var(--label-font-size-float);
+    transform: none;
 }
 div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ *:not(input[type="hidden"]) {
     position: relative;
@@ -643,6 +642,7 @@ div.editor div:has(> label ~ input[type="checkbox"]) label {
     font-size: var(--label-font-size);
     background: none;
     pointer-events: auto;
+    transform: none;
     transition: none;
 }
 div.editor div:has(> label ~ input[type="checkbox"]) > label ~ input[type="checkbox"] {

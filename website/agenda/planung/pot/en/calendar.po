@@ -154,3 +154,48 @@ msgstr "next"
 msgid "label_cal_nav_prev"
 msgstr "previous"
 
+
+msgid "label_no_events"
+msgstr "No shows"
+
+msgid "label_day_start"
+msgstr "Day start"
+
+msgid "label_preproduced"
+msgstr "Pre-produced"
+
+msgid "audio_too_long"
+msgstr "Audio too long: {0} min instead of {1} min"
+
+msgid "audio_too_short"
+msgstr "Audio too short: {0} min instead of {1} min"
+
+msgid "audio_no_file"
+msgstr "No audio file"
+
+msgid "audio_wrong_file"
+msgstr "Wrong audio file: {0}"
+
+msgid "audio_errors"
+msgstr "Errors"
+
+msgid "audio_replay_gain"
+msgstr "Replay gain"
+
+msgid "audio_size"
+msgstr "Size"
+
+msgid "audio_format"
+msgstr "Format"
+
+msgid "audio_library"
+msgstr "Library"
+
+msgid "audio_path"
+msgstr "Path"
+
+msgid "audio_updated_at"
+msgstr "Updated"
+
+msgid "audio_modified_at"
+msgstr "Modified"

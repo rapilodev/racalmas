@@ -403,12 +403,12 @@ async function saveEvent(selector, action) {
 }
 
 async function deleteEvent(selector) {
-    commitAction(loc.button_delete || 'Delete', function() {
+    commitAction(loc.button_delete, function() {
         let params = formToParams(document.querySelector(selector));
         params.append('action','delete');
         modifyEvent(params, function(json) {
             if (json.status == "deleted") {
-                showInfo("Event deleted");
+                showInfo(loc.label_event_deleted);
                 $('#content').remove();
                 getBack();
             } else showError(json.error);
@@ -472,6 +472,7 @@ async function loadHelpTexts () {
 // init function
 window.calcms??={};
 window.calcms.init_edit_event = async function(el) {
+    await loadLocalization();
     showDateTimePicker('#start_date');
     onDateModified();
     $('input[type="checkbox"]').click( function() {

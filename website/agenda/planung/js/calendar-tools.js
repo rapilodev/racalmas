@@ -1,6 +1,8 @@
 if (window.namespace_calendar_tools_js) throw "stop"; window.namespace_calendar_tools_js = true;
 "use strict";
 
+window.calcms ??= {};
+
 function setColors() {
     var elem = $('.schedule').get(0);
     if (!elem)  return;
@@ -12,6 +14,7 @@ function setColors() {
 
 
 function setup_actions() {
+    calcms.loadCalendarLoc();      // Texte der gemeinsamen Dialoge (calendar.po), auch auf der Kalenderliste
     var base = $('#event_list, #calendar').first();
 
     base.off().on("mousedown", ".event", function(e) {
@@ -51,7 +54,7 @@ function handleUnassignedEvent(id) {
     const [, project_id, studio_id, series_id, event_id] = id.split('_');
     if (checkStudio() == 0 || project_id < 0 || event_id < 0) return;
     if (!Context.can('assign_series_events')) return;
-    show_not_assigned_to_series_dialog(project_id, studio_id, event_id);   // war: ohne Parameter, Dialog konnte nichts zuordnen
+    show_not_assigned_to_series_dialog(project_id, studio_id, event_id);
 }
 
 function handleSchedule(id, start_date, event) {
@@ -93,12 +96,25 @@ function handleWorktime(id, event, startDate) {
 }
 
 
+/* ============ Texte: ausschließlich aus po-Dateien ============ */
+// calText('key') oder calText('key', a, b) mit {0}, {1} im Text. Fehlt ein Schlüssel, erscheint der Schlüssel selbst und eine Warnung in der Konsole.
+function calText(key, ...args) {
+    const value = window.loc?.[key];
+    if (value === undefined) {
+        if (!calText.missing.has(key)) { calText.missing.add(key); console.warn('missing po key:', key); }
+        return key;
+    }
+    return args.length ? String(value).replace(/\{(\d+)\}/g, (m, i) => args[i] ?? m) : value;
+}
+calText.missing = new Set();
 
+// calendar.po einmalig nachladen (Kalenderliste lädt sonst nur ihre eigenen Dateien)
+calcms.loadCalendarLoc = () => calcms._calendarLoc ??= loadLocalization('calendar');
 
 /* ============ gemeinsame Dialoge (Kalender und Kalenderliste) ============ */
-const _t = (k, d = '') => (window.loc && window.loc[k]) || d;
 const _esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const _seriesLabel = s => (s.has_single_events == 1 ? _t('single_events') : s.series_name || '') + (s.title ? ' - ' + s.title : '');
+const _seriesLabel = s => (s.has_single_events == 1 ? calText('single_events') : s.series_name || '') + (s.title ? ' - ' + s.title : '');
+const _closeDialog = () => $('#dialog').remove();
 
 // Kalender lädt seine Daten neu, die Liste (list-events.cgi) die ganze Seite
 function reloadCalendarView() {
@@ -109,36 +125,38 @@ function reloadCalendarView() {
 // 1 = Projekt und Studio sind gewählt, sonst Hinweis anzeigen
 function checkStudio() {
     if (getProjectId() !== '-1' && getStudioId() !== '-1') return 1;
-    showDialog({ title: _esc(_t('label_select_studio', 'please select a studio')), buttons: { Cancel() { $('#dialog').remove(); } } });
+    showDialog({ title: _esc(calText('label_select_studio')), buttons: { [calText('button_cancel')]: _closeDialog } });
     return 0;
 }
 
 // Sendung ohne Serie: Serie auswählen und zuordnen (series.cgi action=assign_event)
 async function show_not_assigned_to_series_dialog(project_id, studio_id, event_id) {
+    await calcms.loadCalendarLoc();
     const data = await getJson('series.cgi', { action: 'list_series', json: 1, project_id, studio_id }); if (!data) return;
     showDialog({
-        title: _esc(_t('label_event_not_assigned_to_series')),
+        title: _esc(calText('label_event_not_assigned_to_series')),
         content: `<select id="assign_series">${data.series.filter(s => s.series_id).map(s => `<option value="${s.series_id}">${_esc(_seriesLabel(s))}</option>`).join('')}</select>`,
         buttons: {
-            Assign: async () => {
-                const series_id = $('#assign_series').val(); $('#dialog').remove();
+            [calText('button_assign')]: async () => {
+                const series_id = $('#assign_series').val(); _closeDialog();
                 if (await postJson('series.cgi', { action: 'assign_event', project_id, studio_id, series_id, event_id })) reloadCalendarView();
             },
-            Cancel: () => $('#dialog').remove(),
+            [calText('button_cancel')]: _closeDialog,
         },
     });
 }
 
 async function show_schedule_series_dialog(project_id, studio_id, series_id, start_date) {
+    await calcms.loadCalendarLoc();
     const data = await getJson('series.cgi', { action: 'list_series', json: 1, project_id, studio_id }); if (!data) return;
     showDialog({
-        title: _esc(_t('label_schedule_series')), width: '50rem',
-        content: `<table><tr><td>${_esc(_t('label_series'))}</td><td><select id="series_select">${data.series.map(s => `<option value="${s.series_id || -1}">${_esc(_seriesLabel(s))}</option>`).join('')}</select></td></tr>`
-            + `<tr><td>${_esc(_t('label_date'))}</td><td><input id="series_date"></td></tr><tr><td>${_esc(_t('label_duration'))}</td><td><input id="series_duration" value="60"></td></tr></table>`,
+        title: _esc(calText('label_schedule_series')), width: '50rem',
+        content: `<table><tr><td>${_esc(calText('label_series'))}</td><td><select id="series_select">${data.series.map(s => `<option value="${s.series_id || -1}">${_esc(_seriesLabel(s))}</option>`).join('')}</select></td></tr>`
+            + `<tr><td>${_esc(calText('label_date'))}</td><td><input id="series_date"></td></tr><tr><td>${_esc(calText('label_duration'))}</td><td><input id="series_duration" value="60"></td></tr></table>`,
         buttons: {
-            Schedule: () => loadUrl('series.cgi?' + new URLSearchParams({ action: 'show_series', project_id, studio_id, series_id: $('#series_select').val(),
+            [calText('button_schedule')]: () => loadUrl('series.cgi?' + new URLSearchParams({ action: 'show_series', project_id, studio_id, series_id: $('#series_select').val(),
                 start: $('#series_date').val(), duration: $('#series_duration').val(), show_hint_to_add_schedule: 1 }).toString() + '#tabs-schedule'),
-            Cancel: () => $('#dialog').remove(),
+            [calText('button_cancel')]: _closeDialog,
         },
         onOpen: () => { $('#series_date').val(start_date); showDateTimePicker('#series_date', { date: parseDateTime(start_date) }); },
     });
