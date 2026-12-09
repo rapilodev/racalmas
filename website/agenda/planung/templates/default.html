@@ -39,7 +39,6 @@
         <TMPL_IF .allow.read_studio><a data-nav="studios" href="studios.cgi?" title="<TMPL_VAR .loc.studios>"><sprite-icon name="home"></sprite-icon><span class="label"><TMPL_VAR .loc.studios></span></a></TMPL_IF>
         <TMPL_IF .allow.read_user><a data-nav="users" href="users.cgi?" title="<TMPL_VAR .loc.users>"><sprite-icon name="accounts"></sprite-icon><span class="label"><TMPL_VAR .loc.users></span></a></TMPL_IF>
         <TMPL_IF .allow.read_role><a data-nav="roles" href="roles.cgi?" title="<TMPL_VAR .loc.roles>"><sprite-icon name="rule"></sprite-icon><span class="label"><TMPL_VAR .loc.roles></span></a></TMPL_IF>
-        <TMPL_IF .allow.read_user_stats><a data-nav="stats" href="user-stats.cgi?&action=show-user-stats" title="<TMPL_VAR .loc.user-stats>"><sprite-icon name="activity"></sprite-icon><span class="label"><TMPL_VAR .loc.user-stats></span></a></TMPL_IF>
         <TMPL_IF .allow.edit_help_texts><a data-nav="helptexts" id="edit_help_texts" href="help-texts.cgi?&action=edit" title="<TMPL_VAR .loc.edit-help-texts>"><sprite-icon name="help"></sprite-icon><span class="label"><TMPL_VAR .loc.edit-help-texts></span></a></TMPL_IF>
       </TMPL_IF>
     </details>
@@ -58,3 +57,5 @@
 
 </nav>
 <div id="nav-resizer" role="separator" aria-orientation="vertical" tabindex="0"></div>
+
+

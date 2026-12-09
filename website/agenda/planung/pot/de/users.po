@@ -156,3 +156,9 @@ msgstr "Nutzer: {0}"
 
 msgid "button_close"
 msgstr "Schließen"
+
+msgid "button_show_user_stats"
+msgstr "Nutzerstatistik"
+
+msgid "button_show_active_users"
+msgstr "Aktive Nutzer"

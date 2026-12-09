@@ -58,3 +58,5 @@ msgstr "active users"
 msgid "button_show_user_stats"
 msgstr "user stats"
 
+msgid "button_show_users"
+msgstr "Users"
