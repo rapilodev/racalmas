@@ -146,7 +146,7 @@ body #content, main#content {
 
 /* with an action column the content only takes what it needs,
    the column sits flush against it and free space stays on the right */
-html:has(#page-actions > .sidebar:has(*)) main#content { flex: 0 1 auto; }
+html:has(#page-actions > .sidebar > *) main#content { flex: 0 1 auto; }
 
 /* image manager replaces the page content */
 #image-manager { flex: 1 1 0; min-width: 0; height: 100dvh; display: flex; }
@@ -363,9 +363,9 @@ html.nav-collapsed #nav-collapse sprite-icon { transform: rotate(180deg); }
     border-radius: 0;
 }
 #page-actions[hidden], body:has(#image-manager) #page-actions { display: none; }
-#page-actions:not(:has(> .sidebar:has(*))) { display: none; }
+#page-actions:not(:has(> .sidebar > *)) { display: none; }
 .sidebar:not(:has(*)) { display: none !important; }
-#nav-sub:not(:has(> .sidebar:has(*))) { display: none; }
+#nav-sub:not(:has(> .sidebar > *)) { display: none; }
 #page-actions .sidebar { flex: 0 0 auto; width: 100%; max-width: none; height: auto; padding: 0 var(--space-sm); overflow: visible; }
 
 /* .sidebar = group of page actions, wherever it is placed */

@@ -1,4 +1,5 @@
-body #content { flex: 1 1 0 !important; max-width: 100% !important; }   /* sonst schrumpft #content, wenn die Aktionsleiste rechts sitzt */
+/* Kalender nutzt immer die volle Breite (default.css lässt Inhalte sonst nur so breit wie nötig, wenn rechts eine Aktionsleiste sitzt) */
+main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !important; }
 #content #calendarTable { flex: 1 1 0; min-width: 0; height: 100%; }
 
 #content #calendar {
@@ -43,7 +44,7 @@ body #content { flex: 1 1 0 !important; max-width: 100% !important; }   /* sonst
     & .it .icons svg, & .it .icons img { margin: 0; font-size: 16px; }
     & .it .icon { width: 1.2em; height: 1.2em; border-radius: .3rem; filter: grayscale(40%); }
     & .it .weak { font-weight: 300; }
-    & .it:hover:not(.grid):not(.play):not(.work) { z-index: 20; height: aauto !important; min-height: 3.5rem; box-shadow: var(--shadow-heavy); }
+    & .it:hover:not(.grid):not(.play):not(.work) { z-index: 20; aheight: auto !important; min-height: 3.5rem; box-shadow: var(--shadow-heavy); }
 
     & .it.grid { z-index: 1; }
     & .grid { cursor: copy; background: repeating-linear-gradient(45deg, var(--grid-a, #fff), var(--grid-a, #fff) .5rem, var(--grid-b, #eee) .5rem, var(--grid-b, #eee) 1rem); }
@@ -94,8 +95,22 @@ body #content { flex: 1 1 0 !important; max-width: 100% !important; }   /* sonst
 
 /* ---- Switches (unverändert) ---- */
 .sidebar > div.row { align-items: center; }
-#content div#current_date { cursor: pointer; font-size: 1.2rem; }
-#content input#start_date { display: none; }
+/* Datenhalter für den Datepicker: nie sichtbar. Ohne #content-Präfix, weil die Leiste per nav.js aus #content herausgeschoben wird */
+input#start_date { display: none !important; }
 div.sidebar form { display: contents; }
+
+/* ---- Navigation:  <  Datum / Zeitraum  >  Heute ---- */
+.cal-nav { display: flex; flex-wrap: wrap; align-items: stretch; gap: .3rem; }
+.cal-nav button { margin: 0; min-width: 0; min-height: 2.4rem; padding: .2rem .5rem; line-height: 1.1; }
+.cal-nav .cal-btn { display: inline-flex; align-items: center; justify-content: center; color: inherit; background: none; box-shadow: none; border: 1px solid var(--border-color); border-radius: .6rem; }
+.cal-nav .cal-btn:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.cal-nav #previous, .cal-nav #next { flex: 0 0 2.4rem; padding: 0; }
+.cal-nav .cal-date { flex: 1 1 0; flex-direction: column; text-align: center; cursor: pointer; }
+.cal-nav .cal-date b { display: block; font-size: .95rem; font-weight: 600; white-space: nowrap; }
+.cal-nav .cal-date small { display: block; font-size: .72rem; opacity: .7; white-space: nowrap; }
+.cal-nav .cal-today { flex: 1 0 100%; display: inline-flex; align-items: center; justify-content: center; gap: .3rem; border-radius: .6rem; }
+.cal-opts { display: flex; gap: .3rem; }
+.cal-opts select { flex: 1 1 0; min-width: 0; }
+.cal-opts select#day_start { flex: 0 0 5.5rem; }
 div.sidebar search-select, div.sidebar select, div.sidebar input { padding: 8px; }
 input.search { width: 100%; }

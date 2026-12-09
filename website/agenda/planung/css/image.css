@@ -1,7 +1,7 @@
 @charset "UTF-8";
 
 #image-list {
-  flex-direction: initial;
+  flex-direction: column;
   gap: 1rem;
   flex-grow:1;
 }
@@ -66,22 +66,3 @@
 .image-form {
     width:100%;
 }
-
-
-#image-tools{
-    padding-top: 1rem;
-    background:2b2b2b !important;
-    color:white;
-    gap:1rem;
-}
-
-/*
-#image-tools button{
-  background: none;
-  color: black;
-  text-align: left;
-  gap: 10px;
-  display: flex;
-  padding:0;
-}
-*/
