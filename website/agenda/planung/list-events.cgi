@@ -135,6 +135,10 @@ sub get_search_events {
 }
 
 
+# Liste der Sendungen (Serie oder Suche) plus Planungstermine der Serie.
+# GET list-events.cgi?json=1&project_id&studio_id&series_id=..   (Serie)
+# GET list-events.cgi?json=1&project_id&studio_id&search=..      (Suche)
+# ohne json=1: nur die Seite; die Tabelle wird im Browser aus dem JSON aufgebaut (js/list-events.js)
 sub list_events {
     my ($config, $request, $session) = @_;
 
@@ -142,6 +146,8 @@ sub list_events {
     my $permissions = $request->{permissions} || {};
     PermissionError->throw(error => 'Missing permission to read_series')
       unless $permissions->{read_series};
+
+    return get_items_json($config, $request, $params) if $params->{json};
 
     my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
     $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po,calendar.po' });
@@ -153,32 +159,44 @@ sub list_events {
 
     $params->{loc} = localization::get($config,
         {user => $params->{presets}->{user}, file => 'menu.po,all.po,calendar.po'});
-    my $user_settings =
-      user_settings::get($config, {user => $params->{presets}->{user}});
-    my $language = $user_settings->{language} || 'en';
-    $params->{language} = $language;
     $out .= localization::getJavascript($params->{loc});
+    $out .= qq{<div id="event_list" class="table-scroll scrollable"></div>};
+    $out .= qq{</main></body></html>};
+    return $out;
+}
+
+sub get_items_json {
+    my ($config, $request, $params) = @_;
+
+    # Felder, die der Browser fuer die Liste braucht (leere Werte werden weggelassen)
+    my @keys = qw(
+        project_id studio_id series_id event_id start end
+        series_name title user_title episode recurrence_count
+        rerun live draft playout archived published
+        upload_status file content_format scheduled error schedule
+    );
 
     my $events;
+    my @series_dates = ();
     if ($params->{search}) {
-        $events = get_search_events($config, $request, $params)
+        $events = get_search_events($config, $request, $params);
     } elsif ($params->{series_id}) {
         $events = get_series_events($config, $request, $params);
+        my %event_dates = map { $_->{start} => 1 } @$events;
+        @series_dates = grep { !exists $event_dates{$_->{start}} }
+            @{ get_series_dates($config, $request, $params) };
     } else {
         ActionError->throw(error => "invalid action");
     }
 
-    my %event_dates = map {$_->{start} => 1 } @$events;
-    my @series_dates =
-        grep { !exists $event_dates{$_->{start}} }
-        @{get_series_dates($config, $request, $params)}
-        ;
-    my @events= (@$events, @series_dates);
-    events::calc_dates($config, $_) for @events;
-    @events = sort { $a->{start} cmp $b->{start} } @events;
-    $out .= calendar_table::showEventList($config, $permissions, $params, \@events);
-    $out .= qq{</main></body></html>};
-    return $out;
+    my @items = map {
+        my $e = $_;
+        $e->{project_id} //= $params->{project_id};
+        $e->{studio_id}  //= $params->{studio_id};
+        +{ map { $_ => $e->{$_} } grep { defined $e->{$_} && $e->{$_} ne '' } @keys };
+    } (@$events, @series_dates);
+
+    return uac::json({ items => \@items });
 }
 
 sub check_params {
@@ -190,7 +208,7 @@ sub check_params {
     $checked->{list}     = 0;
     $checked->{open_end} = 1;
     entry::set_numbers($checked, $params,
-        ['id', 'project_id', 'studio_id', 'default_studio_id', 'series_id',]);
+        ['id', 'project_id', 'studio_id', 'default_studio_id', 'series_id', 'json']);
 
     entry::set_strings(
         $checked, $params,
@@ -203,3 +221,5 @@ sub check_params {
 
     return $checked;
 }
+
+

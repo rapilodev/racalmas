@@ -116,9 +116,10 @@ const _esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<':
 const _seriesLabel = s => (s.has_single_events == 1 ? calText('single_events') : s.series_name || '') + (s.title ? ' - ' + s.title : '');
 const _closeDialog = () => $('#dialog').remove();
 
-// Kalender lädt seine Daten neu, die Liste (list-events.cgi) die ganze Seite
+// Kalender und Kalenderliste (list-events.cgi) laden nur ihre Daten neu
 function reloadCalendarView() {
     if (window.calcms?.reload_calendar && document.getElementById('calendar')) window.calcms.reload_calendar();
+    else if (window.calcms?.reload_list && document.getElementById('event_list')) window.calcms.reload_list();
     else loadUrl(window.location.href);
 }
 
