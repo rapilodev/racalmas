@@ -1,11 +1,29 @@
-div.col {
-    float:left;
-    width:10px;
-    height:10px;
-}
-table#user_stats_table input{
-    max-width:6em;
-}
-th{
-    cursor:pointer;
-}
+#stats_list table.stats { width: 100%; border-collapse: collapse; }
+#stats_list th, #stats_list td { padding: .35rem .7rem; vertical-align: top; text-align: left; }
+#stats_list thead th { position: sticky; top: 0; background: var(--bg-body, #fff); border-bottom: 2px solid rgba(0, 0, 0, .15); white-space: nowrap; z-index: 1; }
+#stats_list thead tr:nth-child(2) th { top: 2rem; }
+#stats_list th.group { text-align: center; border-bottom: 1px solid rgba(0, 0, 0, .15); }
+#stats_list th:not(.sorter-false) { cursor: pointer; user-select: none; }
+#stats_list th:not(.sorter-false):hover { background: rgba(0, 0, 0, .06); }
+#stats_list th.tablesorter-headerAsc, #stats_list th.tablesorter-headerDesc { color: var(--accent, #1976d2); }
+#stats_list th.tablesorter-headerAsc::after { content: ' ▲'; }
+#stats_list th.tablesorter-headerDesc::after { content: ' ▼'; }
+#stats_list th.num, #stats_list td.num { text-align: right; font-variant-numeric: tabular-nums; }
+#stats_list tbody tr { border-bottom: 1px solid rgba(0, 0, 0, .08); }
+#stats_list tbody tr:hover { background: rgba(0, 0, 0, .04); }
+#stats_list th.last, #stats_list td.last { padding-right: 1.2rem; }
+#stats_list td.name { white-space: nowrap; }
+#stats_list td.name small { display: block; opacity: .65; }
+#stats_list td.date { white-space: nowrap; }
+#stats_list td.zero { opacity: .35; }
+#stats_list .never { opacity: .5; font-style: italic; }
+#stats_list td.score { position: relative; min-width: 6rem; }
+#stats_list td.score .bar { position: absolute; left: 0; top: 15%; bottom: 15%; background: rgba(25, 118, 210, .18); border-radius: 0 .2rem .2rem 0; }
+#stats_list td.score b { position: relative; }
+#stats_list .badge-disabled { margin-left: .4rem; padding: .05rem .4rem; font-size: .75rem; border-radius: .3rem; background: var(--error-bg, #f44); color: #fff; }
+#stats_list tr.empty td { text-align: center; opacity: .6; padding: 1.5rem; }
+#stats_list .summary { padding: .6rem .7rem; opacity: .7; font-size: .9rem; }
+
+/* sidebar elements are moved by nav.js and must not be scoped under #content */
+.sidebar .filters { display: flex; flex-direction: column; gap: .3rem; margin-top: .5rem; }
+.sidebar label.filter { display: flex; align-items: center; gap: .5rem; cursor: pointer; }

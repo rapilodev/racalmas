@@ -60,3 +60,36 @@ msgstr "Nutzerstatistik"
 
 msgid "button_show_users"
 msgstr "Nutzer"
+
+msgid "label_events"
+msgstr "Sendungen"
+
+msgid "label_series"
+msgstr "Sendereihen"
+
+msgid "label_created"
+msgstr "angelegt"
+
+msgid "label_updated"
+msgstr "bearbeitet"
+
+msgid "label_deleted"
+msgstr "gelöscht"
+
+msgid "label_never"
+msgstr "nie"
+
+msgid "label_no_data"
+msgstr "Keine Daten vorhanden"
+
+msgid "label_users_count"
+msgstr "{0} Nutzer"
+
+msgid "label_users_hidden"
+msgstr "{0} gesperrt und ausgeblendet"
+
+msgid "label_show_disabled"
+msgstr "Gesperrte Nutzer anzeigen"
+
+msgid "button_search"
+msgstr "Suchen"

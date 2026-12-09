@@ -2,7 +2,7 @@ msgid "region"
 msgstr "en"
 
 msgid "title"
-msgstr "User Activities"
+msgstr "Activity"
 
 msgid "label_user"
 msgstr "User"
@@ -60,3 +60,36 @@ msgstr "user stats"
 
 msgid "button_show_users"
 msgstr "Users"
+
+msgid "label_events"
+msgstr "Shows"
+
+msgid "label_series"
+msgstr "Series"
+
+msgid "label_created"
+msgstr "created"
+
+msgid "label_updated"
+msgstr "edited"
+
+msgid "label_deleted"
+msgstr "deleted"
+
+msgid "label_never"
+msgstr "never"
+
+msgid "label_no_data"
+msgstr "No data available"
+
+msgid "label_users_count"
+msgstr "{0} users"
+
+msgid "label_users_hidden"
+msgstr "{0} disabled and hidden"
+
+msgid "label_show_disabled"
+msgstr "Show disabled users"
+
+msgid "button_search"
+msgstr "Search"
