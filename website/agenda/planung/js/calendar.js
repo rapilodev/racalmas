@@ -23,7 +23,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     const DAY = () => S.range === '1';
     const todayNo = () => Math.floor((nowMin() - S.dayStart * 60) / 1440);
     const FILTERS = [['event', 'e', 'show_events', 'label_events', 1], ['schedule', 's', 'show_schedule', 'label_schedule', 1],
-                     ['play', 'p', 'show_playout', 'label_playout', 1], ['work', 'w', 'show_worktime', 'label_worktime', 0]];
+                     ['play', 'p', 'show_playout', 'label_playout', 0], ['work', 'w', 'show_worktime', 'label_worktime', 0]];
 
     /* ============ Zustand <-> URL ============ */
     function readUrl() {
@@ -285,7 +285,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
                 const pos = s.n ? `;left:${(100 * s.lane / s.n).toFixed(2)}%;width:${(100 / s.n).toFixed(2)}%` : '';
                 const cont = (s.from > it.s ? ' cu' : '') + (s.to < it.e ? ' cd' : '');
                 return `<div class="${cls(it)} it${cont}" id="${it.id}${s.from > it.s ? '_' + c.d : ''}" data-iid="${it.id}" start="${esc(it.r.start)}" `
-                    + `style="top:${y.toFixed(1)}px;height:${h.toFixed(1)}px${pos}" title="${esc(tip(it))}">${inner(it)}</div>`;
+                    + `style="top:${y.toFixed(1)}px;height:${h.toFixed(1)}px;--h:${h.toFixed(1)}px${pos}" title="${esc(tip(it))}">${inner(it)}</div>`;
             };
             return `<div class="cal-col${c.d === tn ? ' today' : ''}" data-d="${c.d}" data-cs="${c.cs}">${c.segs.filter(s => !s.n).map(seg).join('')}`
                 + `<div class="lanes">${c.segs.filter(s => s.n).map(seg).join('')}</div></div>`;

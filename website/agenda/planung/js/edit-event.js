@@ -403,7 +403,7 @@ async function saveEvent(selector, action) {
 }
 
 async function deleteEvent(selector) {
-    commitAction('delete event', function() {
+    commitAction(loc.button_delete || 'Delete', function() {
         let params = formToParams(document.querySelector(selector));
         params.append('action','delete');
         modifyEvent(params, function(json) {

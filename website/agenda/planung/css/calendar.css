@@ -44,8 +44,10 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
     & .it .icons svg, & .it .icons img { margin: 0; font-size: 16px; }
     & .it .icon { width: 1.2em; height: 1.2em; border-radius: .3rem; filter: grayscale(40%); }
     & .it .weak { font-weight: 300; }
-    & .it:hover:not(.grid):not(.play):not(.work) { z-index: 20; aheight: auto !important; min-height: 3.5rem; box-shadow: var(--shadow-heavy); }
+    & .it:hover:not(.grid):not(.play):not(.work) { z-index: 20; height: auto !important; min-height: max(var(--h, 0px), 2.5rem); box-shadow: var(--shadow-heavy); }
 
+    & .it div[class^="badge-"] { margin: .1rem .2rem 0 0; padding: .05rem .4rem; font-size: .7rem; line-height: 1.3; border-radius: .6rem; }
+    & .ag-card div[class^="badge-"] { margin: 0; padding: .1rem .5rem; font-size: .8rem; line-height: 1.4; }
     & .it.grid { z-index: 1; }
     & .grid { cursor: copy; background: repeating-linear-gradient(45deg, var(--grid-a, #fff), var(--grid-a, #fff) .5rem, var(--grid-b, #eee) .5rem, var(--grid-b, #eee) 1rem); }
     & .it.play { z-index: 2; left: auto; right: 0; width: 12px; padding: 0; border-radius: .3rem; transition: width .1s; }

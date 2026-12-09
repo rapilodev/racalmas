@@ -566,6 +566,8 @@ div#tabs > div { flex: 0 1 auto; clear: both; width: fit-content; min-width: 0; 
     text-align: center;
 }
 #dialog #title { display: flex; align-items: center; }
+#dialog .commit-ask { display: flex; align-items: center; gap: var(--space-md); }
+#dialog .commit-ask sprite-icon { flex: none; font-size: 2rem; }
 #dialog #buttons { display: flex; flex-direction: row; align-items: center; }
 #dialog img { padding: var(--space-md); }
 

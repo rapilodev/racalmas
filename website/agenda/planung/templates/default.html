@@ -33,7 +33,6 @@
       <TMPL_IF .allow.menu_group_operation>
         <TMPL_IF .allow.read_studio_timeslot_schedule><a data-nav="timeslots" href="studio-timeslots.cgi?" title="<TMPL_VAR .loc.timeslots>"><sprite-icon name="schedule"></sprite-icon><span class="label"><TMPL_VAR .loc.timeslots></span></a></TMPL_IF>
         <TMPL_IF .allow.read_schedule><a data-nav="worktime" href="work-time.cgi?" title="<TMPL_VAR .loc.schedule>"><sprite-icon name="schedule"></sprite-icon><span class="label"><TMPL_VAR .loc.schedule></span></a></TMPL_IF>
-        <TMPL_IF .allow.read_playout><a data-nav="playout" href="show-playout.cgi?" title="<TMPL_VAR .loc.playout>"><sprite-icon name="play-circle"></sprite-icon><span class="label"><TMPL_VAR .loc.playout></span></a></TMPL_IF>
       </TMPL_IF>
       <TMPL_IF .allow.menu_group_admin>
         <TMPL_IF .allow.read_project><a data-nav="projects" href="projects.cgi?" title="<TMPL_VAR .loc.projects>"><sprite-icon name="antenna"></sprite-icon><span class="label"><TMPL_VAR .loc.projects></span></a></TMPL_IF>

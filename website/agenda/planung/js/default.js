@@ -764,12 +764,24 @@ function setTextWidth(select, minValue) {
     );
 }
 
+function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function commitQuestion() {
+    if (window.loc && window.loc.ask_for_commit) return window.loc.ask_for_commit;
+    return /^de/i.test(window.region || document.documentElement.lang || navigator.language || '') ? 'Wirklich ausführen?' : 'Are you sure?';
+}
+
 // trigger action on commit
 function commitAction(title, action) {
     if (title == null) { alert("missing title"); return; }
     if (action == null) { alert("missing action"); return; }
     return showDialog({
         title: '<img src="image/alert.svg">' + loc.ask_for_commit + '</p>',
+        title: '<div class="commit-ask"><sprite-icon name="error"></sprite-icon><div>'
+               + (title ? '<b>' + escapeHtml(title) + '</b><br>' : '')
+               + escapeHtml(commitQuestion()) + '</div></div>',
         buttons: {
             OK: function() { action(); },
             Cancel: function() { $(this).closest('div#dialog').hide().remove(); }
