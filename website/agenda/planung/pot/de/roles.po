@@ -4,9 +4,6 @@ msgstr "de"
 msgid "title"
 msgstr "Rollen"
 
-msgid "button_add"
-msgstr "Rolle hinzufügen"
-
 msgid "button_cancel"
 msgstr "Abbrechen"
 
@@ -259,3 +256,197 @@ msgstr "Playout anzeigen"
 msgid "label_edit_help_texts"
 msgstr "Hilfetexte bearbeiten"
 
+msgid "button_add_role"
+msgstr "Rolle anlegen"
+
+msgid "title_new_role"
+msgstr "Neue Rolle"
+
+msgid "title_edit_role"
+msgstr "Rolle bearbeiten: {0}"
+
+msgid "title_view_role"
+msgstr "Rolle: {0}"
+
+msgid "label_admin"
+msgstr "Studio-Admin"
+
+msgid "label_admin_flag"
+msgstr "Studio-Admin (hat alle Rechte in diesem Studio)"
+
+msgid "hint_admin"
+msgstr "Studio-Admins haben immer alle Rechte; die Auswahl unten wirkt erst ohne Admin-Kennzeichen."
+
+msgid "label_users_count"
+msgstr "{0} Nutzer"
+
+msgid "label_roles_count"
+msgstr "{0} Rollen"
+
+msgid "label_no_roles"
+msgstr "Für dieses Studio gibt es noch keine Rollen."
+
+msgid "label_copy_from"
+msgstr "Rechte übernehmen von …"
+
+msgid "label_copied"
+msgstr "Rechte von „{0}“ übernommen – in der Tabelle markiert, noch nicht gespeichert."
+
+msgid "hint_global_only"
+msgstr "Wirkt nur für globale Admins und wird über Rollen nicht vergeben."
+
+msgid "hint_not_grantable"
+msgstr "Dieses Recht haben Sie selbst nicht und können es daher nicht vergeben."
+
+msgid "label_role_created"
+msgstr "Rolle angelegt"
+
+msgid "label_role_deleted"
+msgstr "Rolle gelöscht"
+
+msgid "ask_delete_role"
+msgstr "Rolle „{0}“ löschen"
+
+msgid "error_not_allowed"
+msgstr "Dazu fehlt die Berechtigung."
+
+msgid "error_role_not_found"
+msgstr "Rolle nicht gefunden."
+
+msgid "error_role_level"
+msgstr "Rollen ab Ihrem eigenen Level können Sie nicht vergeben oder ändern."
+
+msgid "error_name_missing"
+msgstr "Bitte einen Namen angeben."
+
+msgid "error_name_exists"
+msgstr "Eine Rolle „{0}“ gibt es in diesem Studio bereits."
+
+msgid "error_too_long"
+msgstr "{0} darf höchstens {1} Zeichen lang sein."
+
+msgid "error_level_invalid"
+msgstr "Das Level muss eine Zahl von 0 bis 99 sein."
+
+msgid "error_permission_unknown"
+msgstr "Unbekanntes Recht: {0}"
+
+msgid "error_role_in_use"
+msgstr "Rolle „{0}“ ist noch {1} Nutzern zugeordnet und kann nicht gelöscht werden."
+
+msgid "group_event"
+msgstr "Sendungen"
+
+msgid "group_event_status"
+msgstr "Veröffentlichung"
+
+msgid "group_series"
+msgstr "Sendereihen"
+
+msgid "group_comment"
+msgstr "Kommentare"
+
+msgid "group_image"
+msgstr "Bilder"
+
+msgid "group_audio"
+msgstr "Audio und Playout"
+
+msgid "group_user"
+msgstr "Nutzer"
+
+msgid "group_role"
+msgstr "Rollen und Rechte"
+
+msgid "group_other"
+msgstr "Sonstiges"
+
+msgid "group_event_hint"
+msgstr "Sendungen ansehen, anlegen, verschieben und löschen"
+
+msgid "group_event_content"
+msgstr "Sendungsinhalte"
+
+msgid "group_event_content_hint"
+msgstr "Welche Felder einer Sendung bearbeitet werden dürfen"
+
+msgid "group_event_status_hint"
+msgstr "Status einer Sendung: Entwurf, veröffentlicht, live, Wiederholung …"
+
+msgid "group_series_hint"
+msgstr "Sendereihen und ihre Vorlagen verwalten"
+
+msgid "group_series_team"
+msgstr "Redaktionsteam"
+
+msgid "group_series_team_hint"
+msgstr "Wer einer Sendereihe als Mitglied zugeordnet wird"
+
+msgid "group_planning"
+msgstr "Planung"
+
+msgid "group_planning_hint"
+msgstr "Sendeplan, Zeitfenster der Studios, Sendungen den Reihen zuordnen"
+
+msgid "group_image_hint"
+msgstr "Bilder hochladen und bearbeiten – eigene und fremde"
+
+msgid "group_audio_hint"
+msgstr "Vorproduktionen, Mitschnitte und Playout"
+
+msgid "group_comment_hint"
+msgstr "Hörerkommentare lesen und moderieren"
+
+msgid "group_user_hint"
+msgstr "Konten anlegen, ändern, sperren und Statistiken sehen"
+
+msgid "group_role_hint"
+msgstr "Rollen bearbeiten und Nutzern Rollen geben"
+
+msgid "group_structure"
+msgstr "Studios und Projekte"
+
+msgid "group_structure_hint"
+msgstr "Grundeinstellungen; Anlegen und Löschen nur für globale Admins"
+
+msgid "group_other_hint"
+msgstr "Änderungsverlauf und Hilfetexte"
+
+msgid "label_only_diff"
+msgstr "Nur Unterschiede zeigen"
+
+msgid "button_save_changes"
+msgstr "Änderungen speichern"
+
+msgid "button_discard"
+msgstr "Verwerfen"
+
+msgid "label_changed_roles"
+msgstr "{0} Rollen geändert"
+
+msgid "label_no_changes"
+msgstr "Keine ungespeicherten Änderungen"
+
+msgid "hint_matrix"
+msgstr "Häkchen direkt setzen; Gruppen-Häkchen setzt die Gruppe für eine Rolle, Umschalt-Klick einen Bereich in einer Spalte. Klick auf den Rollennamen öffnet Name, Rang und Admin."
+
+msgid "label_no_match"
+msgstr "Kein Recht passt zur Suche."
+
+msgid "label_no_diff"
+msgstr "Alle Rollen haben hier dieselben Rechte."
+
+msgid "label_saved_roles"
+msgstr "{0} Rollen gespeichert"
+
+msgid "ask_discard"
+msgstr "Ungespeicherte Änderungen verwerfen?"
+
+msgid "label_changed_role"
+msgstr "1 Rolle geändert"
+
+msgid "label_saved_role"
+msgstr "1 Rolle gespeichert"
+
+msgid "hint_admin_roles"
+msgstr "Studio-Admins haben immer alle Rechte und stehen deshalb nicht in der Tabelle:"

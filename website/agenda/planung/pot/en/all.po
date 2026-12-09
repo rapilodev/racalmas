@@ -72,3 +72,9 @@ msgstr "Delete"
 
 msgid "button_create"
 msgstr "Create"
+
+msgid "button_select_all"
+msgstr "All"
+
+msgid "button_select_none"
+msgstr "None"

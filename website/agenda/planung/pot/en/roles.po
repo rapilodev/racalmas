@@ -4,9 +4,6 @@ msgstr "en"
 msgid "title"
 msgstr "Roles"
 
-msgid "button_add"
-msgstr "Add Role"
-
 msgid "button_cancel"
 msgstr "Cancel"
 
@@ -262,3 +259,200 @@ msgstr "show playout"
 msgid "label_edit_help_texts"
 msgstr "edit help texts"
 
+msgid "button_add_role"
+msgstr "Add role"
+
+msgid "title_new_role"
+msgstr "New role"
+
+msgid "title_edit_role"
+msgstr "Edit role: {0}"
+
+msgid "title_view_role"
+msgstr "Role: {0}"
+
+msgid "label_admin"
+msgstr "Studio admin"
+
+msgid "label_admin_flag"
+msgstr "Studio admin (has all permissions in this studio)"
+
+msgid "hint_admin"
+msgstr "Studio admins always have all permissions; the selection below only applies without the admin flag."
+
+msgid "label_users_count"
+msgstr "{0} users"
+
+msgid "label_roles_count"
+msgstr "{0} roles"
+
+msgid "label_no_roles"
+msgstr "There are no roles for this studio yet."
+
+msgid "label_copy_from"
+msgstr "Copy permissions from …"
+
+msgid "label_copied"
+msgstr "Permissions copied from “{0}” – marked in the table, not saved yet."
+
+msgid "hint_global_only"
+msgstr "Only effective for global admins; not granted via roles."
+
+msgid "hint_not_grantable"
+msgstr "You do not have this permission yourself and cannot grant it."
+
+msgid "label_role_created"
+msgstr "Role created"
+
+msgid "label_role_deleted"
+msgstr "Role deleted"
+
+msgid "ask_delete_role"
+msgstr "Delete role “{0}”"
+
+msgid "error_not_allowed"
+msgstr "You are not allowed to do this."
+
+msgid "error_role_not_found"
+msgstr "Role not found."
+
+msgid "error_role_level"
+msgstr "You cannot grant or change roles at or above your own level."
+
+msgid "error_name_missing"
+msgstr "Please enter a name."
+
+msgid "error_name_exists"
+msgstr "A role “{0}” already exists in this studio."
+
+msgid "error_too_long"
+msgstr "{0} may be at most {1} characters long."
+
+msgid "error_level_invalid"
+msgstr "The level must be a number from 0 to 99."
+
+msgid "error_permission_unknown"
+msgstr "Unknown permission: {0}"
+
+msgid "error_role_in_use"
+msgstr "Role “{0}” is still assigned to {1} users and cannot be deleted."
+
+msgid "group_event"
+msgstr "Broadcasts"
+
+msgid "group_event_status"
+msgstr "Publishing"
+
+msgid "group_series"
+msgstr "Series"
+
+msgid "group_comment"
+msgstr "Comments"
+
+msgid "group_image"
+msgstr "Images"
+
+msgid "group_audio"
+msgstr "Audio and playout"
+
+msgid "group_user"
+msgstr "Users"
+
+msgid "group_role"
+msgstr "Roles and permissions"
+
+msgid "group_other"
+msgstr "Other"
+
+msgid "label_role"
+msgstr "Role"
+
+msgid "group_event_hint"
+msgstr "View, create, move and delete broadcasts"
+
+msgid "group_event_content"
+msgstr "Broadcast content"
+
+msgid "group_event_content_hint"
+msgstr "Which fields of a broadcast may be edited"
+
+msgid "group_event_status_hint"
+msgstr "Broadcast status: draft, published, live, rerun …"
+
+msgid "group_series_hint"
+msgstr "Manage series and their templates"
+
+msgid "group_series_team"
+msgstr "Editorial team"
+
+msgid "group_series_team_hint"
+msgstr "Who is assigned to a series as member"
+
+msgid "group_planning"
+msgstr "Planning"
+
+msgid "group_planning_hint"
+msgstr "Schedule, studio time slots, assigning broadcasts to series"
+
+msgid "group_image_hint"
+msgstr "Upload and edit images – own and others'"
+
+msgid "group_audio_hint"
+msgstr "Pre-productions, recordings and playout"
+
+msgid "group_comment_hint"
+msgstr "Read and moderate listener comments"
+
+msgid "group_user_hint"
+msgstr "Create, change and disable accounts, view statistics"
+
+msgid "group_role_hint"
+msgstr "Edit roles and assign roles to users"
+
+msgid "group_structure"
+msgstr "Studios and projects"
+
+msgid "group_structure_hint"
+msgstr "Basic settings; creating and deleting only for global admins"
+
+msgid "group_other_hint"
+msgstr "Change history and help texts"
+
+msgid "label_only_diff"
+msgstr "Show differences only"
+
+msgid "button_save_changes"
+msgstr "Save changes"
+
+msgid "button_discard"
+msgstr "Discard"
+
+msgid "label_changed_roles"
+msgstr "{0} roles changed"
+
+msgid "label_no_changes"
+msgstr "No unsaved changes"
+
+msgid "hint_matrix"
+msgstr "Set checkmarks directly; the group checkbox sets the group for one role, shift-click a range in a column. Click a role name for name, level and admin."
+
+msgid "label_no_match"
+msgstr "No permission matches the search."
+
+msgid "label_no_diff"
+msgstr "All roles have the same permissions here."
+
+msgid "label_saved_roles"
+msgstr "{0} roles saved"
+
+msgid "ask_discard"
+msgstr "Discard unsaved changes?"
+
+msgid "label_changed_role"
+msgstr "1 role changed"
+
+msgid "label_saved_role"
+msgstr "1 role saved"
+
+msgid "hint_admin_roles"
+msgstr "Studio admins always have all permissions and are therefore not listed in the table:"

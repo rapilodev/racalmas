@@ -661,7 +661,7 @@ div#tabs > div { flex: 0 1 auto; clear: both; width: fit-content; min-width: 0; 
 #dialog > form { min-height: 0; padding: 0 var(--space-xs); overflow-y: auto; }
 #dialog form .editor { min-width: min(30rem, 86vw); padding: var(--space-sm) 0; text-align: left; align-items: stretch; }
 #dialog form .editor label { text-align: left; }
-#dialog form .editor input:not([type="checkbox"]), #dialog form .editor textarea { width: 100%; max-width: none; box-sizing: border-box; }
+#dialog form .editor input:not([type="checkbox"]), #dialog form .editor textarea, #dialog form .editor select { width: 100%; max-width: none; box-sizing: border-box; }
 #dialog form .editor textarea { min-height: 4.5rem; font: inherit; }
 #dialog:has(> form) #buttons { align-self: stretch; justify-content: flex-end; gap: var(--space-sm); }
 #dialog #buttons button.danger { order: -1; margin-right: auto; }   /* Loeschen links, abgesetzt */
@@ -673,6 +673,17 @@ div#tabs > div { flex: 0 1 auto; clear: both; width: fit-content; min-width: 0; 
 .check-list small { opacity: .6; }
 .check-list .check-filter { width: 100%; box-sizing: border-box; padding: var(--space-xs) var(--space-sm); }
 .check-list .check-item[hidden] { display: none !important; }
+.check-list .check-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+.check-list .check-tools .check-filter { flex: 1 1 12rem; width: auto; }
+.check-list .check-bulk { display: flex; align-items: center; gap: var(--space-xs); }
+.check-list .check-bulk button { min-height: 0; margin: 0; padding: .2rem .7rem; font-size: .85rem; }
+.check-list .check-count { opacity: .6; font-variant-numeric: tabular-nums; }
+/* gruppierte Liste (z. B. Rechte einer Rolle): Gruppen in Spalten, Gruppen-Checkbox setzt die ganze Gruppe */
+.check-list .check-groups { columns: 2 22rem; column-gap: var(--space-xl); }
+.check-list .check-group { display: flex; flex-direction: column; gap: .3rem; margin-bottom: var(--space-md); break-inside: avoid; }
+.check-list .check-group[hidden] { display: none !important; }
+.check-list .check-group-head label, .check-list .check-group-title { font-weight: 600; }
+.check-list .check-group-head { padding-bottom: .2rem; border-bottom: 1px solid var(--row-border); }
 /* Reiter im Dialog */
 #dialog .tabs { border-radius: 0; display: flex; gap: var(--space-xs); margin: var(--space-xs) 0 var(--space-sm); border-bottom: 1px solid var(--border-color); }
 #dialog .tabs .tab { padding: .4rem .9rem; color: inherit; background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; box-shadow: none; }

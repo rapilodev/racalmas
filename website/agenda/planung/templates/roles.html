@@ -1,9 +1,28 @@
-<TMPL_INCLUDE default.html>
-<link href="css/roles.css" rel="stylesheet" type="text/css" />
-<script src="js/roles.js"  type="text/javascript " defer></script>
+<link href="css/roles.css" rel="preload" as="style" onload="this.rel='stylesheet'">
+<script src="js/roles.js" type="text/javascript" defer></script>
 
 <main id="content"
     data-js-init="calcms.init_roles"
     title="<TMPL_VAR .loc.title>"
-    data-region="<TMPL_VAR loc.region escape=js>"
 >
+
+<div class="sidebar nav">
+    <TMPL_IF allow.update_role>
+    <button id="add_role">
+        <sprite-icon name="create"></sprite-icon>
+        <TMPL_VAR .loc.button_add_role>
+    </button>
+    </TMPL_IF>
+    <search-input id="search" placeholder="<TMPL_VAR .loc.button_search>"></search-input>
+    <div class="filters">
+        <label class="filter"><input type="checkbox" id="only_diff"><span><TMPL_VAR .loc.label_only_diff></span></label>
+    </div>
+</div>
+
+<div class="container scrollable">
+    <div id="role_list"></div>
+</div>
+
+</main>
+</body>
+</html>

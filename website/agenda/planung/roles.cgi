@@ -4,8 +4,12 @@ use strict;
 use warnings;
 no warnings 'redefine';
 
+use utf8;
+
 use Data::Dumper;
 use Scalar::Util qw(blessed);
+use Try::Tiny;
+use Exception::Class qw(ActionError ParamError PermissionError UserError);
 
 use config();
 use params();
@@ -14,415 +18,292 @@ use log();
 use template();
 use auth();
 use uac();
-use studios();
+use db();
 use localization();
 
-binmode STDOUT, ":encoding(utf8)";
+binmode STDOUT, ":utf8";
 
-our $actions = {
-    read    => 1,
-    update  => 2,
-    assign  => 3,
-    remove  => 4,
-    disable => 5,
-    scan    => 6,
-    create  => 7,
-    delete  => 8,
-};
+# Konstanten stehen VOR uac::init: das Skript laeuft von oben nach unten, main() wird in uac::init aufgerufen.
+our %META = map { $_ => 1 } qw(id role level admin project_id studio_id created_at modified_at);
+our %GLOBAL_ONLY = map { $_ => 1 } qw(create_project delete_project assign_project_studio create_studio delete_studio);
+
+# Rechte inhaltlich gruppiert, in sinnvoller Reihenfolge (ansehen, anlegen, bearbeiten, loeschen).
+# Rechte, die hier fehlen (neue Spalten), landen in "other".
+our @GROUPS = (
+    [ event => [qw(read_event create_event create_event_of_series create_event_from_schedule
+                   update_event_of_series update_event_of_others update_event_time
+                   update_event_after_day update_event_after_week delete_event)] ],
+    [ event_content => [qw(update_event_field_title update_event_field_title_extension update_event_field_episode
+                   update_event_field_excerpt update_event_field_excerpt_extension update_event_field_description
+                   update_event_field_content update_event_field_content_format update_event_field_topic
+                   update_event_field_image update_event_field_podcast_url update_event_field_archive_url)] ],
+    [ event_status => [qw(update_event_status_draft update_event_status_published update_event_status_live
+                   update_event_status_rerun update_event_status_playout update_event_status_archived
+                   update_event_status_disable_event_sync)] ],
+    [ series => [qw(read_series create_series update_series update_series_template delete_series)] ],
+    [ series_team => [qw(assign_series_member remove_series_member)] ],
+    [ planning => [qw(read_schedule update_schedule delete_schedule assign_series_events scan_series_events
+                   read_studio_timeslot_schedule update_studio_timeslot_schedule)] ],
+    [ image => [qw(read_image create_image update_image_own update_image_others delete_image_own delete_image_others)] ],
+    [ audio => [qw(read_playout create_download upload_audio_recordings delete_audio_recordings)] ],
+    [ comment => [qw(read_comment update_comment_status_read update_comment_status_lock)] ],
+    [ user => [qw(read_user create_user update_user disable_user delete_user read_user_stats)] ],
+    [ role => [qw(read_role update_role read_user_role update_user_role)] ],
+    [ structure => [qw(read_studio update_studio create_studio delete_studio
+                   read_project update_project create_project delete_project assign_project_studio)] ],
+    [ other => [qw(read_changes undo_changes edit_help_texts)] ],
+);
 
 my $r = shift;
 print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
+# GET  roles.cgi                          Seite (Geruest), Rollen kommen per JSON
+# GET  roles.cgi?json=1&action=list       Rollen des Studios, Rechte gruppiert, was der Anwender aendern darf
+# POST roles.cgi json=1 action=save       Rolle anlegen (ohne id) oder aendern (role, level, admin, permissions=a,b,c)
+# POST roles.cgi json=1 action=delete     Rolle loeschen (nur ohne zugeordnete Nutzer)
+#
+# Regeln (unveraendert gegenueber der bisherigen Seite):
+#  - aendern braucht update_role; Nicht-Admins nur Rollen unter dem eigenen Level und nur Rechte, die sie selbst haben
+#  - das Admin-Kennzeichen setzen nur Admins
+#  - Rechte, die nur fuer globale Admins wirken (Projekte/Studios anlegen ...), werden ueber Rollen nicht vergeben
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
+    $params = $request->{params}->{checked};
 
-    #process header
-    my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-    $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
-    my $out = template::process($config, template::check($config, 'roles.html'), $headerParams);
-
-    if (defined $params->{action}) {
-        return $out .= save_roles($config, $request) if ($params->{action} eq 'save');
+    if ($params->{json}) {
+        my $action = $params->{action} // 'list';
+        return uac::json(list_roles($config, $request))  if $action eq 'list';
+        return uac::json(save_role($config, $request))   if $action eq 'save';
+        return uac::json(delete_role($config, $request)) if $action eq 'delete';
+        ActionError->throw(error => 'invalid action');
     }
 
-    #show current roles
-    $config->{access}->{write} = 0;
+    my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
+    $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
+    my $out = template::process($config, template::check($config, 'default.html'), $headerParams);
     return $out . show_roles($config, $request);
 }
 
-# update roles in database:
-# role can be changed only
-# role can be changed only if permission "update_role" is assigned to the user at the current studio
-# role can be changed only if role level is smaller than user's maximum role level
-# new roles will have role level 0 by default
-#
-sub save_roles {
+# ---------------------------------------------------------------- helpers
+
+sub get_loc {
     my ($config, $request) = @_;
-
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-
-    unless ($permissions->{update_role} == 1) {
-        PermissionError->throw(error=>'Missing permission to update_role');
-    }
-
-    my $studio_id  = $params->{studio_id};
-    my $project_id = $params->{project_id};
-    my $roles      = uac::get_roles($config, { project_id => $project_id, studio_id => $studio_id });
-
-    my $role_by_id   = {};
-    my $role_by_name = {};
-    for my $role (@$roles) {
-        $role_by_id->{ $role->{id} }     = $role;
-        $role_by_name->{ $role->{role} } = $role;
-    }
-
-    my $columns = uac::get_role_columns($config);
-
-    #initialize all value ids (given by params matching to database columns)
-    my $values = {};
-    for my $param (sort keys %$params) {
-        if ($param =~ /(.+?)\_(\d+)?$/) {
-            my $column = $1;
-            my $id = $2 || '';
-            next unless defined $columns->{$column};
-            $values->{$id} = {} if (update_allowed($permissions, $role_by_id, $id));
-        }
-    }
-
-    #init checkbox values with 0
-    for my $id (sort keys %$values) {
-        if (update_allowed($permissions, $role_by_id, $id)) {
-            for my $column (keys %$columns) {
-                next
-                  if ($column eq 'level'
-                    || $column eq 'role'
-                    || $column eq 'id'
-                    || $column eq 'project_id'
-                    || $column eq 'studio_id'
-                    || $column eq 'created_at'
-                  );
-                $values->{$id}->{$column} = 0;
-            }
-        }
-    }
-
-    #set all checkbox values to 1
-    for my $param (sort keys %$params) {
-        if ($param =~ /(.+?)\_(\d+)?$/) {
-            my $column = $1;
-            my $id = $2 || '';
-            next unless defined $columns->{$column};
-            if (update_allowed($permissions, $role_by_id, $id)) {
-                my $value = $params->{$param} || '';
-                if ($column eq 'level') {
-                    if (check_level($permissions, $value) == 1) {
-                        $values->{$id}->{$column} = $value;
-                    } else {
-                        PermissionError->throw(error=>'Missing permission to change the level of role!');
-                    }
-                } elsif ($column eq 'role') {
-                    $values->{$id}->{$column} = $value;
-                } elsif ($column eq 'admin') {
-                    if ($permissions->{is_admin}){
-                        $values->{$id}->{$column} = $value;
-                    } else {
-                        uac::permissions_denied("set admin!");
-                        return;
-                    }
-                } elsif ($column eq 'id' || $column eq 'project_id' || $column eq 'studio_id') {
-                    #id and studio id will be set later
-                } else {
-                    $values->{$id}->{$column} = 1 if ($value =~ /^\d+$/);
-                }
-            }
-        }
-    }
-
-    #order roles to update by level
-    for my $id (sort { $values->{$a}->{level} <=> $values->{$b}->{level} } keys %$values) {
-        my $role = $values->{$id};
-        $role->{id}         = $id || '';
-        $role->{studio_id}  = $studio_id;
-        $role->{project_id} = $project_id;
-
-        #if you are not admin
-        next if check_level($permissions, $role->{level}) == 0;
-
-        if ($role->{project_id} eq '') {
-            ParamError->throw(error=> 'missing parameter project_id!');
-            next;
-        }
-        if ($role->{studio_id} eq '') {
-            ParamError->throw(error=> 'missing parameter studio_id!');
-            next;
-        }
-        if (($role->{role} eq '') && ($id ne '')) {
-            ParamError->throw(error=> 'missing parameter role!');
-            next;
-        }
-
-        my $role_from_db = undef;
-
-        $role_from_db = $role_by_name->{ $role->{role} } if defined $role_by_name->{ $role->{role} };
-        # never hand out permissions the editor does not have
-        unless ($permissions->{is_admin}) {
-            my $old = $role_by_id->{$id} // {};
-            for my $column (keys %$columns) {
-                next if grep { $column eq $_ } qw(id role level project_id studio_id created_at modified_at);
-                next if ($permissions->{$column} // '') eq '1';
-                $role->{$column} = $old->{$column} // 0;
-            }
-        }
-
-        if ($id eq '') {
-
-            #insert role
-            next if $role->{role} eq '';
-            if (defined $role_from_db) {
-                ExistError->throw(error=> "a role with name '$role->{role}' already exists!");
-                next;
-            }
-            $role->{level} = 0;
-            print "insert $id $role->{role}<br>\n";
-            local $config->{access}->{write} = 1;
-            uac::insert_role($config, $role);
-        } else {
-
-            #update role
-            if ((defined $role_from_db) && ($id ne $role_from_db->{id})) {
-                ExistError->throw('you cannot rename role to existing role!'
-                      . " '$role->{role}' ($id) != '$role_from_db->{role}' ($role_from_db->{id})");
-                next;
-            }
-            print "update $role->{role}<br>\n";
-
-            #print '<div style="height:3em;overflow:auto;white-space:pre">'.Dumper($role).'</div>';
-            local $config->{access}->{write} = 1;
-            uac::update_role($config, $role);
-        }
-    }
-    print qq{<div class="ok head">changes saved</div>};
-
+    return localization::get($config, { user => $request->{user}, file => 'roles.po,all.po' });
 }
 
-#check if update is allowed
-sub update_allowed {
-    my $permissions = shift;
-    my $role_by_id  = shift;
-    my $id          = shift;
+sub text {
+    my ($loc, $key, @args) = @_;
+    my $text = $loc->{$key} // $key;
+    $text =~ s/\{(\d+)\}/$args[$1] \/\/ ''/ge;
+    return $text;
+}
+sub deny { PermissionError->throw(error => text(@_)) }
+sub fail { UserError->throw(error => text(@_)) }
 
-    return 0 unless defined $permissions;
-    return 0 unless defined $role_by_id;
-    return 0 unless defined $id;
-    return 1 if $id eq '';
-    return 0 unless defined $role_by_id->{$id};
-    my $role = $role_by_id->{$id};
-    return check_level($permissions, $role->{level});
+sub allowed {
+    my ($request, $permission) = @_;
+    return (($request->{permissions}->{$permission} // '') eq '1') ? 1 : 0;
 }
 
-#check if update is allowed
-sub check_level {
-    my $permissions = shift;
-    my $level       = shift;
-    return 0 unless defined $permissions;
-    return 0 unless defined $level;
-    return 1 if ($permissions->{is_admin});
-    return 1 if ($permissions->{level} > $level);
-    return 0;
+sub permission_keys {
+    my ($config) = @_;
+    return [ grep { !$META{$_} } sort keys %{ uac::get_role_columns($config) } ];
 }
 
-# user has to be assigned to studio
-# user needs to have permissions read_role
+# darf der Anwender eine Rolle dieses Levels aendern?
+sub level_ok {
+    my ($request, $level) = @_;
+    my $perm = $request->{permissions};
+    return 1 if $perm->{is_admin};
+    return (($perm->{level} // 0) > ($level // 0)) ? 1 : 0;
+}
+
+# Gruppe und Position eines Rechts laut @GROUPS
+sub group_index {
+    our %POS;
+    unless (%POS) {
+        for my $g (@GROUPS) { my $i = 0; $POS{$_} = [ $g->[0], $i++ ] for @{ $g->[1] } }
+    }
+    return $POS{ $_[0] } // [ 'other', 1000 ];
+}
+
+sub studio_roles {
+    my ($config, $request) = @_;
+    my $p = $request->{params}->{checked};
+    return uac::get_roles($config, { project_id => $p->{project_id}, studio_id => $p->{studio_id} });
+}
+
+# ---------------------------------------------------------------- list
+
+sub list_roles {
+    my ($config, $request) = @_;
+    my $loc  = get_loc($config, $request);
+    deny($loc, 'error_not_allowed') unless allowed($request, 'read_role');
+
+    my $perm = $request->{permissions};
+    my $p    = $request->{params}->{checked};
+    my $keys = permission_keys($config);
+    my $roles = studio_roles($config, $request);
+
+    my %users = map { $_->{role_id} => 0 + $_->{n} } @{ db::get(db::connect($config),
+        'select role_id, count(*) n from calcms_user_roles where project_id=? and studio_id=? group by role_id',
+        [ $p->{project_id}, $p->{studio_id} ]) };
+
+    my $can_update = allowed($request, 'update_role');
+    my @roles = map {
+        my $r = $_;
+        +{
+            id          => 0 + $r->{id},
+            role        => $r->{role} // '',
+            level       => 0 + ($r->{level} // 0),
+            admin       => $r->{admin} ? 1 : 0,
+            permissions => [ grep { $r->{$_} } @$keys ],
+            users       => $users{ $r->{id} } // 0,
+            can_update  => ($can_update && level_ok($request, $r->{level})) ? 1 : 0,
+        }
+    } sort { ($b->{level} // 0) <=> ($a->{level} // 0) || lc($a->{role}) cmp lc($b->{role}) } @$roles;
+
+    # Rechte inhaltlich gruppiert, mit Text aus roles.po ("Text (Hinweis)" wird im Browser getrennt)
+    my %group;
+    for my $key (@$keys) {
+        my ($g, $pos) = @{ group_index($key) };
+        push @{ $group{$g} }, {
+            key         => $key,
+            pos         => $pos,
+            label       => $loc->{"label_$key"} // $key,
+            global_only => $GLOBAL_ONLY{$key} ? 1 : 0,
+            # Nicht-Admins koennen nur Rechte vergeben, die sie selbst haben
+            grantable   => ($GLOBAL_ONLY{$key} || !($perm->{is_admin} || allowed($request, $key))) ? 0 : 1,
+        };
+    }
+    my @groups = map {
+        my $g = $_->[0];
+        $group{$g}
+            ? +{ key => $g, label => $loc->{"group_$g"} // $g, hint => $loc->{"group_${g}_hint"} // '',
+                 permissions => [ map { delete $_->{pos}; $_ } sort { $a->{pos} <=> $b->{pos} || $a->{key} cmp $b->{key} } @{ $group{$g} } ] }
+            : ()
+    } @GROUPS;
+
+    return {
+        project_id => $p->{project_id},
+        studio_id  => $p->{studio_id},
+        can        => {
+            update   => $can_update,
+            create   => $can_update,
+            admin    => $perm->{is_admin} ? 1 : 0,
+            my_level => $perm->{is_admin} ? 100 : 0 + ($perm->{level} // 0),
+        },
+        groups => \@groups,
+        roles  => \@roles,
+    };
+}
+
+# ---------------------------------------------------------------- save
+
+sub save_role {
+    my ($config, $request) = @_;
+    my $loc  = get_loc($config, $request);
+    my $perm = $request->{permissions};
+    my $p    = $request->{params}->{checked};
+    my $id   = $p->{id};
+
+    deny($loc, 'error_not_allowed') unless allowed($request, 'update_role');
+
+    my $roles = studio_roles($config, $request);
+    my ($old) = defined $id ? grep { $_->{id} == $id } @$roles : ();
+    deny($loc, 'error_role_not_found') if defined $id && !$old;
+    deny($loc, 'error_role_level') if $old && !level_ok($request, $old->{level});
+
+    # Name und Level
+    my $name = $p->{role} // '';
+    fail($loc, 'error_name_missing') if $name eq '';
+    fail($loc, 'error_too_long', $loc->{label_role} // 'role', 40) if length($name) > 40;
+    for my $r (@$roles) {
+        fail($loc, 'error_name_exists', $name) if lc($r->{role}) eq lc($name) && (!$old || $r->{id} != $old->{id});
+    }
+    my $level = $p->{level} // ($old ? $old->{level} : 0);
+    fail($loc, 'error_level_invalid') unless $level =~ /^\d+$/ && $level <= 99;
+    deny($loc, 'error_role_level') unless level_ok($request, $level);
+
+    # Rechte: was der Anwender nicht vergeben darf, bleibt wie bisher
+    my %wanted = map { $_ => 1 } grep { /^[a-z_]+$/ } split /,/, ($p->{permissions} // '');
+    my $keys   = permission_keys($config);
+    my %known  = map { $_ => 1 } @$keys;
+    fail($loc, 'error_permission_unknown', $_) for grep { !$known{$_} } sort keys %wanted;
+
+    my $entry = {
+        project_id => $p->{project_id},
+        studio_id  => $p->{studio_id},
+        role       => $name,
+        level      => 0 + $level,
+    };
+    for my $key (@$keys) {
+        my $before = ($old && $old->{$key}) ? 1 : 0;
+        my $may    = !$GLOBAL_ONLY{$key} && ($perm->{is_admin} || allowed($request, $key));
+        $entry->{$key} = $may ? ($wanted{$key} ? 1 : 0) : $before;
+    }
+    # Admin-Kennzeichen nur durch Admins
+    $entry->{admin} = $perm->{is_admin}
+        ? (($p->{admin} // 0) ? 1 : 0)
+        : (($old && $old->{admin}) ? 1 : 0);
+
+    local $config->{access}->{write} = 1;
+    if ($old) {
+        $entry->{id} = $old->{id};
+        uac::update_role($config, $entry);
+        return { status => 'updated', id => 0 + $old->{id} };
+    }
+    uac::insert_role($config, $entry);
+    my ($new) = grep { $_->{role} eq $name } @{ studio_roles($config, $request) };
+    return { status => 'created', id => $new ? 0 + $new->{id} : undef };
+}
+
+# ---------------------------------------------------------------- delete
+
+sub delete_role {
+    my ($config, $request) = @_;
+    my $loc = get_loc($config, $request);
+    my $p   = $request->{params}->{checked};
+    my $id  = $p->{id};
+
+    deny($loc, 'error_not_allowed') unless allowed($request, 'update_role');
+    my ($old) = defined $id ? grep { $_->{id} == $id } @{ studio_roles($config, $request) } : ();
+    deny($loc, 'error_role_not_found') unless $old;
+    deny($loc, 'error_role_level') unless level_ok($request, $old->{level});
+
+    my $users = db::get(db::connect($config), 'select count(*) n from calcms_user_roles where role_id=?', [$id])->[0]->{n} // 0;
+    fail($loc, 'error_role_in_use', $old->{role}, $users) if $users;
+
+    local $config->{access}->{write} = 1;
+    uac::delete_role($config, $id);
+    return { status => 'deleted', id => 0 + $id };
+}
+
+# ---------------------------------------------------------------- html
+
+# nur das Geruest: Menue, Texte; Karten, Dialoge und Vergleich baut js/roles.js
 sub show_roles {
     my ($config, $request) = @_;
+    my $params = $request->{params}->{checked};
+    my $loc    = get_loc($config, $request);
+    deny($loc, 'error_not_allowed') unless allowed($request, 'read_role');
 
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{read_role} == 1) {
-        PermissionError->throw(error=>'Missing permission to read_role');
-        return;
-    }
-
-    my $studio_id  = $params->{studio_id};
-    my $project_id = $params->{project_id};
-    my $columns    = uac::get_role_columns($config);
-
-    #get user roles
-    my $conditions = {};
-    $conditions->{studio_id}  = $params->{studio_id}  if ($params->{studio_id} ne '');
-    $conditions->{project_id} = $params->{project_id} if ($params->{project_id} ne '');
-    my $roles = uac::get_roles($config, $conditions);
-    @$roles = reverse sort { $a->{level} cmp $b->{level} } (@$roles);
-
-    #add new role template
-    unshift @$roles, { role => '', level => '0' };
-
-    #print user role form
-    my $out = qq{
-    <div id="edit_roles">
-    <form method="post">
-        <input type="hidden" name="project_id" value="$project_id">
-        <input type="hidden" name="studio_id"  value="$studio_id">
-    };
-
-    $out .= '<div class="panel">';
-    $out .= '<table class="table">';
-    my $localization = localization::get($config, { user => $params->{presets}->{user}, file => 'roles.po' });
-    for my $key (keys %$localization) {
-        $localization->{$key} =~ s/\(/<span class\=\"comment\">/;
-        $localization->{$key} =~ s/\)/<\/span>/;
-    }
-
-    #add role row
-    $out .= qq{<tr>};
-    my $description = $localization->{label_role} || 'role';
-    $out .= qq{<td>$description</td>};
-
-    for my $role (@$roles) {
-        $role->{active} = '';
-        $role->{active} = ' disabled' if check_level($permissions, $role->{level}) == 0;
-        $role->{active} = ' disabled' unless defined $permissions->{update_role};
-    }
-
-    for my $role (@$roles) {
-        my $id    = $role->{id}   || '';
-        my $value = $role->{role} || '';
-        my $style = '';
-        $style = ' id="new_user_role" class="editor" style="display:none"' if ($id eq '');
-        my $active = $role->{active};
-        $out .= qq{<td$style><input name="role_$id" value="$value" class="role$active" title="$value"></td>};
-    }
-    $out .= qq{</tr>};
-
-    #add level row
-    $out .= qq{<tr>};
-    $description = $localization->{label_level} || 'level';
-    $out .= qq{<td>$description</td>};
-    for my $role (@$roles) {
-        my $id    = $role->{id}    || '';
-        my $value = $role->{level} || '';
-        my $style = '';
-        $style = ' id="new_user_level" class="editor" style="display:none"' if ($id eq '');
-        my $active = $role->{active};
-        $out .= qq{<td$style><input name="level_$id" value="$value" class="role$active" title="$value"></td>};
-    }
-    $out .= qq{</tr>};
-
-    #add permission rows
-    $columns = sort_columns($columns);
-
-    for my $key (@$columns) {
-        next
-          if ($key eq 'level'
-            || $key eq 'role'
-            || $key eq 'id'
-            || $key eq 'project_id'
-            || $key eq 'studio_id'
-            || $key eq 'modified_at'
-            || $key eq 'created_at');
-        my $title = $key;
-        $title =~ s/\_/ /g;
-        my $description = $localization->{ 'label_' . $key } || $key;
-        $out .= qq{<tr>};
-        $out .= qq{<td title="$title">$description</td>};
-        for my $role (@$roles) {
-            my $value = $role->{$key} || '0';
-            my $id    = $role->{id}   || '';
-            my $active = $role->{active};
-            my $style  = '';
-            $style = ' class="editor' . $active . '" style="display:none"' if ($id eq '');
-            my $checked = '';
-            $checked = 'checked="checked"' if ($value eq '1');
-            $active =~ s/\s//g;
-            $out .= qq{<td$style>
-                <input type="checkbox" name="} . $key . '_' . $id . qq{" value="$value" $checked class="$active">
-                </td>
-            };
-        }
-        $out .= qq{</tr>};
-    }
-    $out .= '</table>';
-    $out .= '<input type="submit" name="action" value="save">' if defined $permissions->{update_role};
-    $out .= '</form>';
-    $out .= '</div>';
-    $out .= '</div>';
-    if (defined $permissions->{update_role}) {
-        $out .= q{
-            <div class="sidebar">
-                <button id="add_user_role_button" onclick="add_user_role();return false;">
-                    <sprite-icon name="add"></sprite-icon>
-                    add user role
-                </button>
-            </div>
-        }
-    }
-    return $out. "\n";
-}
-
-# sort columns by group and action
-sub sort_columns {
-    my $columns = shift;
-
-    my $column_level = {};
-    my $groups       = sort_groups($columns);
-    for my $column (keys %$columns) {
-        my @words  = split /_/, $column;
-        my $action = shift @words;
-        my $group  = join(' ', @words);
-
-        my $index = $groups->{$group} || 0;
-        $index += $actions->{$action} if defined $actions->{$action};
-        $column_level->{$column} = $index;
-    }
-
-    my @columns = sort { $column_level->{$a} <=> $column_level->{$b} } (keys %$column_level);
-    return \@columns;
-}
-
-# sort columns by group
-sub sort_groups {
-    my $columns = shift;
-    my $groups  = {};
-
-    #extract groups
-    for my $column (keys %$columns) {
-        my @words  = split /_/, $column;
-        my $action = shift @words;
-        my $group  = join(' ', @words);
-        $groups->{$group} = 1;
-    }
-
-    #weigth groups
-    my $i = 0;
-    for my $group (sort keys %$groups) {
-        $groups->{$group} = $i;
-        $i += 100;
-    }
-
-    return $groups;
+    $params->{loc} = $loc;
+    uac::set_template_permissions($request->{permissions}, $params);
+    return template::process($config, $params->{template}, $params);
 }
 
 sub check_params {
     my ($config, $params) = @_;
     my $checked = {};
 
-    #template
-    my $template = '';
-    $template = template::check($config, $params->{template}, 'roles.html');
-    $checked->{template} = $template;
+    $checked->{template} = template::check($config, $params->{template}, 'roles');
+    $checked->{action}   = entry::element_of($params->{action}, ['list', 'save', 'delete']);
 
-    $checked->{action} = entry::element_of($params->{action}, ['save']);
-
-    entry::set_numbers($checked, $params, [
-        'project_id', 'studio_id', 'default_studio_id'
-        ]);
-
-    #permission fields
-    for my $key (keys %$params) {
-        $checked->{$key} = $params->{$key} if ($key =~ /^[a-z_]+_\d*$/);
-    }
-
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'default_studio_id', 'id', 'json', 'admin' ]);
+    entry::set_strings($checked, $params, [ 'role', 'level', 'permissions' ]);
     return $checked;
 }
 
+#do not delete last line!
+1;

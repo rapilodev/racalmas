@@ -74,7 +74,8 @@ function showFormDialog(options, onSubmit) {
         form.reportValidity();
     };
     form.addEventListener('submit', e => { e.preventDefault(); submit(); });
-    form.querySelector('input:not([disabled]):not([type=hidden]):not([type=checkbox]), textarea:not([disabled])')?.focus();
+    initCheckLists(form);
+    form.querySelector('input:not([disabled]):not([type=hidden]):not([type=checkbox]):not(.check-filter), textarea:not([disabled])')?.focus();
     return { dlg, form, submit, showTab };
 }
 
@@ -97,39 +98,129 @@ function idKey(v) { return String(v); }
 function idList(ids) { return [...new Set([...ids].map(idKey))].sort((a, b) => a - b || a.localeCompare(b)); }
 function sameIds(a, b) { return idList(a).join(',') === idList(b).join(','); }
 
-// items: [{ id, label, note?, locked?, title? }]; selected: zugewiesene IDs
-// options: name (Feldname), hint (Text über der Liste), readonly, filter (Suchfeld ab so vielen Einträgen, Standard 12)
-function checkListHtml(items, selected, { name, hint = '', readonly = false, filter = 12, empty = '' } = {}) {
+// Ein Eintrag: Label (mit optionalem Hinweis) und Checkbox
+function _checkItemHtml(it, on, name, readonly) {
+    const id = idKey(it.id);
+    const locked = readonly || !!it.locked;
+    const fid = `${name}_${id}`.replace(/[^\w-]/g, '_');
+    return `<div class="check-item${locked ? ' locked' : ''}" data-search="${escapeHtml(`${it.label} ${it.note ?? ''}`.toLowerCase())}"`
+        + `${it.title && locked && !readonly ? ` title="${escapeHtml(it.title)}"` : ''}>`
+        + `<label for="${fid}">${escapeHtml(it.label)}${it.note ? ` <small>${escapeHtml(it.note)}</small>` : ''}</label>`
+        + `<input id="${fid}" type="checkbox" name="${name}" value="${escapeHtml(id)}"${on.has(id) ? ' checked' : ''}${locked ? ' disabled' : ''}></div>`;
+}
+
+/* Zuordnungsliste
+   items:    [{ id, label, note?, locked?, title? }]   oder mit options.groups: [{ key, label, items }]
+   selected: zugewiesene IDs (vorausgewählt)
+   options:  name (Feldname), hint, readonly, empty (Text bei leerer Liste),
+             filter: Suchfeld ab so vielen Einträgen (Standard 12),
+             bulk:   "Alle / Keine" ab so vielen Einträgen (Standard 6)
+   Bedienung (für alle Listen gleich, siehe unten): Umschalt-Klick setzt einen Bereich,
+   Gruppen-Checkbox setzt die ganze Gruppe, Suche blendet nur aus (Auswahl bleibt). */
+function checkListHtml(items, selected, { name, hint = '', readonly = false, filter = 12, bulk = 6, empty = '', groups = null } = {}) {
     const on = new Set([...selected].map(idKey));
-    const rows = items.map(it => {
-        const id = idKey(it.id);
-        const locked = readonly || !!it.locked;
-        return `<div class="check-item${locked ? ' locked' : ''}${on.has(id) ? ' checked' : ''}" data-search="${escapeHtml(String(it.label).toLowerCase())}"`
-            + `${it.title && locked && !readonly ? ` title="${escapeHtml(it.title)}"` : ''}>`
-            + `<label for="${name}_${escapeHtml(id)}">${escapeHtml(it.label)}${it.note ? ` <small>${escapeHtml(it.note)}</small>` : ''}</label>`
-            + `<input id="${name}_${escapeHtml(id)}" type="checkbox" name="${name}" value="${escapeHtml(id)}"${on.has(id) ? ' checked' : ''}${locked ? ' disabled' : ''}></div>`;
-    }).join('');
-    const search = !readonly && items.length >= filter
-        ? `<input type="search" class="check-filter" placeholder="${escapeHtml(tr('button_search'))}" data-for="${name}">` : '';
+    const all = groups ? groups.flatMap(g => g.items) : items;
+    let body;
+    if (groups) {
+        body = `<div class="check-groups">` + groups.filter(g => g.items.length).map(g =>
+            `<div class="check-group" data-group="${escapeHtml(g.key)}">`
+            + (readonly ? `<div class="check-group-title">${escapeHtml(g.label)}</div>`
+                : `<div class="check-group-head"><label for="${name}_group_${escapeHtml(g.key)}">${escapeHtml(g.label)} <small class="check-count"></small></label>`
+                  + `<input id="${name}_group_${escapeHtml(g.key)}" type="checkbox" class="check-group-toggle"></div>`)
+            + g.items.map(it => _checkItemHtml(it, on, name, readonly)).join('')
+            + `</div>`).join('') + `</div>`;
+    } else {
+        body = all.map(it => _checkItemHtml(it, on, name, readonly)).join('');
+    }
+    const tools = readonly ? '' : [
+        all.length >= filter ? `<input type="search" class="check-filter" placeholder="${escapeHtml(tr('button_search'))}">` : '',
+        all.length >= bulk ? `<span class="check-bulk"><button type="button" data-bulk="all">${escapeHtml(tr('button_select_all'))}</button>`
+            + `<button type="button" data-bulk="none">${escapeHtml(tr('button_select_none'))}</button>`
+            + `<small class="check-count"></small></span>` : '',
+    ].join('');
     return `<div class="check-list" data-name="${name}">`
         + (hint ? `<div class="hint">${escapeHtml(hint)}</div>` : '')
-        + search
-        + (rows || `<div class="chip chip-muted">${escapeHtml(empty)}</div>`)
+        + (tools ? `<div class="check-tools">${tools}</div>` : '')
+        + (all.length ? body : `<div class="chip chip-muted">${escapeHtml(empty)}</div>`)
         + `</div>`;
 }
 
 // ausgewählte IDs (auch gesperrte, ausgewählte), sortiert, als Text
 function checkListValue(form, name) {
-    return idList([...form.querySelectorAll(`input[type=checkbox][name="${name}"]:checked`)].map(i => i.value));
+    return idList([...form.querySelectorAll(`.check-item input[type=checkbox][name="${name}"]:checked`)].map(i => i.value));
 }
 
-// Suchfeld in Zuordnungslisten: blendet nur aus, die Auswahl bleibt erhalten
-document.addEventListener('input', e => {
-    const f = e.target.closest?.('input.check-filter');
-    if (!f) return;
-    const q = f.value.trim().toLowerCase();
-    f.closest('.check-list').querySelectorAll('.check-item').forEach(el => { el.hidden = !!q && !el.dataset.search.includes(q); });
-});
+// Zähler und Gruppen-Checkboxen (an / aus / teilweise) aktualisieren
+function updateCheckList(list) {
+    const count = (root, el) => {
+        const boxes = [...root.querySelectorAll('.check-item input[type=checkbox]')];
+        const n = boxes.filter(b => b.checked).length;
+        if (el) el.textContent = `${n}/${boxes.length}`;
+        return { boxes, n };
+    };
+    count(list, list.querySelector('.check-bulk .check-count'));
+    list.querySelectorAll('.check-group').forEach(g => {
+        const { boxes, n } = count(g, g.querySelector('.check-group-head .check-count'));
+        const toggle = g.querySelector('.check-group-toggle');
+        if (!toggle) return;
+        const free = boxes.filter(b => !b.disabled);
+        toggle.checked = n > 0 && n === boxes.length;
+        toggle.indeterminate = n > 0 && n < boxes.length;
+        toggle.disabled = free.length === 0;
+    });
+}
+function initCheckLists(root = document) { root.querySelectorAll('.check-list').forEach(updateCheckList); }
+
+// sichtbare, nicht gesperrte Checkboxen (gesperrte bleiben immer, wie sie sind)
+function _freeBoxes(root) { return [...root.querySelectorAll('.check-item:not([hidden]) input[type=checkbox]:not(:disabled)')]; }
+
+if (!window._checkListEvents) {
+    window._checkListEvents = true;
+    let last = null;   // zuletzt angeklickte Checkbox (für Umschalt-Klick)
+
+    document.addEventListener('click', e => {
+        const box = e.target.closest?.('.check-item input[type=checkbox]');
+        if (box) {
+            const list = box.closest('.check-list');
+            if (e.shiftKey && last && last !== box && last.closest('.check-list') === list) {
+                const boxes = _freeBoxes(list);
+                const [a, b] = [boxes.indexOf(last), boxes.indexOf(box)].sort((x, y) => x - y);
+                if (a >= 0) boxes.slice(a, b + 1).forEach(x => { x.checked = box.checked; });
+            }
+            last = box;
+            updateCheckList(list);
+            return;
+        }
+        const btn = e.target.closest?.('.check-list [data-bulk]');
+        if (btn) {
+            const list = btn.closest('.check-list');
+            _freeBoxes(list).forEach(x => { x.checked = btn.dataset.bulk === 'all'; });
+            updateCheckList(list);
+        }
+    });
+
+    document.addEventListener('change', e => {
+        const toggle = e.target.closest?.('.check-group-toggle');
+        if (!toggle) return;
+        const group = toggle.closest('.check-group');
+        _freeBoxes(group).forEach(x => { x.checked = toggle.checked; });
+        updateCheckList(group.closest('.check-list'));
+    });
+
+    // Suche: blendet nur aus, die Auswahl bleibt erhalten; leere Gruppen verschwinden
+    document.addEventListener('input', e => {
+        const f = e.target.closest?.('input.check-filter');
+        if (!f) return;
+        const q = f.value.trim().toLowerCase();
+        const list = f.closest('.check-list');
+        list.querySelectorAll('.check-item').forEach(el => { el.hidden = !!q && !el.dataset.search.includes(q); });
+        list.querySelectorAll('.check-group').forEach(g => {
+            const title = (g.querySelector('.check-group-head label, .check-group-title')?.textContent ?? '').toLowerCase();
+            if (q && title.includes(q)) g.querySelectorAll('.check-item').forEach(el => { el.hidden = false; });
+            g.hidden = !g.querySelector('.check-item:not([hidden])');
+        });
+    });
+}
 
 /* ------------------------------------------------------------ Bilder (Logos)
    Bilddateien sind global; show-image.cgi braucht nur einen gültigen Kontext (project_id, studio_id). */

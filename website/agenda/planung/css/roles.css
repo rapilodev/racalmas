@@ -1,12 +1,59 @@
-div#edit_roles{
-    overflow: auto;
-}
+/* Rollen: Vergleich als Hauptansicht (Rechte = Zeilen, Rollen = Spalten).
+   Chips, Dialog, Buttons und Farben kommen aus default.css. */
+#role_list table.matrix { width: auto; border-collapse: separate; border-spacing: 0; }
+#role_list table.matrix th, #role_list table.matrix td { padding: .3rem .5rem; border-bottom: 1px solid var(--row-border); background: var(--panel-bg); }
 
-div#edit_roles td:nth-child(1){
-    max-width:14em;
-}
+/* Kopfzeile und erste Spalte bleiben beim Scrollen stehen */
+/* top: Innenabstand von .scrollable (1rem) ausgleichen, sonst scheinen Zeilen darüber durch */
+#role_list table.matrix thead th { position: sticky; top: -1rem; z-index: 2; vertical-align: bottom; }
+#role_list table.matrix tbody th, #role_list table.matrix td.perm-label { position: sticky; left: 0; z-index: 1; }
+#role_list table.matrix thead th.corner { left: 0; z-index: 3; min-width: 18rem; max-width: 24rem; text-align: left; font-weight: normal; }
 
-div#edit_roles .comment{
-    display:block;
-    color:#999;
+/* Rollen-Spalten */
+#role_list th.role-col { min-width: 6.5rem; max-width: 9rem; text-align: center; }
+#role_list th.role-col .role-name {
+    display: block; width: 100%; margin: 0; padding: .2rem .4rem; overflow: hidden;
+    color: inherit; font-weight: 700; text-overflow: ellipsis; white-space: nowrap;
+    background: none; border-radius: var(--space-sm); box-shadow: none;
 }
+#role_list th.role-col .role-name:hover { background: var(--row-hover-bg); text-decoration: underline; }
+#role_list th.role-col small { display: block; font-weight: normal; opacity: .65; white-space: nowrap; }
+#role_list th.role-col.dirty .role-name::after { content: ' ●'; color: var(--accent-border); }
+
+/* Gruppen */
+#role_list tr.group th, #role_list tr.group td { padding-top: var(--space-md); background: var(--panel-bg); border-bottom: 2px solid var(--border-color); }
+#role_list tr.group th { text-align: left; }
+#role_list tr.group .group-toggle {
+    margin: 0; padding: 0; min-height: 0; color: inherit; font-weight: 700; font-size: 1rem;
+    background: none; border-radius: 0; box-shadow: none;
+}
+#role_list tr.group th small { display: block; font-weight: normal; opacity: .65; }
+/* Häkchen einer Spalte stehen genau untereinander: Gruppen-Häkchen wie die Zellen zentriert, Zähler darunter */
+#role_list td.group-cell, #role_list td.cell { text-align: center; }
+#role_list td.group-cell input, #role_list td.cell input { display: block; margin: 0 auto; }
+#role_list td.group-cell .count { display: block; font-size: .75rem; line-height: 1.2; opacity: .6; font-variant-numeric: tabular-nums; }
+
+/* Rechte */
+#role_list td.perm-label { min-width: 18rem; max-width: 24rem; }
+#role_list td.perm-label small { display: block; opacity: .6; }
+#role_list tr.perm:hover td { background: var(--row-hover-bg); }
+#role_list tr.perm:hover td.perm-label { background: var(--panel-bg); box-shadow: inset 0 0 0 999px var(--row-hover-bg); }
+#role_list tr.global-only td.perm-label { opacity: .6; font-style: italic; }
+#role_list td.cell input { cursor: pointer; }
+#role_list td.cell input:disabled { cursor: not-allowed; }
+#role_list td.cell.changed { box-shadow: inset 0 0 0 999px var(--chip-warn-bg); }
+
+/* Leiste mit ungespeicherten Änderungen */
+#role_list .matrix-hint, #role_list .admin-roles { margin-bottom: var(--space-sm); }
+#role_list .admin-roles .chip { margin: 0; padding: .05rem .6rem; min-height: 0; color: inherit; border: 0; box-shadow: none; cursor: pointer; }
+#role_list .matrix-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); padding: var(--space-xs) var(--space-sm); font-size: .9rem; font-weight: normal; }
+#role_list .matrix-bar:not(.dirty) .state { opacity: .6; }
+#role_list .matrix-bar.dirty { background: var(--chip-warn-bg); border-radius: var(--space-sm); }
+#role_list .matrix-bar .state { flex-basis: 100%; }
+#role_list .matrix-bar button { min-height: 0; margin: 0; padding: .25rem .8rem; }
+#role_list .matrix-bar button.discard-all { color: inherit; background: none; box-shadow: none; }
+
+/* Dialog */
+#dialog .row.role-head { flex-wrap: wrap; gap: var(--gap); }
+#dialog .row.role-head > div:first-child { flex: 3 1 14rem; }
+#dialog .row.role-head > div:last-child { flex: 1 1 6rem; }
