@@ -34,6 +34,7 @@ async function showDates() {
 }
 
 function initTable(){
+    formatDates(document.querySelector('#schedule_table') || document);
     $('#schedule_table').tablesorter({
         widgets: ["filter","scroller"],
             widgetOptions : {
@@ -50,9 +51,6 @@ function initTable(){
     //$('.tablesorter-scroller-table').css('width','95%');
     //$('.tablesorter-scroller-header table').css('width','95%');
     //$('.tablesorter-scroller-table table').css('width','95%');
-    document.querySelectorAll('#schedule_table td.date').forEach(el => {
-        el.innerHTML = DTF.datetime(el.innerHTML);
-    });
 }
 
 // show/hide schedule fields depending on period type for a given schedule element
@@ -113,3 +111,5 @@ window.calcms.init_studio_timeslots = async function(el) {
     });
     showDates();
 };
+
+

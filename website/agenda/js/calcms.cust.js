@@ -174,14 +174,18 @@ var calcms_settings = new Array();
         }
     }
 
+    // Öffentliche Seiten laden planung/js/datetime.js nicht (Admin-Bereich),
+    // daher hier die zwei benötigten Helfer in derselben Form wie dort.
+    // Date -> "YYYY-MM-DD"
     function formatDate(date) {
-        var d = new Date(date),
-            month = '' + (d.getMonth() + 1),
-            day   = '' + d.getDate(),
-            year  = d.getFullYear();
-        if (month.length < 2) month = '0' + month;
-        if (day.length < 2)   day = '0' + day;
-        return [year, month, day].join('-');
+        var pad2 = function(n){ return String(n).padStart(2, '0') };
+        return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+    }
+
+    // "YYYY-MM-DD" -> lokales Date (new Date("YYYY-MM-DD") wäre UTC)
+    function parseDate(s) {
+        var p = String(s).split('-').map(Number);
+        return new Date(p[0], p[1] - 1, p[2]);
     }
 
     function scrollTo(elem, offset, duration){
@@ -253,10 +257,10 @@ var calcms_settings = new Array();
         if (!values) return;
 
         var first_date = $('div.events-base').data('first-date');
-        if (first_date) addPrevSection(new Date( first_date.split("-") ) );
+        if (first_date) addPrevSection(parseDate(first_date));
 
         var last_date  = $('div.events-base').data('last-date');
-        if (last_date)  addNextSection(new Date( last_date.split("-") ) );
+        if (last_date)  addNextSection(parseDate(last_date));
 
         var prev = $('div.event-base').data('prev-event');
         if (prev) addPrevEvent(prev);
@@ -289,3 +293,5 @@ var calcms_settings = new Array();
     });
 
 }(jQuery, calcms));
+
+

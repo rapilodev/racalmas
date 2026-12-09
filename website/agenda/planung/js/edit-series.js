@@ -377,15 +377,14 @@ async function previewRebuildEpisodes(project_id, studio_id, series_id) {
     const tbody = document.createElement("tbody");
     table.appendChild(tbody)
     for (let row of json.rows) {
-        row.start = DTF.datetime(row.start)
         if (row.recurrence=="0") row.recurrence = "-";
-        console.log(row.recurrence_start)
-        row.recurrence_start = row.recurrence_start ? DTF.datetime(row.recurrence_start) : '-';
+        if (!row.recurrence_start) row.recurrence_start = '-';
         const tr = document.createElement("tr");
         tr.classList.add(row.class)
         for (let col of json.cols) {
             const td = document.createElement("td");
             td.textContent = row[col];
+            if (col === 'start' || col === 'recurrence_start') formatDateElement(td, 'datetime');
             tr.appendChild(td)
         }
         tbody.appendChild(tr)
@@ -431,3 +430,5 @@ window.calcms.init_edit_series = async function(el) {
 
     registerImageHandler();
 }
+
+

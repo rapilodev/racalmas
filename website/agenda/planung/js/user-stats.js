@@ -61,7 +61,7 @@ window.calcms ??= {};
     }
 
     // Anzeige wie bei "Sendung bearbeiten": DTF (Wochentag, Datum, Uhrzeit)
-    const fmtDate = (v, dateOnly) => (v ? DTF[dateOnly ? 'date' : 'datetime'](String(v).replace(' ', 'T')) : '');
+    const fmtDate = (v, dateOnly) => (v ? DTF[dateOnly ? 'date' : 'datetime'](String(v)) : '');
     const num = v => Number(v) || 0;
 
     function visibleRows() {
@@ -88,15 +88,15 @@ window.calcms ??= {};
     function cell(c, r, max) {
         const v = r[c.key];
         if (c.key === 'user' || c.key === 'login') {
-            return `<td class="name" data-v="${esc(v)}"><strong>${esc(v)}</strong>${S.view === 'stats' && r.full_name ? `<small>${esc(r.full_name)}</small>` : ''}`
+            return `<td class="name" data-text="${esc(v)}"><strong>${esc(v)}</strong>${S.view === 'stats' && r.full_name ? `<small>${esc(r.full_name)}</small>` : ''}`
                 + (r.disabled ? `<span class="badge-disabled">${esc(T('label_disabled'))}</span>` : '') + `</td>`;
         }
         if (c.key === 'score') {
             const w = max ? Math.round(num(v) / max * 100) : 0;
-            return `<td class="num score" data-v="${num(v)}"><span class="bar" style="width:${w}%"></span><b>${num(v)}</b></td>`;
+            return `<td class="num score" data-text="${num(v)}"><span class="bar" style="width:${w}%"></span><b>${num(v)}</b></td>`;
         }
-        if (c.type === 'num') return `<td class="num ${num(v) ? '' : 'zero'}" data-v="${num(v)}">${num(v)}</td>`;
-        if (c.type === 'date') return `<td class="date" data-v="${esc(v ?? '')}">${esc(fmtDate(v, c.dateOnly)) || `<span class="never">${esc(T('label_never'))}</span>`}</td>`;
+        if (c.type === 'num') return `<td class="num ${num(v) ? '' : 'zero'}" data-text="${num(v)}">${num(v)}</td>`;
+        if (c.type === 'date') return `<td class="date" data-text="${esc(v ?? '')}">${esc(fmtDate(v, c.dateOnly)) || `<span class="never">${esc(T('label_never'))}</span>`}</td>`;
         return `<td>${esc(v)}</td>`;
     }
 
@@ -126,7 +126,7 @@ window.calcms ??= {};
                 usNumberFormat: true,
                 emptyTo: 'bottom',
                 sortLocaleCompare: true,
-                textExtraction: node => node.dataset.v ?? node.textContent,
+                textExtraction: node => node.dataset.text ?? node.textContent,
             })
             .on('sortEnd', function () {
                 const l = this.config.sortList[0];
@@ -156,3 +156,5 @@ window.calcms ??= {};
     window.calcms.init_user_stats = init;
     window.calcms.init_user_active = init;
 })();
+
+

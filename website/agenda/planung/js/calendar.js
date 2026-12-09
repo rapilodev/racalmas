@@ -5,7 +5,6 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     /* ============ Hilfsfunktionen ============
        Alle Zeiten sind "naive" Minuten (Date.UTC-Arithmetik):
        keine Zeitzonen-/Sommerzeitfehler im Browser. */
-    const pad = n => String(n).padStart(2, '0');
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const on = v => String(v) === '1';
     const L = (k, ...a) => calText(k, ...a);          // Texte nur aus po-Dateien (calendar-tools.js)
@@ -291,7 +290,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         };
 
         const tpl = ['4.5rem'], head = ['<div class="cal-corner" id="position"></div>'];
-        const hours = Array.from({ length: bot - top }, (_, i) => `<span style="top:${i * hh}px">${pad((S.dayStart + top + i) % 24)}:00</span>`).join('');
+        const hours = Array.from({ length: bot - top }, (_, i) => `<span style="top:${i * hh}px">${pad2((S.dayStart + top + i) % 24)}:00</span>`).join('');
         const body = [`<div class="cal-times">${hours}</div>`];
         cols.forEach((c, i) => {
             if (i && Math.floor((c.d + 3) / 7) !== Math.floor((cols[i - 1].d + 3) / 7)) { tpl.push('.4rem'); head.push('<i class="cal-gap"></i>'); body.push('<i class="cal-gap"></i>'); }   // Wochentrenner
@@ -384,7 +383,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     function showTip(el, e) {
         const r = playRec(el); if (!r) return hideTip();
         if (!tipEl) { tipEl = document.createElement('div'); tipEl.id = 'play-tip'; document.body.append(tipEl); }
-        if (tipEl.dataset.k !== el.id) { tipEl.dataset.k = el.id; tipEl.innerHTML = `<b>${esc(DTF.datetime(r.start.replace(' ', 'T')))}</b>${rmsImg(r)}<div>${playHtml(r)}</div>`; }
+        if (tipEl.dataset.k !== el.id) { tipEl.dataset.k = el.id; tipEl.innerHTML = `<b>${esc(DTF.datetime(r.start))}</b>${rmsImg(r)}<div>${playHtml(r)}</div>`; }
         tipEl.hidden = false;
         const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
         let x = e.clientX + 16; if (x + w > innerWidth - 8) x = Math.max(8, e.clientX - w - 16);
@@ -395,7 +394,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const buttons = {};
         if (Context.can('update_event_status_playout')) buttons[L('button_delete')] = () => deletePlayout(r);
         buttons[L('button_close')] = closeDialog;
-        showDialog({ width: 'min(940px, 94vw)', title: esc(DTF.datetime(r.start.replace(' ', 'T'))), buttons,
+        showDialog({ width: 'min(940px, 94vw)', title: esc(DTF.datetime(r.start)), buttons,
             content: `<div class="play-dialog">${rmsImg(r)}<div>${playHtml(r)}</div></div>` }).addClass('play-dialog-box');
     }
     const closeDialog = () => $('#dialog').remove();
@@ -418,7 +417,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         root.addEventListener('mousemove', e => {
             const p = e.target.closest('.it.play'); p ? showTip(p, e) : hideTip();
             cancelAnimationFrame(raf);
-            raf = requestAnimationFrame(() => { const t = timeAt(e), el = document.getElementById('position'); if (el) el.textContent = t ? DTF.datetime(t.replace(' ', 'T')) : ''; });
+            raf = requestAnimationFrame(() => { const t = timeAt(e), el = document.getElementById('position'); if (el) el.textContent = t ? DTF.datetime(t) : ''; });
         });
         root.addEventListener('mouseleave', hideTip);
         root.addEventListener('scroll', hideTip, true);
@@ -440,7 +439,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
             <input id="start_date" type="text" hidden style="display:none" tabindex="-1" aria-hidden="true">
             <div class="cal-opts">
                 <select id="range" title="${esc(L('label_period'))}">${ranges.map(([v, k]) => `<option value="${v}">${esc(L(k))}</option>`).join('')}</select>
-                <select id="day_start" title="${esc(L('label_day_start'))}">${Array.from({ length: 24 }, (_, h) => `<option value="${h}">${pad(h)}:00</option>`).join('')}</select>
+                <select id="day_start" title="${esc(L('label_day_start'))}">${Array.from({ length: 24 }, (_, h) => `<option value="${h}">${pad2(h)}:00</option>`).join('')}</select>
             </div>
             <search-input id="search" placeholder="${esc(L('button_search'))}"></search-input></div>`);
     }
@@ -508,3 +507,4 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         }
     };
 })();
+

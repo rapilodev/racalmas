@@ -15,15 +15,6 @@ const T = k => calText(k);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const icon = (name, title) => `<sprite-icon name="${name}"${title ? ` title="${esc(title)}"` : ''}></sprite-icon>`;
 
-// "2025-03-04 18:00:00" oder "2025-03-04T18:00" -> { date, time, doy, key }
-function parseStamp(s) {
-    const m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/.exec(s || '');
-    if (!m) return { date: '', time: '', doy: '', iso: s || '' };
-    const [, y, mo, d, h, mi] = m;
-    const doy = Math.round((Date.UTC(+y, +mo - 1, +d) - Date.UTC(+y, 0, 0)) / 864e5);
-    return { date: `${y}-${mo}-${d}`, time: `${h}:${mi}`, doy, iso: `${y}-${mo}-${d}T${h}:${mi}` };
-}
-
 // 0 -> a, 1 -> b ... 26 -> aa (wie markup::base26 im Backend, ab 1)
 function base26(n) {
     let s = '';
@@ -164,3 +155,5 @@ window.calcms.init_list_events = async function(el) {
     await loadList();
 };
 })();
+
+

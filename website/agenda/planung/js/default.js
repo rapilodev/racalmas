@@ -406,18 +406,6 @@ if (!customElements.get('copyable-id')) {
     customElements.define('copyable-id', CopyableID);
 }
 
-function formatDates(root = document) {
-    root.querySelectorAll('.fmt-datetime').forEach(el => {
-        el.innerHTML = DTF.datetime(el.innerHTML);
-    });
-    root.querySelectorAll('.fmt-date').forEach(el => {
-        el.innerHTML = DTF.date(el.innerHTML);
-    });
-    root.querySelectorAll('.fmt-time').forEach(el => {
-        el.innerHTML = DTF.time(el.innerHTML);
-    });
-}
-
 function getController() {
     var url = window.location.href;
     var parts = url.split('.cgi');
@@ -1165,3 +1153,4 @@ document.addEventListener("DOMContentLoaded",async function() {
 
     Nav.init();
 });
+

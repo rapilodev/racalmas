@@ -52,12 +52,6 @@ function roundSize(size) {
     return value;
 }
 
-function formatTime(duration){
-    if (duration > 3600) return Math.ceil(duration/3600) + " hours";
-    if (duration > 60)   return Math.ceil(duration/60)   + " minutes";
-    return duration += " seconds";
-}
-
 function uploadFile(uploadButton){
     hideInfo();
     hideError();
@@ -95,8 +89,8 @@ function uploadFile(uploadButton){
                         let duration = now - start;
                         if (duration == 0) return;
                         let remaining = Math.round( (duration * data.total / data.loaded) - duration );
-                        remaining = formatTime(remaining);
-                        duration = formatTime(duration);
+                        remaining = formatDuration(remaining);
+                        duration = formatDuration(duration);
 
                         var perc = Math.round(100*loaded/total);
                         $('#progress_done').css("width", perc + "%")
@@ -181,3 +175,5 @@ window.calcms.init_audio_recordings = function(el){
     var number = 1 + Math.floor(11 * Math.random());
     $('#progress img').attr("src", "/agenda/planung/image/upload/bird" + number + ".gif");
 };
+
+
