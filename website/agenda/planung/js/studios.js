@@ -52,28 +52,29 @@ window.calcms ??= {};
             || `${s.name} ${s.description} ${s.location} ${s.stream}`.toLowerCase().includes(q));
     }
 
-    function logoHtml(s) {
-        const fallback = `<span class="logo-fallback">${initials(s.name)}</span>`;
-        if (!s.image || !S.data.can.read_image) return `<div class="logo">${fallback}</div>`;
-        return `<div class="logo"><img src="${esc(imageUrl(s))}" alt="" loading="lazy" `
-            + `onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'logo-fallback',textContent:this.dataset.i}))" `
-            + `data-i="${initials(s.name)}"></div>`;
+    // .thumb: zentrales Vorschaubild mit Initialen als Ersatz (default.css)
+    function thumbHtml(s, filename = s.image, type = 'thumbs') {
+        const show = filename && S.data.can.read_image;
+        return `<div class="thumb">`
+            + (show ? `<img src="${esc(imageUrl(s, filename, type))}" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false">` : '')
+            + `<span class="thumb-fallback"${show ? ' hidden' : ''}>${initials(s.name)}</span></div>`;
     }
 
+    // Karte = zentrales .panel mit .panel-header (wie Projekte); Chips aus default.css
     function cardHtml(s) {
-        const meta = [
+        const chips = [
             s.location ? `<span class="chip" title="${esc(T('label_location'))}">${esc(s.location)}</span>` : '',
-            s.current ? `<span class="chip current">${esc(T('label_current_studio'))}</span>` : '',
-            s.other_projects ? `<span class="chip shared">${esc(T('label_other_projects', s.other_projects))}</span>` : '',
+            s.current ? `<span class="chip chip-accent">${esc(T('label_current_studio'))}</span>` : '',
+            s.other_projects ? `<span class="chip chip-warn">${esc(T('label_other_projects', s.other_projects))}</span>` : '',
         ].join('');
         const stream = s.stream
             ? `<a class="stream" href="${esc(s.stream)}" target="_blank" rel="noopener" title="${esc(T('label_stream'))}">`
               + `<sprite-icon name="antenna"></sprite-icon><span>${esc(s.stream.replace(/^https?:\/\//, ''))}</span></a>` : '';
-        return `<article class="studio-card${s.can_update ? ' editable' : ''}${s.current ? ' current' : ''}" data-id="${s.id}" tabindex="0">`
-            + logoHtml(s)
-            + `<div class="body"><h3>${esc(s.name)}</h3>`
-            + (s.description ? `<p class="description">${esc(s.description)}</p>` : `<p class="description empty">${esc(T('label_no_description'))}</p>`)
-            + `<div class="meta">${meta}</div>${stream}</div>`
+        return `<article class="panel clickable studio${s.current ? ' selected' : ''}" data-id="${s.id}" tabindex="0">`
+            + `<div class="panel-header">${esc(s.name)}</div>`
+            + `<div class="panel-body">${thumbHtml(s)}<div class="info">`
+            + (s.description ? `<p class="description">${esc(s.description)}</p>` : `<p class="description muted">${esc(T('label_no_description'))}</p>`)
+            + `<div class="chips">${chips}</div>${stream}</div></div>`
             + `</article>`;
     }
 
@@ -82,7 +83,7 @@ window.calcms ??= {};
         if (!el || !S.data) return;
         const list = visibleStudios();
         el.innerHTML = list.length
-            ? `<div class="grid">${list.map(cardHtml).join('')}</div>`
+            ? `<div class="panel-grid">${list.map(cardHtml).join('')}</div>`
             : `<div class="empty">${esc(T(S.data.studios.length ? 'label_no_match' : 'label_no_studios'))}</div>`;
         const summary = document.createElement('div');
         summary.className = 'summary';
@@ -98,26 +99,20 @@ window.calcms ??= {};
 
     function logoPicker(s, readonly) {
         if (!S.data.can.read_image) return '';
-        const preview = s.image
-            ? `<img src="${esc(imageUrl(s, s.image, 'icons'))}" alt="" onerror="this.hidden=true">`
-            : '';
         return `<div class="logo-field"><span class="field-label">${esc(T('label_image'))}</span>`
-            + `<div class="logo-row"><div class="logo-preview">${preview}<span class="logo-fallback"${s.image ? ' hidden' : ''}>${initials(s.name)}</span></div>`
+            + `<div class="logo-row">${thumbHtml(s, s.image, 'icons')}`
             + (readonly ? '' :
-                `<button type="button" class="text select-logo"><sprite-icon name="image"></sprite-icon>${esc(T('button_select_image'))}</button>`
-                + `<button type="button" class="text remove-logo"${s.image ? '' : ' hidden'}><sprite-icon name="delete"></sprite-icon>${esc(T('button_remove_image'))}</button>`)
+                `<button type="button" class="select-logo"><sprite-icon name="image"></sprite-icon>${esc(T('button_select_image'))}</button>`
+                + `<button type="button" class="remove-logo"${s.image ? '' : ' hidden'}><sprite-icon name="delete"></sprite-icon>${esc(T('button_remove_image'))}</button>`)
             + `</div><input type="hidden" name="image" value="${esc(s.image ?? '')}"></div>`;
     }
 
     function bindLogoPicker(dlg, form, s) {
         const input = form.elements.image;
-        const preview = form.querySelector('.logo-preview');
         const removeBtn = form.querySelector('.remove-logo');
         const setImage = filename => {
             input.value = filename || '';
-            preview.querySelector('img')?.remove();
-            preview.querySelector('.logo-fallback').hidden = !!filename;
-            if (filename) preview.insertAdjacentHTML('afterbegin', `<img src="${esc(imageUrl(s, filename, 'icons'))}" alt="">`);
+            form.querySelector('.logo-row .thumb').outerHTML = thumbHtml({ ...s, name: form.elements.name.value || s.name }, filename, 'icons');
             if (removeBtn) removeBtn.hidden = !filename;
         };
         form.querySelector('.select-logo')?.addEventListener('click', () => {
@@ -136,7 +131,6 @@ window.calcms ??= {};
             ...options,
             content: `<form autocomplete="off" novalidate><div class="editor">${options.content}</div><button type="submit" hidden></button></form>`,
         });
-        dlg.addClass('studio-dialog');
         const form = dlg.find('form').get(0);
         const submit = () => { if (form.checkValidity()) onSubmit(form); else form.reportValidity(); };
         form.addEventListener('submit', e => { e.preventDefault(); submit(); });
@@ -163,14 +157,12 @@ window.calcms ??= {};
 
         const ui = showForm({
             title: esc(T(ro ? 'title_view_studio' : 'title_edit_studio', s.name)),
-            width: 'min(34rem, 94vw)', buttons,
+            width: 'min(34rem, 94vw)', buttons, danger: [T('button_delete')],
             content: logoPicker(s, ro) + formFields(s),
         }, async form => {
             closeDialog();
             if (await send('save', { ...formParams(form), id: s.id })) showInfo(T('label_saved'));
         });
-        // Löschen steht links und abgesetzt von Speichern/Abbrechen
-        ui.dlg.find('#buttons button').filter((i, b) => b.textContent === T('button_delete')).addClass('danger');
         if (ro) ui.form.querySelectorAll('input, textarea').forEach(el => { el.disabled = true; });
         else bindLogoPicker(ui.dlg, ui.form, s);
     }
@@ -216,11 +208,11 @@ window.calcms ??= {};
         const list = document.getElementById('studio_list');
         list.addEventListener('click', e => {
             if (e.target.closest('a.stream')) return;
-            const card = e.target.closest('.studio-card[data-id]');
+            const card = e.target.closest('.panel.studio[data-id]');
             if (card) openStudio(card.dataset.id);
         });
         list.addEventListener('keydown', e => {
-            if (e.key === 'Enter' && e.target.matches('.studio-card[data-id]')) openStudio(e.target.dataset.id);
+            if (e.key === 'Enter' && e.target.matches('.panel.studio[data-id]')) openStudio(e.target.dataset.id);
         });
         if (!window.calcms._studiosEsc) {
             window.calcms._studiosEsc = true;

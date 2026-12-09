@@ -792,6 +792,7 @@ function showDialog(options) {
             var button = $("#dialog button").last();
             button.on("click", value);
             button.addClass('dialog-' + key.toLowerCase().replace(/[^a-zA-Z0-9]/g, '-'))
+            if (options.danger?.includes(key)) button.addClass('danger');   // z. B. Löschen: rot, links
         });
     }
     if (options.onOpen) options.onOpen();

@@ -89,14 +89,14 @@ window.calcms ??= {};
         const v = r[c.key];
         if (c.key === 'user' || c.key === 'login') {
             return `<td class="name" data-text="${esc(v)}"><strong>${esc(v)}</strong>${S.view === 'stats' && r.full_name ? `<small>${esc(r.full_name)}</small>` : ''}`
-                + (r.disabled ? `<span class="badge-disabled">${esc(T('label_disabled'))}</span>` : '') + `</td>`;
+                + (r.disabled ? `<span class="chip chip-error">${esc(T('label_disabled'))}</span>` : '') + `</td>`;
         }
         if (c.key === 'score') {
             const w = max ? Math.round(num(v) / max * 100) : 0;
             return `<td class="num score" data-text="${num(v)}"><span class="bar" style="width:${w}%"></span><b>${num(v)}</b></td>`;
         }
         if (c.type === 'num') return `<td class="num ${num(v) ? '' : 'zero'}" data-text="${num(v)}">${num(v)}</td>`;
-        if (c.type === 'date') return `<td class="date" data-text="${esc(v ?? '')}">${esc(fmtDate(v, c.dateOnly)) || `<span class="never">${esc(T('label_never'))}</span>`}</td>`;
+        if (c.type === 'date') return `<td class="date" data-text="${esc(v ?? '')}">${esc(fmtDate(v, c.dateOnly)) || `<span class="muted">${esc(T('label_never'))}</span>`}</td>`;
         return `<td>${esc(v)}</td>`;
     }
 
@@ -106,7 +106,7 @@ window.calcms ??= {};
         const rows = visibleRows();
         const max = Math.max(0, ...S.rows.map(r => num(r.score)));
         const hidden = S.rows.length - S.rows.filter(r => S.showDisabled || !r.disabled).length;
-        el.innerHTML = `<table class="stats ${S.view}"><thead>${head()}</thead><tbody>`
+        el.innerHTML = `<table class="list stats ${S.view}"><thead>${head()}</thead><tbody>`
             + (rows.length ? rows.map(r => `<tr>${cols().map(c => cell(c, r, max)).join('')}</tr>`).join('')
                 : `<tr class="empty"><td colspan="${cols().length}">${esc(T('label_no_data'))}</td></tr>`)
             + `</tbody></table><div class="summary">${esc(T('label_users_count', rows.length))}${hidden ? ' · ' + esc(T('label_users_hidden', hidden)) : ''}</div>`;

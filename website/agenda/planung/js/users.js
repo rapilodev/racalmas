@@ -75,19 +75,19 @@ window.calcms ??= {};
     }
 
     function rowHtml(u) {
-        const adminChip = u.admin ? `<span class="chip admin">${esc(T(u.admin === 'global' ? 'label_admin_global' : 'label_admin_project'))}</span>` : '';
+        const adminChip = u.admin ? `<span class="chip chip-warn">${esc(T(u.admin === 'global' ? 'label_admin_global' : 'label_admin_project'))}</span>` : '';
         const chips = adminChip + (u.role_ids.length
             ? u.role_ids.map(i => roleName(i)).filter(Boolean).sort((a, b) => b.level - a.level)
-                .map(r => `<span class="chip${r.admin ? ' admin' : ''}">${esc(r.role)}</span>`).join('')
-            : (u.admin ? '' : `<span class="chip none">${esc(T('label_no_roles'))}</span>`));
+                .map(r => `<span class="chip${r.admin ? ' chip-warn' : ''}">${esc(r.role)}</span>`).join('')
+            : (u.admin ? '' : `<span class="chip chip-muted">${esc(T('label_no_roles'))}</span>`));
         // Sendereihen sehen aus wie Labels, sind aber Links
         const series = u.series.map(s => `<a class="chip series-link" href="${esc(seriesUrl(s.id))}" title="${esc(seriesLabel(s))}">${esc(seriesLabel(s))}</a>`).join('');
         return `<tr data-id="${u.id}" tabindex="0" class="${u.can_update || u.can_roles ? 'editable ' : ''}${u.disabled ? 'disabled' : ''}${u.role_ids.length || u.admin ? '' : ' unassigned'}">`
-            + `<td class="name">${esc(u.name)}${u.disabled ? `<span class="badge-disabled">${esc(T('label_disabled'))}</span>` : ''}</td>`
+            + `<td class="name">${esc(u.name)}${u.disabled ? `<span class="chip chip-error">${esc(T('label_disabled'))}</span>` : ''}</td>`
             + `<td class="full_name">${esc(u.full_name)}</td>`
             + `<td class="email">${esc(u.email ?? '')}</td>`
-            + `<td class="col-roles"><div class="roles">${chips}</div></td>`
-            + `<td class="col-series"><div class="series">${series}</div></td></tr>`;
+            + `<td class="col-roles"><div class="chips roles">${chips}</div></td>`
+            + `<td class="col-series"><div class="chips series">${series}</div></td></tr>`;
     }
 
     // Kopf nur bei neuen Daten; beim Sortieren/Suchen werden nur die Zeilen ersetzt
@@ -95,7 +95,7 @@ window.calcms ??= {};
     function renderShell() {
         const el = document.getElementById('user_list');
         if (!el || !S.data) return;
-        el.innerHTML = `<table><thead><tr>`
+        el.innerHTML = `<table class="list"><thead><tr>`
             + COLS.map(([k, label]) => `<th class="sortable ${k === 'roles' ? 'col-roles' : k === 'series' ? 'col-series' : k}" data-sort="${k}" tabindex="0">${esc(T(label))}<span class="arrow"></span></th>`).join('')
             + `</tr></thead><tbody></tbody></table><div class="summary"></div>`;
         renderBody();
@@ -187,14 +187,15 @@ window.calcms ??= {};
             + (u.can_update || u.email != null ? field('user_email', T('label_email'), u.email ?? '', `type="email" required maxlength="300"${ro}`) : '')
             + (u.can_disable || !u.can_update ? check('disabled', T('label_disabled'), u.disabled, u.can_disable ? '' : ' disabled') : '')
             + `</div>`;
-        const adminNote = u.admin ? `<div class="hint admin-note">${esc(T(u.admin === 'global' ? 'hint_admin_global' : 'hint_admin_project'))}</div>` : '';
+        const adminNote = u.admin ? `<div class="hint hint-warn">${esc(T(u.admin === 'global' ? 'hint_admin_global' : 'hint_admin_project'))}</div>` : '';
         const roles = `<div class="tab-body" data-tab="roles">${adminNote}${roleListHtml(u.role_ids, 'role', !u.can_roles)}</div>`;
         const series = u.series.length
-            ? `<div class="tab-series"><label>${esc(T('label_series'))}</label><div class="series">${u.series.map(s => `<a class="chip series-link" href="${esc(seriesUrl(s.id))}">${esc(seriesLabel(s))}</a>`).join('')}</div></div>` : '';
+            ? `<div class="tab-series"><span class="field-label">${esc(T('label_series'))}</span><div class="chips series">${u.series.map(s => `<a class="chip series-link" href="${esc(seriesUrl(s.id))}">${esc(seriesLabel(s))}</a>`).join('')}</div></div>` : '';
         const tabBar = `<div class="tabs">${tabs.map(t => `<button type="button" class="tab" data-tab="${t.key}">${esc(t.label)}</button>`).join('')}</div>`;
 
         const ui = showForm({
             title: esc(T(u.can_update ? 'title_edit_user' : 'title_view_user', u.name)), width: 'min(34rem, 94vw)', buttons,
+            danger: [T('button_delete_user')],
             content: tabBar + account + roles + series,
         }, async form => {
             closeDialog();
@@ -295,3 +296,5 @@ window.calcms ??= {};
         await load();
     };
 })();
+
+

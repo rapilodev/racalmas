@@ -58,6 +58,11 @@ class ImageManager {
 
         this.container = this._el("div", { id: "image-manager" });
         document.body.appendChild(this.container);
+        this.onKey = (e) => {
+            const dlg = document.getElementById("dialog");    // sichtbarer Dialog (z. B. Rückfrage) hat Vorrang
+            if (e.key === "Escape" && !(dlg && getComputedStyle(dlg).display !== "none")) this.close();
+        };
+        document.addEventListener("keydown", this.onKey);
 
         try {
             await this.init(options);
@@ -74,6 +79,8 @@ class ImageManager {
         if (mainContent) mainContent.style.display = "flex";
         if (this.container) this.container.remove();
         this.container = null;
+        if (this.onKey) document.removeEventListener("keydown", this.onKey);
+        this.onKey = null;
         const onClose = this.closeHandler;
         this.closeHandler = null;
         if (onClose) onClose();
@@ -129,6 +136,7 @@ class ImageManager {
         if (this.container.querySelector("#filter-mine")?.checked) params.mine = 1;
         if (query) params.search = query;
         const json = await getJson("image.cgi", params);
+        if (!this.container) return;
         await this.processAndRender(json);
     }
 
@@ -186,8 +194,8 @@ class ImageManager {
         });
 
         if (this.isUploadMode) this.toggleImageIconsVisibility(false);
+        if (!targetThumbnail) targetThumbnail = listContainer.querySelector(".image:not(.upload-placeholder)") || listContainer.firstChild;
         if (targetThumbnail) targetThumbnail.click();
-        else if (listContainer.firstChild) listContainer.firstChild.click();
     }
 
     setActiveThumbnail(elem) {
@@ -216,6 +224,7 @@ class ImageManager {
 
         const tools = this.container.querySelector("#image-tools");
         if (tools) tools.innerHTML = "";
+        this.renderCancel();
 
         const saveBtn = this.container.querySelector("#save-image");
         if (saveBtn) {
@@ -291,6 +300,7 @@ class ImageManager {
             action: "get", project_id: this.projectId, studio_id: this.studioId, filename: filename
         });
 
+        if (!this.container) return;            // inzwischen abgebrochen/geschlossen
         if (!data?.images?.[0]) return;
         const image = data.images[0];
 
@@ -322,15 +332,22 @@ class ImageManager {
         if (pubCheck) pubCheck.onchange = () => { image.public = pubCheck.checked ? 1 : 0; this.renderTools(image); };
     }
 
+    // Abbrechen schließt ohne Übernahme; steht in jedem Zustand bereit (auch im Upload-Modus)
+    renderCancel() {
+        const tools = this.container?.querySelector("#image-tools");
+        if (!tools) return;
+        const loc = getLocalization();
+        const cancel_button = this._btn("cancel", loc["button_cancel"] || "Cancel", () => this.close());
+        cancel_button.classList.add("primary");
+        tools.prepend(cancel_button);
+    }
+
     renderTools(image) {
         const tools = this.container.querySelector("#image-tools");
         if (!tools) return;
         tools.innerHTML = "";
         const loc = getLocalization();
-
-        let cancel_button = this._btn("cancel", loc["button_cancel"] || "Back", () => { this.close(); this.commitHandler(image); });
-        cancel_button.classList.add("primary");
-        tools.append(cancel_button);
+        this.renderCancel();
 
         if (image.public == 1 || image.public === "1") {
             let assign_btn =             this._btn("assign", loc["label_assign_to_" + this.target] || "Assign", () => { this.close(); this.commitHandler(image); });

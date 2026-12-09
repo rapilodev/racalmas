@@ -1,78 +1,19 @@
-/* studio cards (built by js/studios.js) */
-#studio_list { width: 100%; }
-#studio_list .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-    gap: var(--space-md, 1rem);
-    padding: var(--space-sm, .5rem);
-}
-#studio_list .studio-card {
-    display: flex;
-    gap: .9rem;
-    padding: .9rem;
-    border: 1px solid var(--color-border, #ddd);
-    border-radius: .75rem;
-    background: var(--panel-bg, #fff);
-    cursor: pointer;
-    transition: box-shadow .15s, border-color .15s;
-    min-width: 0;
-}
-#studio_list .studio-card:hover { border-color: var(--accent-border, #08f); box-shadow: 0 2px 10px rgba(0, 0, 0, .08); }
-#studio_list .studio-card:focus-visible { outline: 2px solid var(--accent-border, #08f); outline-offset: 2px; }
-#studio_list .studio-card.current { border-color: var(--button-bg, #2196f3); border-width: 2px; }
-
-#studio_list .logo, #dialog .logo-preview {
-    flex: none;
-    width: 4.5rem;
-    height: 4.5rem;
-    border-radius: .6rem;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(0, 0, 0, .06);
-}
-#studio_list .logo img, #dialog .logo-preview img { width: 100%; height: 100%; object-fit: cover; padding: 0; }
-.logo-fallback { font-size: 1.4rem; font-weight: 700; opacity: .55; letter-spacing: .05em; }
-
-#studio_list .body { display: flex; flex-direction: column; gap: .35rem; min-width: 0; flex: 1; }
-#studio_list h3 { margin: 0; padding-inline: 2px; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Studios: nur das Layout im Inneren der Karte.
+   Panel, Raster, Chips, Vorschaubild, leere Liste, Dialog und Buttons kommen aus default.css. */
+#studio_list .panel.studio { display: flex; flex-direction: column; min-width: 0; }
+#studio_list .panel-body { display: flex; gap: var(--space-md); min-width: 0; }
+#studio_list .info { display: flex; flex: 1; flex-direction: column; gap: var(--space-sm); min-width: 0; }
 #studio_list .description {
+    display: -webkit-box;
     margin: 0;
     padding-inline: 2px;
-    font-size: .9rem;
-    display: -webkit-box;
+    overflow: hidden;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
-    overflow: hidden;
 }
-#studio_list .description.empty { opacity: .5; font-style: italic; }
-#studio_list .meta { display: flex; flex-wrap: wrap; gap: .25rem; }
-#studio_list .chip { padding: .05rem .5rem; font-size: .8rem; border-radius: 1rem; background: rgba(0, 0, 0, .08); white-space: nowrap; }
-#studio_list .chip.current { background: var(--button-bg, #2196f3); color: #fff; }
-#studio_list .chip.shared { background: rgba(200, 120, 0, .2); }
-#studio_list a.stream {
-    display: inline-flex; align-items: center; gap: .3rem;
-    font-size: .85rem; color: inherit; opacity: .8; text-decoration: none; min-width: 0;
-}
+#studio_list a.stream { display: inline-flex; align-items: center; gap: var(--space-xs); min-width: 0; font-size: .9rem; }
 #studio_list a.stream span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#studio_list a.stream:hover { opacity: 1; text-decoration: underline; }
-#studio_list .summary { padding: .4rem .6rem; font-size: .85rem; opacity: .7; }
-#studio_list .empty { padding: 2rem; text-align: center; opacity: .6; }
 
-/* dialog (same layout as the user dialog) */
-#dialog.studio-dialog form .editor { display: flex; flex-direction: column; gap: 1rem; min-width: min(30rem, 86vw); padding: .5rem 0; text-align: left; align-items: stretch; }
-#dialog.studio-dialog form .editor label { text-align: left; }
-#dialog.studio-dialog form .editor input:not([type="checkbox"]),
-#dialog.studio-dialog form .editor textarea { width: 100%; box-sizing: border-box; }
-#dialog.studio-dialog form .editor textarea { resize: vertical; min-height: 4.5rem; font: inherit; }
-#dialog.studio-dialog { max-height: 94vh; }
-#dialog.studio-dialog form { overflow-y: auto; min-height: 0; padding: 0 .25rem; }
-#dialog.studio-dialog form button[hidden] { display: none !important; }
-#dialog.studio-dialog #buttons { width: 100%; gap: .5rem; justify-content: flex-end; }
-#dialog.studio-dialog #buttons button.danger { order: -1; margin-right: auto; background: var(--error-bg, #d00); color: var(--error-text, #fff); }
-
-#dialog .logo-field { display: flex; flex-direction: column; gap: .4rem; }
-#dialog .logo-field > .field-label { font-size: .85rem; opacity: .7; }
-#dialog .logo-row { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
-#dialog .logo-row button[hidden], #dialog .logo-preview [hidden] { display: none !important; }
+/* Logo-Feld im Dialog */
+#dialog .logo-field { display: flex; flex-direction: column; gap: var(--space-xs); }
+#dialog .logo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }

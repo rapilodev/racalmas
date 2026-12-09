@@ -33,6 +33,15 @@
     --warn-bg: #ff0;   --warn-text: #000;
     --error-bg: #d00;  --error-text: #fff;
 
+    /* Komponenten (Chips, Listen, Hinweise) */
+    --chip-bg: rgba(0, 0, 0, 0.08);
+    --chip-link-bg: rgba(25, 118, 210, 0.14);
+    --chip-link-hover-bg: rgba(25, 118, 210, 0.3);
+    --chip-warn-bg: rgba(200, 120, 0, 0.22);
+    --row-border: rgba(0, 0, 0, 0.08);
+    --row-hover-bg: rgba(0, 0, 0, 0.05);
+    --muted-opacity: .6;
+
     --shadow-light: 0 1px 3px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.23);
     --shadow-heavy: 0 14px 28px rgba(0, 0, 0, 0.25), 0 10px 10px rgba(0, 0, 0, 0.22);
     --transition-standard: 0.3s cubic-bezier(.05, .05, .05, 1);
@@ -77,6 +86,12 @@ html.nav-collapsed { --nav-w: var(--nav-collapsed-width); }
         --ok-bg: #28a745;
         --warn-bg: #ffc107;
         --error-bg: #dc3545;
+        --chip-bg: rgba(255, 255, 255, 0.12);
+        --chip-link-bg: rgba(91, 192, 222, 0.22);
+        --chip-link-hover-bg: rgba(91, 192, 222, 0.4);
+        --chip-warn-bg: rgba(255, 170, 60, 0.28);
+        --row-border: rgba(255, 255, 255, 0.1);
+        --row-hover-bg: rgba(255, 255, 255, 0.06);
         --shadow-light: 0 1px 3px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.6);
         --shadow-heavy: 0 14px 28px rgba(0, 0, 0, 0.8), 0 10px 10px rgba(0, 0, 0, 0.8);
     }
@@ -478,6 +493,72 @@ td.label { vertical-align: top; }
 #content div.badge-warn { background: var(--warn-bg); }
 #content div.badge-error { color: var(--error-text); background: var(--error-bg); }
 
+/* Filter-Checkboxen in der Seitenleiste (nav.js verschiebt sie, daher nicht unter #content) */
+.sidebar .filters { display: flex; flex-direction: column; gap: .3rem; margin-top: .5rem; }
+.sidebar label.filter { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
+
+/* Karten-Raster aus Panels (z. B. Studios): .panel-grid > .panel.clickable */
+.panel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: var(--gap); }
+.panel.clickable { cursor: pointer; }
+.panel.selected { outline: 2px solid var(--button-bg); outline-offset: -2px; }
+.panel.clickable:focus-visible { outline: 2px solid var(--accent-border); outline-offset: 2px; }
+
+/* Chips: kleine Labels, als <a> klickbar; Varianten .chip-accent/-warn/-error/-muted
+   (eigene Namen, weil .warn/.error schon globale Meldungs-Stile sind) */
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.chip {
+    display: inline-block;
+    max-width: 16rem;
+    padding: .05rem .5rem;
+    overflow: hidden;
+    color: inherit;
+    font-size: .85rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    background: var(--chip-bg);
+    border-radius: var(--space-md);
+}
+a.chip, #content a.chip { text-decoration: none; background: var(--chip-link-bg); cursor: pointer; }
+a.chip:hover, #content a.chip:hover { text-decoration: none; background: var(--chip-link-hover-bg); }
+.chip-accent, #content .chip-accent { color: var(--button-text); background: var(--button-bg); }
+.chip-warn { background: var(--chip-warn-bg); }
+.chip-error { margin-left: var(--space-xs); font-size: .75rem; font-style: normal; font-weight: normal; color: var(--error-text); background: var(--error-bg); border-radius: var(--space-xs); }
+.chip-muted { background: none; opacity: var(--muted-opacity); font-style: italic; }
+
+/* Texte: abgeschwaecht, Hinweise, Zusammenfassung unter Listen, leere Liste */
+.muted { opacity: var(--muted-opacity); font-style: italic; }
+.hint { font-size: .85rem; opacity: .75; }
+.hint-warn { padding: var(--space-sm) var(--space-md); font-size: 1rem; opacity: 1; background: var(--chip-warn-bg); border-radius: var(--space-sm); }
+.field-label { font-family: var(--font-roboto-condensed); font-size: .85rem; opacity: .75; }
+.summary { padding: var(--space-sm); font-size: .85rem; opacity: .7; }
+.empty, tr.empty td { padding: var(--space-lg); text-align: center; opacity: var(--muted-opacity); }
+
+/* Listen-Tabellen (per JS gebaut): table.list, sortierbare Koepfe th.sortable */
+table.list { width: 100%; border-collapse: collapse; }
+table.list th, table.list td { padding: var(--space-xs) var(--space-sm); text-align: left; vertical-align: top; }
+table.list thead th { position: sticky; top: 0; z-index: 1; vertical-align: bottom; white-space: nowrap; background: var(--panel-bg); }
+table.list tbody tr { border-bottom: 1px solid var(--row-border); }
+table.list tbody tr:hover { background: var(--row-hover-bg); }
+table.list th.sortable { cursor: pointer; user-select: none; }
+table.list th.sortable:hover { background: var(--row-hover-bg); }
+table.list th.sorted { font-weight: 700; }
+
+/* Vorschaubild mit Ersatz (Initialen), z. B. Logos */
+.thumb {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    overflow: hidden;
+    background: var(--chip-bg);
+    border-radius: var(--space-sm);
+}
+.thumb img, #dialog .thumb img { width: 100%; height: 100%; padding: 0; object-fit: cover; }
+.thumb-fallback { font-size: 1.4rem; font-weight: 700; letter-spacing: .05em; opacity: .55; }
+.thumb [hidden] { display: none !important; }
+
 #toast { position: fixed; right: 0; bottom: 0; z-index: 2000; display: inline; width: 100%; padding: 1rem; border-radius: 0; opacity: .9; }
 
 /* 9. FORMULARE, BUTTONS ------------------------------------------------- */
@@ -505,6 +586,7 @@ input[type="submit"]:hover, input[type="file"]:hover, button:hover, button:focus
 }
 button.primary { border: 1px solid #167ec2; box-shadow: 0 5px 11px 0 rgba(0, 0, 0, 0.18), 0 4px 15px 0 rgba(0, 0, 0, 0.15); }
 #content button.delete { color: red; }
+button.danger { color: var(--error-text); background-color: var(--error-bg); }
 button[disabled] { opacity: .5; cursor: not-allowed; }
 button.selectImage { float: left; min-width: 32px; padding: 0 !important; }
 div.buttons button { padding: 1rem; }
@@ -569,6 +651,21 @@ div#tabs > div { flex: 0 1 auto; clear: both; width: fit-content; min-width: 0; 
 #dialog .commit-ask { display: flex; align-items: center; gap: var(--space-md); }
 #dialog .commit-ask sprite-icon { flex: none; font-size: 2rem; }
 #dialog #buttons { display: flex; flex-direction: row; align-items: center; }
+#dialog [hidden] { display: none !important; }
+/* Formular-Dialoge (showForm in users.js, studios.js): Felder volle Breite, links ausgerichtet, scrollt bei wenig Platz */
+#dialog:has(> form) { max-width: 94vw; max-height: 94vh; }
+#dialog > form { min-height: 0; padding: 0 var(--space-xs); overflow-y: auto; }
+#dialog form .editor { min-width: min(30rem, 86vw); padding: var(--space-sm) 0; text-align: left; align-items: stretch; }
+#dialog form .editor label { text-align: left; }
+#dialog form .editor input:not([type="checkbox"]), #dialog form .editor textarea { width: 100%; max-width: none; box-sizing: border-box; }
+#dialog form .editor textarea { min-height: 4.5rem; font: inherit; }
+#dialog:has(> form) #buttons { align-self: stretch; justify-content: flex-end; gap: var(--space-sm); }
+#dialog #buttons button.danger { order: -1; margin-right: auto; }   /* Loeschen links, abgesetzt */
+/* Reiter im Dialog */
+#dialog .tabs { border-radius: 0; display: flex; gap: var(--space-xs); margin: var(--space-xs) 0 var(--space-sm); border-bottom: 1px solid var(--border-color); }
+#dialog .tabs .tab { padding: .4rem .9rem; color: inherit; background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; box-shadow: none; }
+#dialog .tabs .tab.active { font-weight: 600; border-bottom-color: var(--accent-border); }
+#dialog .tab-body { display: flex; flex-direction: column; gap: var(--gap); }
 #dialog img { padding: var(--space-md); }
 
 /* 11. EDITOR: floating labels ------------------------------------------- */
@@ -586,6 +683,14 @@ div.editor {
     --label-top-static: 1em;
     --label-top-float: -0.5em;
     --input-padding-top: var(--input-padding-v);
+}
+@media (prefers-color-scheme: dark) {
+    div.editor {
+        --label-color: #bbb;
+        --label-color-focus: #5bc0de;
+        --input-border-color: #2c2c2c;
+        --input-bg-color: #2c2c2c;
+    }
 }
 div.editor div:has(> label ~ *:not(input[type="hidden"])) { position: relative; }
 /* label always reserves its line; empty field: label slides down onto the input, floated: back to its own line */
@@ -745,3 +850,4 @@ search-select div, search-select div#drop, search-select div#btn { position: ini
     html, body { height: auto; overflow: visible; }
     body #content, main#content { height: auto; overflow: visible; margin: 0; }
 }
+
