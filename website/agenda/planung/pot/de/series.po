@@ -169,7 +169,7 @@ msgid "tab_members"
 msgstr "Redaktion"
 
 msgid "button_edit_member"
-msgstr "Bearbeiten"
+msgstr "Mitglieder bearbeiten"
 
 msgid "label_choose_member"
 msgstr "Wähle..."
@@ -350,3 +350,18 @@ msgstr "Auszug ist zu lang. Für längeren Text bitte das Feld «aktuelle Themen
 
 msgid "no_action_needed"
 msgstr "Keine Änderung erforderlich"
+
+msgid "hint_members"
+msgstr "Nutzer mit Rechten in diesem Studio. Mitglieder können die Sendungen dieser Sendereihe bearbeiten."
+
+msgid "label_member_no_rights"
+msgstr "keine Rechte im Studio"
+
+msgid "hint_member_remove_locked"
+msgstr "Zum Entfernen fehlt die Berechtigung."
+
+msgid "hint_member_add_locked"
+msgstr "Zum Hinzufügen fehlt die Berechtigung."
+
+msgid "label_no_members"
+msgstr "Diese Sendereihe hat noch keine Mitglieder."

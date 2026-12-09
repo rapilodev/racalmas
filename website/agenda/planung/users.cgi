@@ -162,7 +162,7 @@ sub list_users {
     my %level_of = map { $_->{id} => $_->{level} // 0 } @$roles;
     my @roles_out = map {
         +{
-            id         => $_->{id},
+            id         => 0 + $_->{id},
             role       => $_->{role},
             level      => $_->{level} // 0,
             admin      => $_->{admin} ? 1 : 0,
@@ -174,7 +174,7 @@ sub list_users {
     my $rows = db::get($dbh,
         'select user_id, role_id from calcms_user_roles where project_id=? and studio_id=?', [ $pid, $sid ]);
     my %role_ids;
-    push @{ $role_ids{ $_->{user_id} } }, $_->{role_id} for grep { exists $level_of{ $_->{role_id} } } @$rows;
+    push @{ $role_ids{ $_->{user_id} } }, 0 + $_->{role_id} for grep { exists $level_of{ $_->{role_id} } } @$rows;
 
     my $can_update_user = allowed($request, 'update_user');
     my $can_delete_user = allowed($request, 'delete_user');
@@ -202,7 +202,7 @@ sub list_users {
             where us.series_id=s.id and us.project_id=? and us.studio_id=?}, [ $pid, $sid ]);
         for my $row (sort { lc($a->{series_name} // $a->{title} // '') cmp lc($b->{series_name} // $b->{title} // '') } @$rows) {
             push @{ $series_of{ $row->{user_id} } }, {
-                id     => $row->{series_id},
+                id     => 0 + $row->{series_id},
                 name   => join(' - ', grep { defined $_ && $_ ne '' } @$row{qw(series_name title)}),
                 single => $row->{has_single_events} ? 1 : 0,
             };
@@ -219,7 +219,7 @@ sub list_users {
         my $admin  = $u->{global_admin} ? 'global' : $project_admin{ $u->{id} } ? 'project' : '';
         my $self   = (defined $my_id && $my_id == $u->{id}) ? 1 : 0;
         my $item = {
-            id          => $u->{id},
+            id          => 0 + $u->{id},
             name        => $u->{name},
             full_name   => $u->{full_name} // '',
             disabled    => $u->{disabled} ? 1 : 0,
@@ -271,8 +271,9 @@ sub plan_role_changes {
     my $max_user_level = 0;
     for (values %current) { $max_user_level = $_->{level} if ($_->{level} // 0) > $max_user_level }
 
-    my @add    = grep { !$current{$_} } sort { $a <=> $b } keys %$wanted;
-    my @remove = grep { !$wanted->{$_} && $role_by_id{$_} } sort { $a <=> $b } keys %current;
+    my ($add, $remove) = entry::diff_ids([ keys %current ], $wanted);
+    my @add    = @$add;
+    my @remove = grep { $role_by_id{$_} } @$remove;
 
     unless ($perm->{is_admin}) {
         my $my_level = $perm->{level} // 0;
@@ -473,11 +474,11 @@ sub check_params {
         ['list', 'save', 'assign', 'delete', 'change_password']);
 
     # role_ids=1,2,3 (leer = alle Rollen entfernen); fehlt der Parameter, bleibt role_ids undef
-    if (defined $params->{role_ids}) {
-        $checked->{role_ids} = { map { $_ => 1 } grep { /^\d+$/ } split /,/, $params->{role_ids} };
-    }
+    $checked->{role_ids} = entry::id_set($params->{role_ids});
     return $checked;
 }
 
 #do not delete last line!
 1;
+
+

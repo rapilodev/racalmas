@@ -156,7 +156,7 @@ msgid "tab_members"
 msgstr "Members"
 
 msgid "button_edit_member"
-msgstr "edit"
+msgstr "Edit members"
 
 msgid "label_choose_member"
 msgstr "choose"
@@ -340,3 +340,18 @@ msgstr "excerpt is too long. for longer text please use the field «Current Topi
 
 msgid "no_action_needed"
 msgstr "No need for rebuilding episode numbers"
+
+msgid "hint_members"
+msgstr "Users with rights in this studio. Members can edit the broadcasts of this series."
+
+msgid "label_member_no_rights"
+msgstr "no rights in this studio"
+
+msgid "hint_member_remove_locked"
+msgstr "You are not allowed to remove members."
+
+msgid "hint_member_add_locked"
+msgstr "You are not allowed to add members."
+
+msgid "label_no_members"
+msgstr "This series has no members yet."

@@ -34,18 +34,6 @@ msgstr "image"
 msgid "label_stream"
 msgstr "stream"
 
-msgid "button_search"
-msgstr "Search"
-
-msgid "button_close"
-msgstr "Close"
-
-msgid "button_select_image"
-msgstr "Choose logo"
-
-msgid "button_remove_image"
-msgstr "Remove logo"
-
 msgid "title_new_studio"
 msgstr "New studio"
 

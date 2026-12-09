@@ -34,18 +34,6 @@ msgstr "Logo"
 msgid "label_stream"
 msgstr "Stream-URL"
 
-msgid "button_search"
-msgstr "Suchen"
-
-msgid "button_close"
-msgstr "Schließen"
-
-msgid "button_select_image"
-msgstr "Logo wählen"
-
-msgid "button_remove_image"
-msgstr "Logo entfernen"
-
 msgid "title_new_studio"
 msgstr "Neues Studio"
 

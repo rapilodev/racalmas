@@ -13,16 +13,10 @@ window.calcms ??= {};
 (() => {
     const S = { data: null, query: '', showDisabled: false, showOthers: false, token: 0 };
 
-    // Texte kommen ausschließlich aus den po-Dateien (users.po, all.po); {0}, {1} werden ersetzt
-    const missing = new Set();
-    const T = (k, ...a) => {
-        const v = window.loc?.[k];
-        if (v === undefined) { if (!missing.has(k)) { missing.add(k); console.warn('missing po key:', k); } return k; }
-        return a.length ? String(v).replace(/\{(\d+)\}/g, (m, i) => a[i] ?? m) : v;
-    };
-    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    // Texte (users.po, all.po), Dialoge und Felder kommen aus js/forms.js
+    const T = tr;
+    const esc = escapeHtml;
     const ids = () => ({ project_id: getProjectId(), studio_id: getStudioId() });
-    const closeDialog = () => $('#dialog').remove();
 
     // Filter pro Projekt/Studio merken
     const storeKey = () => `users.showDisabled.${getProjectId()}.${getStudioId()}`;
@@ -46,7 +40,7 @@ window.calcms ??= {};
 
     // ------------------------------------------------------------ Liste
     const seriesUrl = id => 'series.cgi?' + new URLSearchParams({ action: 'show_series', ...ids(), series_id: id }).toString();
-    const roleName = id => S.data.roles.find(r => r.id == id);
+    const roleName = id => S.data.roles.find(r => idKey(r.id) === idKey(id));
 
     const seriesLabel = s => (s.single && !s.name ? T('label_single_events') : s.name);
 
@@ -125,51 +119,26 @@ window.calcms ??= {};
 
     const render = renderShell;
 
-    // ------------------------------------------------------------ Dialoge (alle Formulare erscheinen zentral)
-    const field = (name, label, value = '', attrs = '') =>
-        `<div><label for="f_${name}">${esc(label)}</label><input id="f_${name}" name="${name}" value="${esc(value)}" placeholder=" " ${attrs}></div>`;
-    const check = (name, label, checked, attrs = '') =>
-        `<div><label for="f_${name}">${esc(label)}</label><input id="f_${name}" type="checkbox" name="${name}" value="1"${checked ? ' checked' : ''}${attrs}></div>`;
+    // ------------------------------------------------------------ Dialoge (js/forms.js)
+    const field = formField;
+    const check = formCheck;
 
-    function roleListHtml(selected = [], inputName = 'role', readonly = false) {
-        return `<div class="role-list"><div class="hint">${esc(T('hint_roles_scope'))}</div>`
-            + S.data.roles.map(r => {
-                const on = selected.includes(r.id);
-                // Rollen, die der Anwender nicht vergeben/entziehen darf, sind gesperrt (der Server prüft zusätzlich)
-                const locked = readonly || !r.assignable;
-                return `<div class="role${locked ? ' locked' : ''}"${locked && !readonly ? ` title="${esc(T('hint_role_locked'))}"` : ''}>`
-                    + `<label for="role_${r.id}">${esc(r.role)} <small>${esc(T('label_level'))} ${r.level}</small></label>`
-                    + `<input id="role_${r.id}" type="checkbox" name="${inputName}" value="${r.id}"${on ? ' checked' : ''}${locked ? ' disabled' : ''}></div>`;
-            }).join('') + `</div>`;
+    // Rollen-Zuordnung über den zentralen Baustein (forms.js): zugewiesene vorausgewählt,
+    // Rollen, die der Anwender nicht vergeben/entziehen darf, gesperrt (der Server prüft zusätzlich)
+    function roleListHtml(selected = [], readonly = false) {
+        return checkListHtml(S.data.roles.map(r => ({
+            id: r.id, label: r.role, note: `${T('label_level')} ${r.level}`,
+            locked: !r.assignable, title: T('hint_role_locked'),
+        })), selected, { name: 'role', hint: T('hint_roles_scope'), readonly });
     }
 
-    // gesperrte, aber gesetzte Rollen müssen mitgeschickt werden, sonst würden sie entzogen
-    const pickedRoles = (form, user) => {
-        const picked = new Set([...form.querySelectorAll('input[name=role]:checked')].map(i => +i.value));
-        for (const r of S.data.roles) if (!r.assignable && user?.role_ids.includes(r.id)) picked.add(r.id);
-        return [...picked].join(',');
-    };
-
-    const formParams = form => Object.fromEntries([...new FormData(form)].filter(([k]) => k !== 'role'));
-
-    function showForm(options, onSubmit) {
-        const dlg = showDialog({
-            ...options,
-            content: `<form autocomplete="off" novalidate><div class="editor">${options.content}</div><button type="submit" hidden></button></form>`,
-            buttons: { ...options.buttons },
-        });
-        const form = dlg.find('form').get(0);
-        form.addEventListener('submit', e => { e.preventDefault(); submit(); });
-        const submit = () => { if (form.checkValidity()) onSubmit(form); else form.reportValidity(); };
-        form.querySelector('input:not([disabled]):not([type=checkbox])')?.focus();
-        return { form, submit };
-    }
+    const formParams = form => formValues(form, ['role']);
+    const showForm = showFormDialog;
 
     // Ein Dialog je Nutzer: Reiter "Konto" und "Rechte". Was der Server nicht erlaubt, ist nur lesbar (z. B. bei Admins).
     function openUser(id) {
-        const u = S.data.users.find(x => x.id == id);
+        const u = S.data.users.find(x => idKey(x.id) === idKey(id));
         if (!u) return;
-        const tabs = [{ key: 'account', label: T('label_tab_account') }, { key: 'roles', label: T('label_roles') }];
         const editable = u.can_update || u.can_roles;
 
         const buttons = {};
@@ -181,22 +150,20 @@ window.calcms ??= {};
         buttons[T(editable ? 'button_cancel' : 'button_close')] = closeDialog;
 
         const ro = u.can_update ? '' : ' disabled';
-        const account = `<div class="tab-body" data-tab="account">`
-            + field('login', T('label_name'), u.name, 'disabled')
+        const account = field('login', T('label_name'), u.name, 'disabled')
             + field('user_full_name', T('label_full_name'), u.full_name, `maxlength="30"${ro}`)
             + (u.can_update || u.email != null ? field('user_email', T('label_email'), u.email ?? '', `type="email" required maxlength="300"${ro}`) : '')
-            + (u.can_disable || !u.can_update ? check('disabled', T('label_disabled'), u.disabled, u.can_disable ? '' : ' disabled') : '')
-            + `</div>`;
+            + (u.can_disable || !u.can_update ? check('disabled', T('label_disabled'), u.disabled, u.can_disable ? '' : ' disabled') : '');
         const adminNote = u.admin ? `<div class="hint hint-warn">${esc(T(u.admin === 'global' ? 'hint_admin_global' : 'hint_admin_project'))}</div>` : '';
-        const roles = `<div class="tab-body" data-tab="roles">${adminNote}${roleListHtml(u.role_ids, 'role', !u.can_roles)}</div>`;
+        const roles = adminNote + roleListHtml(u.role_ids, !u.can_roles);
         const series = u.series.length
             ? `<div class="tab-series"><span class="field-label">${esc(T('label_series'))}</span><div class="chips series">${u.series.map(s => `<a class="chip series-link" href="${esc(seriesUrl(s.id))}">${esc(seriesLabel(s))}</a>`).join('')}</div></div>` : '';
-        const tabBar = `<div class="tabs">${tabs.map(t => `<button type="button" class="tab" data-tab="${t.key}">${esc(t.label)}</button>`).join('')}</div>`;
 
         const ui = showForm({
             title: esc(T(u.can_update ? 'title_edit_user' : 'title_view_user', u.name)), width: 'min(34rem, 94vw)', buttons,
             danger: [T('button_delete_user')],
-            content: tabBar + account + roles + series,
+            tabs: [{ key: 'account', label: T('label_tab_account'), content: account }, { key: 'roles', label: T('label_roles'), content: roles }],
+            content: series,
         }, async form => {
             closeDialog();
             let ok = true;
@@ -207,21 +174,12 @@ window.calcms ??= {};
                 ok = !!(await postJson('users.cgi', { json: 1, action: 'save', ...ids(), ...p, user_id: u.id }));
             }
             if (ok && u.can_roles) {
-                const wanted = pickedRoles(form, u);
-                const before = [...u.role_ids].sort((a, b) => a - b).join(',');
-                const after = wanted.split(',').filter(Boolean).map(Number).sort((a, b) => a - b).join(',');
-                if (before !== after) ok = !!(await postJson('users.cgi', { json: 1, action: 'assign', ...ids(), user_id: u.id, role_ids: wanted }));
+                const wanted = checkListValue(form, 'role');
+                if (!sameIds(wanted, u.role_ids)) ok = !!(await postJson('users.cgi', { json: 1, action: 'assign', ...ids(), user_id: u.id, role_ids: wanted.join(',') }));
             }
             await load();
             if (ok) showInfo(T('label_saved'));
         });
-
-        const show = key => {
-            ui.form.querySelectorAll('.tab-body').forEach(el => { el.hidden = el.dataset.tab !== key; });
-            ui.form.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el.dataset.tab === key));
-        };
-        ui.form.querySelectorAll('.tab').forEach(el => el.addEventListener('click', () => show(el.dataset.tab)));
-        show(tabs[0].key);
     }
 
     function addUser() {
@@ -239,7 +197,7 @@ window.calcms ??= {};
         }, async form => {
             const p = formParams(form);
             if (p.user_password !== p.user_password2) { showError(T('error_password_mismatch')); return; }
-            if (canRoles) p.role_ids = pickedRoles(form, null);
+            if (canRoles) p.role_ids = checkListValue(form, 'role').join(',');
             closeDialog();
             if (await send('save', p)) showInfo(T('label_user_created'));
         });
@@ -289,10 +247,6 @@ window.calcms ??= {};
         list.addEventListener('keydown', e => {
             if (e.key === 'Enter' && e.target.matches('tbody tr[data-id]')) openUser(e.target.dataset.id);
         });
-        if (!window.calcms._usersEsc) {
-            window.calcms._usersEsc = true;
-            document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDialog(); });
-        }
         await load();
     };
 })();

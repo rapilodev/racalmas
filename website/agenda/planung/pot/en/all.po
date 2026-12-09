@@ -51,3 +51,24 @@ msgstr "Add"
 
 msgid "label_event_deleted"
 msgstr "The show was deleted"
+
+msgid "button_select_image"
+msgstr "Choose logo"
+
+msgid "button_remove_image"
+msgstr "Remove logo"
+
+msgid "button_close"
+msgstr "Close"
+
+msgid "button_search"
+msgstr "Search"
+
+msgid "button_save"
+msgstr "Save"
+
+msgid "button_delete"
+msgstr "Delete"
+
+msgid "button_create"
+msgstr "Create"

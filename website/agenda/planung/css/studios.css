@@ -13,7 +13,3 @@
 }
 #studio_list a.stream { display: inline-flex; align-items: center; gap: var(--space-xs); min-width: 0; font-size: .9rem; }
 #studio_list a.stream span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* Logo-Feld im Dialog */
-#dialog .logo-field { display: flex; flex-direction: column; gap: var(--space-xs); }
-#dialog .logo-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }

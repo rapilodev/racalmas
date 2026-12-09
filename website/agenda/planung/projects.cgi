@@ -4,9 +4,12 @@ use strict;
 use warnings;
 no warnings 'redefine';
 
+use utf8;
+
 use Data::Dumper;
 use Scalar::Util qw(blessed);
 use Try::Tiny;
+use Exception::Class qw(ActionError ParamError PermissionError UserError);
 
 use config();
 use entry();
@@ -15,226 +18,282 @@ use log();
 use template();
 use auth();
 use uac();
+use db();
+use project();
 use studios();
-use series();
 use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
 print uac::init($r, \&check_params, \&main, {context => 'project'});
 
+# GET  projects.cgi                          Seite (Geruest), Projekte kommen per JSON
+# GET  projects.cgi?json=1&action=list       Projekte mit Studios und Rechten je Projekt
+# POST projects.cgi json=1 action=save       Projekt anlegen (ohne pid) oder aendern
+# POST projects.cgi json=1 action=studios    Studios eines Projekts setzen (pid, studio_ids=1,2,3)
+# POST projects.cgi json=1 action=delete     Projekt loeschen (nur ohne Studios)
+#
+# pid ist das bearbeitete Projekt, project_id/studio_id der Kontext der Seite.
+# Alle Entscheidungen fallen hier im Server; das JSON enthaelt nur, was der Browser anzeigen darf.
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
 
-    #process header
+    if ($params->{json}) {
+        my $action = $params->{action} // 'list';
+        return uac::json(list_projects($config, $request))  if $action eq 'list';
+        return uac::json(save_project($config, $request))   if $action eq 'save';
+        return uac::json(set_studios($config, $request))    if $action eq 'studios';
+        return uac::json(delete_project($config, $request)) if $action eq 'delete';
+        ActionError->throw(error => 'invalid action');
+    }
+
     my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
     $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
-    my $out = template::process($config, template::check($config, 'projects-header.html'), $headerParams);
-
-    if (defined $params->{action}) {
-        return $out . save_project($config, $request) if ($params->{action} eq 'save');
-        return $out . delete_project($config, $request) if ($params->{action} eq 'delete');
-        return $out . assign_studio($config, $request) if ($params->{action} eq 'assign_studio');
-        return $out . unassign_studio($config, $request) if ($params->{action} eq 'unassign_studio');
-    }
-    $config->{access}->{write} = 0;
+    my $out = template::process($config, template::check($config, 'default.html'), $headerParams);
     return $out . show_projects($config, $request);
 }
 
-# global admin: any project; project admin / update_project holder: only the current project
-sub can_edit_project {
-    my ($request, $pid) = @_;
-    my $p = $request->{permissions};
-    return 1 if $p->{is_global_admin};
-    return 0 unless ($pid // '') =~ /^\d+$/ && $pid == $request->{project_id};
-    return ($p->{is_project_admin} || ($p->{update_project} // '') eq '1') ? 1 : 0;
+# ---------------------------------------------------------------- helpers
+
+sub get_loc {
+    my ($config, $request) = @_;
+    return localization::get($config, { user => $request->{user}, file => 'projects.po,all.po' });
 }
 
-sub delete_project {
+sub text {
+    my ($loc, $key, @args) = @_;
+    my $text = $loc->{$key} // $key;
+    $text =~ s/\{(\d+)\}/$args[$1] \/\/ ''/ge;
+    return $text;
+}
+sub deny { PermissionError->throw(error => text(@_)) }
+sub fail { UserError->throw(error => text(@_)) }
+
+sub allowed {
+    my ($request, $permission) = @_;
+    return (($request->{permissions}->{$permission} // '') eq '1') ? 1 : 0;
+}
+
+# globaler Admin: jedes Projekt; Projekt-Admin oder update_project: nur das aktuelle Projekt
+sub can_edit_project {
+    my ($request, $pid) = @_;
+    my $perm = $request->{permissions};
+    return 0 unless ($pid // '') =~ /^\d+$/;
+    return 1 if $perm->{is_global_admin};
+    return 0 unless $pid == ($request->{params}->{checked}->{project_id} // 0);
+    return ($perm->{is_project_admin} || allowed($request, 'update_project')) ? 1 : 0;
+}
+
+# Projekte, die der Anwender sehen darf: globaler Admin alle, sonst nur das aktuelle
+sub visible_projects {
     my ($config, $request) = @_;
+    my $projects = project::get($config);
+    return $projects if $request->{permissions}->{is_global_admin};
+    my $pid = $request->{params}->{checked}->{project_id} // 0;
+    return [ grep { $_->{project_id} == $pid } @$projects ];
+}
 
-    my $permissions = $request->{permissions};
-    unless ($permissions->{delete_project} == 1) {
-        PermissionError->throw(error=>'Missing permission to delete_project');
+# Kontext fuer show-image.cgi: Bilddateien sind global, es braucht nur ein gueltiges Projekt/Studio
+sub image_context {
+    my ($config, $request) = @_;
+    my $p = $request->{params}->{checked};
+    my $sid = $p->{studio_id} // 0;
+    unless ($sid > 0) {
+        my $first = project::get_studio_assignments($config, { project_id => $p->{project_id} })->[0];
+        $sid = $first ? $first->{studio_id} : 0;
+    }
+    return { project_id => $p->{project_id}, studio_id => $sid };
+}
+
+# Anzahl Sendereihen je Projekt und Studio (Studios mit Sendereihen koennen nicht entfernt werden)
+sub series_counts {
+    my ($config) = @_;
+    my $rows = db::get(db::connect($config),
+        'select project_id, studio_id, count(*) n from calcms_project_series group by project_id, studio_id', []);
+    my %n;
+    $n{ $_->{project_id} }{ $_->{studio_id} } = $_->{n} for @$rows;
+    return \%n;
+}
+
+# ---------------------------------------------------------------- list
+
+sub list_projects {
+    my ($config, $request) = @_;
+    my $loc  = get_loc($config, $request);
+    deny($loc, 'error_not_allowed') unless allowed($request, 'read_project');
+
+    my $perm = $request->{permissions};
+    my $p    = $request->{params}->{checked};
+
+    # Studios: globaler Admin sieht alle (zum Zuordnen), sonst nur die des aktuellen Projekts
+    my $studios = $perm->{is_global_admin}
+        ? studios::get($config)
+        : studios::get($config, { project_id => $p->{project_id} });
+    my %studio_name = map { $_->{id} => $_->{name} } @$studios;
+
+    my $series = series_counts($config);
+    my $assignments = project::get_studio_assignments($config, {});
+    my %assigned;
+    push @{ $assigned{ $_->{project_id} } }, $_->{studio_id} for @$assignments;
+
+    my $can_delete = allowed($request, 'delete_project');
+    my $can_assign = allowed($request, 'assign_project_studio');
+    my @out;
+    for my $pr (@{ visible_projects($config, $request) }) {
+        my $pid = $pr->{project_id};
+        my @st = map { +{
+                id     => 0 + $_,
+                name   => $studio_name{$_} // "#$_",
+                series => $series->{$pid}{$_} // 0,
+            } }
+            sort { lc($studio_name{$a} // '') cmp lc($studio_name{$b} // '') }
+            grep { exists $studio_name{$_} || $perm->{is_global_admin} } @{ $assigned{$pid} // [] };
+        push @out, {
+            pid        => 0 + $pid,
+            name       => $pr->{name}       // '',
+            title      => $pr->{title}      // '',
+            subtitle   => $pr->{subtitle}   // '',
+            start_date => $pr->{start_date} // '',
+            end_date   => $pr->{end_date}   // '',
+            email      => $pr->{email}      // '',
+            image      => $pr->{image}      // '',
+            current    => ($pid == ($p->{project_id} // 0)) ? 1 : 0,
+            studios    => \@st,
+            can_update => can_edit_project($request, $pid),
+            can_assign => $can_assign,
+            can_delete => $can_delete,
+        };
     }
 
-    my $params  = $request->{params}->{checked};
-    my $columns = project::get_columns($config);
+    return {
+        project_id => $p->{project_id},
+        studio_id  => $p->{studio_id},
+        image      => image_context($config, $request),
+        can        => {
+            create_project        => allowed($request, 'create_project'),
+            assign_project_studio => $can_assign,
+            read_image            => allowed($request, 'read_image'),
+        },
+        studios  => [ map { +{ id => 0 + $_->{id}, name => $_->{name} } } sort { lc($a->{name}) cmp lc($b->{name}) } @$studios ],
+        projects => [ sort { $b->{end_date} cmp $a->{end_date} || lc($a->{title}) cmp lc($b->{title}) } @out ],
+    };
+}
 
-    my $entry = {};
-    for my $param (keys %$params) {
-        if (exists $columns->{$param}) {
-            $entry->{$param} = $params->{$param} || '';
-        }
+# ---------------------------------------------------------------- save
+
+sub check_fields {
+    my ($config, $loc, $entry) = @_;
+    fail($loc, 'error_name_missing') if $entry->{name} eq '';
+    fail($loc, 'error_title_missing') if $entry->{title} eq '';
+    fail($loc, 'error_too_long', $loc->{label_name}, 32)      if length($entry->{name})     > 32;
+    fail($loc, 'error_too_long', $loc->{label_title}, 100)    if length($entry->{title})    > 100;
+    fail($loc, 'error_too_long', $loc->{label_subtitle}, 100) if length($entry->{subtitle}) > 100;
+    fail($loc, 'error_too_long', $loc->{label_email}, 100)    if length($entry->{email})    > 100;
+    fail($loc, 'error_too_long', $loc->{label_image}, 100)    if length($entry->{image})    > 100;
+    fail($loc, 'error_email_invalid')
+        if $entry->{email} ne '' && $entry->{email} !~ /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    for my $k ('start_date', 'end_date') {
+        fail($loc, 'error_date_invalid', $loc->{"label_$k"}) unless $entry->{$k} =~ /^\d{4}-\d\d-\d\d$/;
     }
+    fail($loc, 'error_date_order') if $entry->{end_date} lt $entry->{start_date};
 
-    my $project_id = $params->{pid} || '';
-
-    if ($project_id ne '') {
-        local $config->{access}->{write} = 1;
-        $entry->{project_id} = $project_id;
-        delete $entry->{studio_id};
-        project::delete($config, $entry);
-        uac::print_info("Project deleted");
+    # Name eindeutig (auch beim Umbenennen)
+    for my $pr (@{ project::get($config, { name => $entry->{name} }) }) {
+        fail($loc, 'error_name_exists', $entry->{name})
+            if !defined $entry->{project_id} || $pr->{project_id} != $entry->{project_id};
     }
 }
 
 sub save_project {
     my ($config, $request) = @_;
+    my $loc = get_loc($config, $request);
+    my $p   = $request->{params}->{checked};
+    my $pid = $p->{pid};
 
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-
-    #filter entry for studio columns
-    my $columns = project::get_columns($config);
-    my $entry   = {};
-    for my $param (keys %$params) {
-        if (exists $columns->{$param}) {
-            $entry->{$param} = $params->{$param} || '';
-        }
-    }
-
-    my $project_id = $params->{pid} || '';
-    if ($project_id ne '') {
-        unless ($permissions->{update_project} == 1) {
-            PermissionError->throw(error=>'Missing permission to update_project');
-        }
-        PermissionError->throw(error => 'Missing permission to update this project')
-            unless can_edit_project($request, $project_id);
-
-         $entry->{project_id} = $project_id;
-        delete $entry->{studio_id};
-
-        local $config->{access}->{write} = 1;
-        project::update($config, $entry);
-        uac::print_info("project saved");
+    if (defined $pid) {
+        deny($loc, 'error_not_allowed') unless can_edit_project($request, $pid);
+        deny($loc, 'error_project_not_found') unless @{ project::get($config, { project_id => $pid }) };
     } else {
-        unless ($permissions->{create_project} == 1) {
-            PermissionError->throw(error=>'Missing permission to create_project');
-        }
-        my $projects = project::get($config, { name => $entry->{name} });
-        if (scalar @$projects > 0) {
-            ExistError->throw(error=> "project with name '$entry->{name}' already exists");
+        deny($loc, 'error_not_allowed') unless allowed($request, 'create_project');
     }
-        delete $entry->{project_id};
-        delete $entry->{studio_id};
 
-        local $config->{access}->{write} = 1;
-        project::insert($config, $entry);
-        uac::print_info("project created");
-    }
-}
+    my $entry = { map { $_ => $p->{$_} // '' } qw(name title subtitle start_date end_date email image) };
+    $entry->{project_id} = $pid if defined $pid;
+    check_fields($config, $loc, $entry);
 
-sub assign_studio {
-    my ($config, $request) = @_;
-
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{assign_project_studio} == 1) {
-        PermissionError->throw(error=>'Missing permission to assign_project_studio');
-        }
-
-    for my $param ('pid', 'sid') {
-        unless (defined $params->{$param}) {
-            ParamError->throw(error=> 'missing ' . $param);
-            return;
-        }
-    }
     local $config->{access}->{write} = 1;
-    project::assign_studio(
-        $config,
-        {
-            project_id => $params->{pid},
-            studio_id  => $params->{sid}
-        }
-    );
-    uac::print_info("project assigned");
-
+    if (defined $pid) {
+        project::update($config, $entry);
+        return { status => 'updated', pid => $pid };
+    }
+    my $id = project::insert($config, $entry);
+    return { status => 'created', pid => $id };
 }
 
-# TODO: unassign series from studio
-sub unassign_studio {
+# ---------------------------------------------------------------- studios
+
+# setzt die Studios eines Projekts; Studios mit Sendereihen in diesem Projekt bleiben (Daten haengen daran)
+sub set_studios {
     my ($config, $request) = @_;
+    my $loc = get_loc($config, $request);
+    my $p   = $request->{params}->{checked};
+    my $pid = $p->{pid};
 
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{assign_project_studio} == 1) {
-        PermissionError->throw(error=>'Missing permission to assign_project_studio');
+    deny($loc, 'error_not_allowed') unless allowed($request, 'assign_project_studio');
+    deny($loc, 'error_project_not_found') unless defined $pid && @{ project::get($config, { project_id => $pid }) };
+
+    my %wanted  = %{ $p->{studio_ids} // {} };
+    my %known   = map { $_->{id} => $_->{name} } @{ studios::get($config) };
+    my @current = map { $_->{studio_id} } @{ project::get_studio_assignments($config, { project_id => $pid }) };
+    my $series  = series_counts($config)->{$pid} // {};
+
+    for my $sid (keys %wanted) { fail($loc, 'error_studio_unknown') unless exists $known{$sid} }
+    my ($add, $remove) = entry::diff_ids(\@current, \%wanted);
+    my @add    = @$add;
+    my @remove = @$remove;
+    for my $sid (@remove) {
+        fail($loc, 'error_studio_has_series', $known{$sid} // $sid, $series->{$sid}) if $series->{$sid};
     }
 
-    for my $param ('pid', 'sid') {
-        unless (defined $params->{$param}) {
-            ParamError->throw(error=> 'missing ' . $param);
-            return;
-        }
-    }
     local $config->{access}->{write} = 1;
-    project::unassign_studio(
-        $config,
-        {
-            project_id => $params->{pid},
-            studio_id  => $params->{sid}
-        }
-    );
-    uac::print_info("project unassigned");
-
+    project::unassign_studio($config, { project_id => $pid, studio_id => $_ }) for @remove;
+    project::assign_studio($config, { project_id => $pid, studio_id => $_ }) for @add;
+    return { status => 'assigned', pid => $pid, added => scalar @add, removed => scalar @remove };
 }
 
+# ---------------------------------------------------------------- delete
+
+sub delete_project {
+    my ($config, $request) = @_;
+    my $loc = get_loc($config, $request);
+    my $p   = $request->{params}->{checked};
+    my $pid = $p->{pid};
+
+    deny($loc, 'error_not_allowed') unless allowed($request, 'delete_project');
+    deny($loc, 'error_project_not_found') unless defined $pid && @{ project::get($config, { project_id => $pid }) };
+    fail($loc, 'error_delete_current') if $pid == ($p->{project_id} // 0);
+    # an Studios haengen Sendereihen, Sendungen und Rechte: erst die Studios entfernen
+    fail($loc, 'error_project_has_studios')
+        if @{ project::get_studio_assignments($config, { project_id => $pid }) };
+
+    local $config->{access}->{write} = 1;
+    db::put(db::connect($config), 'delete from calcms_project_admins where project_id=?', [$pid]);
+    project::delete($config, { project_id => $pid });
+    return { status => 'deleted', pid => $pid };
+}
+
+# ---------------------------------------------------------------- html
+
+# nur das Geruest: Menue, Texte; Karten und Dialoge baut js/projects.js
 sub show_projects {
     my ($config, $request) = @_;
+    my $params = $request->{params}->{checked};
+    my $loc    = get_loc($config, $request);
+    deny($loc, 'error_not_allowed') unless allowed($request, 'read_project');
 
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-
-    unless ($permissions->{read_project} == 1) {
-        PermissionError->throw(error=>'Missing permission to read_project');
-    }
-
-    my $projects = project::get($config);
-    my $studios  = $permissions->{is_global_admin}
-        ? studios::get($config)
-        : studios::get($config, { project_id => $request->{project_id} });
-    $projects = [ grep { $_->{project_id} == $request->{project_id} } @$projects ]
-        unless $permissions->{is_global_admin};
-
-    my @projects = reverse sort { $a->{end_date} cmp $b->{end_date} } (@$projects);
-    $projects = \@projects;
-
-    for my $project (@$projects) {
-
-        # get assigned studios
-        my $project_studio_assignements =
-          project::get_studio_assignments($config, { project_id => $project->{project_id} });
-        $project->{pid} = $project->{project_id};
-        $project->{can_update} = can_edit_project($request, $project->{project_id});
-        # get assigned studios by id
-        my $assigned_studio_by_id = { map { $_->{studio_id} => 1 } @$project_studio_assignements };
-        my $assigned_studios   = [];
-        my $unassigned_studios = [];
-        for my $studio (@$studios) {
-            my %studio = %$studio;
-            $studio        = \%studio;
-            $studio->{pid} = $project->{pid};
-            $studio->{sid} = $studio->{id};
-            if (defined $assigned_studio_by_id->{ $studio->{id} }) {
-                push @$assigned_studios, $studio;
-            } else {
-                push @$unassigned_studios, $studio;
-            }
-        }
-        $project->{assigned_studios}   = $assigned_studios;
-        $project->{unassigned_studios} = $unassigned_studios;
-
-        if ((defined $params->{setImage}) && ($project->{pid} eq $params->{pid})) {
-            $project->{image} = $params->{setImage};
-        }
-    }
-
-    $params->{projects} = $projects;
-    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'projects.po' });
-    uac::set_template_permissions($permissions, $params);
-
+    $params->{loc} = $loc;
+    uac::set_template_permissions($request->{permissions}, $params);
     return template::process($config, $params->{template}, $params);
 }
 
@@ -242,20 +301,16 @@ sub check_params {
     my ($config, $params) = @_;
     my $checked = {};
 
-    #template
-    my $template = '';
-    $template = template::check($config, $params->{template}, 'projects');
-    $checked->{template} = $template;
+    $checked->{template} = template::check($config, $params->{template}, 'projects');
+    $checked->{action}   = entry::element_of($params->{action}, ['list', 'save', 'studios', 'delete']);
 
-    $checked->{action} = entry::element_of($params->{action},
-        ['save', 'delete', 'assign_studio', 'unassign_studio']);
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'default_studio_id', 'pid', 'json' ]);
+    entry::set_strings($checked, $params, [ 'name', 'title', 'subtitle', 'start_date', 'end_date', 'image', 'email' ]);
 
-    entry::set_strings($checked, $params, [
-        'name', 'title', 'subtitle', 'start_date', 'end_date', 'image', 'email', 'setImage' ]);
-
-    entry::set_numbers($checked, $params, [
-        'project_id', 'studio_id', 'default_studio_id', 'pid', 'sid']);
-
+    # studio_ids=1,2,3 (leer = alle entfernen)
+    $checked->{studio_ids} = entry::id_set($params->{studio_ids});
     return $checked;
 }
 
+#do not delete last line!
+1;

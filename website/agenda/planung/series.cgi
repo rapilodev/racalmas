@@ -63,8 +63,8 @@ sub main {
         list_series => \&list_series,
         save_schedule => \&save_schedule,
         delete_schedule => \&delete_schedule,
-        add_user => \&add_user,
-        remove_user => \&remove_user,
+        list_members => \&list_members,
+        set_members => \&set_members,
         save_series => \&save_series,
         create_series => \&save_series,
         delete_series => \&delete_series,
@@ -529,67 +529,78 @@ sub reassign_event {
     });
 }
 
-sub add_user {
+# ---- Mitglieder einer Sendereihe (gleiches Verfahren wie Rollen eines Nutzers, Studios eines Projekts)
+
+# Kandidaten: Nutzer mit Rechten in diesem Studio, dazu die aktuellen Mitglieder (auch ohne Rechte, damit man sie entfernen kann)
+sub series_member_data {
+    my ($config, $params) = @_;
+    my %ids = map { $_ => $params->{$_} } qw(project_id studio_id series_id);
+    my $members = series::get_users($config, \%ids);
+    my $studio  = uac::get_users_by_studio($config, { project_id => $ids{project_id}, studio_id => $ids{studio_id} }) // [];
+    my %member = map { (0 + $_->{id}) => 1 } @$members;
+    my %in_studio = map { (0 + $_->{id}) => 1 } @$studio;
+    my %user = map { (0 + $_->{id}) => $_ } @$studio, @$members;
+    return (\%user, \%member, \%in_studio);
+}
+
+sub check_series_members_request {
     my ($config, $request) = @_;
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-
-    PermissionError->throw(
-        error => "missing permission to assign_series_member")
-        unless $permissions->{assign_series_member} == 1;
-
-    for my $param ('project_id', 'studio_id', 'series_id', 'user_id') {
-        ParamError->throw(error => "maissing $param") if $params->{$param} eq '';
-    }
-
+    my $params = $request->{params}->{checked};
+    ParamError->throw(error => "missing $_") for uac::missing($params, 'project_id', 'studio_id', 'series_id');
     AssignError->throw(error => 'series is not assigned to project!')
         unless project::is_series_assigned($config, $params) == 1;
+}
 
-    AssignError->throw(error => 'user is not a member of this studio')
-        unless grep { $_->{id} == $params->{user_id} }
-            @{ uac::get_users_by_studio($config, { uac::set($params, 'project_id', 'studio_id') }) };
+sub list_members {
+    my ($config, $request) = @_;
+    my $permissions = $request->{permissions};
+    PermissionError->throw(error => 'Missing permission to read_series')
+        unless ($permissions->{read_series} // '') eq '1';
+    check_series_members_request($config, $request);
 
-
-    local $config->{access}->{write} = 1;
-    series::add_user($config, {
-        uac::set($params, 'project_id', 'studio_id', 'series_id', 'user_id'),
-        user => $request->{user}
-    });
+    my ($user, $member, $in_studio) = series_member_data($config, $request->{params}->{checked});
+    my @users = map { +{
+            id        => 0 + $_,
+            name      => $user->{$_}->{name} // '',
+            full_name => $user->{$_}->{full_name} // '',
+            member    => $member->{$_} ? 1 : 0,
+            in_studio => $in_studio->{$_} ? 1 : 0,
+        } }
+        sort { lc($user->{$a}->{full_name} || $user->{$a}->{name} // '') cmp lc($user->{$b}->{full_name} || $user->{$b}->{name} // '') }
+        keys %$user;
     return uac::json({
-       "entry" => {
-            uac::set($params, 'project_id', 'studio_id', 'series_id', 'user_id'),
-            user => $request->{user}
+        users => \@users,
+        can   => {
+            add    => (($permissions->{assign_series_member} // '') eq '1') ? 1 : 0,
+            remove => (($permissions->{remove_series_member} // '') eq '1') ? 1 : 0,
         },
-        "status" => "added"
     });
 }
 
-sub remove_user {
+# setzt die Mitglieder (user_ids=1,2,3); Hinzufuegen braucht assign_series_member, Entfernen remove_series_member
+sub set_members {
     my ($config, $request) = @_;
-
     my $params      = $request->{params}->{checked};
     my $permissions = $request->{permissions};
-    PermissionError->throw(
-        error => 'Missing permission to remove_series_member')
-        unless $permissions->{remove_series_member} == 1;
+    check_series_members_request($config, $request);
+    ParamError->throw(error => 'missing user_ids') unless defined $params->{user_ids};
 
-    for my $param ('project_id', 'studio_id', 'series_id', 'user_id') {
-        ParamError->throw(error => "missing $param") if $params->{$param} eq '';
+    my ($user, $member, $in_studio) = series_member_data($config, $params);
+    my ($add, $remove) = entry::diff_ids([ keys %$member ], $params->{user_ids});
+
+    PermissionError->throw(error => 'Missing permission to assign_series_member')
+        if @$add && ($permissions->{assign_series_member} // '') ne '1';
+    PermissionError->throw(error => 'Missing permission to remove_series_member')
+        if @$remove && ($permissions->{remove_series_member} // '') ne '1';
+    for my $id (@$add) {
+        AssignError->throw(error => 'user is not a member of this studio') unless $in_studio->{$id};
     }
 
-    AssignError->throw(error => 'series is not assigned to project!')
-        unless project::is_series_assigned($config, $params) == 1;
-
     local $config->{access}->{write} = 1;
-    series::remove_user($config, {
-        uac::set($params, 'project_id', 'studio_id', 'series_id', 'user_id')
-    });
-    return uac::json({
-        "entry" => {
-            uac::set($params, 'project_id', 'studio_id', 'series_id', 'user_id'),
-        },
-        "status" => "user removed"
-    });
+    my %ids = map { $_ => $params->{$_} } qw(project_id studio_id series_id);
+    series::remove_user($config, { %ids, user_id => $_ }) for @$remove;
+    series::add_user($config, { %ids, user_id => $_, user => $request->{user} }) for @$add;
+    return uac::json({ status => 'members saved', added => scalar @$add, removed => scalar @$remove });
 }
 
 sub list_series {
@@ -954,7 +965,7 @@ sub check_params {
         [ qw(show_series list_series
             create_series delete_series save_series
             save_schedule delete_schedule
-            add_user remove_user
+            list_members set_members
             assign_event unassign_event reassign_event
             preview_rebuild_episodes
             set_rebuild_episodes
@@ -985,6 +996,9 @@ sub check_params {
         $checked->{create_events}  = 0;
         $checked->{publish_events} = 0;
     }
+
+    # Mitglieder: user_ids=1,2,3 (leer = alle entfernen)
+    $checked->{user_ids} = entry::id_set($params->{user_ids});
 
     entry::set_numbers($checked, $params, [
         'frequency',      'duration', 'default_duration', 'create_events',
@@ -1021,3 +1035,5 @@ sub check_params {
     }
     return $checked;
 }
+
+

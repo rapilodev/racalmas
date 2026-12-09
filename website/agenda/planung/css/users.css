@@ -12,11 +12,6 @@
 #user_list .series .chip { max-width: 14rem; }
 
 
-/* Rechte-Liste im Nutzer-Dialog */
-#dialog .role-list { display: flex; flex-direction: column; gap: .4rem; min-width: min(26rem, 86vw); }
-#dialog .role-list .role.locked { opacity: .5; }
-#dialog .role-list .role label { pointer-events: auto; cursor: pointer; }
-#dialog .role-list .role.locked label { cursor: not-allowed; }
-#dialog .role-list small { opacity: .6; }
+/* Sendereihen im Nutzer-Dialog (Rechte-Liste: .check-list aus default.css) */
 #dialog .tab-series { display: flex; flex-direction: column; gap: .3rem; margin-top: 1rem; }
 #dialog .tab-series .chips { max-height: 5rem; overflow-y: auto; }

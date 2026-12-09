@@ -51,3 +51,24 @@ msgstr "Eintragen"
 
 msgid "label_event_deleted"
 msgstr "Die Sendung wurde gelöscht"
+
+msgid "button_select_image"
+msgstr "Logo wählen"
+
+msgid "button_remove_image"
+msgstr "Logo entfernen"
+
+msgid "button_close"
+msgstr "Schließen"
+
+msgid "button_search"
+msgstr "Suchen"
+
+msgid "button_save"
+msgstr "Speichern"
+
+msgid "button_delete"
+msgstr "Löschen"
+
+msgid "button_create"
+msgstr "Anlegen"

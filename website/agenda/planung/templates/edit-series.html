@@ -462,76 +462,24 @@
 </div>
 
 <TMPL_UNLESS has_single_events>
-<!-- series members -->
+<!-- series members: Liste; bearbeitet wird im Dialog (js/edit-series.js, Zuordnung wie Rollen/Studios) -->
 <div id="tabs-members" class="scrollable">
-    <table>
-
-    <!-- add members -->
     <TMPL_IF .allow.update_series>
-    <tr>
-        <td>
-            <button onclick="edit_series_members('<TMPL_VAR .series_id escape=js>')" style="float:left">
-                <sprite-icon name="person-edit"></sprite-icon>
-                <TMPL_VAR .loc.button_edit_member>
-            </button>
-        </td>
-        <td colspan="2">
-            <TMPL_IF .allow.assign_series_member>
-            <div class="edit_series_members_<TMPL_VAR .series_id>" style="display:none;">
-                <form>
-                    <input type="hidden" name="project_id" value="<TMPL_VAR .project_id>">
-                    <input type="hidden" name="studio_id"  value="<TMPL_VAR .studio_id>">
-                    <input type="hidden" name="series_id"  value="<TMPL_VAR .series_id>">
-                    <input type="hidden" name="action"     value="add_user">
-                    <search-select name="user_id">
-                        <option value=""><TMPL_VAR .loc.label_choose_member></option>
-                    <TMPL_LOOP studio_users>
-                        <option value="<TMPL_VAR user_id>">
-                            <sprite-icon name="person"></sprite-icon>
-                            <TMPL_VAR full_name>
-                        </option>
-                    </TMPL_LOOP>
-                    </search-select>
-                    <button onclick="addUser($(this).closest('form'));return false">
-                        <sprite-icon name="person-add"></sprite-icon>
-                        <TMPL_VAR .loc.button_add_member>
-                    </button>
-                </form>
-            </div>
-            </TMPL_IF>
-
-        </div>
-        </td>
+    <button id="edit_members"
+        data-project_id="<TMPL_VAR .project_id>" data-studio_id="<TMPL_VAR .studio_id>" data-series_id="<TMPL_VAR .series_id>">
+        <sprite-icon name="person-edit"></sprite-icon>
+        <TMPL_VAR .loc.button_edit_member>
+    </button>
     </TMPL_IF>
-    </tr>
-
-    <!-- view members -->
+    <table class="list members">
     <TMPL_LOOP series_users>
-    <tr id="edit_series_members_<TMPL_VAR user_id>">
-        <td>
-            <sprite-icon name="person"></sprite-icon>
-            <TMPL_VAR full_name>
-        </td>
-
-        <TMPL_IF .allow.remove_series_member>
-        <td>
-        <div style="display:none" class="edit_series_members_<TMPL_VAR .series_id>">
-            <button value="remove user"
-                onclick="commitRemoveUser('<TMPL_VAR .project_id>','<TMPL_VAR .studio_id>','<TMPL_VAR .series_id>','<TMPL_VAR user_id>');return false;"
-            >
-            <sprite-icon name="person-remove"></sprite-icon>
-            <TMPL_VAR .loc.button_remove_member>
-            </button>
-        </div>
-        </td>
-
-        <td class="label" style="display:none;max-width:10em;">
-            <TMPL_VAR .loc.added> <TMPL_VAR .loc.at> <TMPL_VAR modified_at> <TMPL_VAR .loc.by> <TMPL_VAR modified_by>
-        </td>
-        </TMPL_IF>
+    <tr>
+        <td><sprite-icon name="person"></sprite-icon> <TMPL_IF full_name><TMPL_VAR full_name><TMPL_ELSE><TMPL_VAR name></TMPL_IF></td>
+        <td class="hint"><TMPL_VAR .loc.added> <span class="fmt-datetime"><TMPL_VAR modified_at></span> <TMPL_VAR .loc.by> <TMPL_VAR modified_by></td>
     </tr>
     </TMPL_LOOP>
     </table>
+    <TMPL_UNLESS series_users><div class="empty"><TMPL_VAR .loc.label_no_members></div></TMPL_UNLESS>
 </div><!-- end series members -->
 </TMPL_UNLESS> <!-- end has single events-->
 
@@ -581,3 +529,5 @@
 </body>
 </html>
 </TMPL_IF>
+
+

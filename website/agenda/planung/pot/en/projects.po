@@ -10,18 +10,6 @@ msgstr "cancel"
 msgid "button_add_project"
 msgstr "add project"
 
-msgid "button_remove_project"
-msgstr "remove project"
-
-msgid "button_assign_studio"
-msgstr "assign studio"
-
-msgid "button_assign_studios"
-msgstr "assign studios"
-
-msgid "button_unassign_studio"
-msgstr "unassign studio"
-
 msgid "button_create"
 msgstr "create"
 
@@ -31,26 +19,8 @@ msgstr "save"
 msgid "button_delete"
 msgstr "delete"
 
-msgid "label_select_studio"
-msgstr "select"
-
-msgid "label_assign_studios"
-msgstr "assign studios"
-
-msgid "label_assign_studio"
-msgstr "assign studio"
-
-msgid "button_edit"
-msgstr "edit"
-
-msgid "button_change"
-msgstr "edit studios"
-
-msgid "button_show_changes"
-msgstr "show changes"
-
 msgid "label_name"
-msgstr "name"
+msgstr "Identifier"
 
 msgid "label_title"
 msgstr "title"
@@ -64,9 +34,6 @@ msgstr "start date"
 msgid "label_end_date"
 msgstr "end date"
 
-msgid "label_activity"
-msgstr "active"
-
 msgid "label_image"
 msgstr "logo"
 
@@ -76,3 +43,104 @@ msgstr "email"
 msgid "label_studios"
 msgstr "Studios"
 
+msgid "label_tab_project"
+msgstr "Project"
+
+msgid "title_new_project"
+msgstr "New project"
+
+msgid "title_edit_project"
+msgstr "Edit project: {0}"
+
+msgid "title_view_project"
+msgstr "Project: {0}"
+
+msgid "label_current_project"
+msgstr "current project"
+
+msgid "label_status_planned"
+msgstr "planned"
+
+msgid "label_status_active"
+msgstr "active"
+
+msgid "label_status_ended"
+msgstr "ended"
+
+msgid "label_no_studios"
+msgstr "no studios"
+
+msgid "label_no_projects"
+msgstr "There are no projects yet."
+
+msgid "label_no_match"
+msgstr "No project matches the search."
+
+msgid "label_projects_count"
+msgstr "{0} projects"
+
+msgid "label_projects_hidden"
+msgstr "{0} ended hidden"
+
+msgid "label_show_past"
+msgstr "Show ended projects"
+
+msgid "label_series_count"
+msgstr "{0} series"
+
+msgid "hint_studios"
+msgstr "Studios that belong to this project."
+
+msgid "hint_studio_locked"
+msgstr "Has series in this project and cannot be removed."
+
+msgid "label_project_created"
+msgstr "Project created"
+
+msgid "label_project_deleted"
+msgstr "Project deleted"
+
+msgid "ask_delete_project"
+msgstr "Delete project “{0}”"
+
+msgid "error_not_allowed"
+msgstr "You are not allowed to do this."
+
+msgid "error_project_not_found"
+msgstr "Project not found."
+
+msgid "error_name_missing"
+msgstr "Please enter an identifier."
+
+msgid "error_title_missing"
+msgstr "Please enter a title."
+
+msgid "error_name_exists"
+msgstr "A project with the identifier “{0}” already exists."
+
+msgid "error_too_long"
+msgstr "{0} may be at most {1} characters long."
+
+msgid "error_email_invalid"
+msgstr "The e-mail address is invalid."
+
+msgid "error_date_invalid"
+msgstr "{0}: please enter a valid date."
+
+msgid "error_dates_missing"
+msgstr "Please enter start and end."
+
+msgid "error_date_order"
+msgstr "The end must not be before the start."
+
+msgid "error_studio_unknown"
+msgstr "Unknown studio."
+
+msgid "error_studio_has_series"
+msgstr "Studio “{0}” has {1} series in this project and cannot be removed."
+
+msgid "error_delete_current"
+msgstr "The currently selected project cannot be deleted."
+
+msgid "error_project_has_studios"
+msgstr "Studios are still assigned to this project. Please remove them first."

@@ -10,24 +10,6 @@ msgstr "Abbrechen"
 msgid "button_add_project"
 msgstr "Projekt anlegen"
 
-msgid "button_remove_project"
-msgstr "Projekt löschen"
-
-msgid "button_assign_studios"
-msgstr "Studios hinzufügen"
-
-msgid "button_assign_studio"
-msgstr "Studio hinzufügen"
-
-msgid "button_unassign_studio"
-msgstr "Studio entfernen"
-
-msgid "button_edit"
-msgstr "Bearbeiten"
-
-msgid "button_change"
-msgstr "Studios zuordnen"
-
 msgid "button_create"
 msgstr "Anlegen"
 
@@ -37,17 +19,8 @@ msgstr "Speichern"
 msgid "button_delete"
 msgstr "Löschen"
 
-msgid "label_select_studio"
-msgstr "wählen"
-
-msgid "label_assign_studios"
-msgstr "Studios hinzufügen"
-
-msgid "label_assign_studio"
-msgstr "Studio hinzufügen"
-
 msgid "label_name"
-msgstr "ID"
+msgstr "Kennung"
 
 msgid "label_title"
 msgstr "Titel"
@@ -61,9 +34,6 @@ msgstr "Start"
 msgid "label_end_date"
 msgstr "Ende"
 
-msgid "label_activity"
-msgstr "aktiv"
-
 msgid "label_image"
 msgstr "Logo"
 
@@ -73,3 +43,104 @@ msgstr "E-Mail"
 msgid "label_studios"
 msgstr "Studios"
 
+msgid "label_tab_project"
+msgstr "Projekt"
+
+msgid "title_new_project"
+msgstr "Neues Projekt"
+
+msgid "title_edit_project"
+msgstr "Projekt bearbeiten: {0}"
+
+msgid "title_view_project"
+msgstr "Projekt: {0}"
+
+msgid "label_current_project"
+msgstr "aktuelles Projekt"
+
+msgid "label_status_planned"
+msgstr "geplant"
+
+msgid "label_status_active"
+msgstr "aktiv"
+
+msgid "label_status_ended"
+msgstr "beendet"
+
+msgid "label_no_studios"
+msgstr "keine Studios"
+
+msgid "label_no_projects"
+msgstr "Es gibt noch keine Projekte."
+
+msgid "label_no_match"
+msgstr "Kein Projekt passt zur Suche."
+
+msgid "label_projects_count"
+msgstr "{0} Projekte"
+
+msgid "label_projects_hidden"
+msgstr "{0} beendete ausgeblendet"
+
+msgid "label_show_past"
+msgstr "Beendete Projekte anzeigen"
+
+msgid "label_series_count"
+msgstr "{0} Sendereihen"
+
+msgid "hint_studios"
+msgstr "Studios, die zu diesem Projekt gehören."
+
+msgid "hint_studio_locked"
+msgstr "Hat Sendereihen in diesem Projekt und kann nicht entfernt werden."
+
+msgid "label_project_created"
+msgstr "Projekt angelegt"
+
+msgid "label_project_deleted"
+msgstr "Projekt gelöscht"
+
+msgid "ask_delete_project"
+msgstr "Projekt „{0}“ löschen"
+
+msgid "error_not_allowed"
+msgstr "Dazu fehlt die Berechtigung."
+
+msgid "error_project_not_found"
+msgstr "Projekt nicht gefunden."
+
+msgid "error_name_missing"
+msgstr "Bitte eine Kennung angeben."
+
+msgid "error_title_missing"
+msgstr "Bitte einen Titel angeben."
+
+msgid "error_name_exists"
+msgstr "Ein Projekt mit der Kennung „{0}“ gibt es bereits."
+
+msgid "error_too_long"
+msgstr "{0} darf höchstens {1} Zeichen lang sein."
+
+msgid "error_email_invalid"
+msgstr "Die E-Mail-Adresse ist ungültig."
+
+msgid "error_date_invalid"
+msgstr "{0}: bitte ein gültiges Datum angeben."
+
+msgid "error_dates_missing"
+msgstr "Bitte Start und Ende angeben."
+
+msgid "error_date_order"
+msgstr "Das Ende darf nicht vor dem Start liegen."
+
+msgid "error_studio_unknown"
+msgstr "Unbekanntes Studio."
+
+msgid "error_studio_has_series"
+msgstr "Studio „{0}“ hat {1} Sendereihen in diesem Projekt und kann nicht entfernt werden."
+
+msgid "error_delete_current"
+msgstr "Das gerade gewählte Projekt kann nicht gelöscht werden."
+
+msgid "error_project_has_studios"
+msgstr "Dem Projekt sind noch Studios zugeordnet. Bitte zuerst die Studios entfernen."

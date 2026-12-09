@@ -1,60 +1,12 @@
-/*
-#content .label {
-    width: 10ch;
-    color: var(--border-color);
-}
+/* Projekte: nur das Layout im Inneren der Karte und die Datumszeile im Dialog.
+   Panel, Raster, Chips, Vorschaubild, Listen, Dialog und Buttons kommen aus default.css. */
+#project_list .panel.project { display: flex; flex-direction: column; min-width: 0; }
+#project_list .panel-body { display: flex; gap: var(--space-md); min-width: 0; }
+#project_list .info { display: flex; flex: 1; flex-direction: column; gap: var(--space-sm); min-width: 0; }
+#project_list .description { margin: 0; padding-inline: 2px; }
+#project_list .dates { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-xs); font-size: .9rem; }
+#project_list .chips.studios { align-items: center; }
+#project_list a.email { overflow: hidden; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
 
-#content div.project {
-    min-width: 40ch;
-}
-
-#content div.editor,
-#content div.view {
-    clear: both;
-}
-
-#content div.editor div.right {
-    float: right;
-}
-
-#content div.editor div.buttons {
-    text-align: center;
-    padding: 0;
-}
-
-#content div.editor div.buttons button,
-#content div.editor div.buttons input {
-    margin-left: var(--space-md);
-}
-
-#content div.view {
-    text-align: left;
-}
-
-#content div.flex {
-    align-items: inherit;
-}
-
-body #content {
-    max-width: none;
-}
-
-.buttons {
-    display: flex;
-}
-
-#content .bottom,
-.bottom {
-    position: absolute;
-    bottom: var(--space-lg);
-}
-
-#content .bottom.right,
-.bottom.right {
-    right: var(--space-lg);
-}
-
-#content div.title {
-    font-size: var(--space-xl);
-}
-*/
+#dialog .row.dates { flex-wrap: wrap; gap: var(--gap); }
+#dialog .row.dates > div { flex: 1 1 12rem; }

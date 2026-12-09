@@ -49,11 +49,6 @@ function addCheckBoxHandler() {
     );
 }
 
-// show/hide series member edit
-function edit_series_members(series_id) {
-    $('.edit_series_members_' + series_id).toggle();
-}
-
 // show/hide schedule fields for all schedules
 function updateScheduleFields() {
     document.querySelectorAll('div.schedule').forEach(schedule => {
@@ -185,43 +180,32 @@ function checkFields() {
     });
 }
 
-async function addUser(form) {
-    let json = await postJson("series.cgi", {
-        action: "add_user",
-        project_id: form.find("input[name='project_id']").val(),
-        studio_id: form.find("input[name='studio_id']").val(),
-        series_id: form.find("input[name='series_id']").val(),
-        user_id: form.find("select[name='user_id'] option").filter(':selected').val(),
+// Mitglieder der Sendereihe: Dialog mit Zuordnungsliste (forms.js), gleiches Verfahren wie Rollen und Studios.
+// Zugewiesene sind vorausgewählt; ohne Recht zum Hinzufügen/Entfernen sind die betroffenen Einträge gesperrt.
+async function editSeriesMembers(btn) {
+    const ids = { project_id: btn.dataset.project_id, studio_id: btn.dataset.studio_id, series_id: btn.dataset.series_id };
+    const data = await getJson('series.cgi', { action: 'list_members', ...ids });
+    if (!data) return;
+    const members = data.users.filter(u => u.member).map(u => u.id);
+    const items = data.users.map(u => ({
+        id: u.id,
+        label: u.full_name || u.name,
+        note: [u.full_name ? u.name : '', u.in_studio ? '' : tr('label_member_no_rights')].filter(Boolean).join(' · '),
+        locked: u.member ? !data.can.remove : !data.can.add,
+        title: tr(u.member ? 'hint_member_remove_locked' : 'hint_member_add_locked'),
+    }));
+    const ui = showFormDialog({
+        title: escapeHtml(tr('button_edit_member')), width: 'min(30rem, 94vw)',
+        content: checkListHtml(items, members, { name: 'user', hint: tr('hint_members'), empty: tr('label_no_members') }),
+        buttons: { [tr('button_save')]: () => ui.submit(), [tr('button_cancel')]: closeDialog },
+    }, async form => {
+        const wanted = checkListValue(form, 'user');
+        closeDialog();
+        if (sameIds(wanted, members)) return;
+        if (!await postJson('series.cgi', { action: 'set_members', ...ids, user_ids: wanted.join(',') })) return;
+        showInfo(tr('label_saved'));
+        showSeries(ids.project_id, ids.studio_id, ids.series_id, '#tabs-members');
     });
-    if (!json) return;
-    showSeries(
-        form.find("input[name='project_id']").val(),
-        form.find("input[name='studio_id']").val(),
-        form.find("input[name='series_id']").val(),
-        "#tabs-members"
-    );
-    showInfo("User added");
-}
-
-function commitRemoveUser(project_id, studio_id, series_id, user_id) {
-    var loc = getLocalization();
-
-    let dialog = commitAction(
-        loc["button_remove_member"],
-        async function() {
-            let json = await postJson("series.cgi", {
-                action: "remove_user",
-                project_id: project_id,
-                studio_id: studio_id,
-                series_id: series_id,
-                user_id: user_id,
-            });
-            if (!json) return;
-            showInfo("User removed");
-            $('tr#edit_series_members_' + user_id).remove();
-            dialog.remove();
-        }
-    );
 }
 
 function commitDeleteSeries(project_id, studio_id, series_id) {
@@ -403,6 +387,8 @@ async function previewRebuildEpisodes(project_id, studio_id, series_id) {
 window.calcms??={};
 window.calcms.init_edit_series = async function(el) {
     await loadLocalization();
+
+    document.getElementById('edit_members')?.addEventListener('click', e => editSeriesMembers(e.currentTarget));
 
     showDateTimePicker('input.datetimepicker.start');
     showDatePicker('input.datetimepicker.end');

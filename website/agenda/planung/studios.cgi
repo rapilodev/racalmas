@@ -118,7 +118,7 @@ sub list_studios {
     for my $s (@$studios) {
         my $sid = $s->{id};
         push @out, {
-            id              => $sid,
+            id              => 0 + $sid,
             name            => $s->{name}        // '',
             description     => $s->{description} // '',
             location        => $s->{location}    // '',
