@@ -98,10 +98,10 @@ msgid "label_no_studio_selected"
 msgstr "Bitte ein Studio wählen und neu probieren"
 
 msgid "label_event_not_assigned_to_series"
-msgstr "Die Sendung ist keiner Sendereihe hinzugefügt"
+msgstr "Diese Sendung gehört noch zu keiner Serie"
 
 msgid "label_schedule_series"
-msgstr "Sendung planen"
+msgstr "Serie im Sendeplan eintragen"
 
 msgid "label_name"
 msgstr "Sendereihe"
@@ -149,10 +149,10 @@ msgid "label_edit_show"
 msgstr "Sendung bearbeiten"
 
 msgid "label_create_show"
-msgstr "Sendung anlegen"
+msgstr "Neue Sendung"
 
 msgid "label_create_schedule"
-msgstr "Sendung planen"
+msgstr "Neuer Sendeplatz"
 
 msgid "label_cal_nav_next"
 msgstr "weiter"
@@ -164,43 +164,61 @@ msgid "label_no_events"
 msgstr "Keine Sendungen"
 
 msgid "label_day_start"
-msgstr "Tagesbeginn"
+msgstr "Beginn des Sendetags"
 
 msgid "label_preproduced"
 msgstr "Vorproduziert"
 
 msgid "audio_too_long"
-msgstr "Audio zu lang: {0} min statt {1} min"
+msgstr "Audio ist zu lang: {0} Min. statt {1} Min."
 
 msgid "audio_too_short"
-msgstr "Audio zu kurz: {0} min statt {1} min"
+msgstr "Audio ist zu kurz: {0} Min. statt {1} Min."
 
 msgid "audio_no_file"
-msgstr "Keine Audiodatei"
+msgstr "Keine Audiodatei vorhanden"
 
 msgid "audio_wrong_file"
 msgstr "Falsche Audiodatei: {0}"
 
 msgid "audio_errors"
-msgstr "Fehler"
+msgstr "Probleme"
 
 msgid "audio_replay_gain"
-msgstr "Replay Gain"
+msgstr "Lautstärke-Angleichung (Replay Gain)"
 
 msgid "audio_size"
-msgstr "Groesse"
+msgstr "Dateigröße"
 
 msgid "audio_format"
-msgstr "Format"
+msgstr "Dateiformat"
 
 msgid "audio_library"
-msgstr "Bibliothek"
+msgstr "Audio-Archiv"
 
 msgid "audio_path"
-msgstr "Pfad"
+msgstr "Speicherort"
 
 msgid "audio_updated_at"
-msgstr "Aktualisiert"
+msgstr "Zuletzt geprüft"
 
 msgid "audio_modified_at"
-msgstr "Geaendert"
+msgstr "Zuletzt geändert"
+
+msgid "label_select_studio"
+msgstr "Bitte zuerst ein Studio auswählen"
+
+msgid "label_period"
+msgstr "Zeitraum"
+
+msgid "label_comments"
+msgstr "Kommentare"
+
+msgid "button_assign"
+msgstr "Zuordnen"
+
+msgid "button_close"
+msgstr "Schließen"
+
+msgid "button_delete"
+msgstr "Löschen"

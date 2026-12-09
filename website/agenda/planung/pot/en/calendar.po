@@ -98,10 +98,10 @@ msgid "label_no_studio_selected"
 msgstr "Please select studio and try again"
 
 msgid "label_event_not_assigned_to_series"
-msgstr "This event is not assigned to any series"
+msgstr "This show does not belong to a series yet"
 
 msgid "label_schedule_series"
-msgstr "schedule series"
+msgstr "Add series to schedule"
 
 msgid "label_name"
 msgstr "name"
@@ -143,10 +143,10 @@ msgid "label_edit_show"
 msgstr "Edit Show"
 
 msgid "label_create_show"
-msgstr "Create Show"
+msgstr "New show"
 
 msgid "label_create_schedule"
-msgstr "Create Schedule"
+msgstr "New schedule slot"
 
 msgid "label_cal_nav_next"
 msgstr "next"
@@ -159,43 +159,61 @@ msgid "label_no_events"
 msgstr "No shows"
 
 msgid "label_day_start"
-msgstr "Day start"
+msgstr "Start of broadcast day"
 
 msgid "label_preproduced"
 msgstr "Pre-produced"
 
 msgid "audio_too_long"
-msgstr "Audio too long: {0} min instead of {1} min"
+msgstr "Audio is too long: {0} min instead of {1} min"
 
 msgid "audio_too_short"
-msgstr "Audio too short: {0} min instead of {1} min"
+msgstr "Audio is too short: {0} min instead of {1} min"
 
 msgid "audio_no_file"
-msgstr "No audio file"
+msgstr "No audio file found"
 
 msgid "audio_wrong_file"
 msgstr "Wrong audio file: {0}"
 
 msgid "audio_errors"
-msgstr "Errors"
+msgstr "Problems"
 
 msgid "audio_replay_gain"
-msgstr "Replay gain"
+msgstr "Volume adjustment (replay gain)"
 
 msgid "audio_size"
-msgstr "Size"
+msgstr "File size"
 
 msgid "audio_format"
-msgstr "Format"
+msgstr "File format"
 
 msgid "audio_library"
-msgstr "Library"
+msgstr "Audio library"
 
 msgid "audio_path"
-msgstr "Path"
+msgstr "Location"
 
 msgid "audio_updated_at"
-msgstr "Updated"
+msgstr "Last checked"
 
 msgid "audio_modified_at"
-msgstr "Modified"
+msgstr "Last changed"
+
+msgid "label_select_studio"
+msgstr "Please select a studio first"
+
+msgid "label_period"
+msgstr "Period"
+
+msgid "label_comments"
+msgstr "Comments"
+
+msgid "button_assign"
+msgstr "Assign"
+
+msgid "button_close"
+msgstr "Close"
+
+msgid "button_delete"
+msgstr "Delete"

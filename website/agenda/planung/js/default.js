@@ -775,7 +775,7 @@ function commitAction(title, action) {
     return showDialog({
         title: '<div class="commit-ask"><sprite-icon name="error"></sprite-icon><div>'
                + (title ? '<b>' + escapeHtml(title) + '</b><br>' : '')
-               + escapeHtml(loc.ask_for_commit) + '</div></div>',
+               + escapeHtml(loc.label_ask_for_commit) + '</div></div>',
         buttons: {
             [loc.button_ok]: function() { action(); },
             [loc.button_cancel]: function() { $(this).closest('div#dialog').hide().remove(); }

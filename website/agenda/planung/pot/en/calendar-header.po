@@ -95,10 +95,10 @@ msgid "label_no_studio_selected"
 msgstr "Please select a studio and try again"
 
 msgid "label_event_not_assigned_to_series"
-msgstr "This event is not assigned to any series"
+msgstr "This show does not belong to a series yet"
 
 msgid "label_schedule_series"
-msgstr "schedule series"
+msgstr "Add series to schedule"
 
 msgid "label_name"
 msgstr "name"
@@ -132,3 +132,63 @@ msgstr "wd"
 
 msgid "label_day_of_year"
 msgstr "doy"
+
+msgid "label_no_events"
+msgstr "No shows"
+
+msgid "label_day_start"
+msgstr "Start of broadcast day"
+
+msgid "label_preproduced"
+msgstr "Pre-produced"
+
+msgid "label_select_studio"
+msgstr "Please select a studio first"
+
+msgid "label_period"
+msgstr "Period"
+
+msgid "label_comments"
+msgstr "Comments"
+
+msgid "button_assign"
+msgstr "Assign"
+
+msgid "button_close"
+msgstr "Close"
+
+msgid "audio_too_long"
+msgstr "Audio is too long: {0} min instead of {1} min"
+
+msgid "audio_too_short"
+msgstr "Audio is too short: {0} min instead of {1} min"
+
+msgid "audio_no_file"
+msgstr "No audio file found"
+
+msgid "audio_wrong_file"
+msgstr "Wrong audio file: {0}"
+
+msgid "audio_errors"
+msgstr "Problems"
+
+msgid "audio_replay_gain"
+msgstr "Volume adjustment (replay gain)"
+
+msgid "audio_size"
+msgstr "File size"
+
+msgid "audio_format"
+msgstr "File format"
+
+msgid "audio_library"
+msgstr "Audio library"
+
+msgid "audio_path"
+msgstr "Location"
+
+msgid "audio_updated_at"
+msgstr "Last checked"
+
+msgid "audio_modified_at"
+msgstr "Last changed"

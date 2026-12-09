@@ -43,14 +43,11 @@ msgstr "Please login again"
 msgid "label_ask_for_commit"
 msgstr "Are you sure?"
 
-msgid "ask_for_commit"
-msgstr "Are you sure?"
-
 msgid "button_ok"
 msgstr "OK"
 
 msgid "button_schedule"
-msgstr "Schedule"
+msgstr "Add"
 
 msgid "label_event_deleted"
-msgstr "Show deleted"
+msgstr "The show was deleted"
