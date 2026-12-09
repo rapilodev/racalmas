@@ -2,47 +2,157 @@ msgid "region"
 msgstr "en"
 
 msgid "title"
-msgstr "User"
+msgstr "Users"
 
 msgid "button_cancel"
-msgstr "cancel"
+msgstr "Cancel"
 
 msgid "button_add_user"
-msgstr "add user"
+msgstr "Add user"
 
 msgid "label_name"
-msgstr "login"
+msgstr "Login"
 
 msgid "label_full_name"
-msgstr "full name"
+msgstr "Full name"
 
 msgid "label_email"
-msgstr "email"
+msgstr "Email"
 
 msgid "label_password"
-msgstr "password"
+msgstr "Password"
 
 msgid "label_password2"
-msgstr "password"
+msgstr "Confirm password"
 
 msgid "button_create_user"
-msgstr "create"
+msgstr "Create"
 
 msgid "label_disabled"
-msgstr "locked"
+msgstr "Locked"
 
 msgid "button_edit_user"
-msgstr "edit"
+msgstr "Edit"
 
 msgid "button_edit_roles"
-msgstr "roles"
+msgstr "Permissions"
 
 msgid "button_delete_user"
-msgstr "delete user"
+msgstr "Delete user"
 
 msgid "button_save_user"
-msgstr "save"
+msgstr "Save"
 
 msgid "button_assign_role"
-msgstr "assign"
+msgstr "Save permissions"
 
+msgid "button_search"
+msgstr "Search"
+
+msgid "label_show_disabled"
+msgstr "Show locked users"
+
+msgid "label_roles"
+msgstr "Permissions"
+
+msgid "label_no_roles"
+msgstr "No permissions in this studio"
+
+msgid "label_no_users"
+msgstr "No users found"
+
+msgid "label_users_count"
+msgstr "{0} users"
+
+msgid "label_users_hidden"
+msgstr "{0} locked and hidden"
+
+msgid "title_edit_user"
+msgstr "Edit user: {0}"
+
+msgid "title_new_user"
+msgstr "Create new user"
+
+msgid "title_edit_roles"
+msgstr "Permissions of {0}"
+
+msgid "hint_roles_scope"
+msgstr "These permissions apply to the selected studio only."
+
+msgid "hint_role_locked"
+msgstr "You are not allowed to change this role."
+
+msgid "label_level"
+msgstr "Level"
+
+msgid "label_user_created"
+msgstr "The user was created"
+
+msgid "label_user_deleted"
+msgstr "The user was deleted"
+
+msgid "error_not_allowed"
+msgstr "You do not have permission for this."
+
+msgid "error_user_not_found"
+msgstr "This user is not available here."
+
+msgid "error_role_unknown"
+msgstr "This role does not belong to this studio."
+
+msgid "error_role_level"
+msgstr "You are not allowed to change the role {0}."
+
+msgid "error_name_invalid"
+msgstr "The login may only contain letters, digits and . _ @ - (2 to 30 characters)."
+
+msgid "error_name_exists"
+msgstr "This login is already taken."
+
+msgid "error_email_invalid"
+msgstr "Please enter a valid email address."
+
+msgid "error_email_exists"
+msgstr "This email address is already in use."
+
+msgid "error_full_name_invalid"
+msgstr "The full name can have 30 characters at most."
+
+msgid "error_password_invalid"
+msgstr "The password is not secure enough: {0}"
+
+msgid "error_password_mismatch"
+msgstr "The passwords do not match."
+
+msgid "error_self_action"
+msgstr "This is not possible with your own account."
+
+msgid "label_show_others"
+msgstr "Show other users (without permissions in this studio)"
+
+msgid "label_admin_global"
+msgstr "Global admin"
+
+msgid "label_admin_project"
+msgstr "Project admin"
+
+msgid "label_tab_account"
+msgstr "Account"
+
+msgid "label_series"
+msgstr "Series"
+
+msgid "label_single_events"
+msgstr "Single shows"
+
+msgid "hint_admin_global"
+msgstr "Global admins have all permissions in all projects and studios."
+
+msgid "hint_admin_project"
+msgstr "Project admins have all permissions in all studios of this project."
+
+msgid "title_view_user"
+msgstr "User: {0}"
+
+msgid "button_close"
+msgstr "Close"

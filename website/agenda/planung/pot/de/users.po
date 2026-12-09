@@ -17,7 +17,7 @@ msgid "label_full_name"
 msgstr "Voller Name"
 
 msgid "label_email"
-msgstr "email"
+msgstr "E-Mail"
 
 msgid "label_password"
 msgstr "Passwort"
@@ -44,5 +44,115 @@ msgid "button_save_user"
 msgstr "Speichern"
 
 msgid "button_assign_role"
-msgstr "Zuweisen"
+msgstr "Rechte speichern"
 
+msgid "button_search"
+msgstr "Suchen"
+
+msgid "label_show_disabled"
+msgstr "Gesperrte Nutzer anzeigen"
+
+msgid "label_roles"
+msgstr "Rechte"
+
+msgid "label_no_roles"
+msgstr "Keine Rechte in diesem Studio"
+
+msgid "label_no_users"
+msgstr "Keine Nutzer gefunden"
+
+msgid "label_users_count"
+msgstr "{0} Nutzer"
+
+msgid "label_users_hidden"
+msgstr "{0} gesperrt und ausgeblendet"
+
+msgid "title_edit_user"
+msgstr "Nutzer bearbeiten: {0}"
+
+msgid "title_new_user"
+msgstr "Neuen Nutzer anlegen"
+
+msgid "title_edit_roles"
+msgstr "Rechte von {0}"
+
+msgid "hint_roles_scope"
+msgstr "Die Rechte gelten nur für das ausgewählte Studio."
+
+msgid "hint_role_locked"
+msgstr "Diese Rolle darfst du nicht ändern."
+
+msgid "label_level"
+msgstr "Stufe"
+
+msgid "label_user_created"
+msgstr "Der Nutzer wurde angelegt"
+
+msgid "label_user_deleted"
+msgstr "Der Nutzer wurde gelöscht"
+
+msgid "error_not_allowed"
+msgstr "Dazu fehlt dir die Berechtigung."
+
+msgid "error_user_not_found"
+msgstr "Dieser Nutzer ist hier nicht verfügbar."
+
+msgid "error_role_unknown"
+msgstr "Diese Rolle gehört nicht zu diesem Studio."
+
+msgid "error_role_level"
+msgstr "Die Rolle {0} darfst du nicht ändern."
+
+msgid "error_name_invalid"
+msgstr "Der Login darf nur Buchstaben, Ziffern und . _ @ - enthalten (2 bis 30 Zeichen)."
+
+msgid "error_name_exists"
+msgstr "Dieser Login ist schon vergeben."
+
+msgid "error_email_invalid"
+msgstr "Bitte eine gültige E-Mail-Adresse eingeben."
+
+msgid "error_email_exists"
+msgstr "Diese E-Mail-Adresse wird schon verwendet."
+
+msgid "error_full_name_invalid"
+msgstr "Der volle Name darf höchstens 30 Zeichen haben."
+
+msgid "error_password_invalid"
+msgstr "Das Passwort ist nicht sicher genug: {0}"
+
+msgid "error_password_mismatch"
+msgstr "Die Passwörter stimmen nicht überein."
+
+msgid "error_self_action"
+msgstr "Das ist mit dem eigenen Konto nicht möglich."
+
+msgid "label_show_others"
+msgstr "Weitere Nutzer anzeigen (ohne Rechte in diesem Studio)"
+
+msgid "label_admin_global"
+msgstr "Globaler Admin"
+
+msgid "label_admin_project"
+msgstr "Projekt-Admin"
+
+msgid "label_tab_account"
+msgstr "Konto"
+
+msgid "label_series"
+msgstr "Sendereihen"
+
+msgid "label_single_events"
+msgstr "Einzelsendungen"
+
+msgid "hint_admin_global"
+msgstr "Globale Admins haben alle Rechte in allen Projekten und Studios."
+
+msgid "hint_admin_project"
+msgstr "Projekt-Admins haben alle Rechte in allen Studios dieses Projekts."
+
+msgid "title_view_user"
+msgstr "Nutzer: {0}"
+
+msgid "button_close"
+msgstr "Schließen"

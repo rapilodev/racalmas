@@ -1,4 +1,66 @@
-#content .disabled {
-    color: var(--color-body);
-    opacity: 0.6;
-}
+/* user list (rows are built by js/users.js) */
+#user_list { width: 100%; }
+#user_list table { width: 100%; border-collapse: collapse; }
+#user_list th, #user_list td { padding: var(--space-xs, .3rem) var(--space-sm, .6rem); text-align: left; vertical-align: top; }
+#user_list thead th { vertical-align: bottom; }
+#user_list tr { border-bottom: 1px solid var(--color-border, #ddd); }
+#user_list tbody tr:hover { background-color: rgba(0, 0, 0, .06); }
+#user_list tr.disabled td { opacity: .55; }
+#user_list tr.editable:focus-visible { outline: 2px solid var(--accent-border, #08f); outline-offset: -2px; }
+#user_list .series, #user_list .roles { max-height: 4.4rem; overflow-y: auto; scrollbar-width: thin; }
+#user_list .series { display: flex; flex-wrap: wrap; gap: .25rem; }
+#user_list a.chip.series-link { color: inherit; text-decoration: none; background: rgba(25, 118, 210, .14); cursor: pointer; }
+#user_list a.chip.series-link:hover { background: rgba(25, 118, 210, .3); }
+#user_list .series-link { white-space: nowrap; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; }
+#user_list tr.unassigned .name { font-style: italic; }
+#user_list .name { font-weight: 600; white-space: nowrap; }
+#user_list td.name, #user_list td.full_name, #user_list td.email { white-space: nowrap; }
+#user_list th.name, #user_list th.full_name, #user_list th.email { white-space: nowrap; }
+#user_list .col-roles { min-width: 9rem; }
+#user_list .col-series { width: 16rem; max-width: 16rem; }
+#user_list .roles { display: flex; flex-wrap: wrap; gap: .25rem; }
+#user_list .chip { padding: .05rem .5rem; font-size: .85rem; border-radius: 1rem; background: rgba(0, 0, 0, .08); white-space: nowrap; }
+#user_list .chip.admin { background: rgba(200, 120, 0, .25); }
+#user_list .chip.none { background: none; opacity: .6; font-style: italic; }
+#user_list .badge-disabled { margin-left: .4rem; padding: .05rem .4rem; font-size: .75rem; border-radius: .3rem; background: var(--error-bg, #f44); color: #fff; }
+#user_list .summary { padding: .4rem .6rem; font-size: .85rem; opacity: .7; }
+#user_list .empty { padding: 1.5rem; text-align: center; opacity: .6; }
+
+/* filter in the (moved) sidebar: must not be scoped under #content */
+.sidebar .filters { display: flex; flex-direction: column; gap: .3rem; margin-top: .5rem; }
+.sidebar label.filter { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
+
+/* dialogs */
+#dialog form .editor { display: flex; flex-direction: column; gap: 1rem; min-width: min(30rem, 86vw); padding: .5rem 0; }
+#dialog form button[hidden] { display: none !important; }
+#dialog .role-list { display: flex; flex-direction: column; gap: .4rem; min-width: min(26rem, 86vw); }
+#dialog .role-list .hint { font-size: .85rem; opacity: .7; }
+#dialog .role-list .role.locked { opacity: .5; }
+#dialog .role-list .role label { pointer-events: auto; cursor: pointer; }
+#dialog .role-list .role.locked label { cursor: not-allowed; }
+#dialog .role-list small { opacity: .6; }
+#dialog .dialog-delete, #dialog .dialog-l-schen { margin-right: auto; }
+#dialog form .editor { text-align: left; align-items: stretch; }
+#dialog form .editor label { text-align: left; }
+#dialog form .editor input:not([type="checkbox"]) { width: 100%; box-sizing: border-box; }
+
+/* tabs in the user dialog */
+#dialog .tabs { display: flex; gap: .25rem; margin: .25rem 0 .75rem; border-bottom: 1px solid var(--color-border, #ddd); }
+#dialog .tabs .tab { background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; color: inherit; box-shadow: none; padding: .4rem .9rem; cursor: pointer; }
+#dialog .tabs .tab.active { border-bottom-color: var(--accent-border, #08f); font-weight: 600; }
+#dialog .tab-body[hidden] { display: none !important; }
+#dialog .tab-body { display: flex; flex-direction: column; gap: 1rem; }
+
+/* sortable header */
+#user_list th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+#user_list th.sortable:hover { background: rgba(0, 0, 0, .06); }
+#user_list th.sorted { font-weight: 700; }
+#user_list thead { position: sticky; top: 0; z-index: 1; background: var(--panel-bg, #fff); }
+#user_list tbody tr { cursor: pointer; }
+
+/* read-only parts in the user dialog */
+#dialog .admin-note { padding: .5rem .75rem; border-radius: .5rem; background: rgba(200, 120, 0, .15); }
+#dialog .tab-series { display: flex; flex-direction: column; gap: .3rem; margin-top: 1rem; }
+#dialog .tab-series label { font-size: .85rem; opacity: .7; }
+#dialog .tab-series .series { display: flex; flex-wrap: wrap; gap: .25rem; max-height: 5rem; overflow-y: auto; }
+#dialog a.chip.series-link { padding: .05rem .5rem; font-size: .85rem; border-radius: 1rem; background: rgba(25, 118, 210, .14); color: inherit; text-decoration: none; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
