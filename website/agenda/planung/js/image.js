@@ -45,6 +45,7 @@ class ImageManager {
         this.isLoading = true;
 
         this.commitHandler = callback;
+        this.closeHandler = typeof options.onClose === "function" ? options.onClose : null;   // z.B. Dialog wieder einblenden
         this.target = options.target;
         this.projectId = options.project_id;
         this.studioId = options.studio_id;
@@ -73,6 +74,9 @@ class ImageManager {
         if (mainContent) mainContent.style.display = "flex";
         if (this.container) this.container.remove();
         this.container = null;
+        const onClose = this.closeHandler;
+        this.closeHandler = null;
+        if (onClose) onClose();
     }
 
     async init(options) {
@@ -413,3 +417,4 @@ function registerImageHandler() {
 
 window.calcms = window.calcms || {};
 window.calcms.init_image = async function(el) { await loadLocalization("image"); registerImageHandler(); };
+

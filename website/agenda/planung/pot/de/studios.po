@@ -10,9 +10,6 @@ msgstr "Abbrechen"
 msgid "button_add_studio"
 msgstr "Studio hinzufügen"
 
-msgid "button_edit"
-msgstr "Bearbeiten"
-
 msgid "button_create"
 msgstr "Anlegen"
 
@@ -21,9 +18,6 @@ msgstr "Speichern"
 
 msgid "button_delete"
 msgstr "Löschen"
-
-msgid "button_show_changes"
-msgstr "Änderungen"
 
 msgid "label_name"
 msgstr "Name"
@@ -40,3 +34,77 @@ msgstr "Logo"
 msgid "label_stream"
 msgstr "Stream-URL"
 
+msgid "button_search"
+msgstr "Suchen"
+
+msgid "button_close"
+msgstr "Schließen"
+
+msgid "button_select_image"
+msgstr "Logo wählen"
+
+msgid "button_remove_image"
+msgstr "Logo entfernen"
+
+msgid "title_new_studio"
+msgstr "Neues Studio"
+
+msgid "title_edit_studio"
+msgstr "Studio bearbeiten: {0}"
+
+msgid "title_view_studio"
+msgstr "Studio: {0}"
+
+msgid "label_current_studio"
+msgstr "aktuelles Studio"
+
+msgid "label_other_projects"
+msgstr "auch in {0} weiteren Projekten"
+
+msgid "label_no_description"
+msgstr "Keine Beschreibung"
+
+msgid "label_no_studios"
+msgstr "Diesem Projekt ist noch kein Studio zugeordnet."
+
+msgid "label_no_match"
+msgstr "Kein Studio passt zur Suche."
+
+msgid "label_studios_count"
+msgstr "{0} Studios"
+
+msgid "label_saved"
+msgstr "Gespeichert"
+
+msgid "label_studio_created"
+msgstr "Studio angelegt"
+
+msgid "label_studio_deleted"
+msgstr "Studio gelöscht"
+
+msgid "label_studio_unassigned"
+msgstr "Studio aus dem Projekt entfernt (in anderen Projekten weiter vorhanden)"
+
+msgid "ask_delete_studio"
+msgstr "Studio „{0}“ löschen"
+
+msgid "ask_unassign_studio"
+msgstr "Studio „{0}“ aus diesem Projekt entfernen (bleibt in {1} weiteren Projekten erhalten)"
+
+msgid "error_not_allowed"
+msgstr "Dazu fehlt die Berechtigung."
+
+msgid "error_studio_not_found"
+msgstr "Das Studio gehört nicht zu diesem Projekt."
+
+msgid "error_name_missing"
+msgstr "Bitte einen Namen angeben."
+
+msgid "error_name_exists"
+msgstr "Ein Studio mit dem Namen „{0}“ gibt es bereits."
+
+msgid "error_too_long"
+msgstr "{0} darf höchstens {1} Zeichen lang sein."
+
+msgid "error_stream_invalid"
+msgstr "Die Stream-URL muss mit http:// oder https:// beginnen."

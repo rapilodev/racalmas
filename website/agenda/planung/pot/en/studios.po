@@ -19,12 +19,6 @@ msgstr "save"
 msgid "button_delete"
 msgstr "delete"
 
-msgid "button_edit"
-msgstr "edit"
-
-msgid "button_show_changes"
-msgstr "changes"
-
 msgid "label_name"
 msgstr "name"
 
@@ -32,7 +26,7 @@ msgid "label_description"
 msgstr "description"
 
 msgid "label_location"
-msgstr "id"
+msgstr "ID"
 
 msgid "label_image"
 msgstr "image"
@@ -40,3 +34,77 @@ msgstr "image"
 msgid "label_stream"
 msgstr "stream"
 
+msgid "button_search"
+msgstr "Search"
+
+msgid "button_close"
+msgstr "Close"
+
+msgid "button_select_image"
+msgstr "Choose logo"
+
+msgid "button_remove_image"
+msgstr "Remove logo"
+
+msgid "title_new_studio"
+msgstr "New studio"
+
+msgid "title_edit_studio"
+msgstr "Edit studio: {0}"
+
+msgid "title_view_studio"
+msgstr "Studio: {0}"
+
+msgid "label_current_studio"
+msgstr "current studio"
+
+msgid "label_other_projects"
+msgstr "also in {0} other projects"
+
+msgid "label_no_description"
+msgstr "No description"
+
+msgid "label_no_studios"
+msgstr "No studio is assigned to this project yet."
+
+msgid "label_no_match"
+msgstr "No studio matches the search."
+
+msgid "label_studios_count"
+msgstr "{0} studios"
+
+msgid "label_saved"
+msgstr "Saved"
+
+msgid "label_studio_created"
+msgstr "Studio created"
+
+msgid "label_studio_deleted"
+msgstr "Studio deleted"
+
+msgid "label_studio_unassigned"
+msgstr "Studio removed from this project (still used by other projects)"
+
+msgid "ask_delete_studio"
+msgstr "Delete studio “{0}”"
+
+msgid "ask_unassign_studio"
+msgstr "Remove studio “{0}” from this project (kept in {1} other projects)"
+
+msgid "error_not_allowed"
+msgstr "You are not allowed to do this."
+
+msgid "error_studio_not_found"
+msgstr "The studio does not belong to this project."
+
+msgid "error_name_missing"
+msgstr "Please enter a name."
+
+msgid "error_name_exists"
+msgstr "A studio named “{0}” already exists."
+
+msgid "error_too_long"
+msgstr "{0} may be at most {1} characters long."
+
+msgid "error_stream_invalid"
+msgstr "The stream URL must start with http:// or https://."
