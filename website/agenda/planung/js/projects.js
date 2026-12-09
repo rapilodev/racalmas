@@ -87,13 +87,14 @@ window.calcms ??= {};
         + `</div>`
         + formField('email', tr('label_email'), p.email, `type="email" maxlength="100"`);
 
-    // Studios über den zentralen Baustein (forms.js): zugewiesene vorausgewählt; Studios mit Sendereihen
-    // in diesem Projekt sind gesperrt (Daten hängen daran); ohne Zuordnungsrecht nur lesbar
+    // Studios über den zentralen Baustein (forms.js): zugewiesene vorausgewählt; Studios mit eigenen Sendereihen
+    // oder Sendungen in diesem Projekt sind gesperrt (Daten hängen daran); ohne Zuordnungsrecht nur lesbar
     function studiosHtml(p) {
-        const series = Object.fromEntries(p.studios.map(s => [idKey(s.id), s.series]));
+        const usage = Object.fromEntries(p.studios.map(s => [idKey(s.id), s]));
         const items = (p.can_assign ? S.data.studios : p.studios).map(s => {
-            const n = series[idKey(s.id)] ?? 0;
-            return { id: s.id, label: s.name, note: n ? tr('label_series_count', n) : '', locked: n > 0, title: tr('hint_studio_locked') };
+            const u = usage[idKey(s.id)] ?? {};
+            const note = [u.series ? tr('label_series_count', u.series) : '', u.events ? tr('label_events_count', u.events) : ''].filter(Boolean).join(', ');
+            return { id: s.id, label: s.name, note, locked: !!(u.series || u.events), title: tr('hint_studio_locked') };
         });
         return checkListHtml(items, p.studios.map(s => s.id),
             { name: 'studio', hint: p.can_assign ? tr('hint_studios') : '', readonly: !p.can_assign, empty: tr('label_no_studios') });

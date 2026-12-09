@@ -21,6 +21,7 @@ use uac();
 use db();
 use project();
 use studios();
+use series();
 use localization();
 binmode STDOUT, ":utf8";
 
@@ -106,14 +107,44 @@ sub image_context {
     return { project_id => $p->{project_id}, studio_id => $sid };
 }
 
-# Anzahl Sendereihen je Projekt und Studio (Studios mit Sendereihen koennen nicht entfernt werden)
-sub series_counts {
+# Was haengt an einem Studio in einem Projekt? {pid}{sid} = { series => n, events => n }
+#  series: eigene Sendereihen (ohne die automatisch angelegte Reihe fuer Einzelsendungen)
+#  events: Sendungen (auch Einzelsendungen)
+# Ein Studio mit Sendereihen oder Sendungen kann nicht aus dem Projekt entfernt werden.
+sub studio_usage {
     my ($config) = @_;
-    my $rows = db::get(db::connect($config),
-        'select project_id, studio_id, count(*) n from calcms_project_series group by project_id, studio_id', []);
+    my $dbh = db::connect($config);
     my %n;
-    $n{ $_->{project_id} }{ $_->{studio_id} } = $_->{n} for @$rows;
+    my $series = db::get($dbh, q{
+        select ps.project_id, ps.studio_id, count(*) n
+        from   calcms_project_series ps, calcms_series s
+        where  s.id=ps.series_id and coalesce(s.has_single_events,0)=0
+        group  by ps.project_id, ps.studio_id}, []);
+    $n{ $_->{project_id} }{ $_->{studio_id} }{series} = 0 + $_->{n} for @$series;
+    my $events = db::get($dbh,
+        'select project_id, studio_id, count(*) n from calcms_series_events group by project_id, studio_id', []);
+    $n{ $_->{project_id} }{ $_->{studio_id} }{events} = 0 + $_->{n} for @$events;
     return \%n;
+}
+
+sub in_use { my ($u) = @_; return ($u && (($u->{series} // 0) || ($u->{events} // 0))) ? 1 : 0 }
+
+# beim Entfernen eines Studios: die (leere) Reihe fuer Einzelsendungen aufraeumen;
+# ist sie noch anderswo zugeordnet, wird sie hier nur ausgetragen
+sub remove_single_series {
+    my ($config, $pid, $sid) = @_;
+    my $rows = db::get(db::connect($config), q{
+        select ps.series_id
+        from   calcms_project_series ps, calcms_series s
+        where  s.id=ps.series_id and s.has_single_events=1 and ps.project_id=? and ps.studio_id=?}, [ $pid, $sid ]);
+    for my $row (@$rows) {
+        my %ids = (project_id => $pid, studio_id => $sid, series_id => $row->{series_id});
+        if (@{ project::get_series_assignments($config, { series_id => $row->{series_id} }) } > 1) {
+            project::unassign_series($config, \%ids);
+        } else {
+            series::delete($config, \%ids);
+        }
+    }
 }
 
 # ---------------------------------------------------------------- list
@@ -132,7 +163,7 @@ sub list_projects {
         : studios::get($config, { project_id => $p->{project_id} });
     my %studio_name = map { $_->{id} => $_->{name} } @$studios;
 
-    my $series = series_counts($config);
+    my $usage = studio_usage($config);
     my $assignments = project::get_studio_assignments($config, {});
     my %assigned;
     push @{ $assigned{ $_->{project_id} } }, $_->{studio_id} for @$assignments;
@@ -145,7 +176,8 @@ sub list_projects {
         my @st = map { +{
                 id     => 0 + $_,
                 name   => $studio_name{$_} // "#$_",
-                series => $series->{$pid}{$_} // 0,
+                series => $usage->{$pid}{$_}{series} // 0,
+                events => $usage->{$pid}{$_}{events} // 0,
             } }
             sort { lc($studio_name{$a} // '') cmp lc($studio_name{$b} // '') }
             grep { exists $studio_name{$_} || $perm->{is_global_admin} } @{ $assigned{$pid} // [] };
@@ -233,7 +265,7 @@ sub save_project {
 
 # ---------------------------------------------------------------- studios
 
-# setzt die Studios eines Projekts; Studios mit Sendereihen in diesem Projekt bleiben (Daten haengen daran)
+# setzt die Studios eines Projekts; Studios mit Sendereihen oder Sendungen in diesem Projekt bleiben (Daten haengen daran)
 sub set_studios {
     my ($config, $request) = @_;
     my $loc = get_loc($config, $request);
@@ -246,18 +278,22 @@ sub set_studios {
     my %wanted  = %{ $p->{studio_ids} // {} };
     my %known   = map { $_->{id} => $_->{name} } @{ studios::get($config) };
     my @current = map { $_->{studio_id} } @{ project::get_studio_assignments($config, { project_id => $pid }) };
-    my $series  = series_counts($config)->{$pid} // {};
+    my $usage   = studio_usage($config)->{$pid} // {};
 
     for my $sid (keys %wanted) { fail($loc, 'error_studio_unknown') unless exists $known{$sid} }
     my ($add, $remove) = entry::diff_ids(\@current, \%wanted);
     my @add    = @$add;
     my @remove = @$remove;
     for my $sid (@remove) {
-        fail($loc, 'error_studio_has_series', $known{$sid} // $sid, $series->{$sid}) if $series->{$sid};
+        fail($loc, 'error_studio_in_use', $known{$sid} // $sid, $usage->{$sid}{series} // 0, $usage->{$sid}{events} // 0)
+            if in_use($usage->{$sid});
     }
 
     local $config->{access}->{write} = 1;
-    project::unassign_studio($config, { project_id => $pid, studio_id => $_ }) for @remove;
+    for my $sid (@remove) {
+        remove_single_series($config, $pid, $sid);
+        project::unassign_studio($config, { project_id => $pid, studio_id => $sid });
+    }
     project::assign_studio($config, { project_id => $pid, studio_id => $_ }) for @add;
     return { status => 'assigned', pid => $pid, added => scalar @add, removed => scalar @remove };
 }

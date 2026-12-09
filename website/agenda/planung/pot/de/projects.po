@@ -92,7 +92,7 @@ msgid "hint_studios"
 msgstr "Studios, die zu diesem Projekt gehören."
 
 msgid "hint_studio_locked"
-msgstr "Hat Sendereihen in diesem Projekt und kann nicht entfernt werden."
+msgstr "Hat Sendereihen oder Sendungen in diesem Projekt und kann nicht entfernt werden."
 
 msgid "label_project_created"
 msgstr "Projekt angelegt"
@@ -136,11 +136,14 @@ msgstr "Das Ende darf nicht vor dem Start liegen."
 msgid "error_studio_unknown"
 msgstr "Unbekanntes Studio."
 
-msgid "error_studio_has_series"
-msgstr "Studio „{0}“ hat {1} Sendereihen in diesem Projekt und kann nicht entfernt werden."
-
 msgid "error_delete_current"
 msgstr "Das gerade gewählte Projekt kann nicht gelöscht werden."
 
 msgid "error_project_has_studios"
 msgstr "Dem Projekt sind noch Studios zugeordnet. Bitte zuerst die Studios entfernen."
+
+msgid "label_events_count"
+msgstr "{0} Sendungen"
+
+msgid "error_studio_in_use"
+msgstr "Studio „{0}“ kann nicht entfernt werden: {1} Sendereihen und {2} Sendungen hängen in diesem Projekt daran."

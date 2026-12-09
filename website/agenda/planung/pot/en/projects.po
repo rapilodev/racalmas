@@ -92,7 +92,7 @@ msgid "hint_studios"
 msgstr "Studios that belong to this project."
 
 msgid "hint_studio_locked"
-msgstr "Has series in this project and cannot be removed."
+msgstr "Has series or broadcasts in this project and cannot be removed."
 
 msgid "label_project_created"
 msgstr "Project created"
@@ -136,11 +136,14 @@ msgstr "The end must not be before the start."
 msgid "error_studio_unknown"
 msgstr "Unknown studio."
 
-msgid "error_studio_has_series"
-msgstr "Studio “{0}” has {1} series in this project and cannot be removed."
-
 msgid "error_delete_current"
 msgstr "The currently selected project cannot be deleted."
 
 msgid "error_project_has_studios"
 msgstr "Studios are still assigned to this project. Please remove them first."
+
+msgid "label_events_count"
+msgstr "{0} broadcasts"
+
+msgid "error_studio_in_use"
+msgstr "Studio “{0}” cannot be removed: {1} series and {2} broadcasts in this project depend on it."
