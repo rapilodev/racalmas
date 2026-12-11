@@ -2,8 +2,9 @@ if (window.namespace_edit_help_texts_js) throw "stop"; window.namespace_edit_hel
 "use strict";
 
 /*
- * Hilfetexte zu den Feldern einer Sendung, global für alle Projekte und Studios (nur globale Admins).
- * - Eine Zeile je Feld: Bezeichnung wie im Sendungseditor, Feldname, Text.
+ * Hilfetexte zu den Feldern von Sendungen, Sendereihen und Sendeplänen,
+ * global für alle Projekte und Studios (nur globale Admins).
+ * - Je Bereich (Tabelle) ein Abschnitt, eine Zeile je Feld: Bezeichnung wie im Editor, Feldname, Text.
  * - Texte gelten für alle Studios in der eigenen Sprache; fehlt ein eigener Text,
  *   steht der Text einer anderen Sprache als Vorlage im leeren Feld.
  * - Änderungen werden markiert und gemeinsam gespeichert; ein leerer Text entfernt den Hilfetext.
@@ -12,7 +13,7 @@ if (window.namespace_edit_help_texts_js) throw "stop"; window.namespace_edit_hel
 
 window.calcms ??= {};
 (() => {
-    const S = { data: null, query: '', onlyEmpty: false, pending: new Map() };   // pending: Feld -> Text
+    const S = { data: null, query: '', onlyEmpty: false, pending: new Map() };   // pending: "tabelle.feld" -> Text
     const esc = escapeHtml;
     const ids = () => ({ project_id: getProjectId(), studio_id: getStudioId() });
     const T = (key, ...args) => {
@@ -22,9 +23,12 @@ window.calcms ??= {};
     };
     const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(`help_texts.${k}`); localStorage.setItem(`help_texts.${k}`, v); } catch { return null; } };
 
-    const field = column => S.data.fields.find(f => f.column === column);
-    const current = f => S.pending.get(f.column) ?? f.text;
-    const isDirty = f => S.pending.has(f.column);
+    // Felder aller Bereiche, jeweils mit ihrer Tabelle
+    const allFields = () => S.data.sections.flatMap(sec => sec.fields.map(f => Object.assign(f, { table: sec.table })));
+    const keyOf = f => `${f.table}.${f.column}`;
+    const field = key => allFields().find(f => keyOf(f) === key);
+    const current = f => S.pending.get(keyOf(f)) ?? f.text;
+    const isDirty = f => S.pending.has(keyOf(f));
 
     async function load() {
         const data = await getJson('help-texts.cgi', { json: 1, action: 'list', ...ids() });   // ids nur für den Seitenkontext
@@ -34,11 +38,11 @@ window.calcms ??= {};
         render();
     }
 
-    function visible() {
+    function visible(sec) {
         const q = S.query;
-        return S.data.fields.filter(f => {
+        return sec.fields.filter(f => {
             if (S.onlyEmpty && current(f).trim() !== '') return false;
-            if (q && !`${f.label} ${f.column} ${current(f)}`.toLowerCase().includes(q)) return false;
+            if (q && !`${f.label} ${f.column} ${current(f)} ${sec.label}`.toLowerCase().includes(q)) return false;
             return true;
         });
     }
@@ -54,10 +58,11 @@ window.calcms ??= {};
 
     function rowHtml(f) {
         const text = current(f);
+        const key = keyOf(f), id = `help_${key.replace(/\W/g, '_')}`;
         const placeholder = f.fallback ? T('label_fallback', f.fallback) : T('label_empty');
-        return `<div class="help-row${isDirty(f) ? ' dirty' : ''}${text.trim() ? '' : ' empty'}" data-column="${esc(f.column)}">`
-            + `<label for="help_${esc(f.column)}">${esc(f.label)}<small>${esc(f.column)}</small></label>`
-            + `<textarea id="help_${esc(f.column)}" data-column="${esc(f.column)}" rows="2" maxlength="${S.data.max_length}"`
+        return `<div class="help-row${isDirty(f) ? ' dirty' : ''}${text.trim() ? '' : ' empty'}" data-key="${esc(key)}">`
+            + `<label for="${id}">${esc(f.label)}<small>${esc(f.column)}</small></label>`
+            + `<textarea id="${id}" data-key="${esc(key)}" rows="2" maxlength="${S.data.max_length}"`
             + ` placeholder="${esc(placeholder)}">${esc(text)}</textarea>`
             + `<small class="count">${text.length}/${S.data.max_length}</small>`
             + `</div>`;
@@ -66,10 +71,13 @@ window.calcms ??= {};
     function render() {
         const el = document.getElementById('help_list');
         if (!el || !S.data) return;
-        const rows = visible();
+        const sections = S.data.sections.map(sec => {
+            const rows = visible(sec);
+            return rows.length ? `<section class="help-section"><h3>${esc(sec.label)}</h3>${rows.map(rowHtml).join('')}</section>` : '';
+        }).join('');
         el.innerHTML = `<div class="hint">${esc(T('hint_page', S.data.lang))}</div>`
             + barHtml()
-            + (rows.length ? rows.map(rowHtml).join('') : `<div class="empty">${esc(T('label_no_match'))}</div>`);
+            + (sections || `<div class="empty">${esc(T('label_no_match'))}</div>`);
     }
 
     // nur Leiste und Zeilenzustand aktualisieren, damit der Cursor im Textfeld bleibt
@@ -83,8 +91,9 @@ window.calcms ??= {};
 
     async function saveAll() {
         let ok = 0;
-        for (const [column, text] of S.pending) {
-            if (!await postJson('help-texts.cgi', { json: 1, action: 'save', ...ids(), column, text })) break;
+        for (const [key, text] of S.pending) {
+            const f = field(key);
+            if (!await postJson('help-texts.cgi', { json: 1, action: 'save', ...ids(), table: f.table, column: f.column, text })) break;
             ok++;
         }
         await load();
@@ -113,10 +122,10 @@ window.calcms ??= {};
 
         const list = document.getElementById('help_list');
         list.addEventListener('input', e => {
-            const area = e.target.closest('textarea[data-column]');
+            const area = e.target.closest('textarea[data-key]');
             if (!area) return;
-            const f = field(area.dataset.column);
-            if (area.value === f.text) S.pending.delete(f.column); else S.pending.set(f.column, area.value);
+            const f = field(area.dataset.key);
+            if (area.value === f.text) S.pending.delete(keyOf(f)); else S.pending.set(keyOf(f), area.value);
             refreshState(f, area.closest('.help-row'));
         });
         list.addEventListener('click', e => {

@@ -446,23 +446,9 @@ function showHistory(project_id, studio_id, series_id, event_id) {
     }).toString());
 }
 
-// Hilfetexte (help-texts.cgi) als Tooltip an die Felder des Editors haengen
-async function loadHelpTexts () {
-    const texts = await getJson('help-texts.cgi', {
-        project_id: getProjectId(),
-        studio_id: getStudioId(),
-        action: 'get',
-    });
-    if (!texts || texts.error) return;
-    for (const [key, value] of Object.entries(texts)) {
-        document.querySelectorAll(`#content [name="${CSS.escape(key)}"], #content textarea.${CSS.escape(key)}`)
-            .forEach(el => {
-                if (el.type === 'hidden') return;
-                el.title = value;
-                const label = el.closest('div')?.querySelector('label');
-                if (label && !label.title) label.title = value;
-            });
-    }
+// Hilfetexte als Tooltip an die Felder des Sendungseditors haengen (applyHelpTexts in default.js)
+function loadHelpTexts () {
+    applyHelpTexts('calcms_events');
 }
 
 // init function

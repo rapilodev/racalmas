@@ -23,7 +23,7 @@ msgid "label_only_empty"
 msgstr "only fields without text"
 
 msgid "hint_page"
-msgstr "Help texts are shown as tooltips at the fields of the event editor. They apply to all projects and studios in the language \"{0}\". An empty text removes the help text."
+msgstr "Help texts are shown as tooltips at the fields of the event and series editors. They apply to all projects and studios in the language \"{0}\". An empty text removes the help text."
 
 msgid "label_changed"
 msgstr "{0} field(s) changed"
@@ -60,3 +60,15 @@ msgstr "Unknown field."
 
 msgid "error_too_long"
 msgstr "The text is too long (at most {0} characters)."
+
+msgid "section_calcms_events"
+msgstr "Events"
+
+msgid "section_calcms_series"
+msgstr "Series"
+
+msgid "section_calcms_series_schedule"
+msgstr "Series schedule"
+
+msgid "label_image"
+msgstr "Image"

@@ -687,6 +687,24 @@ async function fetchJson(url, options = {}) {
     }
 }
 
+// Hilfetexte (help-texts.cgi) als Tooltip an die Felder eines Editors haengen.
+// table: calcms_events, calcms_series, calcms_series_schedule; root: Bereich, in dem die Felder liegen
+async function applyHelpTexts(table, root = document.getElementById('content')) {
+    if (!root) return;
+    const texts = await getJson('help-texts.cgi', {
+        project_id: getProjectId(), studio_id: getStudioId(), action: 'get', table,
+    });
+    if (!texts || texts.error) return;
+    for (const [key, value] of Object.entries(texts)) {
+        root.querySelectorAll(`[name="${CSS.escape(key)}"], textarea.${CSS.escape(key)}`).forEach(el => {
+            if (el.type === 'hidden') return;
+            el.title = value;
+            const label = el.closest('div')?.querySelector('label');
+            if (label && !label.title) label.title = value;
+        });
+    }
+}
+
 // Convenience wrappers
 async function getJson(url, params = null, options = {}) {
     return fetchJson(url, { method: 'GET', params, ...options });
@@ -1154,4 +1172,6 @@ document.addEventListener("DOMContentLoaded",async function() {
 
     Nav.init();
 });
+
+
 

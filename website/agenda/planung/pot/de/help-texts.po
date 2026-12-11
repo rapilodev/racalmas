@@ -23,7 +23,7 @@ msgid "label_only_empty"
 msgstr "nur Felder ohne Text"
 
 msgid "hint_page"
-msgstr "Hilfetexte erscheinen im Sendungseditor als Tooltip am Feld. Sie gelten für alle Projekte und Studios in der Sprache „{0}“. Ein leerer Text entfernt den Hilfetext."
+msgstr "Hilfetexte erscheinen in den Editoren für Sendungen und Sendereihen als Tooltip am Feld. Sie gelten für alle Projekte und Studios in der Sprache „{0}“. Ein leerer Text entfernt den Hilfetext."
 
 msgid "label_changed"
 msgstr "{0} Feld(er) geändert"
@@ -60,3 +60,15 @@ msgstr "Unbekanntes Feld."
 
 msgid "error_too_long"
 msgstr "Der Text ist zu lang (höchstens {0} Zeichen)."
+
+msgid "section_calcms_events"
+msgstr "Sendungen"
+
+msgid "section_calcms_series"
+msgstr "Sendereihen"
+
+msgid "section_calcms_series_schedule"
+msgstr "Sendeplan einer Sendereihe"
+
+msgid "label_image"
+msgstr "Bild"

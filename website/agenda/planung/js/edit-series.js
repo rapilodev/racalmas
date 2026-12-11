@@ -398,6 +398,11 @@ window.calcms.init_edit_series = async function(el) {
 
     updateScheduleButtonName();
     updateScheduleFields();
+
+    // Hilfetexte als Tooltip: Felder der Sendereihe und ihrer Sendeplaene
+    const seriesForm = document.getElementById('edit_series');
+    if (seriesForm) applyHelpTexts('calcms_series', seriesForm);
+    applyHelpTexts('calcms_series_schedule');
     setSelectedOptions();
 
     //if value is not selected in a option, replace select box by input field
@@ -416,5 +421,7 @@ window.calcms.init_edit_series = async function(el) {
 
     registerImageHandler();
 }
+
+
 
 

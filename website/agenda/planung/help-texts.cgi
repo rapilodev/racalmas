@@ -21,46 +21,88 @@ use localization();
 binmode STDOUT, ":utf8";
 
 # vor uac::init festlegen: main laeuft beim Aufruf von uac::init, also vor allem, was danach steht
-our $TABLE = 'calcms_events';
 our $MAX_LENGTH = 1000;
 
-# Felder des Sendungseditors in Anzeigereihenfolge; label = Schluessel in broadcast.po
-our @FIELDS = (
-    [ title          => 'label_title' ],
-    [ user_title     => 'label_title_extension' ],
-    [ episode        => 'label_episode' ],
-    [ start_date     => 'label_when' ],
-    [ duration       => 'label_duration' ],
-    [ end_date       => 'label_end' ],
-    [ live           => 'label_live' ],
-    [ published      => 'label_published' ],
-    [ playout        => 'label_playout' ],
-    [ archived       => 'label_archived' ],
-    [ rerun          => 'label_rerun' ],
-    [ draft          => 'label_draft' ],
-    [ excerpt        => 'label_excerpt' ],
-    [ user_excerpt   => 'label_excerpt_extension' ],
-    [ topic          => 'label_topics' ],
-    [ content        => 'label_description' ],
-    [ content_format => 'label_content_format' ],
-    [ image          => 'label_image' ],
-    [ podcast_url    => 'label_podcast_url' ],
-    [ archive_url    => 'label_archive_url' ],
+# Bereiche (Tabellen) mit ihren Feldern in Anzeigereihenfolge.
+# po: Datei mit den Bezeichnungen wie im jeweiligen Editor; [feld => schluessel]
+our @SECTIONS = (
+    {   table  => 'calcms_events',
+        po     => 'broadcast.po',
+        fields => [
+            [ title          => 'label_title' ],
+            [ user_title     => 'label_title_extension' ],
+            [ episode        => 'label_episode' ],
+            [ start_date     => 'label_when' ],
+            [ duration       => 'label_duration' ],
+            [ end_date       => 'label_end' ],
+            [ live           => 'label_live' ],
+            [ published      => 'label_published' ],
+            [ playout        => 'label_playout' ],
+            [ archived       => 'label_archived' ],
+            [ rerun          => 'label_rerun' ],
+            [ draft          => 'label_draft' ],
+            [ excerpt        => 'label_excerpt' ],
+            [ user_excerpt   => 'label_excerpt_extension' ],
+            [ topic          => 'label_topics' ],
+            [ content        => 'label_description' ],
+            [ content_format => 'label_content_format' ],
+            [ image          => 'label_image' ],
+            [ podcast_url    => 'label_podcast_url' ],
+            [ archive_url    => 'label_archive_url' ],
+        ],
+    },
+    {   table  => 'calcms_series',
+        po     => 'series.po',
+        fields => [
+            [ series_name      => 'template_series' ],
+            [ title            => 'template_title' ],
+            [ default_duration => 'template_duration' ],
+            [ image            => 'label_image' ],
+            [ excerpt          => 'template_excerpt' ],
+            [ topic            => 'template_topic' ],
+            [ content          => 'template_content' ],
+            [ live             => 'template_live' ],
+            [ count_episodes   => 'template_count_episodes' ],
+            [ podcast_url      => 'template_podcast_url' ],
+            [ archive_url      => 'template_archive_url' ],
+            [ comment          => 'template_comments' ],
+            [ predecessor_id   => 'template_predecessor_id' ],
+            [ content_format   => 'template_content_format' ],
+        ],
+    },
+    {   table  => 'calcms_series_schedule',
+        po     => 'series.po',
+        fields => [
+            [ exclude       => 'exception' ],
+            [ start         => 'schedule_start' ],
+            [ duration      => 'duration' ],
+            [ period_type   => 'period_type' ],
+            [ end           => 'schedule_end' ],
+            [ frequency     => 'frequency' ],
+            [ week_of_month => 'week_of_month' ],
+            [ weekday       => 'weekday' ],
+            [ month         => 'every_month' ],
+            [ nextDay       => 'nextDay' ],
+        ],
+    },
 );
-our %FIELD = map { $_->[0] => 1 } @FIELDS;
+our %FIELD = map { my $t = $_->{table}; map { ("$t.$_->[0]" => 1) } @{ $_->{fields} } } @SECTIONS;
+our @TABLES = map { $_->{table} } @SECTIONS;
 
 my $r = shift;
 print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
-# Hilfetexte zu den Feldern einer Sendung, global fuer alle Projekte und Studios, je Sprache.
-# Sie erscheinen im Sendungseditor als Tooltip am jeweiligen Feld. Bearbeiten nur globale Admins.
+# Hilfetexte zu den Feldern von Sendungen, Sendereihen und ihren Sendeplaenen,
+# global fuer alle Projekte und Studios, je Sprache. Sie erscheinen im jeweiligen Editor
+# als Tooltip am Feld. Bearbeiten nur globale Admins.
 #
 # GET  help-texts.cgi                          Seite (Geruest), die Liste baut js/edit-help-texts.js
-# GET  help-texts.cgi?action=get               Texte fuer den Sendungseditor: { feld => text }
+# GET  help-texts.cgi?action=get&table=...     Texte fuer einen Editor: { feld => text }
+#                                              table: calcms_events (Standard), calcms_series, calcms_series_schedule
 #                                              (Sprache des Nutzers, sonst Englisch, sonst eine andere)
-# GET  help-texts.cgi?json=1&action=list       Felder mit Bezeichnung und Text (nur globale Admins)
-# POST help-texts.cgi json=1 action=save       column, text; leerer Text loescht den Hilfetext
-# POST help-texts.cgi json=1 action=delete     column
+# GET  help-texts.cgi?json=1&action=list       alle Bereiche mit Feldern, Bezeichnung und Text (nur globale Admins)
+# POST help-texts.cgi json=1 action=save       table, column, text; leerer Text loescht den Hilfetext
+# POST help-texts.cgi json=1 action=delete     table, column
 #
 # Gespeichert wird immer in der Sprache des Anwenders (Benutzereinstellungen).
 
@@ -110,12 +152,12 @@ sub language {
     return $lang =~ /^[a-z]{2}(?:_[A-Z]{2})?$/ ? $lang : 'en';
 }
 
-# alle Texte: { feld => { sprache => text } }
+# alle Texte eines Bereichs: { feld => { sprache => text } }
 sub texts_by_column {
-    my ($config, $request) = @_;
+    my ($config, $table) = @_;
     my %texts;
-    for my $row (@{ help_texts::get($config, { table => $TABLE }) }) {
-        next unless $FIELD{ $row->{column} // '' };
+    for my $row (@{ help_texts::get($config, { table => $table }) }) {
+        next unless $FIELD{ "$table." . ($row->{column} // '') };
         $texts{ $row->{column} }->{ $row->{lang} // '' } = $row->{text};
     }
     return \%texts;
@@ -128,21 +170,27 @@ sub pick {
     return $by_lang->{$lang} // $by_lang->{en} // $by_lang->{ (sort keys %$by_lang)[0] };
 }
 
+sub checked_table {
+    my ($request) = @_;
+    return $request->{params}->{checked}->{table} // 'calcms_events';
+}
+
 sub checked_column {
     my ($config, $request) = @_;
+    my $table  = checked_table($request);
     my $column = $request->{params}->{checked}->{column} // '';
     UserError->throw(error => get_loc($config, $request)->{error_field_unknown} // 'unknown field')
-        unless $FIELD{$column};
+        unless $FIELD{"$table.$column"};
     return $column;
 }
 
 # ---------------------------------------------------------------- actions
 
-# fuer den Sendungseditor (jeder angemeldete Nutzer)
+# fuer die Editoren (jeder angemeldete Nutzer)
 sub get_texts {
     my ($config, $request) = @_;
     my $lang  = language($config, $request);
-    my $texts = texts_by_column($config, $request);
+    my $texts = texts_by_column($config, checked_table($request));
     my %out;
     for my $column (keys %$texts) {
         my $text = pick($texts->{$column}, $lang);
@@ -154,24 +202,31 @@ sub get_texts {
 sub list_texts {
     my ($config, $request) = @_;
     assert_editor($config, $request);
-    my $lang   = language($config, $request);
-    my $texts  = texts_by_column($config, $request);
-    my $labels = localization::get($config, { user => $request->{user}, file => 'broadcast.po' });
-    my @fields;
-    for my $f (@FIELDS) {
-        my ($column, $label) = @$f;
-        my $by_lang = $texts->{$column} // {};
-        my $own     = $by_lang->{$lang};
-        my %others  = map { $_ => $by_lang->{$_} } grep { $_ ne $lang } keys %$by_lang;
-        push @fields, {
-            column => $column,
-            label  => $labels->{$label} // $column,
-            text   => $own // '',
-            # Vorlage aus einer anderen Sprache, solange es keinen eigenen Text gibt
-            (defined $own || !%others ? () : (fallback => pick(\%others, 'en'))),
-        };
+    my $lang = language($config, $request);
+    my $loc  = get_loc($config, $request);
+    my %labels_of;
+    my @sections;
+    for my $section (@SECTIONS) {
+        my $table  = $section->{table};
+        my $texts  = texts_by_column($config, $table);
+        my $labels = $labels_of{ $section->{po} } //= localization::get($config, { user => $request->{user}, file => $section->{po} });
+        my @fields;
+        for my $f (@{ $section->{fields} }) {
+            my ($column, $label) = @$f;
+            my $by_lang = $texts->{$column} // {};
+            my $own     = $by_lang->{$lang};
+            my %others  = map { $_ => $by_lang->{$_} } grep { $_ ne $lang } keys %$by_lang;
+            push @fields, {
+                column => $column,
+                label  => $labels->{$label} // $loc->{$label} // $column,
+                text   => $own // '',
+                # Vorlage aus einer anderen Sprache, solange es keinen eigenen Text gibt
+                (defined $own || !%others ? () : (fallback => pick(\%others, 'en'))),
+            };
+        }
+        push @sections, { table => $table, label => $loc->{"section_$table"} // $table, fields => \@fields };
     }
-    return { lang => $lang, max_length => $MAX_LENGTH, fields => \@fields };
+    return { lang => $lang, max_length => $MAX_LENGTH, sections => \@sections };
 }
 
 sub save_text {
@@ -188,8 +243,9 @@ sub save_text {
         if length($text) > $MAX_LENGTH;
 
     local $config->{access}->{write} = 1;
-    help_texts::save($config, { lang => language($config, $request), table => $TABLE, column => $column, text => $text });
-    return { status => 'saved', column => $column, text => $text };
+    my $table = checked_table($request);
+    help_texts::save($config, { lang => language($config, $request), table => $table, column => $column, text => $text });
+    return { status => 'saved', table => $table, column => $column, text => $text };
 }
 
 sub delete_text {
@@ -197,8 +253,9 @@ sub delete_text {
     assert_editor($config, $request);
     my $column = checked_column($config, $request);
     local $config->{access}->{write} = 1;
-    help_texts::delete($config, { lang => language($config, $request), table => $TABLE, column => $column });
-    return { status => 'deleted', column => $column, text => '' };
+    my $table = checked_table($request);
+    help_texts::delete($config, { lang => language($config, $request), table => $table, column => $column });
+    return { status => 'deleted', table => $table, column => $column, text => '' };
 }
 
 # ---------------------------------------------------------------- html
@@ -219,6 +276,7 @@ sub check_params {
     $checked->{action} = entry::element_of($params->{action}, ['get', 'edit', 'list', 'save', 'delete']);
     entry::set_numbers($checked, $params, ['project_id', 'studio_id', 'default_studio_id', 'json']);
     entry::set_strings($checked, $params, ['column', 'text']);
+    $checked->{table} = entry::element_of($params->{table}, \@TABLES);
     $checked->{template} = template::check($config, $params->{template}, 'edit-help-texts');
     return $checked;
 }

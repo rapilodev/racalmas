@@ -10,3 +10,5 @@
 #help_list .help-row.dirty textarea { outline: 2px solid var(--warn-color, orange); }
 #help_list .help-row.empty label { opacity: .75; }
 @media (max-width: 40rem) { #help_list .help-row { grid-template-columns: 1fr; } #help_list .help-row .count { grid-column: 1; } }
+#help_list .help-section { margin-bottom: var(--space-md, 1.5rem); }
+#help_list .help-section h3 { margin: .8rem 0 .2rem; }
