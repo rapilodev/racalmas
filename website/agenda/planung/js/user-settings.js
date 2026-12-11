@@ -11,9 +11,9 @@ if (window.namespace_user_settings_js) throw "stop"; window.namespace_user_setti
 window.calcms ??= {};
 (() => {
     const esc = escapeHtml;
-    const T = key => loc[key] ?? key;
-    const ids = () => ({ project_id: getProjectId(), studio_id: getStudioId() });
-    const post = (action, params) => postJson('user-settings.cgi', { json: 1, action, ...ids(), ...params });
+    const T = tr;
+    const ids = contextIds;
+    const post = (action, params) => postAction('user-settings.cgi', action, params);
 
     function accountHtml(d) {
         const pending = d.pending_email
@@ -116,3 +116,5 @@ window.calcms ??= {};
         await load();
     };
 })();
+
+

@@ -23,9 +23,9 @@ window.calcms ??= {};
         drag: null,                  // Rollen-ID, die gerade gezogen wird
     };
     const esc = escapeHtml;
-    const ids = () => ({ project_id: getProjectId(), studio_id: getStudioId() });
+    const ids = contextIds;
 
-    const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(`roles.${k}`); localStorage.setItem(`roles.${k}`, v); } catch { return null; } };
+    const store = prefStore('roles');
 
     // Texte der Rechte lauten "Text (Hinweis)": Hinweis klein darunter
     const splitLabel = s => { const m = /^(.*?)\s*\((.*)\)\s*$/.exec(s || ''); return m ? [m[1], m[2]] : [s, '']; };
@@ -59,7 +59,7 @@ window.calcms ??= {};
         render();
     }
 
-    const post = (action, params) => postJson('roles.cgi', { json: 1, action, ...ids(), ...params });
+    const post = (action, params) => postAction('roles.cgi', action, params);
 
     // ------------------------------------------------------------ Matrix
     function visibleRows(g, roles) {
@@ -360,10 +360,9 @@ window.calcms ??= {};
         list.addEventListener('dragend', () => { S.drag = null; });
 
         // ungespeicherte Änderungen nicht stillschweigend verlieren
-        if (!window.calcms._rolesLeave) {
-            window.calcms._rolesLeave = true;
-            window.addEventListener('beforeunload', e => { if (S.pending.size) { e.preventDefault(); e.returnValue = ''; } });
-        }
+        addUnsavedCheck(() => S.pending.size > 0);      // Warnung beim Verlassen: page-leave-handler.js
         await load();
     };
 })();
+
+

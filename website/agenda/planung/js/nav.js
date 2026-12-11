@@ -18,8 +18,8 @@ window.Nav = (function () {
   const root = document.documentElement;
   const mobile = window.matchMedia('(max-width: 960px)');
   const store = {
-    get(k, d = null) { try { return localStorage.getItem(KEY + k) ?? d; } catch { return d; } },
-    set(k, v)        { try { localStorage.setItem(KEY + k, v); } catch {} },
+    get(k, d = null) { return prefStore('')(KEY + k) ?? d; },      // prefStore: forms.js
+    set(k, v)        { prefStore('')(KEY + k, v); },
   };
   const bars = new Set();    // all page sidebars
   let nav, main, sub, actions, toggle, raf = 0;
@@ -200,3 +200,4 @@ window.Nav = (function () {
   }
   return { init };
 })();
+

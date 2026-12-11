@@ -1,26 +1,33 @@
 #!/usr/bin/perl
 
+# Arbeitszeiten eines Studios (Dienste, Technik, Putzen …): Pläne mit Wiederholung wie bei Sendereihen,
+# daraus berechnete Termine (calcms_work_dates) erscheinen im Kalender.
+#
+# Aktionen
+#   show             Seite (Standard): Pläne + kommende Termine; schedule_id hebt einen Plan hervor
+#   save_schedule    JSON: Plan anlegen oder ändern, Termine neu berechnen
+#   delete_schedule  JSON: Plan löschen, Termine neu berechnen
+#
+# Rechte: read_schedule (ansehen), update_schedule (anlegen/ändern), delete_schedule (löschen)
+
 use strict;
 use warnings;
 no warnings 'redefine';
 
-use Data::Dumper;
-use URI::Escape();
-use Scalar::Util qw(blessed);
-
 use params();
 use config();
 use entry();
-use log();
 use template();
 use auth();
 use uac();
-use project();
-use studios();
+use time();
 use work_schedule();
 use work_dates();
 use localization();
+
 binmode STDOUT, ":utf8";
+
+our @PERIOD_TYPES = ('single', 'days', 'week_of_month');
 
 my $r = shift;
 print uac::init($r, \&check_params, \&main, {context => 'strict'});
@@ -28,181 +35,142 @@ print uac::init($r, \&check_params, \&main, {context => 'strict'});
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
-    my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-    $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
-    my $out =  template::process($config, template::check($config, 'default.html'), $headerParams);
-
-    if (defined $params->{action}) {
-        return $out . save_schedule($config, $request) if ($params->{action} eq 'save_schedule');
-        return $out . delete_schedule($config, $request) if ($params->{action} eq 'delete_schedule');
+    for my $param ('project_id', 'studio_id') {
+        ParamError->throw(error => "missing $param") unless $params->{$param};
     }
 
-    $out.= template::process($config, template::check($config, 'worktime-header.html'), $headerParams);
+    my $action = $params->{action} || 'show';
+    return save_schedule($config, $request)   if $action eq 'save_schedule';
+    return delete_schedule($config, $request) if $action eq 'delete_schedule';
+
+    my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
+    $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
+    my $out = template::process($config, template::check($config, 'default.html'), $headerParams);
+    $out .= template::process($config, template::check($config, 'worktime-header.html'), $headerParams);
     return $out . show_work_schedule($config, $request);
 }
 
-#insert or update a schedule and update all schedule dates
-sub save_schedule {
-    my ($config, $request) = @_;
-
-    my $params = $request->{params}->{checked};
-
-    my $permissions = $request->{permissions};
-    unless ($permissions->{update_schedule} == 1) {
-        PermissionError->throw(error=>'Missing permission to update_schedule');
-        return;
-    }
-
-    for my $attr ('project_id', 'studio_id', 'start') {
-        ParamError->throw(error=> "missing $attr") unless defined $params->{$attr};
-    }
-
-    my $entry = {};
-    for my $attr (
-        'project_id', 'studio_id', 'start',   'duration',      'exclude', 'period_type',
-        'end',        'frequency', 'weekday', 'week_of_month', 'month',   'title',
-        'type'
-    ) {
-        $entry->{$attr} = $params->{$attr} if defined $params->{$attr};
-    }
-
-    my $found = 0;
-    for my $type ('single', 'days', 'week_of_month') {
-        $found = 1 if ($entry->{period_type} eq $type);
-    }
-    ParamError->throw(error=> 'no period type selected!') if $found == 0;
-
-    $entry->{exclude} = 0 if ($entry->{exclude} ne '1');
-
-    ParamError->throw(error=> 'start date should be before end date!')
-        if ($entry->{end} ne '') && ($entry->{end} le $entry->{start});
-
-    #TODO: check if schedule is in studio_timeslots
-
-    if (defined $params->{schedule_id}) {
-        $entry->{schedule_id} = $params->{schedule_id};
-        work_schedule::update($config, $entry);
-
-        #timeslots are checked inside
-        my $updates = work_dates::update($config, $entry);
-        uac::print_info("schedule saved. $updates dates scheduled");
-    } else {
-        my $schedule_id = work_schedule::insert($config, $entry);
-        $entry->{schedule_id} = $schedule_id;
-
-        #timeslots are checked inside
-        my $updates = work_dates::update($config, $entry);
-        uac::print_info("schedule added. $updates dates added");
-    }
+sub require_permission {
+    my ($request, $permission) = @_;
+    PermissionError->throw(error => "Missing permission to $permission")
+        unless ($request->{permissions}->{$permission} // 0) == 1;
 }
 
-sub delete_schedule {
+# Plan anlegen/ändern und alle Termine dieses Plans neu berechnen
+sub save_schedule {
     my ($config, $request) = @_;
+    my $params = $request->{params}->{checked};
+    require_permission($request, 'update_schedule');
 
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{delete_schedule} == 1) {
-        PermissionError->throw(error=>'Missing permission to delete_schedule');
-        return;
+    ParamError->throw(error => 'missing start') unless $params->{start};
+    ParamError->throw(error => 'no period type selected') unless $params->{period_type};
+
+    my $entry = {
+        project_id  => $params->{project_id},
+        studio_id   => $params->{studio_id},
+        start       => $params->{start},
+        period_type => $params->{period_type},
+        exclude     => $params->{exclude} ? 1 : 0,
+        duration    => $params->{duration},
+        title       => $params->{title} // '',
+        type        => $params->{type} || 'service',
+        month       => $params->{month} || 1,
+    };
+
+    ParamError->throw(error => 'duration must be between 1 and 1440 minutes')
+        unless ($entry->{duration} // 0) >= 1 && $entry->{duration} <= 1440;
+
+    if ($entry->{period_type} ne 'single') {
+        $entry->{end} = $params->{end} if $params->{end};
+        ParamError->throw(error => 'start date should be before end date')
+            if $entry->{end} && $entry->{end} le substr($entry->{start}, 0, 10);
     }
-
-    my $entry = {};
-    for my $attr ('project_id', 'studio_id', 'schedule_id') {
-        if (defined $params->{$attr}) {
+    if ($entry->{period_type} eq 'days') {
+        ParamError->throw(error => 'missing frequency') unless $params->{frequency};
+        $entry->{frequency} = $params->{frequency};
+    }
+    if ($entry->{period_type} eq 'week_of_month') {
+        for my $attr ('weekday', 'week_of_month') {
+            ParamError->throw(error => "missing $attr") unless $params->{$attr};
             $entry->{$attr} = $params->{$attr};
-        } else {
-            ParamError->throw(error=> "missing $attr");
         }
     }
 
     local $config->{access}->{write} = 1;
-    $entry->{schedule_id} = $params->{schedule_id};
+    my $status;
+    if ($params->{schedule_id}) {
+        my $existing = work_schedule::get($config, {
+            uac::set($params, 'project_id', 'studio_id', 'schedule_id') });
+        ExistError->throw(error => 'schedule not found') unless @$existing;
+        $entry->{schedule_id} = $params->{schedule_id};
+        work_schedule::update($config, $entry);
+        $status = 'schedule saved';
+    } else {
+        $entry->{schedule_id} = work_schedule::insert($config, $entry);
+        $status = 'schedule added';
+    }
+    # Termine (calcms_work_dates) neu berechnen; Zeitfenster werden dort geprüft
+    my $updates = work_dates::update($config, $entry);
+
+    return uac::json({
+        status      => $status,
+        schedule_id => $entry->{schedule_id},
+        updates     => $updates // 0,
+    });
+}
+
+sub delete_schedule {
+    my ($config, $request) = @_;
+    my $params = $request->{params}->{checked};
+    require_permission($request, 'delete_schedule');
+    ParamError->throw(error => 'missing schedule_id') unless $params->{schedule_id};
+
+    my $entry = { uac::set($params, 'project_id', 'studio_id', 'schedule_id') };
+    my $existing = work_schedule::get($config, $entry);
+    ExistError->throw(error => 'schedule not found') unless @$existing;
+
+    local $config->{access}->{write} = 1;
     work_schedule::delete($config, $entry);
     work_dates::update($config, $entry);
-    uac::print_info("schedule deleted");
+    return uac::json({ status => 'schedule deleted', schedule_id => $entry->{schedule_id} });
 }
 
 sub show_work_schedule {
     my ($config, $request) = @_;
+    my $params = $request->{params}->{checked};
+    require_permission($request, 'read_schedule');
 
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    PermissionError->throw(error=>'Missing permission to read_schedule')
-        unless ($permissions->{read_schedule} // '') eq '1';
-
-
-    for my $param ('project_id', 'studio_id') {
-        ParamError->throw(error=>"missing $param") unless defined $params->{$param};
-    }
-
-    #this will be updated later (especially allow_update_events)
-    for my $permission (keys %{ $request->{permissions} }) {
-        $params->{'allow'}->{$permission} = $request->{permissions}->{$permission};
-    }
-
-    my $project_id = $params->{project_id};
-    my $studio_id  = $params->{studio_id};
-
-    #add schedules
-    my $schedules = work_schedule::get(
-        $config,
-        {
-            project_id => $project_id,
-            studio_id  => $studio_id,
-        }
-    );
-
-    #remove seconds from dates
+    my $schedules = work_schedule::get($config, { uac::set($params, 'project_id', 'studio_id') });
     for my $schedule (@$schedules) {
-        $schedule->{start} =~ s/(\d\d\:\d\d)\:\d\d/$1/ if defined $schedule->{start};
-        $schedule->{end} =~ s/(\d\d\:\d\d)\:\d\d/$1/   if defined $schedule->{end};
-
-        #detect schedule type
-        if ($schedule->{period_type} eq '') {
-            $schedule->{period_type} = 'week_of_month';
-            $schedule->{period_type} = 'days' unless ($schedule->{week_of_month} =~ /\d/);
-            $schedule->{period_type} = 'single' unless ($schedule->{end} =~ /\d/);
+        for my $key ('start', 'end') {
+            $schedule->{$key} =~ s/(\d\d\:\d\d)\:\d\d/$1/ if defined $schedule->{$key};
         }
-        $schedule->{ 'period_type_' . $schedule->{period_type} } = 1;
-        if ($params->{schedule_id} eq $schedule->{schedule_id}) {
-            $schedule->{selected} = 1;
+        # Art aus alten Einträgen ohne period_type ableiten
+        my $type = $schedule->{period_type} // '';
+        unless (grep { $_ eq $type } @PERIOD_TYPES) {
+            $type = !(($schedule->{end} // '') =~ /\d/)            ? 'single'
+                  : (($schedule->{week_of_month} // '') =~ /\d/)    ? 'week_of_month'
+                  :                                                   'days';
         }
+        $schedule->{period_type} = $type;
+        $schedule->{"period_type_$type"} = 1;
+        $schedule->{selected} = 1 if ($params->{schedule_id} // '') eq $schedule->{schedule_id};
     }
-    my $serie = {};
-    $serie->{schedule} = $schedules;
+    @$schedules = sort { ($a->{start} // '') cmp ($b->{start} // '') } @$schedules;
+    $params->{schedule}       = $schedules;
+    $params->{count_schedule} = scalar @$schedules;
 
-    $serie->{start}     = $params->{start};
-    $serie->{end}       = $params->{end};
-    $serie->{frequency} = $params->{frequency};
-    $serie->{duration}  = $serie->{default_duration};
-    my $duration = $params->{duration} || '';
-    $serie->{duration} = $params->{duration} if $duration ne '';
+    # Vorlage für "Plan hinzufügen"
+    $params->{new_schedule} = { is_new => 1, period_type_single => 1, duration => 60, type => 'service' };
 
-    $serie->{start} =~ s/(\d\d\:\d\d)\:\d\d/$1/ if defined $serie->{start};
-    $serie->{end} =~ s/(\d\d\:\d\d)\:\d\d/$1/   if defined $serie->{end};
-
-    #add series dates
-    my $work_dates = work_dates::get(
-        $config,
-        {
-            project_id => $project_id,
-            studio_id  => $studio_id,
-        }
-    );
-
-    #remove seconds from dates
-    for my $date (@$work_dates) {
-        $date->{start} =~ s/(\d\d\:\d\d)\:\d\d/$1/;
-        $date->{end} =~ s/(\d\d\:\d\d)\:\d\d/$1/;
-    }
-    $serie->{work_dates} = $work_dates;
-
-    $serie->{show_hint_to_add_schedule} = $params->{show_hint_to_add_schedule};
-
-    #copy series to params
-    for my $key (keys %$serie) {
-        $params->{$key} = $serie->{$key};
-    }
+    # kommende Termine (vergangene stehen im Kalender)
+    my $today = time::time_to_date(time());
+    my $dates = work_dates::get($config, {
+        uac::set($params, 'project_id', 'studio_id'),
+        from => $today,
+    });
+    $params->{work_dates}       = $dates;
+    $params->{count_work_dates} = scalar @$dates;
 
     $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'work-time.po' });
     return template::process($config, $params->{template}, $params);
@@ -212,42 +180,24 @@ sub check_params {
     my ($config, $params) = @_;
     my $checked = {};
 
-    $checked->{action} = entry::element_of($params->{action},
-        ['show', 'save_schedule', 'delete_schedule']
-    );
-
-    $checked->{exclude} = 0;
+    $checked->{action} = entry::element_of($params->{action}, ['show', 'save_schedule', 'delete_schedule']);
     entry::set_numbers($checked, $params, [
-        'project_id', 'studio_id',                 'default_studio_id',     'schedule_id',
-        'exclude',    'show_hint_to_add_schedule', 'weekday', 'week_of_month', 'month'
+        'project_id', 'studio_id', 'schedule_id', 'weekday', 'week_of_month', 'month',
+        'frequency', 'duration'
     ]);
+    $checked->{exclude}     = ($params->{exclude} // '') eq '1' ? 1 : 0;
+    $checked->{period_type} = entry::element_of($params->{period_type}, \@PERIOD_TYPES);
+    entry::set_strings($checked, $params, ['type', 'title']);
+    $checked->{title} = substr($checked->{title}, 0, 200) if defined $checked->{title};
+    $checked->{type}  = substr($checked->{type}, 0, 32)   if defined $checked->{type};
+
+    if (($params->{start} // '') =~ /(\d\d\d\d\-\d\d\-\d\d)[ T](\d\d\:\d\d)/) {
+        $checked->{start} = "$1 $2:00";
+    }
+    if (($params->{end} // '') =~ /(\d\d\d\d\-\d\d\-\d\d)/) {
+        $checked->{end} = $1;
+    }
 
     $checked->{template} = template::check($config, $params->{template}, 'edit-work-time');
-
-    if ((defined $checked->{action}) && ($checked->{action} eq 'save_schedule')) {
-
-        #set defaults
-        $checked->{create_events}  = 0;
-        $checked->{publish_events} = 0;
-    }
-    entry::set_numbers($checked, $params, [ 'frequency', 'duration', 'default_duration' ]);
-
-    entry::set_strings($checked, $params,
-        [ 'from', 'till', 'period_type', 'type', 'title' ]
-    );
-
-    for my $attr ('start') {
-        if ((defined $params->{$attr}) && ($params->{$attr} =~ /(\d\d\d\d\-\d\d\-\d\d[ T]\d\d\:\d\d)/)) {
-            $checked->{$attr} = $1 . ':00';
-        }
-    }
-
-    for my $attr ('end') {
-        if ((defined $params->{$attr}) && ($params->{$attr} =~ /(\d\d\d\d\-\d\d\-\d\d)/)) {
-            $checked->{$attr} = $1;
-        }
-    }
-
     return $checked;
 }
-

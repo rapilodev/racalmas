@@ -12,8 +12,8 @@ window.calcms ??= {};
 
 const LE = { items: [], rows: [], query: '', token: 0, base: null };
 const T = k => calText(k);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const icon = (name, title) => `<sprite-icon name="${name}"${title ? ` title="${esc(title)}"` : ''}></sprite-icon>`;
+const esc = escapeHtml;
+const icon = spriteIconHtml;
 
 // 0 -> a, 1 -> b ... 26 -> aa (wie markup::base26 im Backend, ab 1)
 function base26(n) {
@@ -155,5 +155,7 @@ window.calcms.init_list_events = async function(el) {
     await loadList();
 };
 })();
+
+
 
 

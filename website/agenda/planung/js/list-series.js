@@ -3,24 +3,9 @@ if (window.namespace_list_series_js) throw "stop"; window.namespace_list_series_
 
 // Sendereihen-Übersicht: Gruppen aktiv / ohne Sendungen / Archiv, Suche über alle Gruppen,
 // Sortierung und aufgeklappte Gruppen werden je Browser gemerkt.
-const SERIES_LIST_KEY = 'calcms.series.list';
-
-function seriesListState() {
-    try { return JSON.parse(localStorage.getItem(SERIES_LIST_KEY)) || {}; } catch (e) { return {}; }
-}
-
-function saveSeriesListState(patch) {
-    try { localStorage.setItem(SERIES_LIST_KEY, JSON.stringify({ ...seriesListState(), ...patch })); } catch (e) {}
-}
-
-function showSeries(project_id, studio_id, series_id, tab = '') {
-    loadUrl("series.cgi?" + new URLSearchParams({
-        action: "show_series",
-        project_id: project_id,
-        studio_id: studio_id,
-        series_id: series_id,
-    }).toString() + tab);
-}
+const seriesListStore = prefStore('calcms');
+function seriesListState() { return seriesListStore.json('series.list'); }
+function saveSeriesListState(patch) { seriesListStore.json('series.list', { ...seriesListState(), ...patch }); }
 
 // Neue Sendereihe im Dialog (wie Projekte/Studios); danach direkt zur neuen Reihe
 function addSeries() {
@@ -141,3 +126,5 @@ window.calcms.init_list_series = async function($el) {
         search.shadowRoot?.querySelector('input')?.focus();
     });
 };
+
+

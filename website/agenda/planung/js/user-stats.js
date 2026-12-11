@@ -13,13 +13,8 @@ window.calcms ??= {};
     const S = { rows: null, view: 'stats', query: '', showDisabled: false, token: 0 };
     const SORT = { stats: { key: 'score', dir: -1 }, active: { key: 'last_login', dir: -1 } };
 
-    const missing = new Set();
-    const T = (k, ...a) => {
-        const v = window.loc?.[k];
-        if (v === undefined) { if (!missing.has(k)) { missing.add(k); console.warn('missing po key:', k); } return k; }
-        return a.length ? String(v).replace(/\{(\d+)\}/g, (m, i) => a[i] ?? m) : v;
-    };
-    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const T = tr;
+    const esc = escapeHtml;
     const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 
     // Spalten: key, Label, Typ (text|num|date), Gruppe (optional)
@@ -47,9 +42,9 @@ window.calcms ??= {};
     const cols = () => COLUMNS[S.view];
     const rowName = r => (S.view === 'stats' ? r.user : r.login) ?? '';
 
-    const storeKey = () => `user-stats.showDisabled`;
-    const loadPref = () => { try { return localStorage.getItem(storeKey()) === '1'; } catch { return false; } };
-    const savePref = v => { try { localStorage.setItem(storeKey(), v ? '1' : '0'); } catch { /* ohne Speicher weiter */ } };
+    const store = prefStore('user-stats');
+    const loadPref = () => store.bool('showDisabled');
+    const savePref = v => store.bool('showDisabled', v);
 
     async function load() {
         const token = ++S.token;

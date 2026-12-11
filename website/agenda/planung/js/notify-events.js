@@ -15,10 +15,10 @@ window.calcms ??= {};
     // sel: Sendung -> Set der gewählten Empfänger-IDs; edit: Sendung -> { subject, content, copy_me }
     const S = { data: null, days: 7, onlyOpen: false, open: new Set(), sending: new Set(), sel: new Map(), edit: new Map() };
     const esc = escapeHtml;
-    const T = (key, ...args) => { let s = loc[key] ?? key; args.forEach((a, i) => { s = s.replaceAll(`{${i}}`, a); }); return s; };
-    const ids = () => ({ project_id: getProjectId(), studio_id: getStudioId() });
-    const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(`notify_events.${k}`); localStorage.setItem(`notify_events.${k}`, v); } catch { return null; } };
-    const icon = (name, title) => `<sprite-icon name="${name}"${title ? ` title="${esc(title)}"` : ''}></sprite-icon>`;
+    const T = tr;
+    const ids = contextIds;
+    const store = prefStore('notify_events');
+    const icon = spriteIconHtml;
     const fmt = s => (window.DTF ? DTF.datetime(s) : s);
     const eventById = id => S.data.events.find(e => String(e.event_id) === String(id));
 

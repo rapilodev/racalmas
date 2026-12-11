@@ -265,14 +265,6 @@ async function copyEventToClipboard() {
     showInfo(tr('label_copied'));
 }
 
-function listEvents(project_id, studio_id, series_id) {
-    loadUrl( 'list-events.cgi?' + new URLSearchParams({
-        project_id: project_id,
-        studio_id: studio_id,
-        series_id: series_id,
-    }).toString());
-}
-
 function deleteFromSchedule(project_id, studio_id, series_id, start) {
     loadUrl( 'series.cgi?' + new URLSearchParams({
         action: 'show_series',
@@ -432,16 +424,6 @@ function downloadRecording(project_id, studio_id, series_id, event_id) {
         studio_id : studio_id,
         series_id : series_id,
         event_id : event_id
-    }).toString());
-}
-
-function showHistory(project_id, studio_id, series_id, event_id) {
-    loadUrl("event-history.cgi?" + new URLSearchParams({
-        action: "show",
-        project_id : project_id,
-        studio_id : studio_id,
-        series_id : series_id,
-        event_id : event_id,
     }).toString());
 }
 

@@ -15,6 +15,60 @@ function tr(key, ...args) {
     return args.length ? String(v).replace(/\{(\d+)\}/g, (m, i) => args[i] ?? m) : v;
 }
 
+// HTML-Sonderzeichen maskieren (für per JS gebautes HTML)
+function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ---- gemeinsame kleine Helfer (nicht in Seiten-Skripten nachbauen) ----
+   forms.js wird vor nav.js, context.js und default.js geladen, daher stehen sie hier. */
+
+// aktuelles Projekt/Studio als Parameter-Objekt
+function contextIds() {
+    return { project_id: getProjectId(), studio_id: getStudioId() };
+}
+
+// JSON-Aktion an ein CGI mit Projekt/Studio: postAction('roles.cgi', 'save', { … })
+function postAction(endpoint, action, params = {}) {
+    return postJson(endpoint, { json: 1, action, ...contextIds(), ...params });
+}
+
+// <sprite-icon> als HTML-Text (für per JS gebaute Zeilen)
+function spriteIconHtml(name, title) {
+    return `<sprite-icon name="${escapeHtml(name)}"${title ? ` title="${escapeHtml(title)}"` : ''}></sprite-icon>`;
+}
+
+/* Einstellungen je Browser (localStorage, Fehler werden ignoriert):
+   const store = prefStore('roles');  store('k') liest, store('k', 'v') schreibt,
+   store.bool('k') / store.bool('k', true), store.json('k') / store.json('k', obj) */
+function prefStore(prefix) {
+    const key = k => prefix ? `${prefix}.${k}` : k;
+    const store = (k, v) => {
+        try {
+            if (v === undefined) return localStorage.getItem(key(k));
+            localStorage.setItem(key(k), v);
+        } catch { return null; }
+    };
+    store.bool = (k, v) => v === undefined ? store(k) === '1' : store(k, v ? '1' : '0');
+    store.json = (k, v) => {
+        if (v !== undefined) return store(k, JSON.stringify(v));
+        try { return JSON.parse(store(k)) ?? {}; } catch { return {}; }
+    };
+    return store;
+}
+
+// Auswahl "Projekt_Studio" in einem Auswahl-Fragment (#selectSeries, #selectEvent) in die versteckten Felder übernehmen
+function updateProjectStudioId(root) {
+    const select = document.querySelector(`${root} #selectProjectStudio`);
+    if (!select) return;
+    const [projectId, studioId, ...rest] = String(select.value ?? '').split('_');
+    if (!projectId || !studioId || rest.length) return;
+    document.querySelector(`${root} #projectId`)?.setAttribute('value', projectId);
+    document.querySelector(`${root} #studioId`)?.setAttribute('value', studioId);
+    const p = document.querySelector(`${root} #projectId`); if (p) p.value = projectId;
+    const st = document.querySelector(`${root} #studioId`); if (st) st.value = studioId;
+}
+
 // Escape schließt den Dialog auch, wenn der Fokus außerhalb liegt (nicht während die Bildverwaltung offen ist);
 // closeDialog steht in default.js
 if (!window._formsEsc) {

@@ -10,7 +10,6 @@
 }
 #content .series-group summary { cursor: pointer; margin-bottom: var(--space-sm); }
 #content .series-group summary h3 { margin: 0; }
-#content .series-group .count { font-size: .85rem; font-weight: normal; opacity: var(--muted-opacity); }
 #content .series-group > .hint { margin: 0 0 var(--space-sm); }
 
 #content .series-grid {
@@ -33,7 +32,7 @@
     transition: box-shadow .15s ease, border-color .15s ease;
 }
 #content a.series-card[hidden] { display: none; }
-#content a.series-card:hover { text-decoration: none; box-shadow: var(--shadow-hover); }
+#content a.series-card:hover { text-decoration: none; border-left-color: var(--c-accent); box-shadow: var(--shadow-hover); }
 #content a.series-card:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 #content a.series-card.single { border-left-color: var(--c-focus); }
 

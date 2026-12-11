@@ -13,13 +13,13 @@ window.calcms ??= {};
 (() => {
     const S = { data: null, query: '', showPast: false, token: 0 };
     const esc = escapeHtml;
-    const ids = () => ({ project_id: getProjectId(), studio_id: getStudioId() });
+    const ids = contextIds;
     const imgCtx = () => S.data.image;
     const today = () => formatDate(new Date());
 
-    const prefKey = () => `projects.showPast.${getProjectId()}`;
-    const loadPref = () => { try { return localStorage.getItem(prefKey()) === '1'; } catch { return false; } };
-    const savePref = v => { try { localStorage.setItem(prefKey(), v ? '1' : '0'); } catch { /* ohne Speicher weiter */ } };
+    const store = prefStore('projects');
+    const loadPref = () => store.bool(`showPast.${getProjectId()}`);
+    const savePref = v => store.bool(`showPast.${getProjectId()}`, v);
 
     // geplant / aktiv / beendet, bezogen auf heute
     const status = p => p.start_date > today() ? 'planned' : p.end_date < today() ? 'ended' : 'active';
@@ -34,7 +34,7 @@ window.calcms ??= {};
         render();
     }
 
-    const post = (action, params) => postJson('projects.cgi', { json: 1, action, ...ids(), ...params });
+    const post = (action, params) => postAction('projects.cgi', action, params);
 
     // ------------------------------------------------------------ Karten
     function visibleProjects() {

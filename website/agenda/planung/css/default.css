@@ -586,8 +586,6 @@ table.list tbody tr:hover, table.table tbody tr:hover, table.data tbody tr:hover
 table.list th.sortable { cursor: pointer; user-select: none; }
 table.list th.sortable:hover { background: var(--c-hover); }
 table.list th.sorted { font-weight: 700; }
-table.list th.sorted[aria-sort="ascending"]::after { content: " \25B2"; font-size: .7em; }
-table.list th.sorted[aria-sort="descending"]::after { content: " \25BC"; font-size: .7em; }
 table.list tr.group-row th { padding-top: var(--space-md); color: var(--c-text-muted); font-size: var(--fs-sm); font-weight: 600; text-align: left; background: none; }
 table.list tr.group-row:hover { background: none; }
 #content tr.tablesorter-filter-row { background: var(--c-surface-sunken); }
@@ -676,6 +674,9 @@ a.badge:hover, #content a.badge:hover { text-decoration: none; background: var(-
 .hint-warn { padding: var(--space-sm) var(--space-md); color: var(--c-text); font-size: var(--fs-md); background: var(--c-warn-soft); border-radius: var(--radius-md); }
 .field-label { color: var(--c-text-muted); font-family: var(--font-roboto-condensed); font-size: var(--fs-sm); }
 .summary { padding: var(--space-sm); color: var(--c-text-muted); font-size: var(--fs-sm); }
+/* Anzahl neben Überschriften/Gruppen: "Pläne 3" */
+.count { color: var(--c-text-muted); font-size: var(--fs-sm); font-weight: normal; font-variant-numeric: tabular-nums; }
+:is(h2, h3, h4):has(> .count) { display: flex; align-items: baseline; gap: var(--space-sm); }
 .empty, tr.empty td { padding: var(--space-lg); color: var(--c-text-muted); text-align: center; }
 
 /* Filter-Checkboxen in der Seitenleiste (nav.js verschiebt sie, daher nicht unter #content) */
@@ -875,6 +876,38 @@ dialog.context-dialog { padding: var(--space-lg); color: var(--c-text); backgrou
 dialog.context-dialog::backdrop { background: var(--c-overlay); }
 dialog.context-dialog h2 { margin: 0 0 var(--space-sm); font-size: var(--fs-lg); }
 dialog.context-dialog .context-field { display: flex; flex-direction: column; gap: var(--space-xs); margin: var(--space-sm) 0; padding: 0; }
+
+/* Plan-Formular (js/schedule-form.js): Sendepläne der Sendereihen und Arbeitszeiten; ein Formular je Plan */
+#content form.schedule-form {
+    margin-bottom: var(--space-md);
+    padding: var(--space-sm) var(--space-md);
+    background: var(--c-surface);
+    border-left: 4px solid var(--c-accent);
+    border-radius: var(--radius-sm);
+}
+#content form.schedule-form.is-exclude { border-left-color: var(--c-danger); }
+#content form.schedule-form.new { border-left-style: dashed; }
+#content form.schedule-form h4 { margin: 0 0 var(--space-xs); }
+#content form.schedule-form .schedule-summary { margin-bottom: var(--space-xs); font-weight: 600; }
+#content form.schedule-form fieldset.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-sm) var(--gap);
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+#content form.schedule-form fieldset[disabled] .free-select { display: none; }
+#content form.schedule-form .cell[hidden] { display: none; }
+#content form.schedule-form .cell input.free-value { width: 6rem; }
+#content form.schedule-form .cell input.free-value[hidden] { display: none; }
+#content form.schedule-form .cell.buttons { display: flex; gap: var(--space-sm); margin-left: auto; }
+#content form.schedule-form button.save-schedule[disabled] { opacity: .5; cursor: default; }
+
+#content #schedule_table tr.exclude td { text-decoration: line-through; color: var(--c-text-muted); }
+#content form.schedule-form.selected { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+#content div.show_schedule h4 { margin: var(--space-md) 0 var(--space-sm); }
 
 /* Meldungsleiste unten (showInfo/showWarn/showError) */
 #toast {

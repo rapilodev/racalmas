@@ -18,12 +18,12 @@ window.calcms ??= {};
     // Texte (users.po, all.po), Dialoge und Felder kommen aus js/forms.js
     const T = tr;
     const esc = escapeHtml;
-    const ids = () => ({ project_id: getProjectId(), studio_id: getStudioId() });
+    const ids = contextIds;
 
     // Filter pro Projekt/Studio merken
-    const storeKey = () => `users.showDisabled.${getProjectId()}.${getStudioId()}`;
-    const loadPref = (k = 'showDisabled') => { try { return localStorage.getItem(storeKey().replace('showDisabled', k)) === '1'; } catch { return false; } };
-    const savePref = (v, k = 'showDisabled') => { try { localStorage.setItem(storeKey().replace('showDisabled', k), v ? '1' : '0'); } catch { /* ohne Speicher weiter */ } };
+    const store = prefStore('users');
+    const loadPref = (k = 'showDisabled') => store.bool(`${k}.${getProjectId()}.${getStudioId()}`);
+    const savePref = (v, k = 'showDisabled') => store.bool(`${k}.${getProjectId()}.${getStudioId()}`, v);
 
     // ------------------------------------------------------------ Daten
     async function load() {

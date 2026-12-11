@@ -179,3 +179,56 @@ msgid "sunday"
 msgstr "Sonntag"
 
 
+
+
+
+msgid "label_calendar"
+msgstr "Kalender"
+
+msgid "hint_worktime"
+msgstr "Arbeitszeiten (z. B. Technik, Dienste) werden wie Sendepläne geplant und im Kalender angezeigt."
+
+msgid "label_schedules"
+msgstr "Pläne"
+
+msgid "label_no_schedule"
+msgstr "Noch kein Plan."
+
+msgid "label_work_dates"
+msgstr "Kommende Termine"
+
+msgid "label_no_work_dates"
+msgstr "Keine kommenden Termine."
+
+msgid "label_date"
+msgstr "Datum"
+
+msgid "label_time"
+msgstr "Zeit"
+
+msgid "label_starting"
+msgstr "ab {0}"
+
+msgid "label_until"
+msgstr "bis {0}"
+
+msgid "label_no_end"
+msgstr "ohne Ende"
+
+msgid "label_new_schedule"
+msgstr "neuer Plan"
+
+msgid "label_missing_start"
+msgstr "Bitte einen Beginn angeben."
+
+msgid "nextDay"
+msgstr "Folgetag"
+
+msgid "label_schedule_saved"
+msgstr "Plan gespeichert"
+
+msgid "label_schedule_deleted"
+msgstr "Plan gelöscht"
+
+msgid "label_remove_schedule"
+msgstr "Ausnahme hinzufügen"

@@ -179,3 +179,56 @@ msgid "sunday"
 msgstr "Sunday"
 
 
+
+
+
+msgid "label_calendar"
+msgstr "Calendar"
+
+msgid "hint_worktime"
+msgstr "Work times (e.g. technics, shifts) are planned like series schedules and shown in the calendar."
+
+msgid "label_schedules"
+msgstr "Schedules"
+
+msgid "label_no_schedule"
+msgstr "No schedule yet."
+
+msgid "label_work_dates"
+msgstr "Upcoming dates"
+
+msgid "label_no_work_dates"
+msgstr "No upcoming dates."
+
+msgid "label_date"
+msgstr "Date"
+
+msgid "label_time"
+msgstr "Time"
+
+msgid "label_starting"
+msgstr "from {0}"
+
+msgid "label_until"
+msgstr "until {0}"
+
+msgid "label_no_end"
+msgstr "no end"
+
+msgid "label_new_schedule"
+msgstr "new schedule"
+
+msgid "label_missing_start"
+msgstr "Please enter a start."
+
+msgid "nextDay"
+msgstr "next day"
+
+msgid "label_schedule_saved"
+msgstr "Schedule saved"
+
+msgid "label_schedule_deleted"
+msgstr "Schedule deleted"
+
+msgid "label_remove_schedule"
+msgstr "Add exception"

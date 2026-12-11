@@ -5,21 +5,10 @@ function parseUrl(url) {
     return url.toString();
 }
 
-function updateProjectStudioId() {
-    var elem = $('#selectSeries #selectProjectStudio');
-    if (elem.length == 0) return;
-
-    var fields = elem.val().split("_");
-    if (fields.length != 2) return;
-
-    var projectId = fields[0];
-    var studioId = fields[1];
-    $('#selectSeries #projectId').attr('value', projectId);
-    $('#selectSeries #studioId').attr('value', studioId);
-}
+// updateProjectStudioId(root): default.js
 
 function updateSeriesSelection(resultElemId) {
-    updateProjectStudioId();
+    updateProjectStudioId('#selectSeries');
 
     var projectId = $('#selectSeries #projectId').val();
     var studioId = $('#selectSeries #studioId').val();
@@ -58,6 +47,8 @@ function selectSeriesAction(resultElemId) {
 // init function
 window.calcms ??= {};
 window.calcms.init_select_series = function(el) {
-    updateProjectStudioId();
+    updateProjectStudioId('#selectSeries');
     console.log("yes")
 };
+
+

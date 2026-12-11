@@ -1,18 +1,7 @@
 if (window.namespace_select_event_js) throw "stop"; window.namespace_select_event_js = true;
 "use strict";
 
-function updateProjectStudioId(){
-    var elem=$('#selectEvent #selectProjectStudio');
-    if (elem.length==0)return;
-
-    var fields=elem.val().split("_");
-    if (fields.length !=2) return;
-
-    var projectId = fields[0];
-    var studioId  = fields[1];
-    $('#selectEvent #projectId').attr('value', projectId);
-    $('#selectEvent #studioId').attr('value', studioId);
-}
+// updateProjectStudioId(root): default.js
 
 function updateSeriesId(){
     var elem=$('#selectEvent #selectSeries');
@@ -38,7 +27,7 @@ function updateDateRange(){
 }
 
 function updateEventSelection(resultElemId){
-    updateProjectStudioId();
+    updateProjectStudioId('#selectEvent');
     updateSeriesId();
     updateDateRange();
 
@@ -113,7 +102,9 @@ async function selectEventAction(resultElemId){
 window.calcms ??= {};
 window.calcms.init_select_event = function(el) {
     console.log("init select_event")
-    updateProjectStudioId();
+    updateProjectStudioId('#selectEvent');
     updateSeriesId();
     updateDateRange();
 };
+
+

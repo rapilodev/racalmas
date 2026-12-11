@@ -3,10 +3,10 @@ if (window.namespace_create_events_js) throw "stop"; window.namespace_create_eve
 
 // Geplante Sendungen anlegen: offene Termine aus den Sendeplänen laden, auswählen, anlegen
 const CE = { events: [], from: '', till: '', unchecked: new Set() };
-const CE_KEY = 'calcms.create-events';
 
-function ceState() { try { return JSON.parse(localStorage.getItem(CE_KEY)) || {}; } catch (e) { return {}; } }
-function ceSave(patch) { try { localStorage.setItem(CE_KEY, JSON.stringify({ ...ceState(), ...patch })); } catch (e) {} }
+const ceStore = prefStore('calcms');
+function ceState() { return ceStore.json('create-events'); }
+function ceSave(patch) { ceStore.json('create-events', { ...ceState(), ...patch }); }
 
 const ceName = e => e.has_single_events ? tr('label_single_event') : e.series_name;
 
@@ -144,3 +144,5 @@ window.calcms.init_create_events = async function($el) {
 
     await loadDates();
 };
+
+

@@ -788,9 +788,7 @@ function setTextWidth(select, minValue) {
     );
 }
 
-function escapeHtml(s) {
-    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
+// escapeHtml: forms.js
 
 // Rückfrage vor einer Aktion (OK/Abbrechen)
 function commitAction(title, action) {
@@ -1055,40 +1053,6 @@ function setTextareaAutoHeight() {
     // Wert per JS gesetzt (z. B. Wiederholung übernehmen): Höhe bei Fokus/Änderung nachziehen
     document.addEventListener('change', e => autoSizeTextarea(e.target));
     document.addEventListener('focusin', e => autoSizeTextarea(e.target));
-}
-
-/* Sortierbare Tabelle (serverseitig erzeugt): <th class="sortable" data-sort="key"> sortiert die Zeilen
-   nach tr[data-key] (Zahlen numerisch, sonst alphabetisch). Erneuter Klick dreht die Richtung,
-   ein dritter stellt die ursprüngliche Reihenfolge wieder her. Zeilen .group-row (Zwischenüberschriften)
-   gibt es nur in der ursprünglichen Reihenfolge. Klick oder Enter auf den Kopf. */
-function makeSortable(table) {
-    if (!table || table.dataset.sortable) return;
-    table.dataset.sortable = '1';
-    const tbody = table.tBodies[0];
-    const original = [...tbody.rows];
-    let state = { key: null, dir: 0 };
-    const val = (row, key) => row.dataset[key] ?? '';
-    const sort = th => {
-        const key = th.dataset.sort;
-        const dir = state.key !== key ? 1 : state.dir === 1 ? -1 : 0;
-        state = { key: dir ? key : null, dir };
-        table.querySelectorAll('th.sortable').forEach(h => {
-            h.classList.toggle('sorted', h === th && dir !== 0);
-            h.setAttribute('aria-sort', h === th && dir ? (dir > 0 ? 'ascending' : 'descending') : 'none');
-        });
-        if (!dir) { original.forEach(r => { r.hidden = false; tbody.appendChild(r); }); return; }
-        const rows = original.filter(r => !r.classList.contains('group-row'));
-        original.filter(r => r.classList.contains('group-row')).forEach(r => r.hidden = true);
-        rows.sort((a, b) => {
-            const x = val(a, key), y = val(b, key);
-            const n = x !== '' && y !== '' && !isNaN(x) && !isNaN(y);
-            return dir * (n ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' }));
-        }).forEach(r => tbody.appendChild(r));
-    };
-    table.querySelectorAll('th.sortable').forEach(th => {
-        th.addEventListener('click', () => sort(th));
-        th.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sort(th); } });
-    });
 }
 
 /* Barrierefreiheit für Formulare:

@@ -28,10 +28,10 @@ if (window.Context) throw "stop";
             });
         },
         key() { return KEY + (this._user ? '.' + this._user : ''); },
-        stored() { try { return JSON.parse(localStorage.getItem(this.key())); } catch { return null; } },
+        stored() { const v = prefStore('').json(this.key()); return v && v.project_id !== undefined ? v : null; },   // prefStore: forms.js
         remember() {
             if (this.projectId && this.studioId && this.studioId !== '0' && this.studioId !== '-1' && this.projectId !== '-1')
-                localStorage.setItem(this.key(), JSON.stringify({ project_id: this.projectId, studio_id: this.studioId }));
+                prefStore('').json(this.key(), { project_id: this.projectId, studio_id: this.studioId });
         },
 
         // --- validation / resolution (client side only) -------------------

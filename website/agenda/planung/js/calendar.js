@@ -5,7 +5,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     /* ============ Hilfsfunktionen ============
        Alle Zeiten sind "naive" Minuten (Date.UTC-Arithmetik):
        keine Zeitzonen-/Sommerzeitfehler im Browser. */
-    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const esc = escapeHtml;
     const on = v => String(v) === '1';
     const L = (k, ...a) => calText(k, ...a);          // Texte nur aus po-Dateien (calendar-tools.js)
     const toMin = s => { const m = /(\d+)-(\d+)-(\d+)[ T](\d+):(\d+)/.exec(s || ''); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) / 60000 : NaN; };
@@ -16,7 +16,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     const dt = min => iso(min).slice(0, 16).replace('T', ' ') + ':00';
     const nowMin = () => { const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes()) / 60000; };
     const fmt = o => { try { return new Intl.DateTimeFormat(window.region, { timeZone: 'UTC', ...o }); } catch { return new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', ...o }); } };
-    const ids = () => ({ project_id: getProjectId(), studio_id: getStudioId() });
+    const ids = contextIds;
 
     const S = { date: '', range: '28', dayStart: 6, gen: 0, cache: new Map(), data: {}, first: true, view: null, pointAt: null, byId: new Map(), q: '' };
     const DAY = () => S.range === '1';
@@ -399,7 +399,6 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         showDialog({ width: 'min(940px, 94vw)', title: esc(DTF.datetime(r.start)), buttons,
             content: `<div class="play-dialog">${rmsImg(r)}<div>${playHtml(r)}</div></div>` }).addClass('play-dialog-box');
     }
-    const closeDialog = () => window.closeDialog();
     async function deletePlayout(r) {
         closeDialog();
         await fetch('playout.cgi?' + new URLSearchParams({ action: 'delete', project_id: r.project_id, studio_id: r.studio_id, start_date: r.start }));
@@ -448,12 +447,13 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     function syncControls() { $('#range').val(S.range); $('#day_start').val(S.dayStart); }
     // Filterwahl wird je Projekt/Studio im Browser gemerkt; ein Parameter in der URL (Link) hat Vorrang
     const fkey = () => `calcms.calendar.filters.${getProjectId()}.${getStudioId()}`;
-    const loadFilters = () => { try { return JSON.parse(localStorage.getItem(fkey())) || {}; } catch { return {}; } };
-    const saveFilters = () => { try { localStorage.setItem(fkey(), JSON.stringify(Object.fromEntries(FILTERS.map(f => [f[1], +isChecked('#' + f[2])])))); } catch { /* privater Modus */ } };
+    const prefs = prefStore('');
+    const loadFilters = () => prefs.json(fkey());
+    const saveFilters = () => prefs.json(fkey(), Object.fromEntries(FILTERS.map(f => [f[1], +isChecked('#' + f[2])])));
     // gewaehlter Zeitraum je Projekt/Studio im Browser (ersetzt die fruehere Benutzereinstellung)
     const rkey = () => `calcms.calendar.range.${getProjectId()}.${getStudioId()}`;
-    function loadRange() { try { const v = localStorage.getItem(rkey()); return /^(month|\d{1,3})$/.test(v || '') ? v : null; } catch { return null; } }
-    function saveRange(v) { try { localStorage.setItem(rkey(), v); } catch { /* privater Modus */ } }
+    function loadRange() { const v = prefs(rkey()); return /^(month|\d{1,3})$/.test(v || '') ? v : null; }
+    function saveRange(v) { prefs(rkey(), v); }
     const go2 = dir => go({ date: shift(dir) });
     function initControls() {
         const alt = (fn, e) => e.which === 2 ? openNewTab(makeUrl(fn())) : 0;

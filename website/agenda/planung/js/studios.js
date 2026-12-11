@@ -13,7 +13,7 @@ window.calcms ??= {};
 (() => {
     const S = { data: null, query: '', token: 0 };
     const esc = escapeHtml;
-    const ids = () => ({ project_id: getProjectId(), studio_id: getStudioId() });
+    const ids = contextIds;
     // Kontext für show-image.cgi ("alle Studios" ist dort nicht erlaubt)
     const imgCtx = s => ({ project_id: getProjectId(), studio_id: s.image_studio_id ?? getStudioId() });
 

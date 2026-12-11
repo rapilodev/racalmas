@@ -1,0 +1,146 @@
+if (window.namespace_schedule_form_js) throw "stop"; window.namespace_schedule_form_js = true;
+"use strict";
+
+/* Formular für einen Plan mit Wiederholung (Sendepläne der Sendereihen, Arbeitszeiten).
+   Markup: <form class="schedule-form" data-schedule-id="…"> mit .cell.<feld>, .schedule-summary,
+   select.free-select + input.free-value (Auswahl mit "frei wählen"), select[data-value] (Vorauswahl),
+   button.save-schedule / button.add-schedule / button.delete-schedule.
+
+   initScheduleForm(form, {
+       endpoint: 'series.cgi',          // POST action=save_schedule|delete_schedule (JSON)
+       reload:   form => …,             // nach Speichern/Löschen (Termine werden neu berechnet)
+       onDirty:  (key, dirty) => …,     // optional: ungespeicherte Änderungen melden
+   }) */
+
+// welche Felder je Art des Plans
+var SCHEDULE_FIELDS = {
+    single:        [],
+    days:          ['frequency', 'end'],
+    week_of_month: ['end', 'schedule_weekday', 'week_of_month', 'schedule_month', 'nextDay'],
+};
+var SCHEDULE_OPTIONAL = ['frequency', 'end', 'schedule_weekday', 'week_of_month', 'schedule_month', 'nextDay'];
+
+function updateScheduleFields(form) {
+    const forms = form ? [form] : document.querySelectorAll('form.schedule-form');
+    forms.forEach(f => {
+        const type = f.elements.period_type.value;
+        const visible = SCHEDULE_FIELDS[type] || [];
+        SCHEDULE_OPTIONAL.forEach(cls => {
+            const cell = f.querySelector(`.cell.${cls}`);
+            if (cell) cell.hidden = !visible.includes(cls);
+        });
+        f.classList.toggle('is-exclude', f.elements.exclude.checked);
+        updateScheduleSummary(f);
+    });
+}
+
+function selectedText(select) { return select?.selectedOptions?.[0]?.textContent.trim() ?? ''; }
+
+// Auswahl mit "frei wählen": das Zahlenfeld trägt den Wert, die Auswahl ist nur Hilfe
+function initFreeSelect(select) {
+    const input = select.parentElement.querySelector('input.free-value');
+    if (!input) return;
+    const has = v => [...select.options].some(o => o.value === v && v !== '');
+    const sync = () => {
+        if (select.value === '') {
+            input.hidden = false;
+        } else {
+            input.value = select.value;
+            input.hidden = true;
+        }
+    };
+    if (has(input.value)) select.value = input.value;
+    else if (input.value !== '') select.value = '';
+    else input.value = select.value;
+    sync();
+    select.addEventListener('change', () => {
+        sync();
+        if (select.value === '') input.focus();
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+}
+
+function freeText(f, name, unitKey) {
+    const select = f.elements[name]?.parentElement.querySelector('select.free-select');
+    const value = f.elements[name]?.value;
+    if (select && select.value !== '') return selectedText(select);
+    return value ? `${value} ${tr(unitKey)}` : '';
+}
+
+// Klartext, z. B. "Technik · 2. Dienstag · jedes Mal · ab Di, 05.01.2027 20:00 · bis … · 1 Stunde"
+function updateScheduleSummary(f) {
+    const box = f.querySelector('.schedule-summary');
+    if (!box) return;
+    const v = name => f.elements[name]?.value ?? '';
+    const type = v('period_type');
+    const start = v('start'), end = v('end');
+    const parts = [];
+    if (f.elements.title?.value) parts.push(f.elements.title.value);
+    if (type === 'single') {
+        if (start) parts.push(DTF.datetime(start));
+    } else if (type === 'days') {
+        const freq = freeText(f, 'frequency', 'days');
+        if (freq) parts.push(freq);
+        if (start) parts.push(tr('label_starting', DTF.datetime(start)));
+    } else if (type === 'week_of_month') {
+        parts.push(`${selectedText(f.elements.week_of_month)} ${selectedText(f.elements.weekday)}`);
+        parts.push(selectedText(f.elements.month));
+        if (start) parts.push(tr('label_starting', DTF.datetime(start)));
+        if (f.elements.nextDay?.checked) parts.push(tr('nextDay'));
+    }
+    if (type !== 'single') parts.push(end ? tr('label_until', DTF.date(end)) : tr('label_no_end'));
+    const duration = freeText(f, 'duration', 'minutes');
+    if (duration) parts.push(duration);
+
+    box.innerHTML = (f.elements.exclude.checked ? `<span class="badge badge-warn">${escapeHtml(tr('exception'))}</span> ` : '')
+        + escapeHtml(parts.filter(Boolean).join(' · ') || tr('label_new_schedule'));
+}
+
+async function saveScheduleForm(form, options) {
+    if (!form.elements.start.value) return showError(tr('label_missing_start'));
+    if (!form.reportValidity()) return;
+    const formData = new FormData(form);
+    formData.append("action", "save_schedule");
+    const json = await postJson(options.endpoint, formData);
+    if (!json) return;
+    options.onDirty?.('schedule_' + (form.dataset.scheduleId || 'new'), false);
+    showInfo(tr('label_schedule_saved'));
+    options.reload?.(form);
+}
+
+function deleteScheduleForm(form, options) {
+    commitAction(tr('button_delete_schedule'), async function() {
+        closeDialog();
+        const formData = new FormData(form);
+        formData.append("action", "delete_schedule");
+        const json = await postJson(options.endpoint, formData);
+        if (!json) return;
+        options.onDirty?.('schedule_' + (form.dataset.scheduleId || 'new'), false);
+        showInfo(tr('label_schedule_deleted'));
+        options.reload?.(form);
+    });
+}
+
+function initScheduleForm(f, options = {}) {
+    if (f.dataset.scheduleInit) return;
+    f.dataset.scheduleInit = '1';
+    f.querySelectorAll('select[data-value]').forEach(select => {
+        const value = select.dataset.value;
+        if (value !== '' && [...select.options].some(o => o.value === value)) select.value = value;
+    });
+    f.querySelectorAll('select.free-select').forEach(initFreeSelect);
+
+    const key = 'schedule_' + (f.dataset.scheduleId || 'new');
+    const saveButton = f.querySelector('button.save-schedule');
+    const addLabel = f.querySelector('button.add-schedule .label');
+    const changed = () => {
+        updateScheduleFields(f);
+        if (saveButton) { saveButton.disabled = false; options.onDirty?.(key, true); }
+        if (addLabel) addLabel.textContent = tr(f.elements.exclude.checked ? 'label_remove_schedule' : 'button_add_schedule');
+    };
+    f.addEventListener('input', changed);
+    f.addEventListener('change', changed);
+    f.addEventListener('submit', e => { e.preventDefault(); saveScheduleForm(f, options); });
+    f.querySelector('button.delete-schedule')?.addEventListener('click', () => deleteScheduleForm(f, options));
+    updateScheduleFields(f);
+}

@@ -16,13 +16,9 @@ window.calcms ??= {};
 (() => {
     const S = { data: null, table: null, query: '', onlyEmpty: false, pending: new Map() };   // pending: "tabelle.feld" -> Text
     const esc = escapeHtml;
-    const ids = () => ({ project_id: getProjectId(), studio_id: getStudioId() });
-    const T = (key, ...args) => {
-        let s = loc[key] ?? key;
-        args.forEach((a, i) => { s = s.replaceAll(`{${i}}`, a); });
-        return s;
-    };
-    const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(`help_texts.${k}`); localStorage.setItem(`help_texts.${k}`, v); } catch { return null; } };
+    const ids = contextIds;
+    const T = tr;
+    const store = prefStore('help_texts');
 
     // Felder aller Bereiche, jeweils mit ihrer Tabelle
     const allFields = () => S.data.sections.flatMap(sec => sec.fields);
@@ -153,10 +149,9 @@ window.calcms ??= {};
         list.addEventListener('keydown', e => {
             if ((e.ctrlKey || e.metaKey) && e.key === 's' && S.pending.size) { e.preventDefault(); saveAll(); }
         });
-        if (!window.calcms._helpTextsLeave) {
-            window.calcms._helpTextsLeave = true;
-            window.addEventListener('beforeunload', e => { if (S.pending.size) { e.preventDefault(); e.returnValue = ''; } });
-        }
+        addUnsavedCheck(() => S.pending.size > 0);      // Warnung beim Verlassen: page-leave-handler.js
         await load();
     };
 })();
+
+

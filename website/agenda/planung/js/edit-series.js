@@ -8,23 +8,12 @@ function loadSeries(projectId, studioId, seriesId) {
     showSeries(projectId, studioId, seriesId);
 }
 
-function showSeries(project_id, studio_id, series_id, tab = '') {
-    loadUrl("series.cgi?" + new URLSearchParams({
-        action: "show_series",
-        project_id: project_id,
-        studio_id: studio_id,
-        series_id: series_id,
-    }).toString() + (tab || ''));
-}
-
 /* ------------------------------------------------------------ Vorlage */
 
-// ungespeicherte Änderungen: Vorlage und Sendepläne
-const SeriesDirty = new Set();
-
+// ungespeicherte Änderungen (Vorlage, Sendepläne): page-leave-handler.js warnt beim Verlassen
 function setDirty(key, dirty) {
-    if (dirty) SeriesDirty.add(key); else SeriesDirty.delete(key);
-    document.getElementById('save_series')?.classList.toggle('dirty', SeriesDirty.has('template'));
+    setUnsaved(key, dirty);
+    if (key === 'template') document.getElementById('save_series')?.classList.toggle('dirty', dirty);
 }
 
 async function saveSeries(selector, action) {
@@ -76,155 +65,25 @@ function initTemplateForm() {
 }
 
 /* ------------------------------------------------------------ Sendepläne */
-
-// welche Felder je Art des Sendeplans
-const SCHEDULE_FIELDS = {
-    single:        [],
-    days:          ['frequency', 'end'],
-    week_of_month: ['end', 'schedule_weekday', 'week_of_month', 'schedule_month', 'nextDay'],
-};
-const SCHEDULE_OPTIONAL = ['frequency', 'end', 'schedule_weekday', 'week_of_month', 'schedule_month', 'nextDay'];
-
-function updateScheduleFields(form) {
-    const forms = form ? [form] : document.querySelectorAll('form.schedule-form');
-    forms.forEach(f => {
-        const type = f.elements.period_type.value;
-        const visible = SCHEDULE_FIELDS[type] || [];
-        SCHEDULE_OPTIONAL.forEach(cls => {
-            const cell = f.querySelector(`.cell.${cls}`);
-            if (cell) cell.hidden = !visible.includes(cls);
-        });
-        f.classList.toggle('is-exclude', f.elements.exclude.checked);
-        updateScheduleSummary(f);
-    });
-}
-
-const selectedText = select => select?.selectedOptions?.[0]?.textContent.trim() ?? '';
-
-// Auswahl mit "frei wählen": das Zahlenfeld trägt den Wert, die Auswahl ist nur Hilfe
-function initFreeSelect(select) {
-    const input = select.parentElement.querySelector('input.free-value');
-    if (!input) return;
-    const has = v => [...select.options].some(o => o.value === v && v !== '');
-    const sync = () => {
-        if (select.value === '') {
-            input.hidden = false;
-        } else {
-            input.value = select.value;
-            input.hidden = true;
-        }
-    };
-    if (has(input.value)) select.value = input.value;
-    else if (input.value !== '') select.value = '';
-    else input.value = select.value;
-    sync();
-    select.addEventListener('change', () => {
-        sync();
-        if (select.value === '') input.focus();
-        input.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-}
-
-// Klartext des Sendeplans, z. B. "2. Dienstag · jeden Monat · ab Di, 05.01.2027 20:00 · bis … · 1 Stunde"
-function freeText(f, name, unitKey) {
-    const select = f.elements[name]?.parentElement.querySelector('select.free-select');
-    const value = f.elements[name]?.value;
-    if (select && select.value !== '') return selectedText(select);
-    return value ? `${value} ${tr(unitKey)}` : '';
-}
-
-function updateScheduleSummary(f) {
-    const box = f.querySelector('.schedule-summary');
-    if (!box) return;
-    const v = name => f.elements[name]?.value ?? '';
-    const type = v('period_type');
-    const start = v('start'), end = v('end');
-    const parts = [];
-    if (type === 'single') {
-        if (start) parts.push(DTF.datetime(start));
-    } else if (type === 'days') {
-        const freq = freeText(f, 'frequency', 'days');
-        if (freq) parts.push(freq);
-        if (start) parts.push(tr('label_starting', DTF.datetime(start)));
-    } else if (type === 'week_of_month') {
-        parts.push(`${selectedText(f.elements.week_of_month)} ${selectedText(f.elements.weekday)}`);
-        parts.push(selectedText(f.elements.month));
-        if (start) parts.push(tr('label_starting', DTF.datetime(start)));
-        if (f.elements.nextDay?.checked) parts.push(tr('nextDay'));
-    }
-    if (type !== 'single') parts.push(end ? tr('label_until', DTF.date(end)) : tr('label_no_end'));
-    const duration = freeText(f, 'duration', 'minutes');
-    if (duration) parts.push(duration);
-
-    box.innerHTML = (f.elements.exclude.checked ? `<span class="badge badge-warn">${escapeHtml(tr('exception'))}</span> ` : '')
-        + escapeHtml(parts.filter(Boolean).join(' · ') || tr('label_new_schedule'));
-}
-
-function scheduleIds(form) {
-    return {
-        project_id: form.elements.project_id.value,
-        studio_id: form.elements.studio_id.value,
-        series_id: form.elements.series_id.value,
-    };
-}
-
-async function saveSchedule(form) {
-    form = form.jquery ? form.get(0) : form;
-    if (!form.elements.start.value) return showError(tr('label_missing_start'));
-    const formData = new FormData(form);
-    formData.append("action", "save_schedule");
-    let json = await postJson("series.cgi", formData);
-    if (!json) return;
-    setDirty('schedule_' + (form.dataset.scheduleId || 'new'), false);
-    showInfo(tr('label_schedule_saved'));
+// Formularlogik: js/schedule-form.js (gemeinsam mit den Arbeitszeiten)
+const SCHEDULE_OPTIONS = {
+    endpoint: 'series.cgi',
+    onDirty: setDirty,
     // Termine werden neu berechnet: Seite mit Reiter Sendepläne neu laden
-    const ids = scheduleIds(form);
-    showSeries(ids.project_id, ids.studio_id, ids.series_id, '#tabs-schedule');
-}
-
-async function deleteSchedule(form) {
-    form = form.jquery ? form.get(0) : form;
-    commitAction(tr('button_delete_schedule'),
-        async function() {
-            closeDialog();
-            const formData = new FormData(form);
-            formData.append("action", "delete_schedule");
-            let json = await postJson("series.cgi", formData);
-            if (!json) return;
-            showInfo(tr('label_schedule_deleted'));
-            const ids = scheduleIds(form);
-            showSeries(ids.project_id, ids.studio_id, ids.series_id, '#tabs-schedule');
-        });
-}
-
-function initScheduleForm(f) {
-    f.querySelectorAll('select[data-value]').forEach(select => {
-        const value = select.dataset.value;
-        if (value !== '' && [...select.options].some(o => o.value === value)) select.value = value;
-    });
-    f.querySelectorAll('select.free-select').forEach(initFreeSelect);
-
-    const key = 'schedule_' + (f.dataset.scheduleId || 'new');
-    const saveButton = f.querySelector('button.save-schedule');
-    const addLabel = f.querySelector('button.add-schedule .label');
-    const changed = () => {
-        updateScheduleFields(f);
-        if (saveButton) { saveButton.disabled = false; setDirty(key, true); }
-        if (addLabel) addLabel.textContent = tr(f.elements.exclude.checked ? 'label_remove_schedule' : 'button_add_schedule');
-    };
-    f.addEventListener('input', changed);
-    f.addEventListener('change', changed);
-    f.addEventListener('submit', e => { e.preventDefault(); saveSchedule(f); });
-    f.querySelector('button.delete-schedule')?.addEventListener('click', () => deleteSchedule(f));
-    updateScheduleFields(f);
-}
+    reload: form => showSeries(form.elements.project_id.value, form.elements.studio_id.value,
+                               form.elements.series_id.value, '#tabs-schedule'),
+};
 
 /* ------------------------------------------------------------ Sendungen */
 
 // Zeilen sind Links (data-href, default.js: Klick, Mittelklick, Strg+Klick, Enter)
 function initEventRows() {
     const table = document.querySelector('#tabs-events table.events');
-    makeSortable(table);
+    // Sortieren per tablesorter (wie die anderen Tabellen); Datum nach data-text (ISO) statt Anzeige
+    if (table) $(table).tablesorter({
+        sortLocaleCompare: true,
+        textExtraction: node => node.dataset.text ?? node.textContent,
+    });
     // nächste Sendung in den sichtbaren Bereich holen
     table?.querySelector('tr.next')?.scrollIntoView({ block: 'center' });
 }
@@ -274,33 +133,6 @@ function commitDeleteSeries(project_id, studio_id, series_id, name) {
             loadUrl("series.cgi?" + new URLSearchParams({ action: "list_series", project_id, studio_id }).toString());
         }
     );
-}
-
-function listEvents(project_id, studio_id, series_id) {
-    loadUrl('list-events.cgi?' + new URLSearchParams({
-        project_id: project_id,
-        studio_id: studio_id,
-        series_id: series_id,
-    }).toString());
-}
-
-function showNewEvent(project_id, studio_id, series_id) {
-    loadUrl('broadcast.cgi?' + new URLSearchParams({
-        project_id: project_id,
-        studio_id: studio_id,
-        series_id: series_id,
-        action: 'show_new_event',
-    }).toString());
-}
-
-
-function showHistory(project_id, studio_id, series_id) {
-    loadUrl('event-history.cgi?' + new URLSearchParams({
-        project_id: project_id,
-        studio_id: studio_id,
-        series_id: series_id,
-        action: 'show_new_event',
-    }).toString());
 }
 
 async function rebuildEpisodes(project_id, studio_id, series_id) {
@@ -401,7 +233,7 @@ window.calcms.init_edit_series = async function($el) {
     showDatePicker('input.datetimepicker.end');
 
     initTemplateForm();
-    document.querySelectorAll('form.schedule-form').forEach(initScheduleForm);
+    document.querySelectorAll('form.schedule-form').forEach(f => initScheduleForm(f, SCHEDULE_OPTIONS));
     initEventRows();
     formatDates(document.getElementById('content'));
 
@@ -423,12 +255,6 @@ window.calcms.init_edit_series = async function($el) {
             e.preventDefault();
             saveSeries('form#edit_series', 'save_series');
         }
-    });
-    // Warnung beim Verlassen mit ungespeicherten Änderungen
-    window.addEventListener('beforeunload', e => {
-        if (!SeriesDirty.size) return;
-        e.preventDefault();
-        e.returnValue = '';
     });
 };
 
