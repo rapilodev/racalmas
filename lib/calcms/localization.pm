@@ -54,6 +54,20 @@ sub get($$) {
     return $loc;
 }
 
+# Text aus einer po-Tabelle, {0}, {1} … werden durch @args ersetzt; fehlt der Schlüssel, der Schlüssel selbst
+sub text($$@) {
+    my ($loc, $key, @args) = @_;
+    my $text = $loc->{$key} // $key;
+    $text =~ s/\{(\d+)\}/$args[$1] \/\/ ''/ge;
+    return $text;
+}
+
+# po-Datei(en) einer Seite plus all.po in der Sprache des angemeldeten Nutzers
+sub for_request($$@) {
+    my ($config, $request, @files) = @_;
+    return get($config, { user => $request->{user} // $request->{params}->{checked}->{presets}->{user}, file => join(',', @files, 'all.po') });
+}
+
 sub read_po_file($$) {
     my ($po_file, $loc) = @_;
 
@@ -94,3 +108,5 @@ sub getJavascript ($){
 }
 
 1;
+
+

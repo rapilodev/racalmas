@@ -96,8 +96,7 @@ sub showCalendar {
 
     my $params      = $request->{params}->{checked};
     my $permissions = $request->{permissions} || {};
-    PermissionError->throw(error => 'Missing permission to read_series')
-        unless $permissions->{read_series};
+    uac::require_permission($request, 'read_series');
 
     # Zeitraum: aus der URL; sonst waehlt js/calendar.js (im Browser je Projekt/Studio gemerkt)
     my $user_settings =
@@ -200,5 +199,7 @@ sub check_params {
 
     return $checked;
 }
+
+
 
 

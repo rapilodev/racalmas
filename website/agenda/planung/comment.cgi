@@ -40,9 +40,7 @@ sub main {
     # fragment=1: Kommentarliste wird per JS in eine Seite geladen (comment.js: loadComments) -> ohne Seitenkopf,
     # sonst würden die Skripte des Kopfes ein zweites Mal ausgeführt
     if (!params::is_json() && ($params->{action} // '') eq 'show' && !$params->{fragment}) {
-        my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-        $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
-        $out = template::process($config, template::check($config, 'header.html'), $headerParams);
+        $out = uac::page_header($config, $session, $request, 'header.html');
     };
 
     if (defined $params->{action}) {
@@ -60,8 +58,7 @@ sub show {
     my $params      = $request->{params}->{checked};
     my $permissions = $request->{permissions};
 
-    PermissionError->throw(error=>'Missing permission to read_comment')
-        unless $permissions->{read_comment} == 1;
+    uac::require_permission($request, 'read_comment');
 
     for my $attr ('project_id', 'studio_id') {
         ParamError->throw(error=> "missing $attr to show comment") unless defined $params->{$attr};
@@ -147,10 +144,8 @@ sub setLock {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
 
-    PermissionError->throw(error=>'Missing permission to update_comment_status_lock')
-        unless $permissions->{update_comment_status_lock} == 1;
+    uac::require_permission($request, 'update_comment_status_lock');
     my $comment = $params->{comment};
     $comment->{id} = $comment->{comment_id};
     return if $comment->{id} eq '';
@@ -170,10 +165,8 @@ sub setRead {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
 
-    PermissionError->throw(error=>'Missing permission to update_comment_status_read')
-        unless $permissions->{update_comment_status_read} == 1;
+    uac::require_permission($request, 'update_comment_status_read');
 
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);

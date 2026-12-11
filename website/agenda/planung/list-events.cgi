@@ -143,18 +143,11 @@ sub list_events {
     my ($config, $request, $session) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions} || {};
-    PermissionError->throw(error => 'Missing permission to read_series')
-      unless $permissions->{read_series};
+    uac::require_permission($request, 'read_series');
 
     return get_items_json($config, $request, $params) if $params->{json};
 
-    my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-    $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po,calendar.po' });
-    my $out = template::process($config,
-        template::check($config, 'list-events.html'),
-        $headerParams
-    );
+    my $out = uac::page_header($config, $session, $request, { loc => 'menu.po,calendar.po' }, 'list-events.html');
     # Farben gelten global (css/default.css)
 
     $params->{loc} = localization::get($config,
@@ -221,6 +214,8 @@ sub check_params {
 
     return $checked;
 }
+
+
 
 
 

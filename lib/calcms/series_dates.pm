@@ -425,23 +425,8 @@ sub get_week_of_month_dates ($$$$$$$) {
 }
 
 #add duration to a single date
-sub get_single_date ($$) {
-    my ($start_datetime, $duration) = @_;
-
-    my @start = @{ time::datetime_to_array($start_datetime) };
-    return unless @start >= 6;
-
-    my @end_datetime = Date::Calc::Add_Delta_DHMS(
-        $start[0], $start[1], $start[2],    # start date
-        $start[3], $start[4], $start[5],    # start time
-        0, 0, $duration, 0                  # delta days, hours, minutes, seconds
-    );
-    my $date = {
-        start => $start_datetime,
-        end   => time::array_to_datetime(\@end_datetime)
-    };
-    return [$date];
-}
+# ein Termin aus Beginn und Dauer (Minuten); Implementierung in time.pm
+sub get_single_date ($$) { return time::single_date($_[0], $_[1]) }
 
 #calculate all dates between start_datetime and end_date with duration(minutes) and frequency(days)
 sub get_dates($$$$) {
@@ -562,5 +547,7 @@ sub getDatesWithoutEvent ($$) {
 
 #do not delete last line!
 1;
+
+
 
 

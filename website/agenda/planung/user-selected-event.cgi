@@ -49,10 +49,7 @@ sub log_event_selection {
     my ($config, $request, $user) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{read_event} == 1) {
-        PermissionError->throw(error=>'Missing permission to read_event');
-    }
+    uac::require_permission($request, 'read_event');
 
     my $select_fields = get_select_fields();
     my $value_fields  = get_value_fields();
@@ -80,3 +77,5 @@ sub check_params {
     entry::set_numbers($checked, $params, \@fields);
     return $checked;
 }
+
+

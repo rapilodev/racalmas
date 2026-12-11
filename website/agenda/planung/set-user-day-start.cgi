@@ -42,11 +42,7 @@ sub set_start_date {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{read_event} == 1) {
-        PermissionError->throw(error=>'Missing permission to read_event');
-        return;
-    }
+    uac::require_permission($request, 'read_event');
 
     my $preset = user_day_start::insert_or_update($config, {
         user        => $request->{user},
@@ -68,4 +64,6 @@ sub check_params {
 
     return $checked;
 }
+
+
 

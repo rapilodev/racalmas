@@ -59,7 +59,7 @@ sub show {
     my $permissions = $request->{permissions};
     ParamError->throw(error => "missing project id") unless defined $params->{project_id};
     ParamError->throw(error => "missing studio id") unless defined $params->{studio_id};
-    PermissionError->throw(error => "Missing permission to read image") if $permissions->{read_image} ne '1';
+    uac::require_permission($request, 'read_image');
 
     $params->{loc} = localization::get($config, {user => $params->{presets}->{user}, file => 'image' });
     my $label_key = 'label_assign_to_'.$params->{target};
@@ -79,11 +79,7 @@ sub show {
 sub get_image {
     my ($config, $request, $user, $local_media_url) = @_;
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    if ($permissions->{read_image} ne '1') {
-        PermissionError->throw(error => "Missing permission to read image");
-        return 0;
-    }
+    uac::require_permission($request, 'read_image');
 
     my $images;
     if (defined $params->{series_id}) {
@@ -209,5 +205,7 @@ sub check_params {
     entry::set_bools($checked, $params, [ 'public', 'mine' ]);
     return $checked;
 }
+
+
 
 

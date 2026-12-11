@@ -23,8 +23,7 @@ print uac::init($r, \&check_params, \&main, {context => 'strict'});
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
-    PermissionError->throw(error => 'Missing permission to read_series')
-        unless ($request->{permissions}->{read_series} // '') eq '1';
+    uac::require_permission($request, 'read_series');
     ParamError->throw(error => "missing $_") for grep { !$params->{$_} } qw(part from till);
 
     my $q = {
@@ -57,3 +56,4 @@ sub check_params {
     }
     return $checked;
 }
+

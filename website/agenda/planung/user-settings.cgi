@@ -42,19 +42,18 @@ sub main {
     $params = $request->{params}->{checked};
 
     if ($params->{json}) {
-        my $action = $params->{action} // 'get';
-        return uac::json(get_settings($config, $request)) if $action eq 'get';
-        return uac::json(save_profile($config, $request)) if $action eq 'profile';
-        return uac::json(request_email($config, $request)) if $action eq 'email';
-        return uac::json(cancel_email($config, $request)) if $action eq 'email_cancel';
-        return uac::json(save_language($config, $request)) if $action eq 'language';
-        return uac::json(change_password($config, $request)) if $action eq 'password';
-        ActionError->throw(error => 'invalid action');
+        $params->{action} //= 'get';
+        return uac::json(uac::dispatch($request, {
+            get          => \&get_settings,
+            profile      => \&save_profile,
+            email        => \&request_email,
+            email_cancel => \&cancel_email,
+            language     => \&save_language,
+            password     => \&change_password,
+        }, $config));
     }
 
-    my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-    $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
-    my $out = template::process($config, template::check($config, 'default.html'), $headerParams);
+    my $out = uac::page_header($config, $session, $request);
     $params->{loc} = get_loc($config, $request);
     if (($params->{action} // '') eq 'confirm_email') {
         my $email = local_confirm($config, $request);
@@ -65,16 +64,9 @@ sub main {
     return $out . template::process($config, $params->{template}, $params);
 }
 
-sub get_loc {
-    my ($config, $request) = @_;
-    return localization::get($config, { user => $request->{user}, file => 'user-settings.po,all.po' });
-}
 
-sub fail {
-    my ($loc, $key, $text) = @_;
-    UserError->throw(error => $loc->{$key} // $text // $key);
-}
-
+# Texte dieser Seite (user-settings.po + all.po)
+sub get_loc { return localization::for_request($_[0], $_[1], 'user-settings.po') }
 sub get_settings {
     my ($config, $request) = @_;
     my $user = uac::get_user($config, $request->{user}) // {};
@@ -95,7 +87,7 @@ sub save_profile {
     my $name = $request->{params}->{checked}->{full_name} // '';
     $name =~ s/\s+/ /g;
     $name =~ s/^ | $//g;
-    fail($loc, 'error_full_name') if length($name) > 30 || $name =~ /[<>]/;
+    uac::fail($loc, 'error_full_name') if length($name) > 30 || $name =~ /[<>]/;
     my $user = uac::get_user($config, $request->{user});
     local $config->{access}->{write} = 1;
     uac::update_user($config, { id => $user->{id}, full_name => $name });
@@ -106,16 +98,16 @@ sub request_email {
     my ($config, $request) = @_;
     my $loc   = get_loc($config, $request);
     my $email = $request->{params}->{checked}->{email} // '';
-    fail($loc, 'error_email_invalid')
+    uac::fail($loc, 'error_email_invalid')
         unless $email =~ /^[a-zA-Z0-9._%+\-]+@([a-zA-Z0-9\-]+\.)+[A-Za-z]{2,}$/ && length($email) <= 300;
     my $user = uac::get_user($config, $request->{user});
-    fail($loc, 'error_email_same') if lc($email) eq lc($user->{email} // '');
+    uac::fail($loc, 'error_email_same') if lc($email) eq lc($user->{email} // '');
     for my $u (@{ uac::get_users($config, { email => $email }) }) {
-        fail($loc, 'error_email_exists') if $u->{id} != $user->{id};
+        uac::fail($loc, 'error_email_exists') if $u->{id} != $user->{id};
     }
     local $config->{access}->{write} = 1;
     my $result = email_changes::request($config, $user, $email);
-    fail($loc, 'error_email_too_soon') if $result eq 'too_soon';
+    uac::fail($loc, 'error_email_too_soon') if $result eq 'too_soon';
     return { status => 'sent', pending_email => $email };
 }
 
@@ -139,7 +131,7 @@ sub save_language {
     my ($config, $request) = @_;
     my $loc  = get_loc($config, $request);
     my $lang = $request->{params}->{checked}->{language} // '';
-    fail($loc, 'error_language') unless grep { $_ eq $lang } @user_settings::LANGUAGES;
+    uac::fail($loc, 'error_language') unless grep { $_ eq $lang } @user_settings::LANGUAGES;
     local $config->{access}->{write} = 1;
     user_settings::set_language($config, $request->{user}, $lang);
     return { status => 'saved', language => $lang };
@@ -151,15 +143,15 @@ sub change_password {
     my $loc = get_loc($config, $request);
     my $p   = $request->{params}->{checked};
 
-    fail($loc, 'error_current_password') if ($p->{current_password} // '') eq '';
+    uac::fail($loc, 'error_current_password') if ($p->{current_password} // '') eq '';
     my $ok = try {
         auth::authenticate($config, $request->{user}, $p->{current_password});
         1;
     } catch {
         0;
     };
-    fail($loc, 'error_current_password') unless $ok;
-    fail($loc, 'error_password_same') if ($p->{user_password} // '') eq $p->{current_password};
+    uac::fail($loc, 'error_current_password') unless $ok;
+    uac::fail($loc, 'error_password_same') if ($p->{user_password} // '') eq $p->{current_password};
 
     my $result = password_requests::changePassword($config, $request, $request->{user});
     UserError->throw(error => $result->{error}) if $result->{error};
@@ -185,3 +177,5 @@ sub check_params {
 
 #do not delete last line!
 1;
+
+

@@ -45,16 +45,6 @@ print uac::init($r, \&check_params, \&main, {context => 'strict'});
 #   assign_series_member / remove_series_member                    Mitglieder
 #   assign_series_events    Sendungen zuordnen, entfernen, umhaengen
 
-sub allowed {
-    my ($request, $permission) = @_;
-    return (($request->{permissions}->{$permission} // '') eq '1') ? 1 : 0;
-}
-
-sub require_permission {
-    my ($request, $permission) = @_;
-    PermissionError->throw(error => "missing permission to $permission") unless allowed($request, $permission);
-}
-
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
@@ -64,14 +54,7 @@ sub main {
     #process header
     $params->{action} ||= 'list_series';
     if ($params->{action} =~ m/^(show_series|list_series)$/ && !params::is_json()) {
-        my $headerParams
-            = uac::set_template_permissions($request->{permissions}, $params);
-        $headerParams->{loc} = localization::get($config,
-            {user => $session->{user}, file => 'menu.po'}
-        );
-        $out .= template::process($config,
-            template::check($config, 'series-header.html'), $headerParams
-        );
+        $out .= uac::page_header($config, $session, $request, 'series-header.html');
 
         my $header_template = {
             'show_series' => 'show-series-header.html',
@@ -96,10 +79,7 @@ sub main {
         preview_rebuild_episodes => \&preview_rebuild_episodes,
         set_rebuild_episodes => \&set_rebuild_episodes,
     );
-    my $action = $actions{$params->{action}};
-
-    return $out . $action->($config, $request) if defined $action;
-    ActionError->throw(error => "invalid action <$params->{action}>");
+    return $out . uac::dispatch($request, \%actions, $config);
 }
 
 #insert or update a schedule and update all schedule dates
@@ -108,8 +88,7 @@ sub save_schedule {
 
     my $params = $request->{params}->{checked};
 
-    my $permissions = $request->{permissions};
-    require_permission($request, 'update_schedule');
+    uac::require_permission($request, 'update_schedule');
 
     ParamError->throw(error => "missing $_") for
         uac::missing($params, 'project_id', 'studio_id', 'series_id', 'start');
@@ -147,7 +126,7 @@ sub save_schedule {
 
     #on adding a single exclude schedule, remove any existing single schedules with same date
     if (($entry->{period_type} eq 'single') && ($entry->{exclude} eq '1')) {
-        require_permission($request, 'delete_schedule');
+        uac::require_permission($request, 'delete_schedule');
 
         #get single schedules
         my $schedules = series_schedule::get($config, {
@@ -197,8 +176,7 @@ sub delete_schedule {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    require_permission($request, 'delete_schedule');
+    uac::require_permission($request, 'delete_schedule');
 
     my $entry = {};
     for my $attr ('project_id', 'studio_id', 'series_id', 'schedule_id') {
@@ -226,8 +204,7 @@ sub delete_series {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    require_permission($request, 'delete_series');
+    uac::require_permission($request, 'delete_series');
 
     my $entry = {};
     for my $attr ('project_id', 'studio_id', 'series_id') {
@@ -258,7 +235,6 @@ sub save_series {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
     my $columns     = series::get_columns($config);
 
     ParamError->throw(error => "save_series: missing $_")
@@ -306,7 +282,7 @@ sub save_series {
     });
 
     if ($params->{action} eq 'create_series') {
-        require_permission($request, 'create_series');
+        uac::require_permission($request, 'create_series');
         AssignError->throw(error => 'series is already assigned to project!')
             if project::is_series_assigned($config, $entry) == 1;
         InsertError->throw(error => 'insert, entry already exists')
@@ -328,7 +304,7 @@ sub save_series {
     } elsif ($params->{action} eq 'save_series') {
 
         # Titel, Texte, Bild usw. sind die Vorlage der Sendereihe (wie in der Oberflaeche)
-        require_permission($request, 'update_series_template');
+        uac::require_permission($request, 'update_series_template');
         ParamError->throw(error => 'update. missing parameter series_id')
             unless (defined $params->{series_id})
             && ($params->{series_id} ne '');
@@ -371,8 +347,7 @@ sub assign_event {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    require_permission($request, 'assign_series_events');
+    uac::require_permission($request, 'assign_series_events');
 
     my $entry = {};
     for my $attr ('project_id', 'studio_id', 'series_id', 'event_id') {
@@ -487,8 +462,7 @@ sub unassign_event {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    require_permission($request, 'assign_series_events');
+    uac::require_permission($request, 'assign_series_events');
 
     my $entry = {};
     for my $attr ('project_id', 'studio_id', 'series_id', 'event_id') {
@@ -540,8 +514,7 @@ sub reassign_event {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    require_permission($request, 'assign_series_events');
+    uac::require_permission($request, 'assign_series_events');
 
     for my $attr ('project_id', 'studio_id', 'series_id', 'new_series_id', 'event_id') {
         ParamError->throw(error => "missing $attr at reassign_event") unless defined $params->{$attr};
@@ -594,9 +567,7 @@ sub check_series_members_request {
 
 sub list_members {
     my ($config, $request) = @_;
-    my $permissions = $request->{permissions};
-    PermissionError->throw(error => 'Missing permission to read_series')
-        unless ($permissions->{read_series} // '') eq '1';
+    uac::require_permission($request, 'read_series');
     check_series_members_request($config, $request);
 
     my ($user, $member, $in_studio) = series_member_data($config, $request->{params}->{checked});
@@ -612,8 +583,8 @@ sub list_members {
     return uac::json({
         users => \@users,
         can   => {
-            add    => (($permissions->{assign_series_member} // '') eq '1') ? 1 : 0,
-            remove => (($permissions->{remove_series_member} // '') eq '1') ? 1 : 0,
+            add    => uac::allowed($request, 'assign_series_member'),
+            remove => uac::allowed($request, 'remove_series_member'),
         },
     });
 }
@@ -622,17 +593,14 @@ sub list_members {
 sub set_members {
     my ($config, $request) = @_;
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
     check_series_members_request($config, $request);
     ParamError->throw(error => 'missing user_ids') unless defined $params->{user_ids};
 
     my ($user, $member, $in_studio) = series_member_data($config, $params);
     my ($add, $remove) = entry::diff_ids([ keys %$member ], $params->{user_ids});
 
-    PermissionError->throw(error => 'Missing permission to assign_series_member')
-        if @$add && ($permissions->{assign_series_member} // '') ne '1';
-    PermissionError->throw(error => 'Missing permission to remove_series_member')
-        if @$remove && ($permissions->{remove_series_member} // '') ne '1';
+    uac::require_permission($request, 'assign_series_member') if @$add;
+    uac::require_permission($request, 'remove_series_member') if @$remove;
     for my $id (@$add) {
         AssignError->throw(error => 'user is not a member of this studio') unless $in_studio->{$id};
     }
@@ -648,8 +616,7 @@ sub list_series {
     my ($config, $request) = @_;
 
     my $params = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    require_permission($request, 'read_series');
+    uac::require_permission($request, 'read_series');
 
     # Gruppen: aktiv (geplant oder letzte Sendung <= 30 Tage), ohne Sendungen, Archiv
     my $series = series::get_event_age($config, { uac::set($params, 'project_id', 'studio_id') });
@@ -695,8 +662,7 @@ sub show_series {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    require_permission($request, 'read_series');
+    uac::require_permission($request, 'read_series');
 
     for my $param ('project_id', 'studio_id', 'series_id') {
         ParamError->throw(error => "missing $param")
@@ -706,9 +672,7 @@ sub show_series {
         unless project::is_series_assigned($config, $params) == 1;
 
     #this will be updated later (especially allow_update_events)
-    for my $permission (keys %{ $request->{permissions} }) {
-        $params->{'allow'}->{$permission} = $request->{permissions}->{$permission};
-    }
+    uac::set_template_permissions($request->{permissions}, $params);
 
     #list of all studios by id
     my $studios = studios::get($config, {
@@ -748,7 +712,7 @@ sub show_series {
         map { +{ %$_, user_id => $_->{id} } }
         @{ uac::get_users_by_studio($config, { uac::set($params, 'project_id', 'studio_id') }) // [] } ];
     # Mitglieder bearbeiten: wer hinzufuegen oder entfernen darf
-    $params->{allow}->{edit_members} = 1 if allowed($request, 'assign_series_member') || allowed($request, 'remove_series_member');
+    $params->{allow}->{edit_members} = 1 if uac::allowed($request, 'assign_series_member') || uac::allowed($request, 'remove_series_member');
 
     # Sendungen: letzte 3 Monate bis 6 Monate voraus (vollstaendige Liste: list-events.cgi)
     my $now  = DateTime->now(time_zone => $config->{date}->{time_zone});
@@ -842,8 +806,8 @@ sub show_series {
 
     #remove seconds from dates
     for my $schedule (@$schedules) {
-        $schedule->{start} =~ s/(\d\d\:\d\d)\:\d\d/$1/ if defined $schedule->{start};
-        $schedule->{end} =~ s/(\d\d\:\d\d)\:\d\d/$1/   if defined $schedule->{end};
+        $schedule->{start} = time::strip_seconds($schedule->{start});
+        $schedule->{end} = time::strip_seconds($schedule->{end});
 
         #detect schedule type
         if (($schedule->{period_type} // '') eq '') {
@@ -862,8 +826,8 @@ sub show_series {
     my $duration = $params->{duration} || '';
     $serie->{duration} = $params->{duration} if $duration ne '';
 
-    $serie->{start} =~ s/(\d\d\:\d\d)\:\d\d/$1/ if defined $serie->{start};
-    $serie->{end} =~ s/(\d\d\:\d\d)\:\d\d/$1/   if defined $serie->{end};
+    $serie->{start} = time::strip_seconds($serie->{start});
+    $serie->{end} = time::strip_seconds($serie->{end});
 
     #add series dates
     my $series_dates = series_dates::get($config, {
@@ -872,8 +836,8 @@ sub show_series {
 
     #remove seconds from dates
     for my $date (@$series_dates) {
-        $date->{start} =~ s/(\d\d\:\d\d)\:\d\d/$1/;
-        $date->{end}   =~ s/(\d\d\:\d\d)\:\d\d/$1/;
+        $date->{start} = time::strip_seconds($date->{start});
+        $date->{end} = time::strip_seconds($date->{end});
     }
     $serie->{series_dates} = $series_dates;
 
@@ -929,8 +893,7 @@ sub set_rebuild_episodes {
     my ($config, $request) = @_;
 #    warn $request;
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    require_permission($request, 'update_series');
+    uac::require_permission($request, 'update_series');
 
     for my $param ('project_id', 'studio_id', 'series_id') {
         ParamError->throw(error => "missing $param")
@@ -941,9 +904,7 @@ sub set_rebuild_episodes {
         unless project::is_series_assigned($config, $params) == 1;
 
     #this will be updated later (especially allow_update_events)
-    for my $permission (keys %{ $request->{permissions} }) {
-        $params->{'allow'}->{$permission} = $request->{permissions}->{$permission};
-    }
+    uac::set_template_permissions($request->{permissions}, $params);
     my $events = series::get_rebuild_episodes($config, {
         uac::set($params, 'project_id', 'studio_id', 'series_id')
     });
@@ -971,8 +932,7 @@ sub set_rebuild_episodes {
 sub preview_rebuild_episodes {
     my ($config, $request) = @_;
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    require_permission($request, 'read_series');
+    uac::require_permission($request, 'read_series');
 
     for my $param ('project_id', 'studio_id', 'series_id') {
         ParamError->throw(error => "missing $param")
@@ -983,9 +943,7 @@ sub preview_rebuild_episodes {
         unless project::is_series_assigned($config, $params) == 1;
 
     #this will be updated later (especially allow_update_events)
-    for my $permission (keys %{ $request->{permissions} }) {
-        $params->{'allow'}->{$permission} = $request->{permissions}->{$permission};
-    }
+    uac::set_template_permissions($request->{permissions}, $params);
     my $events = series::get_rebuild_episodes($config, {
         uac::set($params, 'project_id', 'studio_id', 'series_id')
     });

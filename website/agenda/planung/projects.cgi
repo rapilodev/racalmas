@@ -41,51 +41,28 @@ sub main {
     $params = $request->{params}->{checked};
 
     if ($params->{json}) {
-        my $action = $params->{action} // 'list';
-        return uac::json(list_projects($config, $request))  if $action eq 'list';
-        return uac::json(save_project($config, $request))   if $action eq 'save';
-        return uac::json(set_studios($config, $request))    if $action eq 'studios';
-        return uac::json(delete_project($config, $request)) if $action eq 'delete';
-        ActionError->throw(error => 'invalid action');
+        $params->{action} //= 'list';
+        return uac::json(uac::dispatch($request, {
+            list    => \&list_projects,
+            save    => \&save_project,
+            studios => \&set_studios,
+            delete  => \&delete_project,
+        }, $config));
     }
 
-    my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-    $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
-    my $out = template::process($config, template::check($config, 'default.html'), $headerParams);
+    my $out = uac::page_header($config, $session, $request);
     return $out . show_projects($config, $request);
 }
 
 # ---------------------------------------------------------------- helpers
 
-sub get_loc {
-    my ($config, $request) = @_;
-    return localization::get($config, { user => $request->{user}, file => 'projects.po,all.po' });
-}
-
-sub text {
-    my ($loc, $key, @args) = @_;
-    my $text = $loc->{$key} // $key;
-    $text =~ s/\{(\d+)\}/$args[$1] \/\/ ''/ge;
-    return $text;
-}
-sub deny { PermissionError->throw(error => text(@_)) }
-sub fail { UserError->throw(error => text(@_)) }
-
-sub allowed {
-    my ($request, $permission) = @_;
-    return (($request->{permissions}->{$permission} // '') eq '1') ? 1 : 0;
-}
-
-# Projekt-Stammdaten aendern, anlegen, loeschen und Studios zuordnen nur globale Admins
-sub global_admin {
-    my ($request) = @_;
-    return (($request->{permissions}->{is_global_admin} // '') eq '1') ? 1 : 0;
-}
+# Texte dieser Seite (projects.po + all.po); Helfer: localization::text, uac::deny, uac::fail, uac::allowed
+sub get_loc { return localization::for_request($_[0], $_[1], 'projects.po') }
 
 sub can_edit_project {
     my ($request, $pid) = @_;
     return 0 unless ($pid // '') =~ /^\d+$/;
-    return global_admin($request);
+    return uac::is_global_admin_request($request);
 }
 
 # Projekte, die der Anwender sehen darf: globaler Admin alle, sonst nur das aktuelle
@@ -154,7 +131,7 @@ sub remove_single_series {
 sub list_projects {
     my ($config, $request) = @_;
     my $loc  = get_loc($config, $request);
-    deny($loc, 'error_not_allowed') unless allowed($request, 'read_project');
+    uac::deny($loc, 'error_not_allowed') unless uac::allowed($request, 'read_project');
 
     my $perm = $request->{permissions};
     my $p    = $request->{params}->{checked};
@@ -170,8 +147,8 @@ sub list_projects {
     my %assigned;
     push @{ $assigned{ $_->{project_id} } }, $_->{studio_id} for @$assignments;
 
-    my $can_delete = global_admin($request);
-    my $can_assign = global_admin($request);
+    my $can_delete = uac::is_global_admin_request($request);
+    my $can_assign = uac::is_global_admin_request($request);
     my @out;
     for my $pr (@{ visible_projects($config, $request) }) {
         my $pid = $pr->{project_id};
@@ -205,9 +182,9 @@ sub list_projects {
         studio_id  => $p->{studio_id},
         image      => image_context($config, $request),
         can        => {
-            create_project        => global_admin($request),
+            create_project        => uac::is_global_admin_request($request),
             assign_project_studio => $can_assign,
-            read_image            => allowed($request, 'read_image'),
+            read_image            => uac::allowed($request, 'read_image'),
         },
         studios  => [ map { +{ id => 0 + $_->{id}, name => $_->{name} } } sort { lc($a->{name}) cmp lc($b->{name}) } @$studios ],
         projects => [ sort { $b->{end_date} cmp $a->{end_date} || lc($a->{title}) cmp lc($b->{title}) } @out ],
@@ -218,23 +195,23 @@ sub list_projects {
 
 sub check_fields {
     my ($config, $loc, $entry) = @_;
-    fail($loc, 'error_name_missing') if $entry->{name} eq '';
-    fail($loc, 'error_title_missing') if $entry->{title} eq '';
-    fail($loc, 'error_too_long', $loc->{label_name}, 32)      if length($entry->{name})     > 32;
-    fail($loc, 'error_too_long', $loc->{label_title}, 100)    if length($entry->{title})    > 100;
-    fail($loc, 'error_too_long', $loc->{label_subtitle}, 100) if length($entry->{subtitle}) > 100;
-    fail($loc, 'error_too_long', $loc->{label_email}, 100)    if length($entry->{email})    > 100;
-    fail($loc, 'error_too_long', $loc->{label_image}, 100)    if length($entry->{image})    > 100;
-    fail($loc, 'error_email_invalid')
+    uac::fail($loc, 'error_name_missing') if $entry->{name} eq '';
+    uac::fail($loc, 'error_title_missing') if $entry->{title} eq '';
+    uac::fail($loc, 'error_too_long', $loc->{label_name}, 32)      if length($entry->{name})     > 32;
+    uac::fail($loc, 'error_too_long', $loc->{label_title}, 100)    if length($entry->{title})    > 100;
+    uac::fail($loc, 'error_too_long', $loc->{label_subtitle}, 100) if length($entry->{subtitle}) > 100;
+    uac::fail($loc, 'error_too_long', $loc->{label_email}, 100)    if length($entry->{email})    > 100;
+    uac::fail($loc, 'error_too_long', $loc->{label_image}, 100)    if length($entry->{image})    > 100;
+    uac::fail($loc, 'error_email_invalid')
         if $entry->{email} ne '' && $entry->{email} !~ /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     for my $k ('start_date', 'end_date') {
-        fail($loc, 'error_date_invalid', $loc->{"label_$k"}) unless $entry->{$k} =~ /^\d{4}-\d\d-\d\d$/;
+        uac::fail($loc, 'error_date_invalid', $loc->{"label_$k"}) unless $entry->{$k} =~ /^\d{4}-\d\d-\d\d$/;
     }
-    fail($loc, 'error_date_order') if $entry->{end_date} lt $entry->{start_date};
+    uac::fail($loc, 'error_date_order') if $entry->{end_date} lt $entry->{start_date};
 
     # Name eindeutig (auch beim Umbenennen)
     for my $pr (@{ project::get($config, { name => $entry->{name} }) }) {
-        fail($loc, 'error_name_exists', $entry->{name})
+        uac::fail($loc, 'error_name_exists', $entry->{name})
             if !defined $entry->{project_id} || $pr->{project_id} != $entry->{project_id};
     }
 }
@@ -246,10 +223,10 @@ sub save_project {
     my $pid = $p->{pid};
 
     if (defined $pid) {
-        deny($loc, 'error_not_allowed') unless can_edit_project($request, $pid);
-        deny($loc, 'error_project_not_found') unless @{ project::get($config, { project_id => $pid }) };
+        uac::deny($loc, 'error_not_allowed') unless can_edit_project($request, $pid);
+        uac::deny($loc, 'error_project_not_found') unless @{ project::get($config, { project_id => $pid }) };
     } else {
-        deny($loc, 'error_not_allowed') unless global_admin($request);
+        uac::deny($loc, 'error_not_allowed') unless uac::is_global_admin_request($request);
     }
 
     my $entry = { map { $_ => $p->{$_} // '' } qw(name title subtitle start_date end_date email image) };
@@ -274,20 +251,20 @@ sub set_studios {
     my $p   = $request->{params}->{checked};
     my $pid = $p->{pid};
 
-    deny($loc, 'error_not_allowed') unless global_admin($request);
-    deny($loc, 'error_project_not_found') unless defined $pid && @{ project::get($config, { project_id => $pid }) };
+    uac::deny($loc, 'error_not_allowed') unless uac::is_global_admin_request($request);
+    uac::deny($loc, 'error_project_not_found') unless defined $pid && @{ project::get($config, { project_id => $pid }) };
 
     my %wanted  = %{ $p->{studio_ids} // {} };
     my %known   = map { $_->{id} => $_->{name} } @{ studios::get($config) };
     my @current = map { $_->{studio_id} } @{ project::get_studio_assignments($config, { project_id => $pid }) };
     my $usage   = studio_usage($config)->{$pid} // {};
 
-    for my $sid (keys %wanted) { fail($loc, 'error_studio_unknown') unless exists $known{$sid} }
+    for my $sid (keys %wanted) { uac::fail($loc, 'error_studio_unknown') unless exists $known{$sid} }
     my ($add, $remove) = entry::diff_ids(\@current, \%wanted);
     my @add    = @$add;
     my @remove = @$remove;
     for my $sid (@remove) {
-        fail($loc, 'error_studio_in_use', $known{$sid} // $sid, $usage->{$sid}{series} // 0, $usage->{$sid}{events} // 0)
+        uac::fail($loc, 'error_studio_in_use', $known{$sid} // $sid, $usage->{$sid}{series} // 0, $usage->{$sid}{events} // 0)
             if in_use($usage->{$sid});
     }
 
@@ -312,11 +289,11 @@ sub delete_project {
     my $p   = $request->{params}->{checked};
     my $pid = $p->{pid};
 
-    deny($loc, 'error_not_allowed') unless global_admin($request);
-    deny($loc, 'error_project_not_found') unless defined $pid && @{ project::get($config, { project_id => $pid }) };
-    fail($loc, 'error_delete_current') if $pid == ($p->{project_id} // 0);
+    uac::deny($loc, 'error_not_allowed') unless uac::is_global_admin_request($request);
+    uac::deny($loc, 'error_project_not_found') unless defined $pid && @{ project::get($config, { project_id => $pid }) };
+    uac::fail($loc, 'error_delete_current') if $pid == ($p->{project_id} // 0);
     # an Studios haengen Sendereihen, Sendungen und Rechte: erst die Studios entfernen
-    fail($loc, 'error_project_has_studios')
+    uac::fail($loc, 'error_project_has_studios')
         if @{ project::get_studio_assignments($config, { project_id => $pid }) };
 
     local $config->{access}->{write} = 1;
@@ -333,7 +310,7 @@ sub show_projects {
     my ($config, $request) = @_;
     my $params = $request->{params}->{checked};
     my $loc    = get_loc($config, $request);
-    deny($loc, 'error_not_allowed') unless allowed($request, 'read_project');
+    uac::deny($loc, 'error_not_allowed') unless uac::allowed($request, 'read_project');
 
     $params->{loc} = $loc;
     uac::set_template_permissions($request->{permissions}, $params);
@@ -357,5 +334,7 @@ sub check_params {
 
 #do not delete last line!
 1;
+
+
 
 

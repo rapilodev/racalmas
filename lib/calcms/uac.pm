@@ -16,6 +16,7 @@ use auth();
 use params();
 use db();
 use template();
+use localization();
 use context();
 use project();
 use studios();
@@ -840,6 +841,69 @@ sub set_template_permissions ($$) {
 }
 
 #print error message
+# ---- Rechte in CGIs (einheitlich, ohne Warnungen bei fehlenden Rechten) ----
+
+# hat der Request das Recht? (1/0)
+sub allowed($$) {
+    my ($request, $permission) = @_;
+    return (($request->{permissions}->{$permission} // '') eq '1') ? 1 : 0;
+}
+
+# Abbruch mit PermissionError, wenn eines der Rechte fehlt
+sub require_permission($@) {
+    my ($request, @permissions) = @_;
+    for my $permission (@permissions) {
+        PermissionError->throw(error => "Missing permission to $permission") unless allowed($request, $permission);
+    }
+    return 1;
+}
+
+# Abbruch mit PermissionError, wenn keines der Rechte vorhanden ist
+sub require_any_permission($@) {
+    my ($request, @permissions) = @_;
+    return 1 if grep { allowed($request, $_) } @permissions;
+    PermissionError->throw(error => 'Missing permission to ' . join(' or ', @permissions));
+}
+
+sub is_global_admin_request($) {
+    my ($request) = @_;
+    return allowed($request, 'is_global_admin');
+}
+
+# übersetzte Fehlermeldungen: deny($loc, 'key', @args) / fail($loc, 'key', @args)
+sub deny($$@) { PermissionError->throw(error => &localization::text(@_)) }
+sub fail($$@) { UserError->throw(error => &localization::text(@_)) }
+
+# ---- Seitenaufbau ----
+
+# Seitenkopf: Templates mit Menü-Texten (menu.po) und Rechten (.allow.*) ausgeben.
+#   uac::page_header($config, $session, $request)                                   -> default.html
+#   uac::page_header($config, $session, $request, 'default.html', 'x-header.html')  -> beide nacheinander
+#   uac::page_header($config, $session, $request, 'series-header.html')             -> bindet default.html selbst ein
+#   erstes Argument nach $request optional { loc => 'menu.po,calendar.po' } für zusätzliche po-Dateien
+sub page_header($$$@) {
+    my ($config, $session, $request, @templates) = @_;
+    my $options = ref $templates[0] eq 'HASH' ? shift @templates : {};
+    @templates = ('default.html') unless @templates;
+    my $params = $request->{params}->{checked} //= {};
+    my $header_params = set_template_permissions($request->{permissions}, $params);
+    $header_params->{loc} = localization::get($config, {
+        user => $session->{user} // $request->{user},
+        file => $options->{loc} // 'menu.po'
+    });
+    return join '', map { template::process($config, template::check($config, $_), $header_params) } @templates;
+}
+
+# Aktion aufrufen: uac::dispatch($request, { list => \&list, save => \&save }, $config, @args)
+# unbekannte Aktion -> ActionError; Aufruf: $handler->($config, $request, @args)
+sub dispatch($$$@) {
+    my ($request, $actions, $config, @args) = @_;
+    my $action = $request->{params}->{checked}->{action} // '';
+    my $handler = $actions->{$action};
+    ActionError->throw(error => "invalid action <$action>") unless $handler;
+    return $handler->($config, $request, @args);
+}
+
 sub permissions_denied($) {
     my ($message) = @_;
     $message =~ s/_/ /g;

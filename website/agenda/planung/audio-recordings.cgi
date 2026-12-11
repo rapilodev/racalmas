@@ -42,16 +42,8 @@ sub main {
     $params = $request->{params}->{checked};
 
     if ($params->{action} eq 'show') {
-        my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-        $headerParams->{loc} = localization::get($config,
-            {user => $session->{user}, file => 'menu.po,audio-recordings.po'});
-        my $out = template::process($config,
-                template::check($config, 'default.html'),
-                $headerParams);
-        $out .= template::process($config,
-                template::check($config, 'audio-recordings-header.html'),
-                $headerParams)
-            unless params::is_json;
+        my $out = uac::page_header($config, $session, $request, { loc => 'menu.po,audio-recordings.po' },
+            'default.html', params::is_json() ? () : 'audio-recordings-header.html');
         $params = show_audio_recording($config, $request);
         print STDERR "$0 ERROR: " . $params->{error} . "\n"
             if $params->{error} ne '';
@@ -73,11 +65,8 @@ sub main {
 sub upload_recording {
     my ($config, $request, $user, $fh) = @_;
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
 
-    PermissionError->throw(
-        error => 'Missing permission to upload_audio_recordings')
-        unless $permissions->{upload_audio_recordings};
+    uac::require_permission($request, 'upload_audio_recordings');
 
     for my $attr ('project_id', 'studio_id', 'series_id', 'event_id') {
         ParamError->throw(error => "missing $attr to upload productions")
@@ -151,11 +140,8 @@ sub delete_recording {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
 
-    PermissionError->throw(
-        error => 'Missing permission to delete_audio_recordings')
-        unless $permissions->{delete_audio_recordings} == 1;
+    uac::require_permission($request, 'delete_audio_recordings');
 
     for my $attr (
         'project_id', 'studio_id', 'event_id', 'path'
@@ -222,7 +208,6 @@ sub show_audio_recording {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
     for my $attr ('project_id', 'studio_id', 'series_id', 'event_id') {
         ParamError->throw(error => "missing $attr to show productions")
             unless defined $params->{$attr};
@@ -470,3 +455,5 @@ sub check_params {
     $checked->{upload} = $params->{upload};
     return $checked;
 }
+
+

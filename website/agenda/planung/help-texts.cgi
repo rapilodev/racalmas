@@ -114,35 +114,27 @@ sub main {
 
     return uac::json(get_texts($config, $request)) if $action eq 'get';
     if ($params->{json}) {
-        return uac::json(list_texts($config, $request))  if $action eq 'list';
-        return uac::json(save_text($config, $request))   if $action eq 'save';
-        return uac::json(delete_text($config, $request)) if $action eq 'delete';
-        ActionError->throw(error => 'invalid action');
+        return uac::json(uac::dispatch($request, {
+            list   => \&list_texts,
+            save   => \&save_text,
+            delete => \&delete_text,
+        }, $config));
     }
 
-    my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-    $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
-    my $out = template::process($config, template::check($config, 'default.html'), $headerParams);
+    my $out = uac::page_header($config, $session, $request);
     return $out . show_page($config, $request);
 }
 
 # ---------------------------------------------------------------- helpers
 
-sub get_loc {
-    my ($config, $request) = @_;
-    return localization::get($config, { user => $request->{user}, file => 'help-texts.po,all.po' });
-}
-
-sub deny {
-    my ($loc, $key) = @_;
-    PermissionError->throw(error => $loc->{$key} // $key);
-}
+# Texte dieser Seite (help-texts.po + all.po); Helfer: localization::text, uac::deny, uac::fail, uac::allowed
+sub get_loc { return localization::for_request($_[0], $_[1], 'help-texts.po') }
 
 # Hilfetexte gelten global, daher bearbeiten sie nur globale Admins
 sub assert_editor {
     my ($config, $request) = @_;
-    deny(get_loc($config, $request), 'error_not_allowed')
-        unless ($request->{permissions}->{is_global_admin} // '') eq '1';
+    uac::deny(get_loc($config, $request), 'error_not_allowed')
+        unless uac::is_global_admin_request($request);
 }
 
 sub language {
@@ -283,3 +275,5 @@ sub check_params {
 
 #do not delete last line!
 1;
+
+

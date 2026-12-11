@@ -43,24 +43,15 @@ sub main {
     return save_schedule($config, $request)   if $action eq 'save_schedule';
     return delete_schedule($config, $request) if $action eq 'delete_schedule';
 
-    my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-    $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
-    my $out = template::process($config, template::check($config, 'default.html'), $headerParams);
-    $out .= template::process($config, template::check($config, 'worktime-header.html'), $headerParams);
+    my $out = uac::page_header($config, $session, $request, 'default.html', 'worktime-header.html');
     return $out . show_work_schedule($config, $request);
-}
-
-sub require_permission {
-    my ($request, $permission) = @_;
-    PermissionError->throw(error => "Missing permission to $permission")
-        unless ($request->{permissions}->{$permission} // 0) == 1;
 }
 
 # Plan anlegen/ändern und alle Termine dieses Plans neu berechnen
 sub save_schedule {
     my ($config, $request) = @_;
     my $params = $request->{params}->{checked};
-    require_permission($request, 'update_schedule');
+    uac::require_permission($request, 'update_schedule');
 
     ParamError->throw(error => 'missing start') unless $params->{start};
     ParamError->throw(error => 'no period type selected') unless $params->{period_type};
@@ -122,7 +113,7 @@ sub save_schedule {
 sub delete_schedule {
     my ($config, $request) = @_;
     my $params = $request->{params}->{checked};
-    require_permission($request, 'delete_schedule');
+    uac::require_permission($request, 'delete_schedule');
     ParamError->throw(error => 'missing schedule_id') unless $params->{schedule_id};
 
     my $entry = { uac::set($params, 'project_id', 'studio_id', 'schedule_id') };
@@ -138,12 +129,12 @@ sub delete_schedule {
 sub show_work_schedule {
     my ($config, $request) = @_;
     my $params = $request->{params}->{checked};
-    require_permission($request, 'read_schedule');
+    uac::require_permission($request, 'read_schedule');
 
     my $schedules = work_schedule::get($config, { uac::set($params, 'project_id', 'studio_id') });
     for my $schedule (@$schedules) {
         for my $key ('start', 'end') {
-            $schedule->{$key} =~ s/(\d\d\:\d\d)\:\d\d/$1/ if defined $schedule->{$key};
+            $schedule->{$key} = time::strip_seconds($schedule->{$key});
         }
         # Art aus alten Einträgen ohne period_type ableiten
         my $type = $schedule->{period_type} // '';

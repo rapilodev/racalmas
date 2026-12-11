@@ -39,11 +39,7 @@ print uac::init($r, \&check_params, \&main, {context => 'strict'});
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    for my $permission ('read_event', 'assign_series_events', 'create_event_from_schedule') {
-        PermissionError->throw(error => "Missing permission to $permission")
-            unless ($permissions->{$permission} // 0) == 1;
-    }
+    uac::require_permission($request, 'read_event', 'assign_series_events', 'create_event_from_schedule');
     for my $param ('project_id', 'studio_id') {
         ParamError->throw(error => "missing $param") unless $params->{$param};
     }
@@ -53,20 +49,14 @@ sub main {
         get_events    => \&get_events,
         show_events   => \&show_events
     );
-    my $action = $actions{$params->{action}};
-    return $action->($config, $request, $session) if defined $action;
-    ActionError->throw(error => "invalid action <$params->{action}>");
+    return uac::dispatch($request, \%actions, $config, $session);
 }
 
 sub show_events {
     my ($config, $request, $session) = @_;
 
     my $params = $request->{params}->{checked};
-    my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-    $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
-    my $header = template::process($config,
-        template::check($config, 'create-events-header.html'), $headerParams
-    );
+    my $header = uac::page_header($config, $session, $request, 'create-events-header.html');
 
     $params->{loc} = localization::get($config, {
         user => $params->{presets}->{user},
@@ -196,3 +186,5 @@ sub check_params {
 
     return $checked;
 }
+
+

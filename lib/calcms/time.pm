@@ -367,6 +367,23 @@ sub dayOfYear($) {
 }
 
 # get duration in seconds
+# Sekunden einer Zeitangabe abschneiden: "2027-01-05 20:00:00" -> "2027-01-05 20:00" (undef bleibt undef)
+sub strip_seconds($) {
+    my ($datetime) = @_;
+    return $datetime unless defined $datetime;
+    $datetime =~ s/(\d\d\:\d\d)\:\d\d/$1/;
+    return $datetime;
+}
+
+# ein Termin aus Beginn und Dauer (Minuten): [ { start, end } ] (Sendepläne, Arbeitszeiten)
+sub single_date($$) {
+    my ($start_datetime, $duration) = @_;
+    my @start = @{ datetime_to_array($start_datetime) };
+    return unless @start >= 6;
+    my @end = Date::Calc::Add_Delta_DHMS(@start[0 .. 5], 0, 0, $duration, 0);
+    return [ { start => $start_datetime, end => array_to_datetime(\@end) } ];
+}
+
 sub parse_duration($) {
     my ($s) = @_;
     return unless defined $s;
@@ -623,3 +640,5 @@ sub get_nth_weekday_in_month(;$$$$) {
 
 #do not delete last line!
 1;
+
+

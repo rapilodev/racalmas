@@ -32,22 +32,13 @@ sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
 
-    #process header
-    my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-    $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'all,menu' });
-
-    my $out;
+    my $out = '';
     my $action = $params->{action} || '';
-    if ($action eq 'show_dates') {
-        #print "Content-type:text/html\n\n";
-    } else {
-        $out .= template::process($config, template::check($config, 'default.html'), $headerParams);
-    }
-
     if ($action eq 'show_dates') {
         print "Content-Type:text/html\n\n";
     } else {
-        $out .=  template::process($config, template::check($config, 'studio-timeslots-header.html'), $headerParams);
+        $out .= uac::page_header($config, $session, $request, { loc => 'all,menu' },
+            'default.html', 'studio-timeslots-header.html');
     }
 
     if (defined $params->{action}) {
@@ -66,9 +57,7 @@ sub main {
 sub save_schedule {
     my ($config, $request) = @_;
 
-    my $permissions = $request->{permissions};
-    PermissionError->throw(error=>'Missing permission to update_studio_timeslot_schedule')
-        unless $permissions->{update_studio_timeslot_schedule} == 1;
+    uac::require_permission($request, 'update_studio_timeslot_schedule');
 
     my $params = $request->{params}->{checked};
     for my $attr ('project_id', 'studio_id', 'start', 'end', 'end_date', 'schedule_studio_id') {
@@ -117,9 +106,7 @@ sub save_schedule {
 sub delete_schedule {
     my ($config, $request) = @_;
 
-    my $permissions = $request->{permissions};
-    PermissionError->throw(error=>'Missing permission to update_studio_timeslot_schedule')
-        unless $permissions->{update_studio_timeslot_schedule} == 1;
+    uac::require_permission($request, 'update_studio_timeslot_schedule');
     my $params = $request->{params}->{checked};
 
     my $entry = {};
@@ -149,16 +136,14 @@ sub showTimeslotSchedule {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    PermissionError->throw(error=>'Missing permission to read_studio_timeslot_schedule')
-        unless $permissions->{read_studio_timeslot_schedule} == 1;
+    uac::require_permission($request, 'read_studio_timeslot_schedule');
 
     for my $param ('project_id', 'studio_id') {
         ParamError->throw(error=>"missing $param") unless defined $params->{$param};
     }
 
     #this will be updated later (especially allow_update_events)
-    $params->{'allow'}->{$_} = $request->{permissions}->{$_} for (keys %{$request->{permissions}});
+    uac::set_template_permissions($request->{permissions}, $params);
 
     $params->{loc} =
       localization::get($config, {user => $params->{presets}->{user}, file => 'all,studio-timeslots.po'});
@@ -180,8 +165,8 @@ sub showTimeslotSchedule {
 
     #remove seconds from dates
     for my $schedule (@$schedules) {
-        $schedule->{start} =~ s/(\d\d\:\d\d)\:\d\d/$1/;
-        $schedule->{end} =~ s/(\d\d\:\d\d)\:\d\d/$1/;
+        $schedule->{start} = time::strip_seconds($schedule->{start});
+        $schedule->{end} = time::strip_seconds($schedule->{end});
         $schedule->{period_type_days} = 1        if $schedule->{period_type} eq 'days';
         $schedule->{period_type_week_of_month} = 1 if $schedule->{period_type} eq 'week_of_month';
 
@@ -206,8 +191,8 @@ sub showTimeslotSchedule {
         $result->{$attr} = $params->{$attr};
     }
     #remove seconds from datetimes
-    $result->{start} =~ s/(\d\d\:\d\d)\:\d\d/$1/ if defined $result->{start};
-    $result->{end} =~ s/(\d\d\:\d\d)\:\d\d/$1/   if defined $result->{end};
+    $result->{start} = time::strip_seconds($result->{start});
+    $result->{end} = time::strip_seconds($result->{end});
 
     #copy entry values to params
     $params->{$_} = $result->{$_} for keys %$result;
@@ -219,17 +204,14 @@ sub showDates {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    PermissionError->throw(error=>'Missing permission to read_studio_timeslot_schedule')
-        unless $permissions->{read_studio_timeslot_schedule} == 1;
+    uac::require_permission($request, 'read_studio_timeslot_schedule');
 
     for my $param ('project_id', 'studio_id') {
         ParamError->throw(error=>"missing $param") unless defined $params->{$param};
     }
 
     #this will be updated later (especially allow_update_events)
-    $params->{'allow'}->{$_} = $request->{permissions}->{$_}
-        for (keys %{$request->{permissions}});
+    uac::set_template_permissions($request->{permissions}, $params);
 
     my $studio_id  = $params->{studio_id};
     my $project_id = $params->{project_id};
@@ -255,8 +237,8 @@ sub showDates {
     #remove seconds from dates
     for my $date (@$timeslot_dates) {
         #remove seconds from datetimes
-        $date->{start} =~ s/(\d\d\:\d\d)\:\d\d/$1/;
-        $date->{end} =~ s/(\d\d\:\d\d)\:\d\d/$1/;
+        $date->{start} = time::strip_seconds($date->{start});
+        $date->{end} = time::strip_seconds($date->{end});
         $date->{studio_name} = $studio_by_id->{$date->{studio_id}}->{name};
     }
     my $result = {
@@ -315,3 +297,5 @@ sub check_params {
 
     return $checked;
 }
+
+

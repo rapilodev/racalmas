@@ -38,8 +38,7 @@ sub show_events {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    PermissionError->throw(error=>'Missing permission to read_event') unless $permissions->{read_event} == 1;
+    uac::require_permission($request, 'read_event');
 
     my $preset = user_selected_events::get($config, {
         user                    => $request->{user},
@@ -168,3 +167,5 @@ sub check_params {
 
     return $checked;
 }
+
+

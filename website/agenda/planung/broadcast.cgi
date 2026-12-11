@@ -44,14 +44,7 @@ sub main {
     my $out = $session->{header} // '';
     $params->{action} //= 'edit';
     if ($params->{action} =~ m/^(edit|show_new_event|show_new_event_from_schedule)$/) {
-        my $headerParams =
-            uac::set_template_permissions($request->{permissions}, $params);
-        $headerParams->{loc} = localization::get($config,
-            { user => $session->{user}, file => 'menu.po' });
-        $out .=
-            template::process($config,
-            template::check($config, 'event-header.html'),
-            $headerParams);
+        $out .= uac::page_header($config, $session, $request, 'event-header.html');
     }
     return $out . show_event($config, $request) if $params->{action} eq 'edit';
     return $out . show_new_event($config, $request) if ($params->{action} eq 'show_new_event')
@@ -190,9 +183,7 @@ sub show_event {
     $params->{series_user_names} =
       join(' und ', map { (split(/\s+/, $_->{full_name} || $_->{name} // ''))[0] // '' } @$users);
 
-    for my $permission (sort keys %{$permissions}) {
-        $params->{'allow'}->{$permission} = $permissions->{$permission};
-    }
+    uac::set_template_permissions($permissions, $params);
 
     for my $key (sort keys %$event) {
         $params->{$key} = $event->{$key};
@@ -233,8 +224,7 @@ sub show_event {
 sub list_events {
     my ($config, $request) = @_;
     my $params = $request->{params}->{checked};
-    PermissionError->throw(error => 'Missing permission to read_series')
-        unless ($request->{permissions}->{read_series} // '') eq '1';
+    uac::require_permission($request, 'read_series');
     ParamError->throw(error => "missing $_") for grep { !$params->{$_} } qw(from till);
 
     my ($from_date, $from_time) = split /[ T]/, $params->{from};
@@ -358,16 +348,10 @@ sub show_new_event {
 
     if ($params->{action} eq 'show_new_event') {
         $params->{show_new_event} = 1;
-        unless ($permissions->{create_event} == 1) {
-            PermissionError->throw(
-                error => 'Missing permission to create_event');
-        }
+        uac::require_permission($request, 'create_event');
     } elsif ($params->{action} eq 'show_new_event_from_schedule') {
         $params->{show_new_event_from_schedule} = 1;
-        unless ($permissions->{create_event_from_schedule} == 1) {
-            PermissionError->throw(
-                error => 'Missing permission to create_event_from_schedule');
-        }
+        uac::require_permission($request, 'create_event_from_schedule');
     } else {
         ActionError->throw(error => "invalid action");
     }
@@ -403,9 +387,7 @@ sub show_new_event {
     $permissions = { %$permissions, update_event => 1 };
 
     #set permissions to template
-    for my $permission (keys %$permissions) {
-        $params->{'allow'}->{$permission} = $permissions->{$permission};
-    }
+    uac::set_template_permissions($permissions, $params);
 
     for my $value ('markdown', 'creole'){
         $params->{"content_format_$value"}=1 if ($params->{content_format}//'') eq $value;
@@ -422,7 +404,6 @@ sub delete_event {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
 
     my $event = {};
     for my $attr ('project_id', 'studio_id', 'series_id', 'event_id') {
@@ -463,7 +444,6 @@ sub save_event {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
 
     for my $attr ('project_id', 'studio_id', 'series_id', 'event_id') {
         ParamError->throw(error => "missing " . $attr . " to show event")
@@ -496,8 +476,7 @@ sub save_event {
         'episode',            'image',       'series_image', 'image_label',
         'series_image_label', 'podcast_url', 'archive_url',  'content_format'
     ) {
-        next unless defined $permissions->{ 'update_event_field_' . $key };
-        if ($permissions->{ 'update_event_field_' . $key } eq '1') {
+        if (uac::allowed($request, 'update_event_field_' . $key)) {
             next unless defined $params->{$key};
             $entry->{$key} = $params->{$key};
             $found++;
@@ -506,8 +485,7 @@ sub save_event {
 
     #user extension fields
     for my $key ('title', 'excerpt') {
-        next unless defined $permissions->{ 'update_event_field_' . $key . '_extension' };
-        if ($permissions->{ 'update_event_field_' . $key . '_extension' } eq '1') {
+        if (uac::allowed($request, 'update_event_field_' . $key . '_extension')) {
             next unless defined $params->{ 'user_' . $key };
             $entry->{ 'user_' . $key } = $params->{ 'user_' . $key };
             $found++;
@@ -518,8 +496,7 @@ sub save_event {
     for my $key ('live', 'published', 'playout', 'archived', 'rerun',
       'disable_event_sync', 'draft'
     ) {
-        next unless defined $permissions->{ 'update_event_status_' . $key };
-        if ($permissions->{ 'update_event_status_' . $key } eq '1') {
+        if (uac::allowed($request, 'update_event_status_' . $key)) {
             $entry->{$key} = $params->{$key} || 0;
             $found++;
         }
@@ -578,9 +555,7 @@ sub save_event {
     }
 
     #update time
-    if ((defined $permissions->{update_event_time})
-        && ($permissions->{update_event_time} eq '1'))
-    {
+    if (uac::allowed($request, 'update_event_time')) {
         my $entry = {
             id         => $params->{event_id},
             start_date => $params->{start_date},
@@ -796,5 +771,7 @@ sub check_params {
     
     return $checked;
 }
+
+
 
 

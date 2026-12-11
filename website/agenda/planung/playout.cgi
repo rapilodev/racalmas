@@ -37,9 +37,6 @@ sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
 
-    #process header
-    my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-    $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
 
     if (defined $params->{action}) {
         return deleteFromPlayout($config, $request) if ($params->{action} eq 'delete');
@@ -52,10 +49,7 @@ sub deleteFromPlayout {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{update_event_status_playout} == 1) {
-        PermissionError->throw(error=>'Missing permission to update_event_status_playout');
-    }
+    uac::require_permission($request, 'update_event_status_playout');
 
     for my $attr ('project_id', 'studio_id', 'start_date') {
         unless (defined $params->{$attr}) {
@@ -105,4 +99,6 @@ sub check_params {
 
     return $checked;
 }
+
+
 

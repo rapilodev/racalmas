@@ -30,10 +30,9 @@ print uac::init($r, \&check_params, \&main, {upload => {limit => $upload_limit}}
 sub main {
     my ($config, $session, $params, $user_presets, $request, $fh) = @_;
     $params = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
 
     if ($params->{action} eq 'upload') {
-        PermissionError->throw(error => "create_image") unless $permissions->{create_image};
+        uac::require_permission($request, 'create_image');
         my $file_info= upload_file($config, $request, $session->{user}, $fh);
         my $result = update_database($config, $params, $file_info, $session->{user});
         return uac::json {
@@ -180,3 +179,5 @@ sub check_params {
         or ActionError->throw(error => "invalid or missing action");
     return $checked;
 }
+
+

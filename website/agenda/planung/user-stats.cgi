@@ -45,19 +45,15 @@ sub main {
         return uac::json({ view => 'active', rows => get_active($config) });
     }
 
-    my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-    $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
-    my $out = template::process($config, template::check($config, 'default.html'), $headerParams);
+    my $out = uac::page_header($config, $session, $request);
     return $out . show_page($config, $request, $action);
 }
 
 sub check_permissions {
     my ($request, $action) = @_;
-    my $permissions = $request->{permissions};
-    PermissionError->throw(error => 'Missing permission to read_user_stats')
-        unless ($permissions->{read_user_stats} // '') eq '1';
+    uac::require_permission($request, 'read_user_stats');
     PermissionError->throw(error => 'active users of all projects: global admins only')
-        if $action eq 'show-active-users' && !$permissions->{is_global_admin};
+        if $action eq 'show-active-users' && !uac::is_global_admin_request($request);
 }
 
 # nur das Geruest: Menue, Seitenleiste, Texte
@@ -109,3 +105,5 @@ sub check_params {
 
 #do not delete last line!
 1;
+
+

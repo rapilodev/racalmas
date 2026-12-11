@@ -35,9 +35,7 @@ sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
 
-    my $headerParams = uac::set_template_permissions( $request->{permissions}, $params );
-    $headerParams->{loc} = localization::get( $config, { user => $session->{user}, file => 'menu.po' } );
-    my $out = template::process( $config, template::check( $config, 'default.html' ), $headerParams );
+    my $out = uac::page_header($config, $session, $request);
 
     $out .= q{
         <style>
@@ -67,7 +65,7 @@ sub show_history {
     for my $attr ('studio_id') {    # 'series_id','event_id'
         ParamError->throw(error=> "missing " . $attr . " to show changes" ) unless defined $params->{$attr};
         }
-    PermissionError->throw(error=>"missing permissions to show changes") unless $permissions->{read_event} == 1;
+    uac::require_permission($request, 'read_event');
 
     my $options = {
         project_id => $params->{project_id},
@@ -82,9 +80,7 @@ sub show_history {
     return unless defined $events;
     $params->{events} = $events;
 
-    for my $permission (keys %{$permissions}) {
-        $params->{'allow'}->{$permission} = $request->{permissions}->{$permission};
-    }
+    uac::set_template_permissions($permissions, $params);
     $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'event-history.po' });
 
     return template::process( $config, template::check( $config, 'event-history' ), $params );
@@ -95,11 +91,10 @@ sub compare {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
     for my $attr ( 'project_id', 'studio_id', 'event_id', 'v1', 'v2' ) {
         ParamError->throw(error=> "missing $attr to show changes" ) unless defined $params->{$attr};
     }
-    PermissionError->throw(error=>"missing permissions to show changes") unless $permissions->{read_event} == 1;
+    uac::require_permission($request, 'read_event');
 
     if ( $params->{v1} > $params->{v2} ) {
         my $t = $params->{v1};
@@ -220,4 +215,6 @@ sub check_params {
 
     return $checked;
 }
+
+
 

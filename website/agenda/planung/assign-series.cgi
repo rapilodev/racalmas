@@ -36,19 +36,14 @@ sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
 
-    #process header
-    my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-    $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
 
-    my $permissions = $request->{permissions};
-    PermissionError->throw(error=>'Missing permission to scan_series_events')
-        unless $permissions->{scan_series_events} == 1;
+    uac::require_permission($request, 'scan_series_events');
 
     if (defined $params->{action}) {
         return assign_series($config, $request) if $params->{action} eq 'assign_series';
         return unassign_series($config, $request) if $params->{action} eq 'unassign_series';
-        return  template::process($config, template::check($config, 'assign-series-header.html'), $headerParams)
-                . show_series($config, $request) if $params->{action} eq 'get';
+        return uac::page_header($config, $session, $request, 'assign-series-header.html')
+            . show_series($config, $request) if $params->{action} eq 'get';
 
     }
     ActionError->throw(error => "invalid action");
@@ -65,10 +60,7 @@ sub show_series {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{assign_series_events} == 1) {
-        PermissionError->throw(error=>'Missing permission to assign_series_events');
-    }
+    uac::require_permission($request, 'assign_series_events');
 
     my $projects = project::get($config, { project_id => $params->{project_id} });
     my $project = $projects->[0];
@@ -127,10 +119,7 @@ sub assign_series {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{assign_series_events} == 1) {
-        PermissionError->throw(error=>'Missing permission to assign_series_events');
-    }
+    uac::require_permission($request, 'assign_series_events');
 
     my $entry = {};
     for my $attr ('project_id', 'studio_id', 'series_id') {
@@ -181,10 +170,7 @@ sub unassign_series {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{assign_series_events} == 1) {
-        PermissionError->throw(error=>'Missing permission to assign_series_events');
-    }
+    uac::require_permission($request, 'assign_series_events');
 
     my $entry = {};
     for my $attr ('project_id', 'studio_id', 'series_id') {
@@ -242,3 +228,5 @@ sub check_params {
 
     return $checked;
 }
+
+

@@ -28,9 +28,8 @@ sub main {
     $params = $request->{params}->{checked};
 
     #process header
-    my $headerParams = uac::set_template_permissions( $request->{permissions}, $params );
-    my $loc = $headerParams->{loc} = localization::get( $config, { user => $session->{user}, file => 'menu.po' } );
-    my $out = template::process( $config, template::check( $config, 'default.html' ), $headerParams );
+    my $out = uac::page_header($config, $session, $request);
+    my $loc = $params->{loc};      # menu.po (page_header)
 
     return $out . qq{
     <link rel="stylesheet" href="../css/help.css" type="text/css" />
@@ -60,3 +59,5 @@ sub check_params {
 
     return $checked;
 }
+
+

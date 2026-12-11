@@ -46,15 +46,14 @@ sub main {
     $params = $request->{params}->{checked};
 
     if ($params->{json}) {
-        my $action = $params->{action} // 'list';
-        return uac::json(list_events($config, $request)) if $action eq 'list';
-        return uac::json(send_mail($config, $request))   if $action eq 'send';
-        ActionError->throw(error => 'invalid action');
+        $params->{action} //= 'list';
+        return uac::json(uac::dispatch($request, {
+            list => \&list_events,
+            send => \&send_mail,
+        }, $config));
     }
 
-    my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-    $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
-    my $out = template::process($config, template::check($config, 'default.html'), $headerParams);
+    my $out = uac::page_header($config, $session, $request);
     assert_allowed($config, $request);
     $params->{loc} = get_loc($config, $request);
     uac::set_template_permissions($request->{permissions}, $params);
@@ -63,23 +62,13 @@ sub main {
 
 # ---------------------------------------------------------------- helpers
 
-sub get_loc {
-    my ($config, $request) = @_;
-    return localization::get($config, { user => $request->{user}, file => 'notify-events.po,all.po' });
-}
-
-sub text {
-    my ($loc, $key, @args) = @_;
-    my $text = $loc->{$key} // $key;
-    $text =~ s/\{(\d+)\}/$args[$1] \/\/ ''/ge;
-    return $text;
-}
+# Texte dieser Seite (notify-events.po + all.po); Helfer: localization::text, uac::deny, uac::fail, uac::allowed
+sub get_loc { return localization::for_request($_[0], $_[1], 'notify-events.po') }
 
 sub assert_allowed {
     my ($config, $request) = @_;
-    my $perm = $request->{permissions};
-    PermissionError->throw(error => text(get_loc($config, $request), 'error_not_allowed'))
-        unless ($perm->{notify_events} // '') eq '1' && ($perm->{read_event} // '') eq '1';
+    uac::deny(get_loc($config, $request), 'error_not_allowed')
+        unless uac::allowed($request, 'notify_events') && uac::allowed($request, 'read_event');
 }
 
 # Mitglieder der Sendereihe; nur wer eine E-Mail-Adresse hat, kann Empfaenger sein
@@ -119,7 +108,7 @@ sub first_name {
 sub proposal {
     my ($config, $request, $loc, $event, $recipients) = @_;
     my $me    = uac::get_user($config, $request->{user});
-    my $names = join(' ' . text($loc, 'mail_and') . ' ', map { first_name($_->{name}) } @$recipients);
+    my $names = join(' ' . localization::text($loc, 'mail_and') . ' ', map { first_name($_->{name}) } @$recipients);
     my $date  = time::date_format($config, $event->{start_date} // substr($event->{start}, 0, 10),
         user_settings::get_language($config, $request->{user}));
     my $time  = substr($event->{start}, 11, 5);
@@ -128,10 +117,10 @@ sub proposal {
     $url =~ s{(?<!:)/{2,}}{/}g;
     return {
         subject => "$date $time – $event->{full_title}",
-        content => text($loc, 'mail_greeting', $names || text($loc, 'mail_all')) . "\n\n"
-            . text($loc, 'mail_reminder', $event->{weekday_name} // '', $date, $time, $event->{series_name} // $event->{full_title}) . "\n\n"
+        content => localization::text($loc, 'mail_greeting', $names || localization::text($loc, 'mail_all')) . "\n\n"
+            . localization::text($loc, 'mail_reminder', $event->{weekday_name} // '', $date, $time, $event->{series_name} // $event->{full_title}) . "\n\n"
             . "$url\n\n"
-            . text($loc, 'mail_regards') . "\n"
+            . localization::text($loc, 'mail_regards') . "\n"
             . ($me->{full_name} || $me->{name}) . "\n",
     };
 }
@@ -217,7 +206,7 @@ sub send_mail {
         event_id   => $p->{event_id},
         draft      => 0,
     });
-    ExistError->throw(error => text($loc, 'error_event_not_found')) unless $events && @$events == 1;
+    ExistError->throw(error => localization::text($loc, 'error_event_not_found')) unless $events && @$events == 1;
     my $event = $events->[0];
 
     # Empfaenger: Mitglieder der Sendereihe und Nutzer dieses Studios, jeweils mit E-Mail-Adresse
@@ -226,8 +215,8 @@ sub send_mail {
     my @ids = grep { /^\d+$/ } split /,/, ($p->{user_ids} // '');
     my %seen;
     my @to = map { $member{$_} } grep { !$seen{$_}++ } @ids;
-    UserError->throw(error => text($loc, 'error_recipient')) unless @to;
-    UserError->throw(error => text($loc, 'error_recipient_invalid')) if grep { !defined } @to;
+    UserError->throw(error => localization::text($loc, 'error_recipient')) unless @to;
+    UserError->throw(error => localization::text($loc, 'error_recipient_invalid')) if grep { !defined } @to;
 
     # ohne eigenen Text: Vorschlag (Senden direkt aus der Liste)
     my $proposal = proposal($config, $request, $loc, $event, $members);
@@ -236,11 +225,11 @@ sub send_mail {
     $subject =~ s/^\s+|\s+$//g;
     my $content = ($p->{content} // '') =~ /\S/ ? $p->{content} : $proposal->{content};
     $content =~ s/\r\n?/\n/g;
-    UserError->throw(error => text($loc, 'error_subject')) if $subject eq '' || length($subject) > $MAX_SUBJECT;
-    UserError->throw(error => text($loc, 'error_content')) if $content !~ /\S/ || length($content) > $MAX_CONTENT;
+    UserError->throw(error => localization::text($loc, 'error_subject')) if $subject eq '' || length($subject) > $MAX_SUBJECT;
+    UserError->throw(error => localization::text($loc, 'error_content')) if $content !~ /\S/ || length($content) > $MAX_CONTENT;
 
     my $sender = $config->{locations}->{event_sender_email}
-        or UserError->throw(error => text($loc, 'error_no_sender'));
+        or UserError->throw(error => localization::text($loc, 'error_no_sender'));
     my @cc = ($sender);
     if ($p->{copy_me}) {
         my $me = uac::get_user($config, $request->{user});
@@ -294,3 +283,5 @@ sub check_params {
 
 #do not delete last line!
 1;
+
+

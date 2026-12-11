@@ -28,8 +28,7 @@ sub main {
     $params = $request->{params}->{checked};
     $params = uac::set_template_permissions($request->{permissions}, $params);
     $params->{loc} = localization::get($config, { user => $session->{user}, file => 'select-series' });
-    my $permissions = $request->{permissions};
-    PermissionError->throw(error=>'Missing permission to read_series')unless $permissions->{read_series};
+    uac::require_permission($request, 'read_series');
     return show_series($config, $request);
 }
 
@@ -37,10 +36,7 @@ sub show_series {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{read_series} == 1) {
-        PermissionError->throw(error=>'Missing permission to read_series');
-    }
+    uac::require_permission($request, 'read_series');
 
     uac::assert_permission($config, $request->{user}, $params->{p_id}, $params->{s_id}, 'read_series');
 
@@ -98,4 +94,6 @@ sub check_params {
 
     return $checked;
 }
+
+
 

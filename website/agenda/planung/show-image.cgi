@@ -32,9 +32,8 @@ sub showImage {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
 
-    PermissionError->throw(error=>'Missing permission to read_image') unless $permissions->{read_image};
+    uac::require_permission($request, 'read_image');
     PermissionError->throw(error=>'Missing permission to missing filename') unless defined $params->{filename};
 
     my $path = images::getInternalPath($config, $params);
@@ -72,3 +71,5 @@ sub check_params {
 
     return $checked;
 }
+
+

@@ -44,48 +44,25 @@ sub main {
     $params = $request->{params}->{checked};
 
     if ($params->{json}) {
-        my $action = $params->{action} // 'list';
-        return uac::json(list_users($config, $request)) if $action eq 'list';
-        return uac::json(save_user($config, $request))  if $action eq 'save';
-        return uac::json(assign_roles($config, $request)) if $action eq 'assign';
-        return uac::json(delete_user($config, $request)) if $action eq 'delete';
-        return uac::json(set_admin($config, $request))   if $action eq 'admin';
-        ActionError->throw(error => 'invalid action');
+        $params->{action} //= 'list';
+        return uac::json(uac::dispatch($request, {
+            list   => \&list_users,
+            save   => \&save_user,
+            assign => \&assign_roles,
+            delete => \&delete_user,
+            admin  => \&set_admin,
+        }, $config));
     }
 
-    my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-    $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
-    my $out = template::process($config, template::check($config, 'default.html'), $headerParams);
+    my $out = uac::page_header($config, $session, $request);
 
     return $out . show_users($config, $request);
 }
 
 # ---------------------------------------------------------------- helpers
 
-sub get_loc {
-    my ($config, $request) = @_;
-    return localization::get($config, { user => $request->{user}, file => 'users.po,all.po' });
-}
-
-# Fehlertext kommt aus der po-Datei (users.po); fehlt der Schluessel, erscheint der Schluessel
-sub deny {
-    my ($loc, $key, @args) = @_;
-    my $text = $loc->{$key} // $key;
-    $text =~ s/\{(\d+)\}/$args[$1] \/\/ ''/ge;
-    PermissionError->throw(error => $text);
-}
-
-sub fail {
-    my ($loc, $key, @args) = @_;
-    my $text = $loc->{$key} // $key;
-    $text =~ s/\{(\d+)\}/$args[$1] \/\/ ''/ge;
-    UserError->throw(error => $text);
-}
-
-sub allowed {
-    my ($request, $permission) = @_;
-    return (($request->{permissions}->{$permission} // '') eq '1') ? 1 : 0;
-}
+# Texte dieser Seite (users.po + all.po); Helfer: localization::text, uac::deny, uac::fail, uac::allowed
+sub get_loc { return localization::for_request($_[0], $_[1], 'users.po') }
 
 # Mitglieder verwalten: Reichweite = hoechste Rolle mit manage_members (Admins: Admin-Rang)
 sub manage_rank {
@@ -95,7 +72,7 @@ sub manage_rank {
 
 sub can_read_members {
     my ($request) = @_;
-    return (allowed($request, 'read_members') || manage_rank($request) > 0 || allowed($request, 'is_admin')) ? 1 : 0;
+    return (uac::allowed($request, 'read_members') || manage_rank($request) > 0 || uac::allowed($request, 'is_admin')) ? 1 : 0;
 }
 
 # Nutzer, die der Anwender in diesem Projekt/Studio sieht:
@@ -161,7 +138,7 @@ sub my_user_id {
 sub list_users {
     my ($config, $request) = @_;
     my $loc = get_loc($config, $request);
-    deny($loc, 'error_not_allowed') unless can_read_members($request);
+    uac::deny($loc, 'error_not_allowed') unless can_read_members($request);
 
     my $perm   = $request->{permissions};
     my $p      = $request->{params}->{checked};
@@ -201,7 +178,7 @@ sub list_users {
 
     # Sendereihen der Nutzer in diesem Projekt/Studio (nur mit Recht read_series)
     my %series_of;
-    if (allowed($request, 'read_series')) {
+    if (uac::allowed($request, 'read_series')) {
         my $rows = db::get($dbh, q{
             select us.user_id, s.id series_id, s.series_name, s.title, s.has_single_events
             from calcms_user_series us, calcms_series s
@@ -275,12 +252,12 @@ sub plan_role_changes {
     my $loc  = get_loc($config, $request);
     my $perm = $request->{permissions};
     my $p    = $request->{params}->{checked};
-    deny($loc, 'error_not_allowed') unless manage_rank($request) > 0;
+    uac::deny($loc, 'error_not_allowed') unless manage_rank($request) > 0;
 
     my $roles = uac::get_roles($config, { project_id => $p->{project_id}, studio_id => $p->{studio_id} });
     my %role_by_id = map { $_->{id} => $_ } @$roles;
     for my $id (keys %$wanted) {
-        deny($loc, 'error_role_unknown') unless $role_by_id{$id};      # nur Rollen dieses Studios
+        uac::deny($loc, 'error_role_unknown') unless $role_by_id{$id};      # nur Rollen dieses Studios
     }
 
     my %current;
@@ -296,10 +273,10 @@ sub plan_role_changes {
     return { add => [], remove => [] } unless @add || @remove;
 
     my $me = my_user_id($config, $request);
-    deny($loc, 'error_own_roles') if defined $user_id && defined $me && $me == $user_id;
+    uac::deny($loc, 'error_own_roles') if defined $user_id && defined $me && $me == $user_id;
     for my $id (@add, @remove) {
         my $role = $role_by_id{$id};
-        deny($loc, 'error_role_level', $role->{role})
+        uac::deny($loc, 'error_role_level', $role->{role})
             unless uac::can_assign_role($config, $perm, $me, $user_id, $role->{level});
     }
     return { add => \@add, remove => \@remove };
@@ -323,8 +300,8 @@ sub assign_roles {
     my ($config, $request) = @_;
     my $loc = get_loc($config, $request);
     my $p   = $request->{params}->{checked};
-    deny($loc, 'error_not_allowed') unless manage_rank($request) > 0;
-    deny($loc, 'error_user_not_found') unless user_assignable($config, $request, $p->{user_id});
+    uac::deny($loc, 'error_not_allowed') unless manage_rank($request) > 0;
+    uac::deny($loc, 'error_user_not_found') unless user_assignable($config, $request, $p->{user_id});
     my $plan = plan_role_changes($config, $request, $p->{user_id}, $p->{role_ids} // {});
     execute_role_changes($config, $request, $p->{user_id}, $plan);
     return { status => 'assigned', user_id => $p->{user_id} };
@@ -342,21 +319,21 @@ sub set_admin {
     my $on    = $p->{on} ? 1 : 0;
 
     if ($scope eq 'project') {
-        deny($loc, 'error_not_allowed') unless $perm->{is_global_admin};
+        uac::deny($loc, 'error_not_allowed') unless $perm->{is_global_admin};
     } elsif ($scope eq 'studio') {
-        deny($loc, 'error_not_allowed') unless $perm->{is_project_admin};
+        uac::deny($loc, 'error_not_allowed') unless $perm->{is_project_admin};
     } else {
         ParamError->throw(error => 'invalid scope');
     }
-    my $u = get_user_by_id($config, $p->{user_id}) or deny($loc, 'error_user_not_found');
-    deny($loc, 'error_not_allowed') if uac::global_admin_names($config)->{ $u->{name} };
-    fail($loc, 'error_self_action') if (my_user_id($config, $request) // -1) == $u->{id};
+    my $u = get_user_by_id($config, $p->{user_id}) or uac::deny($loc, 'error_user_not_found');
+    uac::deny($loc, 'error_not_allowed') if uac::global_admin_names($config)->{ $u->{name} };
+    uac::fail($loc, 'error_self_action') if (my_user_id($config, $request) // -1) == $u->{id};
 
     local $config->{access}->{write} = 1;
     if ($scope eq 'project') {
         uac::set_project_admin($config, $p->{project_id}, $u->{id}, $on);
     } else {
-        deny($loc, 'error_not_allowed')
+        uac::deny($loc, 'error_not_allowed')
             if scalar grep { $_ == $u->{id} } @{ uac::get_project_admins($config, $p->{project_id}) };
         uac::set_studio_admin($config, $p->{project_id}, $p->{studio_id}, $u->{id}, $on);
     }
@@ -368,12 +345,12 @@ sub set_admin {
 sub check_user_fields {
     my ($loc, $config, $p, $user_id) = @_;
     my $email = $p->{user_email} // '';
-    fail($loc, 'error_email_invalid')
+    uac::fail($loc, 'error_email_invalid')
         unless $email =~ /^[a-zA-Z0-9._%+\-]+@([a-zA-Z0-9\-]+\.)+[A-Za-z]{2,}$/ && length($email) <= 300;
     for my $u (@{ uac::get_users($config, { email => $email }) }) {
-        fail($loc, 'error_email_exists') if !defined $user_id || $u->{id} != $user_id;
+        uac::fail($loc, 'error_email_exists') if !defined $user_id || $u->{id} != $user_id;
     }
-    fail($loc, 'error_full_name_invalid') if length($p->{user_full_name} // '') > 30;
+    uac::fail($loc, 'error_full_name_invalid') if length($p->{user_full_name} // '') > 30;
 }
 
 sub save_user {
@@ -390,19 +367,19 @@ sub save_user {
 sub create_user {
     my ($config, $request, $loc) = @_;
     my $p = $request->{params}->{checked};
-    deny($loc, 'error_not_allowed') unless manage_rank($request) > 0;
+    uac::deny($loc, 'error_not_allowed') unless manage_rank($request) > 0;
 
     my $name = $p->{user_name} // '';
-    fail($loc, 'error_name_invalid') unless $name =~ /^[A-Za-z0-9._@\-]{2,30}$/;
-    fail($loc, 'error_name_exists') if @{ uac::get_users($config, { name => $name }) };
+    uac::fail($loc, 'error_name_invalid') unless $name =~ /^[A-Za-z0-9._@\-]{2,30}$/;
+    uac::fail($loc, 'error_name_exists') if @{ uac::get_users($config, { name => $name }) };
     # Namen der globalen Admins vergibt nur ein globaler Admin
-    deny($loc, 'error_name_reserved')
+    uac::deny($loc, 'error_name_reserved')
         if uac::is_reserved_name($config, $name) && !$request->{permissions}->{is_global_admin};
     check_user_fields($loc, $config, $p, undef);
 
     my $error = password_requests::isPasswordInvalid($p->{user_password});
-    fail($loc, 'error_password_invalid', $error) if $error;
-    fail($loc, 'error_password_mismatch') if ($p->{user_password} // '') ne ($p->{user_password2} // '');
+    uac::fail($loc, 'error_password_invalid', $error) if $error;
+    uac::fail($loc, 'error_password_mismatch') if ($p->{user_password} // '') ne ($p->{user_password2} // '');
 
     # Rollen zuerst pruefen, damit kein halb angelegter Nutzer entsteht
     my $plan;
@@ -437,14 +414,14 @@ sub update_user {
     my $perm = $request->{permissions};
     my $id   = $p->{user_id};
 
-    deny($loc, 'error_user_not_found') unless user_in_scope($config, $request, $id);
-    deny($loc, 'error_not_allowed') unless uac::can_manage_user($config, $perm, $request->{user}, $id);
+    uac::deny($loc, 'error_user_not_found') unless user_in_scope($config, $request, $id);
+    uac::deny($loc, 'error_not_allowed') unless uac::can_manage_user($config, $perm, $request->{user}, $id);
     check_user_fields($loc, $config, $p, $id);
 
     my $user = { id => $id, full_name => $p->{user_full_name} // '', email => $p->{user_email} };
     if (defined $p->{disabled}) {
         my $disable = $p->{disabled} ? 1 : 0;
-        fail($loc, 'error_self_action') if $disable && (my_user_id($config, $request) // -1) == $id;
+        uac::fail($loc, 'error_self_action') if $disable && (my_user_id($config, $request) // -1) == $id;
         $user->{disabled} = $disable;
     }
     local $config->{access}->{write} = 1;
@@ -460,10 +437,10 @@ sub delete_user {
     my $perm = $request->{permissions};
     my $id   = $p->{user_id};
 
-    deny($loc, 'error_not_allowed') unless $perm->{is_global_admin};
-    my $u = get_user_by_id($config, $id) or deny($loc, 'error_user_not_found');
-    deny($loc, 'error_not_allowed') if uac::global_admin_names($config)->{ $u->{name} };
-    fail($loc, 'error_self_action') if (my_user_id($config, $request) // -1) == $id;
+    uac::deny($loc, 'error_not_allowed') unless $perm->{is_global_admin};
+    my $u = get_user_by_id($config, $id) or uac::deny($loc, 'error_user_not_found');
+    uac::deny($loc, 'error_not_allowed') if uac::global_admin_names($config)->{ $u->{name} };
+    uac::fail($loc, 'error_self_action') if (my_user_id($config, $request) // -1) == $id;
 
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
@@ -481,7 +458,7 @@ sub show_users {
     my ($config, $request) = @_;
     my $params = $request->{params}->{checked};
     my $loc    = get_loc($config, $request);
-    deny($loc, 'error_not_allowed') unless can_read_members($request);
+    uac::deny($loc, 'error_not_allowed') unless can_read_members($request);
 
     $params->{loc} = $loc;
     uac::set_template_permissions($request->{permissions}, $params);
@@ -521,6 +498,8 @@ sub check_params {
 
 #do not delete last line!
 1;
+
+
 
 
 

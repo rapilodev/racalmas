@@ -42,41 +42,28 @@ sub main {
     $params = $request->{params}->{checked};
 
     if ($params->{json}) {
-        my $action = $params->{action} // 'list';
-        return uac::json(list_roles($config, $request))    if $action eq 'list';
-        return uac::json(save_role($config, $request))     if $action eq 'save';
-        return uac::json(order_roles($config, $request))   if $action eq 'order';
-        return uac::json(delete_role($config, $request))   if $action eq 'delete';
-        return uac::json(default_roles($config, $request)) if $action eq 'defaults';
-        ActionError->throw(error => 'invalid action');
+        $params->{action} //= 'list';
+        return uac::json(uac::dispatch($request, {
+            list     => \&list_roles,
+            save     => \&save_role,
+            order    => \&order_roles,
+            delete   => \&delete_role,
+            defaults => \&default_roles,
+        }, $config));
     }
 
-    my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-    $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
-    my $out = template::process($config, template::check($config, 'default.html'), $headerParams);
+    my $out = uac::page_header($config, $session, $request);
     return $out . show_roles($config, $request);
 }
 
 # ---------------------------------------------------------------- helpers
 
-sub get_loc {
-    my ($config, $request) = @_;
-    return localization::get($config, { user => $request->{user}, file => 'roles.po,all.po' });
-}
-
-sub text {
-    my ($loc, $key, @args) = @_;
-    my $text = $loc->{$key} // $key;
-    $text =~ s/\{(\d+)\}/$args[$1] \/\/ ''/ge;
-    return $text;
-}
-
-sub deny { PermissionError->throw(error => text(@_)) }
-sub fail { UserError->throw(error => text(@_)) }
+# Texte dieser Seite (roles.po + all.po); Helfer: localization::text, uac::deny, uac::fail, uac::allowed
+sub get_loc { return localization::for_request($_[0], $_[1], 'roles.po') }
 
 sub assert_admin {
     my ($loc, $request) = @_;
-    deny($loc, 'error_not_allowed') unless ($request->{permissions}->{manage_roles} // '') eq '1';
+    uac::deny($loc, 'error_not_allowed') unless uac::allowed($request, 'manage_roles');
 }
 
 sub permission_keys {
@@ -169,21 +156,21 @@ sub save_role {
 
     my $roles = studio_roles($config, $request);
     my ($old) = defined $id ? grep { $_->{id} == $id } @$roles : ();
-    deny($loc, 'error_role_not_found') if defined $id && !$old;
+    uac::deny($loc, 'error_role_not_found') if defined $id && !$old;
 
     my $name = $p->{role} // '';
     $name =~ s/^\s+|\s+$//g;
-    fail($loc, 'error_name_missing') if $name eq '';
-    fail($loc, 'error_too_long', $loc->{label_role} // 'role', 40) if length($name) > 40;
+    uac::fail($loc, 'error_name_missing') if $name eq '';
+    uac::fail($loc, 'error_too_long', $loc->{label_role} // 'role', 40) if length($name) > 40;
     for my $r (@$roles) {
-        fail($loc, 'error_name_exists', $name) if lc($r->{role}) eq lc($name) && (!$old || $r->{id} != $old->{id});
+        uac::fail($loc, 'error_name_exists', $name) if lc($r->{role}) eq lc($name) && (!$old || $r->{id} != $old->{id});
     }
-    fail($loc, 'error_too_many_roles') if !$old && @$roles >= 99;
+    uac::fail($loc, 'error_too_many_roles') if !$old && @$roles >= 99;
 
     my %wanted = map { $_ => 1 } grep { /^[a-z_]+$/ } split /,/, ($p->{permissions} // '');
     my $keys   = permission_keys($config);
     my %known  = map { $_ => 1 } @$keys;
-    fail($loc, 'error_permission_unknown', $_) for grep { !$known{$_} } sort keys %wanted;
+    uac::fail($loc, 'error_permission_unknown', $_) for grep { !$known{$_} } sort keys %wanted;
 
     my $entry = {
         project_id => $p->{project_id},
@@ -218,10 +205,10 @@ sub order_roles {
     my %mine = map { $_->{id} => 1 } @{ studio_roles($config, $request) };
     my %seen;
     for my $id (@ids) {
-        deny($loc, 'error_role_not_found') unless $mine{$id};
-        fail($loc, 'error_order_invalid') if $seen{$id}++;
+        uac::deny($loc, 'error_role_not_found') unless $mine{$id};
+        uac::fail($loc, 'error_order_invalid') if $seen{$id}++;
     }
-    fail($loc, 'error_order_invalid') unless scalar(@ids) == scalar(keys %mine);
+    uac::fail($loc, 'error_order_invalid') unless scalar(@ids) == scalar(keys %mine);
 
     local $config->{access}->{write} = 1;
     set_order($config, $request, \@ids);
@@ -238,9 +225,9 @@ sub delete_role {
     my $id = $p->{id};
 
     my ($old) = defined $id ? grep { $_->{id} == $id } @{ studio_roles($config, $request) } : ();
-    deny($loc, 'error_role_not_found') unless $old;
+    uac::deny($loc, 'error_role_not_found') unless $old;
     my $users = db::get(db::connect($config), 'select count(*) n from calcms_user_roles where role_id=?', [$id])->[0]->{n} // 0;
-    fail($loc, 'error_role_in_use', $old->{role}, $users) if $users;
+    uac::fail($loc, 'error_role_in_use', $old->{role}, $users) if $users;
 
     local $config->{access}->{write} = 1;
     uac::delete_role($config, $id);
@@ -256,7 +243,7 @@ sub default_roles {
     my $loc = get_loc($config, $request);
     assert_admin($loc, $request);
     my $p = $request->{params}->{checked};
-    fail($loc, 'error_has_roles') if @{ studio_roles($config, $request) };
+    uac::fail($loc, 'error_has_roles') if @{ studio_roles($config, $request) };
 
     local $config->{access}->{write} = 1;
     my $n = uac::create_default_roles($config, $p->{project_id}, $p->{studio_id});
@@ -288,3 +275,5 @@ sub check_params {
 
 #do not delete last line!
 1;
+
+
