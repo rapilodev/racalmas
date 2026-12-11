@@ -165,7 +165,8 @@ if (window.Context) throw "stop";
             this.load().then(ctx => {
                 if (dialog) return;
                 dialog = document.createElement('dialog');
-                dialog.style.cssText = 'padding:1.5rem;border-radius:1rem;border:1px solid #ccc;font-family:sans-serif';
+                dialog.className = 'context-dialog';
+                dialog.setAttribute('aria-labelledby', 'context-dialog-title');
                 if (!ctx.projects.length) {
                     dialog.textContent = T.none;
                     document.body.appendChild(dialog);
@@ -174,7 +175,7 @@ if (window.Context) throw "stop";
                 const pre = this.resolve(ctx, [this.stored(), ctx.default, { project_id: this.projectId }]) || {};
                 const mk = (label, el) => {
                     const l = document.createElement('label');
-                    l.style.cssText = 'display:block;margin:.5rem 0';
+                    l.className = 'context-field';
                     l.append(label + ' ', el);
                     return l;
                 };
@@ -195,7 +196,8 @@ if (window.Context) throw "stop";
                 ok.onclick = () => ss.value === '0'
                     ? location.assign('projects.cgi?project_id=' + encodeURIComponent(ps.value) + '&studio_id=0')
                     : this.go({ project_id: ps.value, studio_id: ss.value });
-                const h = document.createElement('b');
+                const h = document.createElement('h2');
+                h.id = 'context-dialog-title';
                 h.textContent = T.title;
                 dialog.append(h, mk(T.project, ps), mk(T.studio, ss), ok);
                 dialog.addEventListener('cancel', e => e.preventDefault());   // no way around the choice
@@ -248,4 +250,6 @@ if (window.Context) throw "stop";
 
     window.Context = Context;
 })();
+
+
 

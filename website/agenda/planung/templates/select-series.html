@@ -3,11 +3,10 @@ Content-Type: text/html; charset=UTF-8;
 
 <!-- select series start -->
 <TMPL_IF .allow.read_series>
-<main id="selectSeries" class="panel editor"
+<!-- Fragment (wird in eine Seite geladen): kein <main>, kein title (wuerde den Seitentitel ueberschreiben) -->
+<section id="selectSeries" class="panel editor"
     data-js-init="calcms.init_select_series"
-    title="<TMPL_VAR .loc.title>"
     data-region="<TMPL_VAR loc.region escape=js>"
-    style="clear:both" class="flex scrollable"
 >
 <TMPL_IF selectProjectStudio>
 <div>
@@ -29,12 +28,14 @@ Content-Type: text/html; charset=UTF-8;
         <option value="-1"><TMPL_VAR .loc.label_select></option>
 <TMPL_LOOP series><option value="<TMPL_VAR series_id>" <TMPL_IF selected>selected="selected"</TMPL_IF>><TMPL_VAR series_name><TMPL_IF title> - <TMPL_VAR title></TMPL_IF></option>
 </TMPL_LOOP>
-    </select-item>
+    </search-select>
 </div>
 </TMPL_IF>
 
-</div>
+</section>
 <!-- select series end -->
 <TMPL_ELSE>
 missing permission to read series
 </TMPL_IF>
+
+

@@ -42,12 +42,8 @@ function handleEvent(id, event) {
     if (!(Context.can('update_event_of_series') || Context.can('update_event_of_others'))) return;
     var params = new URLSearchParams({ project_id, studio_id, series_id, event_id, action: 'edit' });
     var url = 'broadcast.cgi?' + params.toString();
-    if (event.which == 1) {
-        loadUrl(url);
-    }
-    if (event.which == 2) {
-        openNewTab(url);
-    }
+    // linke Taste (mit Strg/⌘: neuer Tab) und mittlere Taste
+    if (event.which == 1 || event.which == 2) loadUrl(url, event);
 }
 
 function handleUnassignedEvent(id) {
@@ -66,7 +62,7 @@ function handleSchedule(id, start_date, event) {
         if (!Context.can('create_event_from_schedule')) return;
         var params = new URLSearchParams({ action: "show_new_event_from_schedule", project_id, studio_id, series_id, start_date });
         var url = "broadcast.cgi?" + params.toString();
-        loadUrl(url);
+        loadUrl(url, event);
     }
     if (event.which == 3) {
         if (!Context.can('update_schedule')) return;
@@ -91,8 +87,7 @@ function handleWorktime(id, event, startDate) {
     if (checkStudio() == 0 || project_id < 0 || work_id < 0) return;
     if (!Context.can('read_schedule')) return;
     var url = "work-time.cgi?" + new URLSearchParams({ project_id, studio_id, schedule_id: work_id, start_date: startDate }).toString();
-    if (event.which == 1) loadUrl(url);
-    if (event.which == 2) openNewTab(url);
+    if (event.which == 1 || event.which == 2) loadUrl(url, event);
 }
 
 
@@ -114,7 +109,7 @@ calcms.loadCalendarLoc = () => calcms._calendarLoc ??= loadLocalization('calenda
 /* ============ gemeinsame Dialoge (Kalender und Kalenderliste) ============ */
 const _esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const _seriesLabel = s => (s.has_single_events == 1 ? calText('single_events') : s.series_name || '') + (s.title ? ' - ' + s.title : '');
-const _closeDialog = () => $('#dialog').remove();
+const _closeDialog = () => closeDialog();
 
 // Kalender und Kalenderliste (list-events.cgi) laden nur ihre Daten neu
 function reloadCalendarView() {
@@ -162,3 +157,5 @@ async function show_schedule_series_dialog(project_id, studio_id, series_id, sta
         onOpen: () => { $('#series_date').val(start_date); showDateTimePicker('#series_date', { date: parseDateTime(start_date) }); },
     });
 }
+
+

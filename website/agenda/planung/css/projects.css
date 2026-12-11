@@ -5,8 +5,10 @@
 #project_list .info { display: flex; flex: 1; flex-direction: column; gap: var(--space-sm); min-width: 0; }
 #project_list .description { margin: 0; padding-inline: 2px; }
 #project_list .dates { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-xs); font-size: .9rem; }
-#project_list .chips.studios { align-items: center; }
+#project_list .badges.studios { align-items: center; }
 #project_list a.email { overflow: hidden; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
 
 #dialog .row.dates { flex-wrap: wrap; gap: var(--gap); }
 #dialog .row.dates > div { flex: 1 1 12rem; }
+
+

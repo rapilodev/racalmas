@@ -156,7 +156,7 @@ function updateScheduleSummary(f) {
     const duration = freeText(f, 'duration', 'minutes');
     if (duration) parts.push(duration);
 
-    box.innerHTML = (f.elements.exclude.checked ? `<span class="chip chip-warn">${escapeHtml(tr('exception'))}</span> ` : '')
+    box.innerHTML = (f.elements.exclude.checked ? `<span class="badge badge-warn">${escapeHtml(tr('exception'))}</span> ` : '')
         + escapeHtml(parts.filter(Boolean).join(' · ') || tr('label_new_schedule'));
 }
 
@@ -221,24 +221,12 @@ function initScheduleForm(f) {
 
 /* ------------------------------------------------------------ Sendungen */
 
+// Zeilen sind Links (data-href, default.js: Klick, Mittelklick, Strg+Klick, Enter)
 function initEventRows() {
     const table = document.querySelector('#tabs-events table.events');
-    if (!table) return;
-    const open = row => {
-        const p = new URLSearchParams(location.search);
-        edit_event(row.dataset.eventId, p.get('series_id'), p.get('studio_id') || getStudioId(),
-                   p.get('project_id') || getProjectId(), 'hide_series');
-    };
-    table.addEventListener('click', e => {
-        const row = e.target.closest('tr.clickable');
-        if (row) open(row);
-    });
-    table.addEventListener('keydown', e => {
-        const row = e.target.closest('tr.clickable');
-        if (row && e.key === 'Enter') open(row);
-    });
+    makeSortable(table);
     // nächste Sendung in den sichtbaren Bereich holen
-    table.querySelector('tr.next')?.scrollIntoView({ block: 'center' });
+    table?.querySelector('tr.next')?.scrollIntoView({ block: 'center' });
 }
 
 // Mitglieder der Sendereihe: Dialog mit Zuordnungsliste (forms.js), gleiches Verfahren wie Rollen und Studios.
@@ -256,7 +244,7 @@ async function editSeriesMembers(btn) {
         title: tr(u.member ? 'hint_member_remove_locked' : 'hint_member_add_locked'),
     }));
     const ui = showFormDialog({
-        title: escapeHtml(tr('button_edit_member')), width: 'min(30rem, 94vw)',
+        title: escapeHtml(tr('button_edit_member')), width: 'min(38rem, 94vw)',
         content: checkListHtml(items, members, { name: 'user', hint: tr('hint_members'), empty: tr('label_no_members') }),
         buttons: { [tr('button_save')]: () => ui.submit(), [tr('button_cancel')]: closeDialog },
     }, async form => {
@@ -443,3 +431,5 @@ window.calcms.init_edit_series = async function($el) {
         e.returnValue = '';
     });
 };
+
+

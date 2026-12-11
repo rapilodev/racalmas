@@ -66,7 +66,7 @@
 <TMPL_LOOP users>
 <div class="user">
     <div id="header">
-        <div style="float:left;font-weight:bold;"><TMPL_VAR name></div>
+        <div class="user-name"><TMPL_VAR name></div>
         <button onclick="edit_user('<TMPL_VAR id escape=js>')">edit</button>
     </div>
     <div id="view_<TMPL_VAR id escape=js>" class="view editor" >
@@ -133,7 +133,7 @@
 </div>
 </TMPL_LOOP>
 
-<div style="clear:both" class="newuser">
+<div class="newuser">
     <button onclick="add_user('<TMPL_VAR name escape=js>')">
         <sprite-icon name="add"></sprite-icon>
         <TMPL_VAR button_add_user/>
@@ -173,3 +173,5 @@
 </main>
 </body>
 </html>
+
+

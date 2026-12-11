@@ -1,11 +1,11 @@
 /* Nutzerstatistik: Tabelle, Chips, Zusammenfassung, leere Liste aus default.css (table.list ...) */
 #stats_list th, #stats_list td { padding: .35rem .7rem; vertical-align: top; text-align: left; }
-#stats_list thead th { border-bottom: 2px solid var(--row-border); }
+#stats_list thead th { border-bottom: 2px solid var(--c-border-subtle); }
 #stats_list thead tr:nth-child(2) th { top: 2rem; }
-#stats_list th.group { text-align: center; border-bottom: 1px solid var(--row-border); }
+#stats_list th.group { text-align: center; border-bottom: 1px solid var(--c-border-subtle); }
 #stats_list th:not(.sorter-false) { cursor: pointer; user-select: none; }
-#stats_list th:not(.sorter-false):hover { background: var(--row-hover-bg); }
-#stats_list th.tablesorter-headerAsc, #stats_list th.tablesorter-headerDesc { color: var(--accent-border); }
+#stats_list th:not(.sorter-false):hover { background: var(--c-hover); }
+#stats_list th.tablesorter-headerAsc, #stats_list th.tablesorter-headerDesc { color: var(--c-focus); }
 #stats_list th.tablesorter-headerAsc::after { content: ' ▲'; }
 #stats_list th.tablesorter-headerDesc::after { content: ' ▼'; }
 #stats_list th.num, #stats_list td.num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -15,8 +15,10 @@
 #stats_list td.date { white-space: nowrap; }
 #stats_list td.zero { opacity: .35; }
 #stats_list td.score { position: relative; min-width: 6rem; }
-#stats_list td.score .bar { position: absolute; left: 0; top: 15%; bottom: 15%; background: var(--chip-link-bg); border-radius: 0 .2rem .2rem 0; }
+#stats_list td.score .bar { position: absolute; left: 0; top: 15%; bottom: 15%; background: var(--c-accent-soft); border-radius: 0 .2rem .2rem 0; }
 #stats_list td.score b { position: relative; }
+
+
 
 
 

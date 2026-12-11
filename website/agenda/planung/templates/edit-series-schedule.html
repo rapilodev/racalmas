@@ -1,0 +1,130 @@
+<!-- ein Sendeplan (bestehend oder neu); Kontext: Eintrag aus "schedule" bzw. "new_schedule" -->
+<form class="schedule-form<TMPL_IF is_new> new</TMPL_IF><TMPL_IF exclude> is-exclude</TMPL_IF>"
+    <TMPL_IF schedule_id>id="schedule_<TMPL_VAR schedule_id>" data-schedule-id="<TMPL_VAR schedule_id>"<TMPL_ELSE>id="schedule_add"</TMPL_IF>
+    autocomplete="off"
+>
+    <input type="hidden" name="project_id" value="<TMPL_VAR .project_id>">
+    <input type="hidden" name="studio_id"  value="<TMPL_VAR .studio_id>">
+    <input type="hidden" name="series_id"  value="<TMPL_VAR .series_id>">
+    <TMPL_IF schedule_id><input type="hidden" name="schedule_id" value="<TMPL_VAR schedule_id>"></TMPL_IF>
+
+    <TMPL_IF is_new><h4><TMPL_VAR .loc.label_add_schedule></h4></TMPL_IF>
+    <div class="schedule-summary"></div>
+
+    <fieldset class="row schedule" <TMPL_UNLESS .allow.update_schedule>disabled</TMPL_UNLESS>>
+        <div class="cell exclude">
+            <label><TMPL_VAR .loc.exception></label>
+            <input name="exclude" value="1" type="checkbox" class="exclude"<TMPL_IF exclude> checked</TMPL_IF>>
+        </div>
+
+        <div class="cell start">
+            <label><TMPL_VAR .loc.schedule_start></label>
+            <input name="start" value="<TMPL_VAR start>" class="datetimepicker start" placeholder=" ">
+        </div>
+
+        <div class="cell duration">
+            <label><TMPL_VAR .loc.duration></label>
+            <select class="free-select" data-unit="minutes">
+                <option value="30">30 <TMPL_VAR .loc.minutes></option>
+                <option value="60">1 <TMPL_VAR .loc.hour></option>
+                <option value="90">1,5 <TMPL_VAR .loc.hours></option>
+                <option value="120">2 <TMPL_VAR .loc.hours></option>
+                <option value=""><TMPL_VAR .loc.choose_free></option>
+            </select>
+            <input name="duration" value="<TMPL_VAR duration>" type="number" min="1" max="1440" class="free-value"
+                title="<TMPL_VAR .loc.duration_in_minutes>" placeholder="<TMPL_VAR .loc.minutes>">
+        </div>
+
+        <div class="cell period_type">
+            <label><TMPL_VAR .loc.period_type></label>
+            <select name="period_type">
+                <option value="single"<TMPL_IF period_type_single> selected</TMPL_IF>><TMPL_VAR .loc.period_type_single></option>
+                <option value="days"<TMPL_IF period_type_days> selected</TMPL_IF>><TMPL_VAR .loc.period_type_days></option>
+                <option value="week_of_month"<TMPL_IF period_type_week_of_month> selected</TMPL_IF>><TMPL_VAR .loc.period_type_week_of_month></option>
+            </select>
+        </div>
+
+        <div class="cell end">
+            <label><TMPL_VAR .loc.schedule_end></label>
+            <input name="end" value="<TMPL_VAR end>" class="datetimepicker end" placeholder=" ">
+        </div>
+
+        <div class="cell frequency">
+            <label><TMPL_VAR .loc.frequency></label>
+            <select class="free-select" data-unit="days">
+                <option value="1"><TMPL_VAR .loc.daily></option>
+                <option value="7"><TMPL_VAR .loc.weekly></option>
+                <option value="14"><TMPL_VAR .loc.every> 2 <TMPL_VAR .loc.weeks></option>
+                <option value="21"><TMPL_VAR .loc.every> 3 <TMPL_VAR .loc.weeks></option>
+                <option value="28"><TMPL_VAR .loc.every> 4 <TMPL_VAR .loc.weeks></option>
+                <option value="42"><TMPL_VAR .loc.every> 6 <TMPL_VAR .loc.weeks></option>
+                <option value="56"><TMPL_VAR .loc.every> 8 <TMPL_VAR .loc.weeks></option>
+                <option value=""><TMPL_VAR .loc.choose_free></option>
+            </select>
+            <input name="frequency" value="<TMPL_VAR frequency>" type="number" min="1" max="999" class="free-value"
+                title="<TMPL_VAR .loc.frequency_days>" placeholder="<TMPL_VAR .loc.days>">
+        </div>
+
+        <div class="cell week_of_month">
+            <label><TMPL_VAR .loc.week_of_month></label>
+            <select name="week_of_month" data-value="<TMPL_VAR week_of_month>">
+                <option value="1"><TMPL_VAR .loc.week_1st></option>
+                <option value="2"><TMPL_VAR .loc.week_2nd></option>
+                <option value="3"><TMPL_VAR .loc.week_3rd></option>
+                <option value="4"><TMPL_VAR .loc.week_4th></option>
+                <option value="5"><TMPL_VAR .loc.week_5th></option>
+            </select>
+        </div>
+
+        <div class="cell schedule_weekday">
+            <label><TMPL_VAR .loc.weekday></label>
+            <select name="weekday" data-value="<TMPL_VAR weekday>">
+                <option value="1"><TMPL_VAR .loc.monday></option>
+                <option value="2"><TMPL_VAR .loc.tuesday></option>
+                <option value="3"><TMPL_VAR .loc.wednesday></option>
+                <option value="4"><TMPL_VAR .loc.thursday></option>
+                <option value="5"><TMPL_VAR .loc.friday></option>
+                <option value="6"><TMPL_VAR .loc.saturday></option>
+                <option value="7"><TMPL_VAR .loc.sunday></option>
+            </select>
+        </div>
+
+        <div class="cell schedule_month">
+            <label><TMPL_VAR .loc.every_month></label>
+            <select name="month" data-value="<TMPL_VAR month>">
+                <option value="1"><TMPL_VAR .loc.every_time></option>
+                <option value="2"><TMPL_VAR .loc.every_2nd_time></option>
+                <option value="3"><TMPL_VAR .loc.every_3rd_time></option>
+                <option value="4"><TMPL_VAR .loc.every_4th_time></option>
+            </select>
+        </div>
+
+        <div class="cell nextDay">
+            <label><TMPL_VAR .loc.nextDay></label>
+            <input name="nextDay" value="1" type="checkbox" class="nextDay"<TMPL_IF nextDay> checked</TMPL_IF>>
+        </div>
+
+        <TMPL_IF .allow.update_schedule>
+        <div class="cell buttons">
+            <TMPL_IF is_new>
+                <button type="submit" class="primary add-schedule">
+                    <sprite-icon name="add"></sprite-icon>
+                    <span class="label"><TMPL_VAR .loc.button_add_schedule></span>
+                </button>
+            <TMPL_ELSE>
+                <button type="submit" class="primary save-schedule" disabled>
+                    <sprite-icon name="save"></sprite-icon>
+                    <TMPL_VAR .loc.button_save_schedule>
+                </button>
+                <TMPL_IF .allow.delete_schedule>
+                <button type="button" class="delete delete-schedule">
+                    <sprite-icon name="delete"></sprite-icon>
+                    <TMPL_VAR .loc.button_delete_schedule>
+                </button>
+                </TMPL_IF>
+            </TMPL_IF>
+        </div>
+        </TMPL_IF>
+    </fieldset>
+    <TMPL_IF show_hint_to_add_schedule><p class="hint-warn"><TMPL_VAR .loc.label_hint_to_add_schedule></p></TMPL_IF>
+</form>

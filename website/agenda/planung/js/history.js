@@ -5,7 +5,7 @@ if (window.namespace_history_js) throw "stop"; window.namespace_history_js = tru
 // Navigation itself is done by the menu; this is needed for
 //  - getBack():          go back after the page itself vanished (event deleted, password changed)
 //  - comeFromCalendar(): keep "calendar" highlighted in the menu while editing an event
-const HKEY = 'calcms.history';
+var HKEY = 'calcms.history';
 
 function readHistory() {
     try {
@@ -14,7 +14,7 @@ function readHistory() {
     } catch { return {}; }
 }
 function writeHistory(h) { try { sessionStorage.setItem(HKEY, JSON.stringify(h)); } catch {} }
-const controllerOf = url => (url || '').split('#')[0].split('?')[0].split('/').pop();
+var controllerOf = url => (url || '').split('#')[0].split('?')[0].split('/').pop();
 
 // same controller (e.g. calendar with another date): replace, otherwise current becomes previous
 function appendHistory(url) {
@@ -41,3 +41,4 @@ function getBack() {
 window.calcms ??= {};
 window.calcms.init_history = function(el){
 }
+

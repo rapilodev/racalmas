@@ -89,7 +89,7 @@ window.calcms ??= {};
         const v = r[c.key];
         if (c.key === 'user' || c.key === 'login') {
             return `<td class="name" data-text="${esc(v)}"><strong>${esc(v)}</strong>${S.view === 'stats' && r.full_name ? `<small>${esc(r.full_name)}</small>` : ''}`
-                + (r.disabled ? `<span class="chip chip-error">${esc(T('label_disabled'))}</span>` : '') + `</td>`;
+                + (r.disabled ? `<span class="badge badge-danger">${esc(T('label_disabled'))}</span>` : '') + `</td>`;
         }
         if (c.key === 'score') {
             const w = max ? Math.round(num(v) / max * 100) : 0;
@@ -156,5 +156,7 @@ window.calcms ??= {};
     window.calcms.init_user_stats = init;
     window.calcms.init_user_active = init;
 })();
+
+
 
 

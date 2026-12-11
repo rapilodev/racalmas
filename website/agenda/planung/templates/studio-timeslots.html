@@ -1,8 +1,3 @@
-<style>
-    #editor div p a img {
-        float:right;
-    }
-</style>
 
 <!-- view timeslot schedule and dates -->
 <main id="content"
@@ -10,13 +5,13 @@
     title="<TMPL_VAR .loc.title>"
     data-region="<TMPL_VAR loc.region escape=js>"
 >
-<div id="tabs" class="panel container">
-    <ul class="tabContainer">
+<tab-group id="tabs" class="panel container">
+    <div class="tabs">
         <TMPL_IF .allow.update_studio_timeslot_schedule>
-        <li><a href="#tabs-schedule"><TMPL_VAR .loc.tab_schedule></a></li>
+        <a class="tab" href="#tabs-schedule"><TMPL_VAR .loc.tab_schedule></a>
         </TMPL_IF>
-        <li><a href="#tabs-events"><TMPL_VAR .loc.tab_events></a></li>
-    </ul>
+        <a class="tab" href="#tabs-events"><TMPL_VAR .loc.tab_events></a>
+    </div>
 
     <!-- schedule -->
     <TMPL_IF .allow.update_studio_timeslot_schedule>
@@ -247,8 +242,10 @@
         <div id="show_schedule" class="show_schedule container scrollable">
         </div>
     </div>
-</div> <!-- end tabs -->
+</tab-group> <!-- end tabs -->
 </main>
 </body>
 </html>
+
+
 

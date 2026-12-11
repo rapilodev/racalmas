@@ -30,7 +30,7 @@ function loadComments(eventId, callback){
     url += '&project_id='+getProjectId();
     url += '&studio_id='+getStudioId();
     url += '&event_id='+eventId;
-    //console.log(url);
+    url += '&fragment=1';      // nur die Liste, ohne Seitenkopf und Skripte
     var elemId="event_"+eventId+"_comments";
     var element=$("#"+elemId);
 
@@ -130,3 +130,4 @@ function setCommentStatusLock(commentId,eventId,status){
 window.calcms??={};
 window.calcms.init_comment = function(el){
 }
+

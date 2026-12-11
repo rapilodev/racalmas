@@ -3,7 +3,9 @@
 #content #events td.check, #content #events th.check { width: 2rem; }
 #content #events tr { cursor: pointer; }
 #content #events tr.unchecked td:not(.check) { opacity: var(--muted-opacity); }
-#content #events tr.day-start td { border-top: 2px solid var(--row-border); }
+#content #events tr.day-start td { border-top: 2px solid var(--c-border-subtle); }
 #content #events td.date, #content #events td.time { white-space: nowrap; }
 #content #events td.series .title { opacity: .7; }
-#content #failed td.error { color: var(--error-bg); }
+#content #failed td.error { color: var(--c-danger); }
+
+

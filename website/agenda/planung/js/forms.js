@@ -5,7 +5,7 @@ if (window.namespace_forms_js) throw "stop"; window.namespace_forms_js = true;
    Wird über templates/header-head.html auf allen Seiten geladen; Aussehen kommt aus default.css. */
 
 // Text aus den po-Dateien (window.loc); {0}, {1} werden ersetzt; fehlende Schlüssel einmal melden
-const _missingLoc = new Set();
+var _missingLoc = new Set();
 function tr(key, ...args) {
     const v = window.loc?.[key];
     if (v === undefined) {
@@ -15,13 +15,12 @@ function tr(key, ...args) {
     return args.length ? String(v).replace(/\{(\d+)\}/g, (m, i) => args[i] ?? m) : v;
 }
 
-function closeDialog() { $('#dialog').remove(); }
-
-// Escape schließt den Dialog (einmal pro Seite), nicht während die Bildverwaltung offen ist
+// Escape schließt den Dialog auch, wenn der Fokus außerhalb liegt (nicht während die Bildverwaltung offen ist);
+// closeDialog steht in default.js
 if (!window._formsEsc) {
     window._formsEsc = true;
     document.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && !document.getElementById('image-manager')) closeDialog();
+        if (e.key === 'Escape' && !document.getElementById('image-manager') && document.getElementById('dialog')) closeDialog();
     });
 }
 
@@ -48,8 +47,8 @@ function formCheck(name, label, checked, attrs = '') {
 function showFormDialog(options, onSubmit) {
     let content = options.content ?? '';
     if (options.tabs?.length) {
-        content = `<div class="tabs">${options.tabs.map(t => `<button type="button" class="tab" data-tab="${t.key}">${escapeHtml(t.label)}</button>`).join('')}</div>`
-            + options.tabs.map(t => `<div class="tab-body" data-tab="${t.key}">${t.content}</div>`).join('')
+        content = `<div class="tabs" role="tablist">${options.tabs.map(t => `<button type="button" class="tab" role="tab" id="dlg-tab-${t.key}" aria-controls="dlg-panel-${t.key}" data-tab="${t.key}">${escapeHtml(t.label)}</button>`).join('')}</div>`
+            + options.tabs.map(t => `<div class="tab-body" role="tabpanel" id="dlg-panel-${t.key}" aria-labelledby="dlg-tab-${t.key}" data-tab="${t.key}">${t.content}</div>`).join('')
             + content;
     }
     const dlg = showDialog({
@@ -60,9 +59,23 @@ function showFormDialog(options, onSubmit) {
 
     const showTab = key => {
         form.querySelectorAll('.tab-body').forEach(el => { el.hidden = el.dataset.tab !== key; });
-        form.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el.dataset.tab === key));
+        form.querySelectorAll('.tab').forEach(el => {
+            const on = el.dataset.tab === key;
+            el.classList.toggle('active', on);
+            el.setAttribute('aria-selected', String(on));
+            el.tabIndex = on ? 0 : -1;
+        });
     };
-    form.querySelectorAll('.tab').forEach(el => el.addEventListener('click', () => showTab(el.dataset.tab)));
+    const tabs = [...form.querySelectorAll('.tab')];
+    tabs.forEach(el => el.addEventListener('click', () => showTab(el.dataset.tab)));
+    form.querySelector('.tabs')?.addEventListener('keydown', e => {
+        const i = tabs.indexOf(document.activeElement);
+        const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (i < 0 || next === undefined) return;
+        e.preventDefault();
+        const tab = tabs[(next + tabs.length) % tabs.length];
+        showTab(tab.dataset.tab); tab.focus();
+    });
     if (options.tabs?.length) showTab(options.tabs[0].key);
 
     const submit = () => {
@@ -141,7 +154,7 @@ function checkListHtml(items, selected, { name, hint = '', readonly = false, fil
     return `<div class="check-list" data-name="${name}">`
         + (hint ? `<div class="hint">${escapeHtml(hint)}</div>` : '')
         + (tools ? `<div class="check-tools">${tools}</div>` : '')
-        + (all.length ? body : `<div class="chip chip-muted">${escapeHtml(empty)}</div>`)
+        + (all.length ? body : `<div class="badge badge-muted">${escapeHtml(empty)}</div>`)
         + `</div>`;
 }
 
@@ -265,11 +278,14 @@ function bindImageField(ui, ctx, { name = 'image', target, titleField = 'name' }
     };
     form.querySelector('.select-image-field')?.addEventListener('click', () => {
         dlg.hide();
+        $('#dialog-backdrop').hide();
         window.ImageManager.open({
             target, search: title(), filename: input.value,
             project_id: ctx.project_id ?? getProjectId(), studio_id: ctx.studio_id ?? getStudioId(),
-            onClose: () => dlg.show(),
+            onClose: () => { $('#dialog-backdrop').show(); dlg.show(); },
         }, image => setImage(image?.filename));
     });
     removeBtn?.addEventListener('click', () => setImage(''));
 }
+
+

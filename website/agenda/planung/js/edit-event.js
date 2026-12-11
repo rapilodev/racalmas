@@ -1,7 +1,6 @@
 if (window.namespace_edit_event_js) throw "stop"; window.namespace_edit_event_js = true;
 "use strict";
 
-var green = "#6f6";
 
 function updateCalendarLink() {
     var link=$('a#menu_calendar');
@@ -479,6 +478,8 @@ window.calcms.init_edit_event = async function(el) {
     });
     set_breadcrumb(getEventTitle());
 }
+
+
 
 
 

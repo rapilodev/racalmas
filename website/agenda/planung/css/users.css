@@ -6,12 +6,14 @@
 #user_list tr.unassigned .name { font-style: italic; }
 #user_list .name { font-weight: 600; }
 #user_list td.name, #user_list td.full_name, #user_list td.email { white-space: nowrap; }
-#user_list .col-roles { min-width: 9rem; }
-#user_list .col-series { width: 16rem; max-width: 16rem; }
-#user_list .chips { max-height: 4.4rem; overflow-y: auto; scrollbar-width: thin; }
-#user_list .series .chip { max-width: 14rem; }
+/* Rechte und Sendereihen teilen sich den restlichen Platz etwa gleich */
+#user_list .col-roles, #user_list .col-series { width: 30%; min-width: 12rem; }
+#user_list .badges { max-height: 4.4rem; overflow-y: auto; scrollbar-width: thin; }
+#user_list .series .badge, #user_list .roles .badge { max-width: 100%; }
 
 
 /* Sendereihen im Nutzer-Dialog (Rechte-Liste: .check-list aus default.css) */
 #dialog .tab-series { display: flex; flex-direction: column; gap: .3rem; margin-top: 1rem; }
-#dialog .tab-series .chips { max-height: 5rem; overflow-y: auto; }
+#dialog .tab-series .badges { max-height: 5rem; overflow-y: auto; }
+
+

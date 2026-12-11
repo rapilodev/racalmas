@@ -17,3 +17,5 @@ main#content {
 body main#content {
     max-width: none !important;
 }
+
+#editor div p a img { float: right; }

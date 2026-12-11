@@ -2,7 +2,7 @@ Access-Control-Allow-Origin: <TMPL_VAR base_domain>
 Content-Type: text/html; charset=UTF-8;
 
 <!DOCTYPE html>
-<html lang="de">
+<html lang="<TMPL_IF loc.region><TMPL_VAR loc.region><TMPL_ELSE>de</TMPL_IF>">
 <head>
     <title><TMPL_VAR title></title>
     <meta http-equiv="content-type" content="text/html; charset=utf-8" />
@@ -26,3 +26,5 @@ Content-Type: text/html; charset=UTF-8;
 <TMPL_IF subheader>
     <div><TMPL_VAR subheader></div>
 </TMPL_IF>
+
+

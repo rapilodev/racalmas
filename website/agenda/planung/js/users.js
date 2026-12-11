@@ -71,19 +71,19 @@ window.calcms ??= {};
     }
 
     function rowHtml(u) {
-        const adminChip = u.admin ? `<span class="chip chip-warn">${esc(T(`label_admin_${u.admin}`))}</span>` : '';
-        const chips = adminChip + (u.role_ids.length
+        const adminChip = u.admin ? `<span class="badge badge-warn">${esc(T(`label_admin_${u.admin}`))}</span>` : '';
+        const badges = adminChip + (u.role_ids.length
             ? u.role_ids.map(i => roleName(i)).filter(Boolean).sort((a, b) => b.level - a.level)
-                .map(r => `<span class="chip">${esc(r.role)}</span>`).join('')
-            : (u.admin ? '' : `<span class="chip chip-muted">${esc(T('label_no_roles'))}</span>`));
+                .map(r => `<span class="badge">${esc(r.role)}</span>`).join('')
+            : (u.admin ? '' : `<span class="badge badge-muted">${esc(T('label_no_roles'))}</span>`));
         // Sendereihen sehen aus wie Labels, sind aber Links
-        const series = u.series.map(s => `<a class="chip series-link" href="${esc(seriesUrl(s.id))}" title="${esc(seriesLabel(s))}">${esc(seriesLabel(s))}</a>`).join('');
+        const series = u.series.map(s => `<a class="badge series-link" href="${esc(seriesUrl(s.id))}" title="${esc(seriesLabel(s))}">${esc(seriesLabel(s))}</a>`).join('');
         return `<tr data-id="${u.id}" tabindex="0" class="${editableUser(u) ? 'editable ' : ''}${u.disabled ? 'disabled' : ''}${u.role_ids.length || u.admin ? '' : ' unassigned'}">`
-            + `<td class="name">${esc(u.name)}${u.disabled ? `<span class="chip chip-error">${esc(T('label_disabled'))}</span>` : ''}</td>`
+            + `<td class="name">${esc(u.name)}${u.disabled ? `<span class="badge badge-danger">${esc(T('label_disabled'))}</span>` : ''}</td>`
             + `<td class="full_name">${esc(u.full_name)}</td>`
             + `<td class="email">${esc(u.email ?? '')}</td>`
-            + `<td class="col-roles"><div class="chips roles">${chips}</div></td>`
-            + `<td class="col-series"><div class="chips series">${series}</div></td></tr>`;
+            + `<td class="col-roles"><div class="badges roles">${badges}</div></td>`
+            + `<td class="col-series"><div class="badges series">${series}</div></td></tr>`;
     }
 
     // Kopf nur bei neuen Daten; beim Sortieren/Suchen werden nur die Zeilen ersetzt
@@ -171,7 +171,7 @@ window.calcms ??= {};
         const adminNote = u.admin ? `<div class="hint hint-warn">${esc(T(`hint_admin_${u.admin}`))}</div>` : '';
         const roles = adminNote + adminHtml(u) + lockHint(u) + (u.admin === 'global' ? '' : roleListHtml(u.role_ids, !u.can_roles));
         const series = u.series.length
-            ? `<div class="tab-series"><span class="field-label">${esc(T('label_series'))}</span><div class="chips series">${u.series.map(s => `<a class="chip series-link" href="${esc(seriesUrl(s.id))}">${esc(seriesLabel(s))}</a>`).join('')}</div></div>` : '';
+            ? `<div class="tab-series"><span class="field-label">${esc(T('label_series'))}</span><div class="badges series">${u.series.map(s => `<a class="badge series-link" href="${esc(seriesUrl(s.id))}">${esc(seriesLabel(s))}</a>`).join('')}</div></div>` : '';
 
         const ui = showForm({
             title: esc(T(u.can_update ? 'title_edit_user' : 'title_view_user', u.name)), width: 'min(34rem, 94vw)', buttons,
@@ -252,14 +252,10 @@ window.calcms ??= {};
         document.getElementById('user_list').addEventListener('click', sorter);
         document.getElementById('user_list').addEventListener('keydown', sorter);
 
-        // Zeile anklicken (oder Enter) öffnet den Dialog; Links zu Sendereihen laden die Seite per loadUrl
+        // Zeile anklicken (oder Enter) öffnet den Dialog; Links zu Sendereihen sind normale Links
         const list = document.getElementById('user_list');
         list.addEventListener('click', e => {
-            const link = e.target.closest('a.series-link');
-            if (link) {
-                if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;     // neuer Tab etc. normal
-                e.preventDefault(); loadUrl(link.getAttribute('href')); return;
-            }
+            if (e.target.closest('a.series-link')) return;     // echter Link: Browser navigiert (auch neuer Tab)
             const tr = e.target.closest('tbody tr[data-id]');
             if (tr) openUser(tr.dataset.id);
         });
@@ -269,6 +265,8 @@ window.calcms ??= {};
         await load();
     };
 })();
+
+
 
 
 

@@ -4,7 +4,7 @@
 }
 
 #event_list tr {
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--c-border);
 }
 
 #event_list th, #event_list td {
@@ -14,6 +14,7 @@
 
 #event_list th:hover {
     cursor: pointer;
+    background-color: var(--c-hover);
 }
 
 #event_list td.day_of_year,
@@ -45,13 +46,12 @@
 }
 
 #event_list tr:hover {
-    opacity:0.9;
-    box-shadow: inset 2px 0 0 var(--nav-hover-bg), inset -2px 0 0 var(--nav-hover-bg);
-    border-radius:0;
     cursor: pointer;
-    background-color: rgba(0, 0, 0, 0.1);
+    background-color: var(--c-hover);
 }
 
-tbody tr {
-  transition: background-color 0.15s ease;
+#event_list tbody tr {
+    transition: background-color var(--transition-fast);
 }
+
+

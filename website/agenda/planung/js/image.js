@@ -179,13 +179,13 @@ class ImageManager {
                 className: `image inactive ${isNew ? "upload-placeholder" : ""}`,
                 dataset: { filename: image.filename },
                 style: isNew
-                    ? { backgroundColor: "#e0e0e0", display: "flex" }
+                    ? { display: "flex" }
                     : { backgroundImage: `url('${url}')` },
                 onclick: () => {
                     this.setActiveThumbnail(div);
                     isNew ? this.prepareUpload() : this.loadImageEditor(image.filename);
                 }
-            }, isNew ? ["<sprite-icon name='upload' style='margin:auto;'></sprite-icon>"] : []);
+            }, isNew ? ["<sprite-icon name='upload'></sprite-icon>"] : []);
 
             if ((this.isUploadMode && isNew) || (!this.isUploadMode && image.filename === this.initialFilename)) {
                 targetThumbnail = div;
@@ -216,7 +216,7 @@ class ImageManager {
         if (props) {
             props.innerHTML = "";
             props.append(
-                this._el("b", { style: { color: "var(--brand-color)" }, innerText: loc.label_new_upload || "New Image Upload" }),
+                this._el("b", { innerText: loc.label_new_upload || "New Image Upload" }),
                 this._el("br"),
                 this._el("span", { innerText: loc.label_select_file_hint || "Select a file using the button below" })
             );
@@ -434,4 +434,6 @@ function registerImageHandler() {
 
 window.calcms = window.calcms || {};
 window.calcms.init_image = async function(el) { await loadLocalization("image"); registerImageHandler(); };
+
+
 

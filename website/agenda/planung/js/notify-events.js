@@ -37,10 +37,10 @@ window.calcms ??= {};
     }
 
     function sentHtml(e) {
-        if (!e.sent.length) return `<span class="badge open">${esc(T('label_not_sent'))}</span>`;
+        if (!e.sent.length) return `<span class="badge">${esc(T('label_not_sent'))}</span>`;
         const s = e.sent[0];
         const more = e.sent.length > 1 ? ` (${T('label_times', e.sent.length)})` : '';
-        return `<span class="badge sent" title="${esc(e.sent.map(x => `${fmt(x.sent_at)} – ${x.sent_by}: ${x.recipients}`).join('\n'))}">`
+        return `<span class="badge badge-ok" title="${esc(e.sent.map(x => `${fmt(x.sent_at)} – ${x.sent_by}: ${x.recipients}`).join('\n'))}">`
             + `${esc(T('label_sent', fmt(s.sent_at), s.sent_by))}${esc(more)}</span>`;
     }
 
@@ -175,3 +175,5 @@ window.calcms ??= {};
         await load();
     };
 })();
+
+

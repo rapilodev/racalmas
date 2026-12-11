@@ -1,0 +1,22 @@
+<a class="panel series-card<TMPL_IF has_single_events> single</TMPL_IF>"
+    href="series.cgi?action=show_series&project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&series_id=<TMPL_VAR series_id>"
+    data-name="<TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF>"
+    data-next="<TMPL_VAR next_start>" data-last="<TMPL_VAR last_start>" data-count="<TMPL_VAR event_count>"
+>
+    <div class="thumb"><TMPL_IF image><img src="show-image.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&type=thumbs&filename=<TMPL_VAR image escape=url>" alt="" loading="lazy"></TMPL_IF><span class="thumb-fallback"<TMPL_IF image> hidden</TMPL_IF>></span></div>
+    <div class="series-body">
+        <div class="series-name"><TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF></div>
+        <TMPL_IF title><div class="series-title"><TMPL_VAR title></div></TMPL_IF>
+        <div class="series-meta">
+            <TMPL_IF next_start>
+                <span class="badge badge-accent"><TMPL_VAR .loc.label_next> <span class="fmt-datetime"><TMPL_VAR next_start></span></span>
+            <TMPL_ELSE><TMPL_IF last_start>
+                <span class="badge"><TMPL_VAR .loc.label_last> <span class="fmt-date"><TMPL_VAR last_start></span></span>
+            </TMPL_IF></TMPL_IF>
+            <TMPL_IF event_count><span class="badge badge-muted"><TMPL_VAR event_count> <TMPL_VAR .loc.label_events></span>
+            <TMPL_ELSE><span class="badge badge-warn"><TMPL_VAR .loc.label_no_events></span></TMPL_IF>
+        </div>
+    </div>
+</a>
+
+

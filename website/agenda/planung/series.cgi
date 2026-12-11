@@ -800,6 +800,11 @@ sub show_series {
             $event->{is_next} = 1;
         }
     }
+    # Reihenfolge: kommende zuerst (aufsteigend), danach vergangene (neueste zuerst)
+    my @coming = grep { !$_->{is_past} } @{ $serie->{events} };
+    my @past   = reverse grep { $_->{is_past} } @{ $serie->{events} };
+    $past[0]->{first_past} = 1 if @past && @coming;
+    $serie->{events} = [ @coming, @past ];
     $serie->{count_events} = scalar @{ $serie->{events} };
     $serie->{events_from}  = substr($from, 0, 10);
     $serie->{events_till}  = substr($till, 0, 10);
@@ -1106,6 +1111,8 @@ sub check_params {
     }
     return $checked;
 }
+
+
 
 
 

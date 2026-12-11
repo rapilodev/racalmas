@@ -41,10 +41,10 @@ window.calcms ??= {};
 
     // Karte = zentrales .panel mit .panel-header; Chips und .thumb aus default.css
     function cardHtml(s) {
-        const chips = [
-            s.location ? `<span class="chip" title="${esc(tr('label_location'))}">${esc(s.location)}</span>` : '',
-            s.current ? `<span class="chip chip-accent">${esc(tr('label_current_studio'))}</span>` : '',
-            s.other_projects ? `<span class="chip chip-warn">${esc(tr('label_other_projects', s.other_projects))}</span>` : '',
+        const badges = [
+            s.location ? `<span class="badge" title="${esc(tr('label_location'))}">${esc(s.location)}</span>` : '',
+            s.current ? `<span class="badge badge-accent">${esc(tr('label_current_studio'))}</span>` : '',
+            s.other_projects ? `<span class="badge badge-warn">${esc(tr('label_other_projects', s.other_projects))}</span>` : '',
         ].join('');
         const stream = s.stream
             ? `<a class="stream" href="${esc(s.stream)}" target="_blank" rel="noopener" title="${esc(tr('label_stream'))}">`
@@ -53,7 +53,7 @@ window.calcms ??= {};
             + `<div class="panel-header">${esc(s.name)}</div>`
             + `<div class="panel-body">${thumbHtml(imgCtx(s), S.data.can.read_image ? s.image : '', s.name)}<div class="info">`
             + (s.description ? `<p class="description">${esc(s.description)}</p>` : `<p class="description muted">${esc(tr('label_no_description'))}</p>`)
-            + `<div class="chips">${chips}</div>${stream}</div></div>`
+            + `<div class="badges">${badges}</div>${stream}</div></div>`
             + `</article>`;
     }
 
@@ -146,3 +146,5 @@ window.calcms ??= {};
         await load();
     };
 })();
+
+

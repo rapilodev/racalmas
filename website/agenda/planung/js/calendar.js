@@ -145,7 +145,8 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     }
 
     /* ============ Badges (Port von audio.pm) ============ */
-    const badge = (c, txt, title) => `<div class="badge-${c}"${title ? ` title="${esc(title)}"` : ''}>${txt}</div>`;
+    // Badge aus default.css; c = ok|warn|error (error -> badge-danger)
+    const badge = (c, txt, title) => `<span class="badge badge-${c === 'error' ? 'danger' : c}"${title ? ` title="${esc(title)}"` : ''}>${txt}</span>`;
     const nb = (l, v) => v ? badge('ok', `<b>${l}</b>&nbsp;|&nbsp;${esc(v)}`) : '';
     const min = s => Math.floor((s + 30) / 60);
     const A = {
@@ -398,7 +399,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         showDialog({ width: 'min(940px, 94vw)', title: esc(DTF.datetime(r.start)), buttons,
             content: `<div class="play-dialog">${rmsImg(r)}<div>${playHtml(r)}</div></div>` }).addClass('play-dialog-box');
     }
-    const closeDialog = () => $('#dialog').remove();
+    const closeDialog = () => window.closeDialog();
     async function deletePlayout(r) {
         closeDialog();
         await fetch('playout.cgi?' + new URLSearchParams({ action: 'delete', project_id: r.project_id, studio_id: r.studio_id, start_date: r.start }));
@@ -512,6 +513,8 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         }
     };
 })();
+
+
 
 
 

@@ -11,7 +11,7 @@
 #content .label {
     padding: 0;
     margin: 0;
-    color: #555;
+    color: var(--c-text-muted);
 }
 
 #content div.header {
@@ -38,18 +38,13 @@
     margin-left: 1em;
 }
 
-#content .editor input, #content .editor textarea, #content .editor button
+#content .editor input, #content .editor textarea
     {
-    padding: 6px;
-}
-
-#context textarea {
-    width: 600px;
-    height: 100px;
+    padding: var(--space-xs);
 }
 
 #content table.series {
-    border: 1px solid #ddd;
+    border: 1px solid var(--c-border);
 }
 
 #content table.series table {
@@ -57,11 +52,11 @@
 }
 
 #content table.series tr:nth-child(4n+1) {
-    background-color: #eee;
+    background-color: var(--c-surface-sunken);
 }
 
 #content table.series tr.active td {
-    background-color: #aaa;
+    background-color: var(--c-accent-soft);
 }
 
 #content .series table tr {
@@ -79,7 +74,7 @@
 }
 
 #content .series table tr:nth-child(odd) {
-    background: #eee;
+    background: var(--c-surface-sunken);
 }
 
 #content .editor .row {
@@ -94,20 +89,15 @@
 }
 
 #content .editor .row.active {
-    background: #ff0;
+    background: var(--c-warn-soft);
     min-height: 4em;
 }
 
 #content .editor div.row.schedule.selected {
-    background: #ff0;
+    background: var(--c-warn-soft);
     min-height: 4em;
 }
 
-/*
-#content .editor .row:nth-child(2n+1){
-    background:#eee;
-}
-*/
 #content div.editor, #content div.row.schedule {
     padding-left: 0;
     padding-right: 0;
@@ -229,11 +219,7 @@
     width: 90%;
 }
 
-button {
-    cursor: pointer;
-}
-
-form {
+#content form {
     padding: 0;
     margin: 0;
 }
@@ -243,3 +229,5 @@ form {
         display: none;
     }
 }
+
+

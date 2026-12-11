@@ -26,16 +26,16 @@
     min-width: 0;
     margin: 0;
     padding: var(--space-sm);
-    color: var(--color-body);
+    color: var(--c-text);
     text-decoration: none;
-    background: var(--panel-bg);
+    background: var(--c-surface);
     border-left: 4px solid transparent;
     transition: box-shadow .15s ease, border-color .15s ease;
 }
 #content a.series-card[hidden] { display: none; }
-#content a.series-card:hover { text-decoration: none; border-left-color: var(--button-bg); box-shadow: var(--shadow-light); }
-#content a.series-card:focus-visible { outline: 2px solid var(--accent-border); outline-offset: 2px; }
-#content a.series-card.single { border-left-color: var(--accent-border); }
+#content a.series-card:hover { text-decoration: none; border-left-color: var(--c-accent); box-shadow: var(--shadow-hover); }
+#content a.series-card:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+#content a.series-card.single { border-left-color: var(--c-focus); }
 
 #content .series-card .thumb { width: 3.5rem; height: 3.5rem; }
 #content .series-card .thumb-fallback { font-size: 1.1rem; }
@@ -56,7 +56,7 @@
     -webkit-box-orient: vertical;
 }
 #content .series-meta { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-xs); }
-#content .series-meta .chip { font-size: .75rem; }
+#content .series-meta .badge { font-size: .75rem; }
 
 /* Archiv abgeschwächt, beim Überfahren normal */
 #content [data-group="archive"] a.series-card { opacity: .7; }
@@ -64,3 +64,5 @@
 
 /* Seitenleiste */
 .sidebar .sort-series { display: flex; flex-direction: column; gap: var(--space-xs); margin: var(--space-sm) 0; }
+
+

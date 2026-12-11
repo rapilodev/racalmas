@@ -12,27 +12,24 @@
 >
 <div class="sidebar nav">
     <TMPL_IF .allow.read_event>
-        <button onclick="listEvents('<TMPL_VAR .project_id>','<TMPL_VAR .studio_id>','<TMPL_VAR .series_id>');return false;">
+        <a class="button" href="list-events.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>">
             <sprite-icon name="documents"></sprite-icon>
             <TMPL_VAR .loc.button_event_list>
-        </button>
+        </a>
     </TMPL_IF>
 </div>
 
-<div id="tabs"
-    class="panel container" 
-    style="display:none;"
->
-<ul>
+<tab-group id="tabs" class="panel container">
+<div class="tabs">
     <TMPL_IF .allow.update_series_template>
-        <li><a href="#tabs-template"><TMPL_VAR .loc.tab_template></a></li>
+        <a class="tab" href="#tabs-template"><TMPL_VAR .loc.tab_template></a>
     </TMPL_IF>
-        <li><a href="#tabs-schedule"><TMPL_VAR .loc.tab_schedule></a></li>
-        <li><a href="#tabs-events"><TMPL_VAR .loc.tab_current_events></a></li>
+        <a class="tab" href="#tabs-schedule"><TMPL_VAR .loc.tab_schedule></a>
+        <a class="tab" href="#tabs-events"><TMPL_VAR .loc.tab_current_events></a>
     <TMPL_UNLESS has_single_events>
-         <li><a href="#tabs-members"><TMPL_VAR .loc.tab_members></a></li>
+        <a class="tab" href="#tabs-members"><TMPL_VAR .loc.tab_members></a>
     </TMPL_UNLESS>
-</ul>
+</div>
 
 <!-- edit template-->
 <TMPL_IF .allow.update_series_template>
@@ -87,16 +84,16 @@
     </div>
     <div id="excerpt">
         <label><TMPL_VAR .loc.template_excerpt></label>
-        <textarea name="excerpt" class="animated" style="width:100%;" maxlength="250" placeholder=" "><TMPL_VAR excerpt></textarea>
+        <textarea name="excerpt" maxlength="250" placeholder=" "><TMPL_VAR excerpt></textarea>
         <div class="hint counter"><span id="excerpt_length">0</span> / 250</div>
     </div>
     <div>
         <label><TMPL_VAR .loc.template_topic></label>
-        <textarea name="topic" class="animated" style="width:100%;" placeholder=" "><TMPL_VAR topic></textarea>
+        <textarea name="topic" placeholder=" "><TMPL_VAR topic></textarea>
     </div>
     <div>
         <label><TMPL_VAR .loc.template_content></label>
-        <textarea name="content" class="animated" style="width:100%;" placeholder=" "><TMPL_VAR content></textarea>
+        <textarea name="content" placeholder=" "><TMPL_VAR content></textarea>
     </div>
     <div class="row">
         <div>
@@ -113,24 +110,24 @@
     <div class="row">
         <div>
             <label><TMPL_VAR .loc.template_podcast_url></label>
-            <input name="podcast_url" type="url" style="width:100%;" value="<TMPL_VAR podcast_url>" placeholder=" ">
+            <input name="podcast_url" type="url" value="<TMPL_VAR podcast_url>" placeholder=" ">
         </div>
         <div>
             <label><TMPL_VAR .loc.template_archive_url></label>
-            <input name="archive_url" type="url" style="width:100%;" value="<TMPL_VAR archive_url>" placeholder=" ">
+            <input name="archive_url" type="url" value="<TMPL_VAR archive_url>" placeholder=" ">
         </div>
     </div>
     
     <div>
         <label><TMPL_VAR .loc.template_comments></label>
-        <textarea name="comment" class="animated" style="width:100%;" placeholder=" "><TMPL_VAR comment></textarea>
+        <textarea name="comment" placeholder=" "><TMPL_VAR comment></textarea>
     </div>
 
     <div class="row">
         <div>
             <label><TMPL_VAR .loc.template_predecessor_id></label>
             <select name="predecessor_id">
-                <option value="">–</option>
+                <option value="">&ndash;</option>
                 <TMPL_LOOP predecessor_options><option value="<TMPL_VAR id>"<TMPL_IF selected> selected</TMPL_IF>><TMPL_VAR name></option></TMPL_LOOP>
             </select>
         </div>
@@ -179,44 +176,45 @@
 <!-- series events -->
 <div id="tabs-events" class="scrollable">
     <p class="hint">
-        <TMPL_VAR .loc.label_events_range> <span class="fmt-date"><TMPL_VAR events_from></span> – <span class="fmt-date"><TMPL_VAR events_till></span>
+        <TMPL_VAR .loc.label_events_range> <span class="fmt-date"><TMPL_VAR events_from></span> &ndash; <span class="fmt-date"><TMPL_VAR events_till></span>
         (<TMPL_VAR count_events>)
         <TMPL_IF .allow.read_event>
-        · <a href="list-events.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&series_id=<TMPL_VAR .series_id>"><TMPL_VAR .loc.label_all_events></a>
+        &middot; <a href="list-events.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&series_id=<TMPL_VAR .series_id>"><TMPL_VAR .loc.label_all_events></a>
         </TMPL_IF>
     </p>
     <TMPL_IF events>
     <table class="list events">
         <thead><tr>
             <TMPL_IF .allow.read_image><th></th></TMPL_IF>
-            <th><TMPL_VAR .loc.label_date></th>
+            <th class="sortable" data-sort="start" tabindex="0" aria-sort="none"><TMPL_VAR .loc.label_date></th>
             <th><TMPL_VAR .loc.label_time></th>
-            <th><TMPL_VAR .loc.label_episode></th>
-            <th><TMPL_VAR .loc.template_title></th>
+            <th class="sortable" data-sort="episode" tabindex="0" aria-sort="none"><TMPL_VAR .loc.label_episode></th>
+            <th class="sortable" data-sort="title" tabindex="0" aria-sort="none"><TMPL_VAR .loc.template_title></th>
             <th><TMPL_VAR .loc.label_status></th>
         </tr></thead>
         <tbody>
     <TMPL_LOOP events>
-        <tr id="event_<TMPL_VAR event_id>" class="<TMPL_IF is_past>past</TMPL_IF><TMPL_IF is_next> next</TMPL_IF><TMPL_IF .allow.update_event> clickable</TMPL_IF>"
+        <TMPL_IF first_past><tr class="group-row"><th colspan="6"><TMPL_VAR .loc.label_past_events></th></tr></TMPL_IF>
+        <tr id="event_<TMPL_VAR event_id>" data-start="<TMPL_VAR start>" data-episode="<TMPL_VAR episode>" data-title="<TMPL_VAR full_title>" class="<TMPL_IF is_past>past</TMPL_IF><TMPL_IF is_next> next</TMPL_IF>"
             data-event-id="<TMPL_VAR event_id>"
-            <TMPL_IF .allow.update_event>tabindex="0"</TMPL_IF>
+            <TMPL_IF .allow.update_event>data-href="broadcast.cgi?action=edit&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>&event_id=<TMPL_VAR event_id escape=url>&hide_series=1"</TMPL_IF>
         >
             <TMPL_IF .allow.read_image>
             <td class="logo"><img width="33" height="33" class="cover-art" alt="" loading="lazy"
                 src="show-image.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&type=icon&filename=<TMPL_VAR image escape=url>"
             ></td>
             </TMPL_IF>
-            <td class="date fmt-date"><TMPL_VAR start_date></td>
-            <td class="time"><span class="fmt-time"><TMPL_VAR start_time></span>–<span class="fmt-time"><TMPL_VAR end_time></span></td>
+            <td class="date fmt-date"><TMPL_VAR start></td>
+            <td class="time"><span class="fmt-time"><TMPL_VAR start></span>&ndash;<span class="fmt-time"><TMPL_VAR end></span></td>
             <td class="episode"><TMPL_VAR episode></td>
             <td class="title"><TMPL_VAR full_title></td>
-            <td class="status"><span class="chips">
-                <TMPL_IF is_next><span class="chip chip-accent"><TMPL_VAR .loc.label_next_event></span></TMPL_IF>
-                <TMPL_IF draft><span class="chip chip-warn"><TMPL_VAR .loc.label_draft></span></TMPL_IF>
-                <TMPL_IF live><span class="chip"><TMPL_VAR .loc.label_live></span></TMPL_IF>
-                <TMPL_IF rerun><span class="chip"><TMPL_VAR .loc.label_rerun></span></TMPL_IF>
-                <TMPL_IF published><span class="chip"><TMPL_VAR .loc.label_published></span></TMPL_IF>
-                <TMPL_IF path><span class="chip"><TMPL_VAR .loc.label_recorded></span></TMPL_IF>
+            <td class="status"><span class="badges">
+                <TMPL_IF is_next><span class="badge badge-accent"><TMPL_VAR .loc.label_next_event></span></TMPL_IF>
+                <TMPL_IF draft><span class="badge badge-warn"><TMPL_VAR .loc.label_draft></span></TMPL_IF>
+                <TMPL_IF live><span class="badge"><TMPL_VAR .loc.label_live></span></TMPL_IF>
+                <TMPL_IF rerun><span class="badge"><TMPL_VAR .loc.label_rerun></span></TMPL_IF>
+                <TMPL_IF published><span class="badge"><TMPL_VAR .loc.label_published></span></TMPL_IF>
+                <TMPL_IF path><span class="badge"><TMPL_VAR .loc.label_recorded></span></TMPL_IF>
             </span></td>
         </tr>
     </TMPL_LOOP>
@@ -248,6 +246,7 @@
     <TMPL_UNLESS series_users><div class="empty"><TMPL_VAR .loc.label_no_members></div></TMPL_UNLESS>
 </div><!-- end series members -->
 </TMPL_UNLESS> <!-- end has single events-->
+</tab-group>
 
 <div class="sidebar action">
     <TMPL_IF .allow.update_series_template>
@@ -261,11 +260,10 @@
     </TMPL_IF>
 
     <TMPL_IF .allow.create_event>
-        <button onclick="showNewEvent('<TMPL_VAR .project_id>','<TMPL_VAR .studio_id>','<TMPL_VAR .series_id>');return false;"
-        >
+        <a class="button" href="broadcast.cgi?action=show_new_event&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>">
             <sprite-icon name="add"></sprite-icon>
             <TMPL_VAR .loc.button_create_event>
-        </button>
+        </a>
     </TMPL_IF>
 
     <TMPL_IF .allow.update_series>
@@ -297,3 +295,5 @@
 </body>
 </html>
 </TMPL_IF>
+
+

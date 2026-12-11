@@ -6,22 +6,18 @@
     data-region="<TMPL_VAR loc.region escape=js>"
 >
 <div class="sidebar nav">
-    <button onclick="loadUrl('users.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>')">
+    <a class="button" href="users.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>">
         <sprite-icon name="navigate-before"></sprite-icon>
         <TMPL_VAR .loc.button_show_users>
-    </button>
-    <button
-        onclick="loadUrl('user-stats.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&action=show-user-stats')"
-     >
+    </a>
+    <a class="button" href="user-stats.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&action=show-user-stats">
         <sprite-icon name="accounts"></sprite-icon>
         <TMPL_VAR .loc.button_show_user_stats>
-    </button>
-    <button
-        onclick="loadUrl('user-stats.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&action=show-active-users');"
-     >
+    </a>
+    <a class="button" href="user-stats.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&action=show-active-users">
         <sprite-icon name="activity"></sprite-icon>
         <TMPL_VAR .loc.button_show_active_users>
-    </button>
+    </a>
 </div>
 
 <div class="panel scrollable">
@@ -56,5 +52,7 @@
 </main>
 </body>
 </html>
+
+
 
 

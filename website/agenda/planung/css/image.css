@@ -14,7 +14,7 @@
 #image-manager div.image {
     display: inline-block;
     vertical-align: top;
-    border: 1px solid var(--image-border);
+    border: 1px solid var(--c-border);
     margin: 6px;
     padding: 0;
     text-align: left;
@@ -25,16 +25,13 @@
 
 #image-manager div.image:hover {
     cursor: pointer;
-    background-color: var(--image-hover-bg);
-    font-weight: bold;
-    opacity: 0.9;
-    filter: contrast(120%);
-    box-shadow: 0 5px 11px 0 rgba(0, 0, 0, .18), 0 4px 15px 0 rgba(0, 0, 0, .15);
+    background-color: var(--c-hover);
+    box-shadow: var(--shadow-hover);
 }
 
 #image-manager div.image.active {
-    border: 1px solid var(--active-border-color);
-    box-shadow: 0 5px 11px 0 rgba(0, 0, 0, .18), 0 4px 15px 0 rgba(0, 0, 0, .15);
+    border: 1px solid var(--c-accent);
+    box-shadow: var(--shadow-button);
 }
 
 #image-manager div.image.inactive {
@@ -53,7 +50,7 @@
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: var(--editor-bg);
+    background-color: var(--c-surface);
 }
 
 .image-form {
@@ -66,3 +63,7 @@
 .image-form {
     width:100%;
 }
+
+
+#image-manager .upload-placeholder { background-color: var(--c-surface-sunken); }
+#image-manager .upload-placeholder sprite-icon { margin: auto; }

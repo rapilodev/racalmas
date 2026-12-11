@@ -1,1 +1,9 @@
 
+
+
+/* Sendung bearbeiten (edit-event.html) */
+/* Bild rechts neben Titel, Zeit und Status (früher float:right) */
+#content .edit_event.row:has(> .image-col) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: var(--gap); }
+#content .edit_event.row:has(> .image-col) > * { grid-column: 1; }
+#content .edit_event.row > .image-col { grid-column: 2; grid-row: 1 / span 4; }
+#content sprite-icon.has-recording { color: var(--c-accent); }

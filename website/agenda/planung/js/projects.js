@@ -23,7 +23,7 @@ window.calcms ??= {};
 
     // geplant / aktiv / beendet, bezogen auf heute
     const status = p => p.start_date > today() ? 'planned' : p.end_date < today() ? 'ended' : 'active';
-    const STATUS_CHIP = { planned: 'chip', active: 'chip chip-accent', ended: 'chip chip-muted' };
+    const STATUS_CHIP = { planned: 'badge', active: 'badge badge-accent', ended: 'badge badge-muted' };
 
     // ------------------------------------------------------------ Daten
     async function load() {
@@ -46,21 +46,21 @@ window.calcms ??= {};
 
     function cardHtml(p) {
         const st = status(p);
-        const chips = [
+        const badges = [
             `<span class="${STATUS_CHIP[st]}">${esc(tr('label_status_' + st))}</span>`,
-            p.current ? `<span class="chip chip-warn">${esc(tr('label_current_project'))}</span>` : '',
-            `<span class="chip" title="${esc(tr('label_name'))}">${esc(p.name)}</span>`,
+            p.current ? `<span class="badge badge-warn">${esc(tr('label_current_project'))}</span>` : '',
+            `<span class="badge" title="${esc(tr('label_name'))}">${esc(p.name)}</span>`,
         ].join('');
         const studios = p.studios.length
-            ? p.studios.map(s => `<span class="chip">${esc(s.name)}</span>`).join('')
-            : `<span class="chip chip-muted">${esc(tr('label_no_studios'))}</span>`;
+            ? p.studios.map(s => `<span class="badge">${esc(s.name)}</span>`).join('')
+            : `<span class="badge badge-muted">${esc(tr('label_no_studios'))}</span>`;
         return `<article class="panel clickable project${p.current ? ' selected' : ''}" data-id="${p.pid}" tabindex="0">`
             + `<div class="panel-header">${esc(p.title || p.name)}</div>`
             + `<div class="panel-body">${thumbHtml(imgCtx(), S.data.can.read_image ? p.image : '', p.title || p.name)}<div class="info">`
             + (p.subtitle ? `<p class="description">${esc(p.subtitle)}</p>` : '')
             + `<div class="dates"><sprite-icon name="calendar"></sprite-icon><span>${esc(DTF.date(p.start_date))} –</span><span>${esc(DTF.date(p.end_date))}</span></div>`
-            + `<div class="chips">${chips}</div>`
-            + `<div class="chips studios"><sprite-icon name="home"></sprite-icon>${studios}</div>`
+            + `<div class="badges">${badges}</div>`
+            + `<div class="badges studios"><sprite-icon name="home"></sprite-icon>${studios}</div>`
             + (p.email ? `<a class="email" href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : '')
             + `</div></div></article>`;
     }
@@ -217,3 +217,5 @@ window.calcms ??= {};
         await load();
     };
 })();
+
+

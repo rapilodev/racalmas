@@ -95,7 +95,7 @@ function parseStamp(s) {
 
 /* ============ Formatieren ============ */
 
-const pad2 = n => String(n).padStart(2, '0');
+var pad2 = n => String(n).padStart(2, '0');
 
 // Date -> "YYYY-MM-DD"
 function formatDate(date){
@@ -206,3 +206,5 @@ function addDays(datetime, days){
     d.setDate(d.getDate() + Number(days));
     return d;
 }
+
+

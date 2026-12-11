@@ -58,7 +58,7 @@
 </div>
 
 <div class="sidebar action">
-    <div style="padding-top:1rem;padding-bottom:1rem;">
+    <div class="block">
     <TMPL_VAR event.excerpt>
     </div>
 
@@ -86,9 +86,9 @@
         <div><TMPL_VAR loc.file></div>
 
         <div><input type="file" id="file" name="upload" size="20" /></div>
-        <div colspan="2" style="text-align:right;padding-right:0.5em;" id="uploadSize"></div>
+        <div class="align-right" id="uploadSize"></div>
 
-        <div colspan="2" style="text-align:right;padding-right:0.5em;" >
+        <div class="align-right">
             <button id="uploadButton" name="action" value="upload" class="primary" tabindex="0">
                 <sprite-icon name="upload"></sprite-icon>
                 <TMPL_VAR loc.button_upload>
@@ -110,3 +110,5 @@
 </main>
 </body>
 </html>
+
+

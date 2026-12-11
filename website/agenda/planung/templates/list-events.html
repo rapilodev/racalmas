@@ -8,14 +8,14 @@
     title="<TMPL_VAR .loc.title>"
 >
 <div class="sidebar nav">
-    <button 
-        onclick="showSeries('<TMPL_VAR project_id>', '<TMPL_VAR studio_id>','<TMPL_VAR series_id>');return false;"
-    >
+    <TMPL_IF series_id>
+    <a class="button" href="series.cgi?action=show_series&project_id=<TMPL_VAR project_id escape=url>&studio_id=<TMPL_VAR studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>">
         <sprite-icon name="documents"></sprite-icon>
         <TMPL_VAR .loc.label_show_series>
-    </button>
+    </a>
+    </TMPL_IF>
 
     <search-input id="search" placeholder="<TMPL_VAR loc.button_search>"></search-input>
 </div>
 
-
+<!-- kein </main>: list-events.cgi haengt #event_list danach an, das gehoert noch in main#content -->

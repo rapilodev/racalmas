@@ -492,3 +492,8 @@ msgstr "new schedule"
 
 msgid "label_missing_start"
 msgstr "Please enter a start."
+
+
+
+msgid "label_past_events"
+msgstr "Past events"

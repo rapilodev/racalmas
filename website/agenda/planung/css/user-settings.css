@@ -1,5 +1,5 @@
 #settings { display: flex; flex-direction: column; gap: var(--space-md); max-width: 36rem; }
-#settings .card { padding: var(--space-md); background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: .6rem; box-shadow: var(--shadow-light); }
+#settings .card { padding: var(--space-md); background: var(--c-surface); border: 1px solid var(--c-border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-light); }
 #settings h2 { margin: 0 0 var(--space-sm); font-size: 1.1rem; }
 #settings .row { display: grid; grid-template-columns: 10rem 1fr; gap: var(--space-sm); padding: .2rem 0; }
 #settings .row .label { opacity: var(--muted-opacity); }
@@ -11,6 +11,8 @@
 #settings .hint { margin-top: var(--space-xs); font-size: .85rem; opacity: var(--muted-opacity); }
 #settings .choices { display: flex; gap: var(--space-md); flex-wrap: wrap; }
 #settings .choices label.inline { width: auto; }
-#settings .pending { font-size: .9rem; padding: .3rem .5rem; border-radius: .4rem; background: var(--chip-warn-bg); }
+#settings .pending { font-size: .9rem; padding: .3rem .5rem; border-radius: var(--radius-md); background: var(--c-warn-soft); }
 #settings button.link { min-height: 0; padding: 0 .3rem; color: inherit; text-decoration: underline; background: none; box-shadow: none; }
 #settings input[type="email"], #settings input[name="full_name"] { width: 100%; max-width: 24rem; }
+
+

@@ -1,132 +1,65 @@
 if (window.namespace_default_js) throw "stop"; window.namespace_default_js = true;
 "use strict";
 
+/* ==========================================================================
+   Custom Elements
+   Farben, Abstände und Radien kommen aus css/default.css (--c-*, --space-*, --radius-*).
+   CSS-Variablen wirken auch im Shadow DOM, daher keine festen Farben in den Elementen.
+   ========================================================================== */
+
+/* <tool-tip text="…"><button …></button></tool-tip>
+   Kurzer Hinweis am ersten Kindelement; bei Maus und Tastaturfokus, Esc schließt.
+   Hat das Element keinen sichtbaren Text, wird der Hinweis sein Name (aria-labelledby). */
 if (!customElements.get('tool-tip')) {
-  const tooltipStyle = new CSSStyleSheet();
-  tooltipStyle.replaceSync(`
-    :host {
-      display: inline-block;
-      position: relative;
-    }
-
-    .tooltip-box {
-      position: fixed; /* Prevents overflow cropping */
-      z-index: 999999;
-      pointer-events: none;
-      white-space: nowrap;
-
-      display: block;
-      padding: 8px 14px;
-      background: #666;
-      color: #ffffff;
-      border-radius: 6px;
-      font-size: 0.875rem;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-
-      opacity: 0.0;
-      transform: translateY(4px);
-      transition: opacity 0.5s ease, transform 0.5s ease;
-    }
-
-    .tooltip-box.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  `);
-
   class ToolTip extends HTMLElement {
-    #tipEl = null;
-    #shouldShowVisual = false;
-
-    constructor() {
-      super();
-      this.attachShadow({ mode: 'open' });
-      this.shadowRoot.adoptedStyleSheets = [tooltipStyle];
-      this.shadowRoot.innerHTML = `<slot></slot>`;
-    }
-
+    #tip = null;
     connectedCallback() {
       const trigger = this.firstElementChild;
-      const tipText = this.getAttribute('text');
+      const text = this.getAttribute('text');
+      if (!trigger || !text || this.#tip) return;
 
-      if (!trigger || !tipText) return;
+      this.#tip = document.createElement('div');
+      this.#tip.id = `tip-${Math.random().toString(36).slice(2, 10)}`;
+      this.#tip.className = 'tooltip-bubble';
+      this.#tip.setAttribute('role', 'tooltip');
+      this.#tip.textContent = text;
+      this.#tip.hidden = true;
+      document.body.appendChild(this.#tip);
 
-      const visibleText = trigger.textContent.trim();
-      const hasVisibleText = visibleText.length > 0;
-      const hasAriaLabel = trigger.hasAttribute('aria-label');
+      const named = trigger.textContent.trim() || trigger.hasAttribute('aria-label');
+      trigger.setAttribute(named ? 'aria-describedby' : 'aria-labelledby', this.#tip.id);
 
-      const tipId = `tip-${Math.random().toString(36).slice(2, 10)}`;
-
-      this.#tipEl = document.createElement('div');
-      this.#tipEl.id = tipId;
-      this.#tipEl.className = 'tooltip-box';
-      this.#tipEl.role = 'tooltip';
-      this.#tipEl.textContent = tipText;
-      this.shadowRoot.appendChild(this.#tipEl);
-
-      if (!hasVisibleText && !hasAriaLabel) {
-        this.#shouldShowVisual = true;
-        trigger.setAttribute('aria-labelledby', tipId);
-        trigger.setAttribute('title', tipText); // Native fallback
-      } else {
-        this.#shouldShowVisual = false;
-        trigger.setAttribute('aria-describedby', tipId);
-      }
-
-      if (this.#shouldShowVisual) {
-        this.addEventListener('mouseenter', () => this.#showTooltip());
-        this.addEventListener('mouseleave', () => this.#hideTooltip());
-        this.addEventListener('focusin', () => this.#showTooltip());
-        this.addEventListener('focusout', () => this.#hideTooltip());
-      }
+      const show = () => this.#show(trigger);
+      const hide = () => this.#hide();
+      this.addEventListener('mouseenter', show);
+      this.addEventListener('mouseleave', hide);
+      this.addEventListener('focusin', show);
+      this.addEventListener('focusout', hide);
+      this.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
     }
-
-    #showTooltip() {
-      if (!this.#tipEl || !this.#shouldShowVisual) return;
-
-      const trigger = this.firstElementChild;
-      const triggerRect = trigger.getBoundingClientRect();
-
-      this.#tipEl.style.display = 'block';
-      const tipRect = this.#tipEl.getBoundingClientRect();
-
-      const gap = 8;
-      const spaceAtTop = triggerRect.top - tipRect.height - gap;
-
-      let topPosition;
-      let leftPosition = triggerRect.left + (triggerRect.width / 2) - (tipRect.width / 2);
-
-      if (spaceAtTop < 0) {
-        topPosition = triggerRect.bottom + gap;
-      } else {
-        topPosition = triggerRect.top - tipRect.height - gap;
-      }
-
-      this.#tipEl.style.top = `${topPosition}px`;
-      this.#tipEl.style.left = `${leftPosition}px`;
-
-      requestAnimationFrame(() => {
-        this.#tipEl.classList.add('visible');
-      });
+    #show(trigger) {
+      const tip = this.#tip;
+      if (!tip) return;
+      tip.hidden = false;
+      const r = trigger.getBoundingClientRect(), t = tip.getBoundingClientRect(), gap = 8;
+      const top = r.top - t.height - gap < 0 ? r.bottom + gap : r.top - t.height - gap;
+      const left = Math.max(gap, Math.min(window.innerWidth - t.width - gap, r.left + r.width / 2 - t.width / 2));
+      Object.assign(tip.style, { top: `${top}px`, left: `${left}px` });
+      requestAnimationFrame(() => tip.classList.add('visible'));
     }
-
-    #hideTooltip() {
-      if (!this.#tipEl) return;
-      this.#tipEl.classList.remove('visible');
+    #hide() {
+      if (!this.#tip) return;
+      this.#tip.classList.remove('visible');
+      this.#tip.hidden = true;
     }
-
-    disconnectedCallback() {
-      this.#tipEl?.remove();
-    }
+    disconnectedCallback() { this.#tip?.remove(); this.#tip = null; }
   }
-
   customElements.define('tool-tip', ToolTip);
 }
 
-
+/* <search-input placeholder="…" label="…" value="…">
+   Callbacks: onSearch(q), onInput(q), onClear() — Events: "search", "input", "clear" */
 if (!customElements.get('search-input')) {
-    // <search-input> — Attributes: placeholder, value, label
-    // Callbacks: onSearch(q), onInput(q), onClear() — Events: "search", "input", "clear"
     class SearchInput extends HTMLElement {
       static observedAttributes = ['placeholder', 'value', 'label'];
       #i; #clr; #btn; #onSearch = null;
@@ -138,29 +71,30 @@ if (!customElements.get('search-input')) {
       constructor() {
         super();
         this.attachShadow({ mode: 'open' }).innerHTML = `<style>
-      :host{display:inline-block;width:100%;font-family:system-ui,sans-serif}
-      .w{display:flex;align-items:center;border:1px solid #b0bec5;border-radius:4px;overflow:hidden;background:#fff;height:34px;transition:border-color .15s,box-shadow .15s}
-      .w:focus-within{border-color:#26a69a;box-shadow:0 0 0 2px rgba(38,166,154,.2)}
-      .ic{display:flex;align-items:center;padding:0 8px;color:#90a4ae;pointer-events:none;flex-shrink:0}
+      :host{display:inline-block;width:100%;font:inherit}
+      .w{display:flex;align-items:center;height:var(--control-h);overflow:hidden;background:var(--c-surface);
+         border:1px solid var(--c-border);border-radius:var(--radius-sm);transition:border-color var(--transition-fast),box-shadow var(--transition-fast)}
+      .w:focus-within{border-color:var(--c-focus);box-shadow:0 0 0 2px var(--c-accent-soft)}
+      .ic{display:flex;align-items:center;flex-shrink:0;padding:0 var(--space-sm);color:var(--c-text-muted);pointer-events:none}
       .ic svg{width:15px;height:15px}
-      input{flex:1;border:none;outline:none;padding:0 2px;font-size:13px;color:#212121;background:transparent;min-width:0}
-      input::placeholder{color:#90a4ae}
+      input{flex:1;min-width:0;padding:0 2px;color:var(--c-text);font:inherit;font-size:var(--fs-sm);background:transparent;border:none;outline:none}
+      input::placeholder{color:var(--c-text-muted)}
       input::-webkit-search-cancel-button{display:none}
-      .clr{display:flex;align-items:center;justify-content:center;width:24px;height:24px;margin-right:2px;border:none;border-radius:50%;background:transparent;color:#90a4ae;cursor:pointer;flex-shrink:0;transition:background .15s,color .15s,opacity .15s,transform .15s;opacity:0;pointer-events:none}
+      button{display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0;color:var(--c-text-muted);background:transparent;border:none;cursor:pointer}
+      button:focus-visible{outline:2px solid var(--c-focus);outline-offset:-2px}
+      .clr{width:24px;height:24px;margin-right:2px;border-radius:50%;opacity:0;pointer-events:none;transition:opacity var(--transition-fast),background var(--transition-fast)}
       .clr.on{opacity:1;pointer-events:auto}
-      .clr:hover{background:#eceff1;color:#546e7a}
-      .clr:active,.btn:active{transform:scale(.92)}
-      .clr svg{width:13px;height:13px;stroke-width:2.5}
-      .btn{display:flex;align-items:center;justify-content:center;width:34px;height:34px;flex-shrink:0;border:none;border-left:1px solid #b0bec5;background:#e3f2fd;color:#1976d2;cursor:pointer;transition:background .15s,color .15s}
-      .btn:hover{background:#1976d2;color:#fff}
+      .clr:hover{color:var(--c-text);background:var(--c-hover)}
+      .clr svg,.btn svg{width:14px;height:14px;stroke-width:2.5}
+      .btn{width:var(--control-h);height:100%;color:var(--c-accent);background:var(--c-accent-soft);border-left:1px solid var(--c-border)}
+      .btn:hover{color:var(--c-accent-text);background:var(--c-accent)}
       .btn.hidden{display:none}
-      .btn svg{width:15px;height:15px;stroke-width:2.5}
     </style>
     <div class="w" part="wrapper">
       <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
       <input part="input" type="search" autocomplete="off" spellcheck="false"/>
-      <button class="clr" part="clear" type="button" aria-label="Eingabe löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-      <button class="btn hidden" part="button" type="button" aria-label="Suche starten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
+      <button class="clr" part="clear" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      <button class="btn hidden" part="button" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
     </div>`;
       }
 
@@ -168,11 +102,17 @@ if (!customElements.get('search-input')) {
         this.#i   = this.shadowRoot.querySelector('input');
         this.#clr = this.shadowRoot.querySelector('.clr');
         this.#btn = this.shadowRoot.querySelector('.btn');
-        this.#i.placeholder = this.getAttribute('placeholder') ?? 'Suche';
+        const de = (document.documentElement.lang || 'de').startsWith('de');
+        this.#clr.setAttribute('aria-label', de ? 'Eingabe löschen' : 'Clear');
+        this.#btn.setAttribute('aria-label', de ? 'Suche starten' : 'Search');
+        this.#i.placeholder = this.getAttribute('placeholder') ?? (de ? 'Suche' : 'Search');
         this.#i.value       = this.getAttribute('value') ?? '';
-        this.#i.setAttribute('aria-label', this.getAttribute('label') ?? 'Suche');
+        this.#i.setAttribute('aria-label', this.getAttribute('label') || this.getAttribute('placeholder') || (de ? 'Suche' : 'Search'));
         this.#i.addEventListener('input',   () => { this.#syncClr(); this.#emit('input') });
-        this.#i.addEventListener('keydown', e => e.key === 'Enter' && this.#emit('search'));
+        this.#i.addEventListener('keydown', e => {
+          if (e.key === 'Enter') this.#emit('search');
+          if (e.key === 'Escape' && this.#i.value) { e.stopPropagation(); this.#clr.click(); }
+        });
         this.#btn.addEventListener('click', () => this.#emit('search'));
         this.#clr.addEventListener('click', () => {
           this.#i.value = ''; this.#syncClr(); this.#i.focus();
@@ -186,9 +126,10 @@ if (!customElements.get('search-input')) {
         if (!this.#i) return;
         if (n === 'placeholder') this.#i.placeholder = v ?? '';
         if (n === 'value')     { this.#i.value = v ?? ''; this.#syncClr() }
-        if (n === 'label')       this.#i.setAttribute('aria-label', v ?? 'Suche');
+        if (n === 'label')       this.#i.setAttribute('aria-label', v ?? '');
       }
 
+      focus() { this.#i?.focus() }
       get value()  { return this.#i?.value ?? '' }
       set value(v) { if (this.#i) { this.#i.value = v; this.#syncClr() } }
 
@@ -202,11 +143,13 @@ if (!customElements.get('search-input')) {
         if (type === 'input')  this.onInput?.(this.value);
       }
     }
-
     customElements.define('search-input', SearchInput);
 }
 
-if (!customElements.get('enhanced-select')) {
+/* <search-select id="…" onchange="…"><option value="…">…</option>…</search-select>
+   Auswahl mit Suchfeld. Ein verstecktes <select> trägt Wert, id und onchange.
+   Tastatur: Enter/Leertaste/Pfeil öffnet, Pfeile wählen, Enter übernimmt, Esc schließt. Optik: default.css */
+if (!customElements.get('search-select')) {
     class SearchSelect extends HTMLElement {
       constructor() {
         super();
@@ -221,51 +164,88 @@ if (!customElements.get('enhanced-select')) {
         }
       }
       connectedCallback() {
-        const originalOptions = Array.from(this.querySelectorAll('option'));
+        if (this._realSelect) return;
+        const options = Array.from(this.querySelectorAll('option'));
+        const uid = `ss-${Math.random().toString(36).slice(2, 9)}`;
         this._realSelect = document.createElement('select');
-        for (let attr of this.attributes) this._realSelect.setAttribute(attr.name, attr.value);
-        this._realSelect.style.display = "none";
-        this._realSelect.innerHTML = originalOptions.map(o => o.outerHTML).join('');
-        this.innerHTML = `
-          <style>search-select{z-index:999;}</style>
-          <div style="position:relative; width:100%;z-index:999">
-            <div id="btn" style="border:1px solid #ccc; padding:8px; cursor:pointer; background:#fff; border-radius:4px; display:flex; justify-content:space-between;">
-              <span></span><small style="opacity:0.3">▼</small>
-            </div>
-            <div id="drop" style="display:none; top:100%; left:0; right:0; border:1px solid #ccc; background:#fff; box-shadow:0 2px 5px rgba(0,0,0,0.1);">
-              <input type="text" id="sch" placeholder="Search..." style="width:100%; box-sizing:border-box; padding:8px; border:0; border-bottom:1px solid #eee; outline:none;">
-              <div id="list" style="max-height:20rem; overflow-y:auto;">
-                ${originalOptions.map(o => `<div data-val="${o.value}" style="padding:8px; cursor:pointer;" class="opt">${o.text}</div>`).join('')}
-              </div>
-            </div>
-          </div>`;
+        for (const attr of this.attributes) this._realSelect.setAttribute(attr.name, attr.value);
+        this._realSelect.hidden = true;
+        this._realSelect.tabIndex = -1;
+        this._realSelect.append(...options.map(o => o.cloneNode(true)));
 
-        this.prepend(this._realSelect);
-        const btn = this.querySelector('#btn'), drop = this.querySelector('#drop');
-        const sch = this.querySelector('#sch'), items = [...this.querySelectorAll('.opt')];
-        this._btnText = btn.querySelector('span');
+        const de = (document.documentElement.lang || 'de').startsWith('de');
+        this.replaceChildren();
+        const wrap = Object.assign(document.createElement('div'), { className: 'ss-wrap' });
+        const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'ss-button' });
+        btn.setAttribute('aria-haspopup', 'listbox');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-controls', `${uid}-list`);
+        const label = this.closest('div')?.querySelector(':scope > label');
+        if (label) { label.id ||= `${uid}-label`; btn.setAttribute('aria-labelledby', `${label.id} ${uid}-value`); }
+        this._btnText = Object.assign(document.createElement('span'), { id: `${uid}-value` });
+        btn.append(this._btnText, Object.assign(document.createElement('span'), { className: 'ss-arrow', ariaHidden: 'true', textContent: '▾' }));
 
+        const drop = Object.assign(document.createElement('div'), { className: 'ss-drop', hidden: true });
+        const search = Object.assign(document.createElement('input'), { type: 'search', className: 'ss-search', placeholder: de ? 'Suchen…' : 'Search…' });
+        search.setAttribute('aria-label', de ? 'Einträge filtern' : 'Filter entries');
+        search.setAttribute('aria-controls', `${uid}-list`);
+        const list = Object.assign(document.createElement('div'), { id: `${uid}-list`, className: 'ss-list' });
+        list.setAttribute('role', 'listbox');
+        const items = options.map((o, n) => {
+          const item = Object.assign(document.createElement('div'), { id: `${uid}-${n}`, className: 'opt', textContent: o.text });
+          item.dataset.val = o.value;
+          item.setAttribute('role', 'option');
+          list.append(item);
+          return item;
+        });
+        drop.append(search, list);
+        wrap.append(btn, drop);
+        this.append(this._realSelect, wrap);
+
+        let active = -1;
+        const visible = () => items.filter(i => !i.hidden);
+        const mark = idx => {
+          const v = visible(); if (!v.length) return;
+          active = (idx + v.length) % v.length;
+          items.forEach(i => i.classList.toggle('active', i === v[active]));
+          search.setAttribute('aria-activedescendant', v[active].id);
+          v[active].scrollIntoView?.({ block: 'nearest' });
+        };
         const updateUI = () => {
           const opt = this._realSelect.options[this._realSelect.selectedIndex];
-          this._btnText.innerText = opt ? opt.text : 'Select...';
+          this._btnText.textContent = opt ? opt.text : (de ? 'Auswählen…' : 'Select…');
+          items.forEach(i => i.setAttribute('aria-selected', String(i.dataset.val === this._realSelect.value)));
         };
+        const open = () => {
+          drop.hidden = false; btn.setAttribute('aria-expanded', 'true');
+          search.focus(); mark(Math.max(0, visible().findIndex(i => i.dataset.val === this._realSelect.value)));
+        };
+        const close = (focus = true) => {
+          if (drop.hidden) return;
+          drop.hidden = true; btn.setAttribute('aria-expanded', 'false');
+          search.value = ''; items.forEach(i => { i.hidden = false; i.classList.remove('active'); });
+          if (focus) btn.focus();
+        };
+        const pick = item => { if (!item) return; this.value = item.dataset.val; close(); };
+
         updateUI();
-        this._realSelect.onchange = updateUI;
-        btn.onclick = () => {
-          drop.style.display = drop.style.display === 'none' ? 'block' : 'none';
-          if(drop.style.display === 'block') sch.focus();
-        };
-        sch.oninput = () => {
-          const v = sch.value.toLowerCase();
-          items.forEach(i => i.style.display = i.innerText.toLowerCase().includes(v) ? 'block' : 'none');
-        };
-        items.forEach(i => i.onclick = () => {
-          this.value = i.dataset.val; // Uses the setter above
-          drop.style.display = 'none';
-          sch.value = '';
-          items.forEach(el => el.style.display = 'block');
+        this._realSelect.addEventListener('change', updateUI);
+        btn.addEventListener('click', () => drop.hidden ? open() : close());
+        btn.addEventListener('keydown', e => { if (['ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); open(); } });
+        search.addEventListener('input', () => {
+          const q = search.value.toLowerCase();
+          items.forEach(i => i.hidden = !i.textContent.toLowerCase().includes(q));
+          mark(0);
         });
-        document.addEventListener('click', e => { if(!this.contains(e.target)) drop.style.display = 'none'; });
+        search.addEventListener('keydown', e => {
+          if (e.key === 'ArrowDown') { e.preventDefault(); mark(active + 1); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); mark(active - 1); }
+          else if (e.key === 'Enter') { e.preventDefault(); pick(visible()[active]); }
+          else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+          else if (e.key === 'Tab') close(false);
+        });
+        list.addEventListener('click', e => pick(e.target.closest('.opt')));
+        document.addEventListener('click', e => { if (!this.contains(e.target)) close(false); });
       }
       val(v) {
         if (v === undefined) return this.value;
@@ -274,74 +254,104 @@ if (!customElements.get('enhanced-select')) {
       }
     }
     customElements.define('search-select', SearchSelect);
-} // search-select end
+}
 
-// <sprite-icon name="help"> support
+/* <sprite-icon name="save"> – Symbol aus icons/sprite.svg.
+   Standard: dekorativ (aria-hidden). Mit label="…" ist es ein Bild mit Namen (role=img). */
 if (!customElements.get('sprite-icon')) {
     class SpriteIcon extends HTMLElement {
-        static get observedAttributes() {
-            return ['name'];
-        }
-
-        connectedCallback() {
-            this.renderIcon();
-        }
-
+        static get observedAttributes() { return ['name', 'label']; }
+        connectedCallback() { this.renderIcon(); }
         attributeChangedCallback(attrName, oldValue, newValue) {
-            if (attrName === 'name' && oldValue !== newValue) {
-                this.renderIcon();
-            }
+            if (oldValue !== newValue && this.isConnected) this.renderIcon();
         }
-
         renderIcon() {
             const iconName = this.getAttribute('name');
             if (!iconName) return;
+            const label = this.getAttribute('label');
             this.innerHTML = '';
             const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            svg.setAttribute('role', 'img');
-            svg.setAttribute('aria-hidden', 'true');
             if (this.className) svg.setAttribute('class', this.className);
+            if (label) {
+                this.setAttribute('role', 'img');
+                this.setAttribute('aria-label', label);
+            } else {
+                this.removeAttribute('role');
+                this.setAttribute('aria-hidden', 'true');
+            }
+            svg.setAttribute('aria-hidden', 'true');
+            svg.setAttribute('focusable', 'false');
             const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-            use.setAttributeNS('http://www.w3.org/1999/xlink', 'href', `icons/sprite.svg#icon-${iconName}`);
+            use.setAttribute('href', `icons/sprite.svg#icon-${iconName}`);
             svg.appendChild(use);
             this.appendChild(svg);
         }
     }
     customElements.define('sprite-icon', SpriteIcon);
-    // use it as <sprite-icon name="save">…</sprite-icon>
 }
 
-if (!customElements.get('link-button')) {
-    class LinkButton extends HTMLButtonElement {
-      connectedCallback() {
-        this.style.cursor = 'pointer';
-        if (!this.getAttribute('role')) this.setAttribute('role', 'link');
-        const handleNavigation = (event) => {
-          const url = this.getAttribute('data-href');
-          if (!url) return;
-          const isMiddleClick = event.button === 1;
-          const isPrimaryWithModifiers = event.button === 0 && (event.ctrlKey || event.metaKey || event.shiftKey);
-
-          if (isMiddleClick || isPrimaryWithModifiers) {
-            window.open(url, '_blank', 'noopener,noreferrer');
-            return;
-          }
-          if (event.button === 0) {
-            event.preventDefault();
-            window.location.href = url;
-          }
-        };
-        this.addEventListener('click', handleNavigation);
-        this.addEventListener('auxclick', handleNavigation);
-        this.addEventListener('mousedown', (e) => {
-          if (e.button === 1) e.preventDefault();
-        });
-      }
+/* <tab-group> mit .tabs > a.tab[href="#bereich"] (oder button.tab[data-tab]) und den Bereichen als Elemente mit dieser id.
+   Setzt role=tablist/tab/tabpanel, aria-selected/-controls, Pfeiltasten, Pos1/Ende.
+   Startreiter: #hash in der URL, sonst data-active, sonst der erste. Wechsel aktualisiert den #hash (ohne Sprung). */
+if (!customElements.get('tab-group')) {
+    class TabGroup extends HTMLElement {
+        connectedCallback() {
+            if (this._init) return;
+            this._init = true;
+            const bar = this.querySelector(':scope > .tabs');
+            if (!bar) return;
+            bar.setAttribute('role', 'tablist');
+            this._tabs = [...bar.querySelectorAll('.tab')];
+            this._tabs.forEach(tab => {
+                const id = this.#panelId(tab);
+                const panel = id && document.getElementById(id);
+                tab.setAttribute('role', 'tab');
+                if (!tab.id) tab.id = `tab-${id}`;
+                tab.setAttribute('aria-controls', id);
+                if (panel) {
+                    panel.setAttribute('role', 'tabpanel');
+                    panel.setAttribute('aria-labelledby', tab.id);
+                    if (!panel.hasAttribute('tabindex')) panel.tabIndex = 0;
+                }
+                tab.addEventListener('click', e => { e.preventDefault(); this.select(id, true); });
+            });
+            bar.addEventListener('keydown', e => {
+                const i = this._tabs.indexOf(document.activeElement);
+                if (i < 0) return;
+                const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: this._tabs.length - 1 }[e.key];
+                if (next === undefined) return;
+                e.preventDefault();
+                const tab = this._tabs[(next + this._tabs.length) % this._tabs.length];
+                this.select(this.#panelId(tab), true);
+                tab.focus();
+            });
+            const ids = this._tabs.map(t => this.#panelId(t));
+            const hash = location.hash.slice(1);
+            this.select(ids.includes(hash) ? hash : (ids.includes(this.dataset.active) ? this.dataset.active : ids[0]));
+            window.addEventListener('hashchange', () => {
+                const h = location.hash.slice(1);
+                if (ids.includes(h)) this.select(h);
+            });
+        }
+        #panelId(tab) { return tab.dataset.tab || (tab.getAttribute('href') || '').replace(/^#/, ''); }
+        select(id, updateHash = false) {
+            this._tabs.forEach(tab => {
+                const on = this.#panelId(tab) === id;
+                tab.classList.toggle('active', on);
+                tab.setAttribute('aria-selected', String(on));
+                tab.tabIndex = on ? 0 : -1;
+                const panel = document.getElementById(this.#panelId(tab));
+                if (panel) panel.hidden = !on;
+            });
+            if (updateHash && location.hash !== '#' + id) history.replaceState(history.state, '', '#' + id);
+            this.dispatchEvent(new CustomEvent('tab-change', { detail: { id }, bubbles: true }));
+        }
+        get active() { return this._tabs?.find(t => t.classList.contains('active')) && this.#panelId(this._tabs.find(t => t.classList.contains('active'))); }
     }
-    customElements.define('link-button', LinkButton, { extends: 'button' });
-    // use it as <button is="button-link" data-href="https://google.com">…</button>
+    customElements.define('tab-group', TabGroup);
 }
 
+/* <copyable-id>123</copyable-id> – Kennung, ein Klick markiert sie zum Kopieren */
 if (!customElements.get('copyable-id')) {
     class CopyableID extends HTMLElement {
       constructor() {
@@ -354,44 +364,18 @@ if (!customElements.get('copyable-id')) {
       render() {
         this.shadowRoot.innerHTML = `
           <style>
-            :host{
-                display:inline-block;
-                vertical-align:middle;
-                /* Farben aus css/default.css (hell/dunkel, js/theme.js) */
-                --bg:var(--copy-id-bg, #eee);
-                --txt:var(--copy-id-text, #222);
-                --brd:var(--copy-id-border, #ddd);
-            }
-            b{
-                display:inline-flex;align-items:center;
-                background:var(--bg);
-                color:var(--txt);
-                border:1px solid var(--brd);
-                padding:2px 6px;
-                border-radius:4px;
-                cursor:pointer;
-                transition:opacity .1s
-            }
-            .b:active{
-                opacity:0.7;
-            }
-            .c{
-                font-size:1em;
-                line-height:1.2;
-                user-select:all;
-                white-space:nowrap
-            }
+            :host{display:inline-block;vertical-align:middle}
+            .b{display:inline-flex;align-items:center;padding:2px var(--space-xs);color:var(--copy-id-text);
+               background:var(--copy-id-bg);border:1px solid var(--copy-id-border);border-radius:var(--radius-sm);cursor:pointer;transition:opacity .1s}
+            .b:active{opacity:.7}
+            .c{font-family:var(--font-mono);font-size:1em;line-height:1.2;white-space:nowrap;user-select:all}
           </style>
-          <div class="b" id="b">
-            <span class="c" id="t"><slot></slot></span>
-          </div>
+          <span class="b" id="b"><span class="c" id="t"><slot></slot></span></span>
         `;
-
         this.shadowRoot.getElementById('b').addEventListener('click', () => {
           const s = window.getSelection();
           const r = document.createRange();
-          // Targets the span containing the slot
-          r.selectNodeContents(this.shadowRoot.getElementById('t'));
+          r.selectNodeContents(this);
           s.removeAllRanges();
           s.addRange(r);
         });
@@ -447,76 +431,71 @@ function icon(project_id, studio_id, filename) {
 }
 
 function set_breadcrumb(s) {
-    document.getElementById('breadcrumb').innerHTML = s;
-    document.title = s;
+    const text = String(s ?? '');
+    const el = document.getElementById('breadcrumb');
+    if (el) el.textContent = text;
+    document.title = text;
 }
 
+/* Meldungen: Text (kein HTML), Farbe nach Art; Fehler bleiben stehen (role=alert),
+   Infos/Warnungen verschwinden nach einer Lesedauer abhängig von der Textlänge (role=status). */
 function showError(s) {
-    console.log("showError: "+s);
-    if ($('#error').length) {
-        $('#error').html(s);
-    } else {
-        showToast(s, { color: "white", background: "red", duration: 30000 })
-    }
+    console.log("showError: " + s);
+    if (document.getElementById('error')) { document.getElementById('error').textContent = s; return; }
+    showToast(s, { type: 'danger', duration: 0 });
 }
 
 function showInfo(s) {
-    if ($('#info').length) {
-        $('#info').html(s);
-    } else {
-        showToast(s, { color: "white", background: "green" })
-    }
+    if (document.getElementById('info')) { document.getElementById('info').textContent = s; return; }
+    showToast(s, { type: 'ok' });
 }
 
 function showWarn(s) {
-    if ($('#warn').length) {
-        $('#warn').html(s);
-    } else {
-        showToast(s, { color: "black", background: "yellow" })
-    }
+    if (document.getElementById('warn')) { document.getElementById('warn').textContent = s; return; }
+    showToast(s, { type: 'warn', duration: 8000 });
 }
 
-function createCopyButton(source, { label = "Kopieren", copiedLabel = "Kopiert!" } = {}) {
-    return $("<button type='button' class='copy-btn'></button>")
-        .text(label)
-        .on("click", async function (e) {
-            e.stopPropagation();
-            const text = typeof source === "function" ? source()
-                       : source?.jquery ? source.text()
-                       : source instanceof Element ? source.textContent
-                       : String(source ?? "");
-
-            try {
-                await navigator.clipboard.writeText(text);
-            } catch {
-                const $tmp = $("<textarea>").val(text).appendTo("body").select();
-                document.execCommand("copy");
-                $tmp.remove();
-            }
-
-            $(this).text(copiedLabel);
-            setTimeout(() => $(this).text(label), 1500);
-        });
+function createCopyButton(source, { label = window.loc?.button_copy || 'Kopieren', copiedLabel = window.loc?.label_copied || 'Kopiert!' } = {}) {
+    const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'copy-btn sm', textContent: label });
+    btn.addEventListener('click', async e => {
+        e.stopPropagation();
+        const text = typeof source === "function" ? source()
+                   : source?.jquery ? source.text()
+                   : source instanceof Element ? source.textContent
+                   : String(source ?? "");
+        try {
+            await navigator.clipboard.writeText(text);
+        } catch {
+            const tmp = Object.assign(document.createElement('textarea'), { value: text });
+            document.body.appendChild(tmp); tmp.select(); document.execCommand('copy'); tmp.remove();
+        }
+        btn.textContent = copiedLabel;
+        setTimeout(() => btn.textContent = label, 1500);
+    });
+    return $(btn);
 }
 
-function showToast(s, options) {
-    console.log("showToast", s)
-    $('#toast').remove();
-    let duration = options.duration || 1000;
-    let color = options.color || "#000";
-    let background = options.background || '#ccc';
-    $('body').append("<div class='toast' id='toast'>" + s + "</div>");
-    $('#toast').hide().css({
-        "color": color,
-        "background": background,
-    }).fadeIn();
-    $("#toast").append(createCopyButton(s));
-    $('#toast').on("click", () => $('#toast').remove());
-    setTimeout(function() {
-        $('#toast').fadeOut(
-            () => $('#toast').remove()
-        );
-    }, duration);
+// options: type = ok|warn|danger|info, duration in ms (0 = bleibt bis zum Schließen)
+function showToast(s, options = {}) {
+    const text = String(s ?? '');
+    const type = options.type || 'info';
+    document.getElementById('toast')?.remove();
+    clearTimeout(showToast.timer);
+
+    const toast = Object.assign(document.createElement('div'), { id: 'toast', className: type });
+    toast.setAttribute('role', type === 'danger' ? 'alert' : 'status');
+    toast.setAttribute('aria-live', type === 'danger' ? 'assertive' : 'polite');
+    const msg = Object.assign(document.createElement('span'), { className: 'toast-text', textContent: text });
+    const close = Object.assign(document.createElement('button'), { type: 'button', className: 'icon sm' });
+    close.setAttribute('aria-label', window.loc?.button_close || 'Schließen');
+    close.innerHTML = '<sprite-icon name="cancel"></sprite-icon>';
+    close.addEventListener('click', () => toast.remove());
+    toast.append(msg, createCopyButton(text).get(0), close);
+    document.body.appendChild(toast);
+
+    // Lesedauer: mind. 3 s, ca. 60 ms je Zeichen
+    const duration = options.duration ?? Math.max(3000, text.length * 60);
+    if (duration > 0) showToast.timer = setTimeout(() => toast.remove(), duration);
 }
 
 function loadCss(url) {
@@ -564,23 +543,68 @@ async function loadHtmlFragment ({url, selector = null, target = null } = {}) {
     }
 };
 
-function loadUrl(uri) {
-    if (uri.startsWith("/")) {
-        // relative to base
-        uri = window.location.origin + uri;
-    } else if (!uri.startsWith("http")) {
-        // relative to directory
-        var path = window.location.pathname.replace(/\/$/, "");
-        path = path.split("/");
-        path.pop();
-        uri = window.location.origin + path.join("/") + "/" + uri;
-    }
-    var url = new URL(uri);
-    url.searchParams.append("_", Date.now());
-    window.location = url;
-    $('body').css('cursor', 'wait');
+/* Navigation per JS. Mit Ereignis (Klick) werden mittlere Maustaste und Strg/⌘/Umschalt+Klick
+   wie bei Links behandelt: neuer Tab. Ohne Ereignis: im selben Fenster. */
+function resolveUrl(uri) {
+    return new URL(uri, window.location.href).toString();
 }
 
+function opensNewTab(event) {
+    return !!event && (event.button === 1 || event.ctrlKey || event.metaKey || event.shiftKey);
+}
+
+function loadUrl(uri, event) {
+    const url = resolveUrl(uri);
+    if (opensNewTab(event)) {
+        event.preventDefault?.();
+        window.open(url, '_blank', 'noopener');
+        return;
+    }
+    document.body.style.cursor = 'wait';
+    // gleiche Seite (nur anderer #hash): assign() würde nicht neu laden
+    const strip = u => u.replace(/#.*$/, '');
+    if (strip(url) === strip(window.location.href)) {
+        history.replaceState(history.state, '', url);
+        window.location.reload();
+        return;
+    }
+    window.location.assign(url);
+}
+
+/* Klickbare Zeilen/Karten: <tr data-href="…"> oder <div class="panel" data-href="…">.
+   Klick, mittlere Maustaste, Strg+Klick und Enter navigieren; Klicks auf Links, Buttons und Felder darin nicht. */
+function initDataHref(root = document) {
+    root.querySelectorAll('[data-href]:not([data-href-init])').forEach(el => {
+        el.dataset.hrefInit = '1';
+        if (!el.matches('a, button')) {
+            if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
+            if (!el.hasAttribute('role') && el.tagName !== 'TR') el.setAttribute('role', 'link');
+        }
+    });
+}
+if (!window._dataHrefInit) {
+    window._dataHrefInit = true;
+    const target = e => {
+        const el = e.target.closest?.('[data-href]');
+        if (!el || el.matches('a')) return null;            // echte Links navigieren selbst
+        const inner = e.target.closest('a, button, input, select, textarea, label, search-select, [data-no-href]');
+        if (inner && inner !== el && el.contains(inner)) return null;
+        return el;
+    };
+    document.addEventListener('click', e => {
+        const el = target(e);
+        if (el && e.button === 0) loadUrl(el.dataset.href, e);
+    });
+    document.addEventListener('auxclick', e => {
+        const el = target(e);
+        if (el && e.button === 1) loadUrl(el.dataset.href, e);
+    });
+    document.addEventListener('mousedown', e => { if (e.button === 1 && target(e)) e.preventDefault(); });   // kein Autoscroll
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' || !e.target.matches?.('[data-href]:not(a)')) return;
+        loadUrl(e.target.dataset.href, e);
+    });
+}
 
 function missing(...args) {
     if (args.filter(v => v).length == args.length) return false;
@@ -768,47 +792,85 @@ function escapeHtml(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-// trigger action on commit
+// Rückfrage vor einer Aktion (OK/Abbrechen)
 function commitAction(title, action) {
-    if (title == null) { alert("missing title"); return; }
-    if (action == null) { alert("missing action"); return; }
+    if (title == null) { console.error("commitAction: missing title"); return; }
+    if (action == null) { console.error("commitAction: missing action"); return; }
     return showDialog({
         title: '<div class="commit-ask"><sprite-icon name="error"></sprite-icon><div>'
                + (title ? '<b>' + escapeHtml(title) + '</b><br>' : '')
-               + escapeHtml(loc.label_ask_for_commit) + '</div></div>',
+               + escapeHtml(loc.label_ask_for_commit ?? '') + '</div></div>',
+        role: 'alertdialog',
         buttons: {
-            [loc.button_ok]: function() { action(); },
-            [loc.button_cancel]: function() { $(this).closest('div#dialog').hide().remove(); }
+            [loc.button_ok ?? 'OK']: function() { action(); },
+            [loc.button_cancel ?? 'Abbrechen']: function() { closeDialog(); }
         }
     });
-
 }
 
+/* Dialog: <dialog id="dialog" role="dialog" aria-modal="true">, Hintergrund #dialog-backdrop.
+   Nicht modal geöffnet (show), damit Bildverwaltung und Datumsauswahl außerhalb bedienbar bleiben;
+   Fokus wird im Dialog gehalten (Tab), Esc schließt, danach geht der Fokus zurück.
+   Rückgabe: jQuery-Objekt (wie bisher). options: title (HTML), content (HTML), buttons {Text: fn},
+   danger [Texte], width, height, role, onOpen */
 function showDialog(options) {
-    if ($("#dialog").length > 0) $("#dialog").remove();
-    $("body").append(
-        '<div id="dialog" class="panel">'
-        + (options.title ? '<div id="title">' + options.title + '</div>' : '')
-        + (options.content ? options.content : '')
-        + '</div>'
-    );
-    var dialog = $('#dialog');
-    if (options.width) dialog.css("width", options.width);
-    if (options.height) dialog.css("height", options.height);
+    closeDialog();
+    const opener = document.activeElement;
+    const backdrop = Object.assign(document.createElement('div'), { id: 'dialog-backdrop' });
+    const dlg = document.createElement('dialog');
+    dlg.id = 'dialog';
+    dlg.className = 'panel';
+    dlg.setAttribute('role', options.role || 'dialog');
+    dlg.setAttribute('aria-modal', 'true');
+    dlg.innerHTML = (options.title ? '<div id="title">' + options.title + '</div>' : '') + (options.content ?? '');
+    if (options.title) dlg.setAttribute('aria-labelledby', 'title');
+    if (options.width) dlg.style.width = options.width;
+    if (options.height) dlg.style.height = options.height;
+
     if (options.buttons) {
-        dialog.append('<div id="buttons">');
-        let buttons = $('#dialog #buttons');
-        Object.keys(options.buttons).forEach(function(key) {
-            var value = options.buttons[key];
-            buttons.append("<button>" + key + "</button>");
-            var button = $("#dialog button").last();
-            button.on("click", value);
-            button.addClass('dialog-' + key.toLowerCase().replace(/[^a-zA-Z0-9]/g, '-'))
-            if (options.danger?.includes(key)) button.addClass('danger');   // z. B. Löschen: rot, links
+        const bar = Object.assign(document.createElement('div'), { id: 'buttons' });
+        Object.entries(options.buttons).forEach(([label, fn]) => {
+            const btn = Object.assign(document.createElement('button'), { type: 'button', textContent: label });
+            btn.className = 'dialog-' + label.toLowerCase().replace(/[^a-zA-Z0-9]/g, '-');
+            if (options.danger?.includes(label)) btn.classList.add('danger');
+            btn.addEventListener('click', fn);
+            bar.appendChild(btn);
         });
+        dlg.appendChild(bar);
     }
+    backdrop.addEventListener('click', () => closeDialog());
+    document.body.append(backdrop, dlg);
+    dlg.show();
+    dlg._opener = opener;
+
+    // Esc und Fokus im Dialog halten
+    dlg.addEventListener('cancel', e => { e.preventDefault(); closeDialog(); });
+    dlg.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { e.preventDefault(); closeDialog(); return; }
+        if (e.key !== 'Tab') return;
+        const f = [...dlg.querySelectorAll('a[href], button, input, select, textarea, search-select .ss-button, [tabindex]:not([tabindex="-1"])')]
+            .filter(el => !el.disabled && !el.hidden && el.type !== 'hidden' && el.offsetParent !== null);
+        if (!f.length) return;
+        if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    });
     if (options.onOpen) options.onOpen();
-    return dialog;
+    initForms(dlg);
+    // Fokus: erstes Feld, sonst erster Button (bei Rückfragen: Abbrechen ist der sichere Standard)
+    const first = dlg.querySelector('input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled])')
+        || (options.role === 'alertdialog' ? dlg.querySelector('#buttons button:last-child') : dlg.querySelector('#buttons button'));
+    first?.focus();
+    return $(dlg);
+}
+
+// schließt und entfernt den Dialog; Fokus zurück zum auslösenden Element
+function closeDialog() {
+    const dlg = document.getElementById('dialog');
+    document.getElementById('dialog-backdrop')?.remove();
+    if (!dlg) return;
+    const opener = dlg._opener;
+    dlg.remove();
+    if (opener?.isConnected) opener.focus();
 }
 
 // set action=<action> at form and submit the form after confirmation
@@ -903,50 +965,19 @@ function copyToClipboard(text) {
     document.execCommand("copy");
 }
 
+// alte Seiten: <div id="tabs"><ul><li><a href="#x">… werden zu <tab-group> mit .tabs/.tab umgebaut
 function setTabs(id) {
-    var key = id + ' ul li';
-    var i = 0;
-
-    // preselect by URL hash
-    var pos = 0;
-    $(key).each(function() {
-        if (window.location.hash == "#" + $(this).children(":first").attr("href").substr(1))
-            pos = i;
-        i++
-    })
-
-    var i = 0;
-    $(key).each(function() {
-        var elem = $(this);
-        var id = elem.children(":first").attr("href").substr(1);
-        if (i == pos) {
-            elem.addClass("active");
-            $('#' + id).show();
-        } else {
-            $('#' + id).hide();
-            elem.removeClass("active");
-        }
-        i++;
-    });
-
-    $(key).on("click", function() {
-        var id2 = $(this).children(":first").attr("href").substr(1);
-        $(key).each(function() {
-            var elem = $(this);
-            var id = elem.children(":first").attr("href").substr(1);
-            if (id == id2) {
-                $('#' + id).show();
-                elem.addClass("active");
-            } else {
-                $('#' + id).hide();
-                elem.removeClass("active");
-            }
-        });
-        return false;
-    });
-    $(id + ' ul').addClass("tabContainer");
-    $(id).show()
-    return false;
+    const old = document.querySelector(id);
+    if (!old || old.tagName === 'TAB-GROUP' || !old.querySelector(':scope > ul')) return;
+    const group = document.createElement('tab-group');
+    [...old.attributes].forEach(a => group.setAttribute(a.name, a.value));
+    group.removeAttribute('style');
+    const ul = old.querySelector(':scope > ul');
+    const bar = Object.assign(document.createElement('div'), { className: 'tabs' });
+    ul.querySelectorAll('li > a').forEach(a => { a.classList.add('tab'); bar.appendChild(a); });
+    ul.replaceWith(bar);
+    group.append(...old.childNodes);
+    old.replaceWith(group);
 }
 
 // Localization
@@ -1000,35 +1031,95 @@ function setInputAutoWidth() {
     });
 }
 
-function getTextareaHeight(textarea) {
-    textarea.style.height = "auto";
-    return textarea.scrollHeight + 32;
+/* Textfelder wachsen mit dem Inhalt. CSS (field-sizing: content) übernimmt das in aktuellen Browsern;
+   nur wo es fehlt, setzt dieses Skript die Höhe (auch für per JS eingefügte und vorbefüllte Felder). */
+var SUPPORTS_FIELD_SIZING = window.CSS?.supports?.('field-sizing', 'content') ?? false;
+
+function autoSizeTextarea(ta) {
+    if (SUPPORTS_FIELD_SIZING || !ta || ta.tagName !== 'TEXTAREA') return;
+    const cs = getComputedStyle(ta);
+    const border = parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+    ta.style.height = 'auto';
+    ta.style.height = (cs.boxSizing === 'border-box' ? ta.scrollHeight + border : ta.scrollHeight) + 'px';
 }
 
 function setTextareaAutoHeight() {
-    document.body.addEventListener("input", function(e) {
-        if (e.target.tagName.toLowerCase() === "textarea") {
-            e.target.style.height = getTextareaHeight(e.target) + "px";
+    if (SUPPORTS_FIELD_SIZING) return;
+    document.querySelectorAll('textarea').forEach(autoSizeTextarea);
+    document.addEventListener('input', e => autoSizeTextarea(e.target));
+    new MutationObserver(mutations => mutations.forEach(m => m.addedNodes.forEach(node => {
+        if (node.nodeType !== 1) return;
+        if (node.tagName === 'TEXTAREA') autoSizeTextarea(node);
+        node.querySelectorAll?.('textarea').forEach(autoSizeTextarea);
+    }))).observe(document.body, { childList: true, subtree: true });
+    // Wert per JS gesetzt (z. B. Wiederholung übernehmen): Höhe bei Fokus/Änderung nachziehen
+    document.addEventListener('change', e => autoSizeTextarea(e.target));
+    document.addEventListener('focusin', e => autoSizeTextarea(e.target));
+}
+
+/* Sortierbare Tabelle (serverseitig erzeugt): <th class="sortable" data-sort="key"> sortiert die Zeilen
+   nach tr[data-key] (Zahlen numerisch, sonst alphabetisch). Erneuter Klick dreht die Richtung,
+   ein dritter stellt die ursprüngliche Reihenfolge wieder her. Zeilen .group-row (Zwischenüberschriften)
+   gibt es nur in der ursprünglichen Reihenfolge. Klick oder Enter auf den Kopf. */
+function makeSortable(table) {
+    if (!table || table.dataset.sortable) return;
+    table.dataset.sortable = '1';
+    const tbody = table.tBodies[0];
+    const original = [...tbody.rows];
+    let state = { key: null, dir: 0 };
+    const val = (row, key) => row.dataset[key] ?? '';
+    const sort = th => {
+        const key = th.dataset.sort;
+        const dir = state.key !== key ? 1 : state.dir === 1 ? -1 : 0;
+        state = { key: dir ? key : null, dir };
+        table.querySelectorAll('th.sortable').forEach(h => {
+            h.classList.toggle('sorted', h === th && dir !== 0);
+            h.setAttribute('aria-sort', h === th && dir ? (dir > 0 ? 'ascending' : 'descending') : 'none');
+        });
+        if (!dir) { original.forEach(r => { r.hidden = false; tbody.appendChild(r); }); return; }
+        const rows = original.filter(r => !r.classList.contains('group-row'));
+        original.filter(r => r.classList.contains('group-row')).forEach(r => r.hidden = true);
+        rows.sort((a, b) => {
+            const x = val(a, key), y = val(b, key);
+            const n = x !== '' && y !== '' && !isNaN(x) && !isNaN(y);
+            return dir * (n ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' }));
+        }).forEach(r => tbody.appendChild(r));
+    };
+    table.querySelectorAll('th.sortable').forEach(th => {
+        th.addEventListener('click', () => sort(th));
+        th.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sort(th); } });
+    });
+}
+
+/* Barrierefreiheit für Formulare:
+   - verbindet <label> in div.editor/.formField mit dem folgenden Feld (for/id), wo das fehlt
+   - Felder ohne Namen bekommen das Label als aria-label */
+var _formFieldSeq = 0;
+function initForms(root = document) {
+    root.querySelectorAll(':is(div.editor, .formField, #dialog) label:not([for])').forEach(label => {
+        if (label.querySelector('input, select, textarea')) return;      // Feld im Label: schon verbunden
+        let field = label.nextElementSibling;
+        while (field && field.matches('input[type=hidden], br')) field = field.nextElementSibling;
+        if (!field) return;
+        if (!field.matches('input, select, textarea')) field = field.querySelector?.(':scope > :is(input:not([type=hidden]), select, textarea)');
+        if (!field) return;
+        if (!field.id) field.id = 'ff-' + (++_formFieldSeq);
+        label.htmlFor = field.id;
+    });
+    root.querySelectorAll('search-select').forEach(ss => {
+        const label = ss.parentElement?.querySelector(':scope > label');
+        const btn = ss.querySelector('.ss-button');
+        if (label && btn && !btn.hasAttribute('aria-labelledby')) {
+            label.id ||= 'ffl-' + (++_formFieldSeq);
+            btn.setAttribute('aria-labelledby', label.id);
         }
     });
-    const observer = new MutationObserver((mutations) => {
-        mutations.forEach((mutation) => {
-            mutation.addedNodes.forEach((node) => {
-                if (node.tagName && node.tagName.toLowerCase() === "textarea") {
-                    node.style.height = getTextareaHeight(node) + "px";
-                }
-                if (node.querySelectorAll) {
-                    node.querySelectorAll("textarea").forEach(textarea => {
-                        textarea.style.height = getTextareaHeight(textarea) + "px";
-                    });
-                }
-            });
-        });
+    // Icon-Buttons ohne Text: title als Name verwenden
+    root.querySelectorAll('button, a.button').forEach(b => {
+        if (b.hasAttribute('aria-label') || b.textContent.trim()) return;
+        if (b.title) b.setAttribute('aria-label', b.title);
     });
-    observer.observe(document.body, { childList: true, subtree: true });
-    document.querySelectorAll("textarea").forEach(textarea => {
-        textarea.style.height = getTextareaHeight(textarea) + "px";
-    });
+    initDataHref(root);
 }
 
 function fullwidth(el) {
@@ -1092,12 +1183,10 @@ function adjustGrowYElements() {
 async function initComponents(container){
     const scope = container ? $(container) : $(document);
     const initElements = scope.find('[data-js-init]').addBack('[data-js-init]');
-    console.log("initElemnts",initElements)
     for (const el of initElements) {
         const $el = $(el);
         const funcName = $el.data('js-init');
         const initFunc = funcName.split('.').reduce((obj, prop) => obj && obj[prop], window);
-        console.log("find "+funcName)
 
         if (el.getAttribute("data-get-back")) getBack();
         let title = el.getAttribute("data-title") ?? el.getAttribute("title");        
@@ -1108,8 +1197,8 @@ async function initComponents(container){
 
         if (typeof initFunc === 'function') {
             try {
-                console.log("run "+funcName)
                 await initFunc($el);
+                initForms(el);
 
                 $el.removeAttr('data-js-init');
                 $el.attr('data-js-initialized', funcName);
@@ -1147,6 +1236,7 @@ async function setupComponents(container) {
     adjustGrowYElements();
     $(window).resize(() => debounce(adjustGrowYElements, 500));
     setTabs('#tabs');
+    initForms();
     setTextareaAutoHeight();
     $('body').css("visibility", "visible");
 }
@@ -1166,6 +1256,8 @@ document.addEventListener("DOMContentLoaded",async function() {
 
     Nav.init();
 });
+
+
 
 
 

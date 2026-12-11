@@ -21,9 +21,9 @@
 }
 
 
-/* Active row styling in editor: use a variable for background (default yellow) */
+/* hervorgehobene Zeile im Editor */
 #content .editor .row.active {
-    background: var(--active-row-bg, #ff0);
+    background: var(--c-warn-soft);
     min-height: 4rem;
 }
 
@@ -43,16 +43,16 @@ div#tabs > div {
 
 /* Rebuild episodes section */
 #content #rebuild.card {
-    background: var(--panel-bg);
+    background: var(--c-surface);
     margin: 0;
     transition: all 2s;
 }
 #rebuild tr { cursor: pointer; }
-#rebuild td { border: 1px solid var(--border-color, gray); }
-#rebuild tr:hover { background: inherit; }
-#rebuild tr.error { background: var(--rebuild-error-bg, #f99); }
-#rebuild tr.warn  { background: var(--rebuild-warn-bg, #ff9); }
-#rebuild tr.ok    { background: var(--rebuild-ok-bg, #9f9); }
+#rebuild td { border: 1px solid var(--c-border); }
+#rebuild tr:hover { filter: var(--cal-hover); }
+#rebuild tr.error { background: var(--c-danger-soft); }
+#rebuild tr.warn  { background: var(--c-warn-soft); }
+#rebuild tr.ok    { background: var(--c-ok-soft); }
 
 
 
@@ -62,7 +62,7 @@ div#tabs > div {
 #content #tabs-template .template-head { align-items: flex-start; flex-wrap: nowrap; }
 #content #tabs-template .image-cell { flex: none; }
 #content #tabs-template .image-cell button.select-image { padding: 0; background: none; border: none; cursor: pointer; }
-#content #tabs-template .image-cell img.cover-art { display: block; width: 8rem; height: 8rem; object-fit: cover; border-radius: var(--space-sm); }
+#content #tabs-template .image-cell img.cover-art { display: block; width: 8rem; height: 8rem; object-fit: cover; border-radius: var(--radius-md); }
 #content #tabs-template .template-fields { display: flex; flex-direction: column; gap: var(--space-sm); flex: 1; min-width: 0; }
 #content #tabs-template .counter { text-align: right; }
 .sidebar #save_series.dirty::after { content: " •"; }
@@ -72,11 +72,11 @@ div#tabs > div {
 #content form.schedule-form {
     margin-bottom: var(--space-md);
     padding: var(--space-sm) var(--space-md);
-    background: var(--panel-bg);
-    border-left: 4px solid var(--button-bg);
-    border-radius: var(--space-xs);
+    background: var(--c-surface);
+    border-left: 4px solid var(--c-accent);
+    border-radius: var(--radius-sm);
 }
-#content form.schedule-form.is-exclude { border-left-color: var(--error-bg); }
+#content form.schedule-form.is-exclude { border-left-color: var(--c-danger); }
 #content form.schedule-form.new { border-left-style: dashed; }
 #content form.schedule-form h4 { margin: 0 0 var(--space-xs); }
 #content form.schedule-form .schedule-summary { margin-bottom: var(--space-xs); font-weight: 600; }
@@ -100,9 +100,10 @@ div#tabs > div {
 #content #schedule_table tr.exclude td { text-decoration: line-through; opacity: var(--muted-opacity); }
 
 /* Sendungen */
-#content #tabs-events table.events tr.clickable { cursor: pointer; }
-#content #tabs-events table.events tr.clickable:focus-visible { outline: 2px solid var(--accent-border); outline-offset: -2px; }
+#content #tabs-events table.events tr[data-href]:focus-visible { outline: 2px solid var(--c-focus); outline-offset: -2px; }
 #content #tabs-events table.events tr.past { opacity: .6; }
-#content #tabs-events table.events tr.next { background: var(--chip-link-bg); }
+#content #tabs-events table.events tr.next { background: var(--c-accent-soft); }
 #content #tabs-events table.events td.time { white-space: nowrap; }
 #content #tabs-events table.events td.episode { text-align: right; }
+
+

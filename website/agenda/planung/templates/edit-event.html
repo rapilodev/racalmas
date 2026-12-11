@@ -1,10 +1,6 @@
-<html>
-
-<head>
-<meta http-equiv="content-type" content="text/html; charset=utf-8" />
-<title><TMPL_VAR .doc.title></title>
+<!-- Sendung bearbeiten; Seitenkopf (html/head/body) kommt aus event-header.html -->
 <link href="css/event.css" rel="preload" as="style" onload="this.rel='stylesheet'">
-<link href="css/comments.css" rel="preload" as="style" onload="this.rel='stylesheet'">
+<link href="css/comment.css" rel="preload" as="style" onload="this.rel='stylesheet'">
 <link href="css/image.css" rel="preload" as="style" onload="this.rel='stylesheet'">
      
 <script src="js/select-series.js" type="text/javascript" defer></script>
@@ -35,7 +31,7 @@ document.addEventListener("DOMContentLoaded",
             if ($('#comments table').length==0){
                 // hide comment button if no comments exist
                 $('#comments').hide();
-                $('button#showComment').each(
+                $('button.show-comments').each(
                     function(){
                         $(this).hide();
                     }
@@ -50,9 +46,6 @@ document.addEventListener("DOMContentLoaded",
     }
 );
 </script>
-</head>
-
-<body>
 
 <main id="content"
     data-js-init="calcms.init_edit_event"
@@ -60,35 +53,31 @@ document.addEventListener("DOMContentLoaded",
 >
 
 <TMPL_IF edit_lock>
-<div class="warn head"><TMPL_VAR loc.label_edit_lock></div>
+<div class="msg warn" role="status"><TMPL_VAR loc.label_edit_lock></div>
 </TMPL_IF>
 
 <!-- sidebar -->
 <div class="sidebar nav">
     <TMPL_IF series_id>
         <TMPL_IF .allow.read_series>
-        <button
-            onclick="loadUrl('series.cgi?action=show_series&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>')"
-        ><sprite-icon name="edit"></sprite-icon><TMPL_VAR .loc.button_edit_series></button>
+        <a class="button" href="series.cgi?action=show_series&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>"><sprite-icon name="edit"></sprite-icon><TMPL_VAR .loc.button_edit_series></a>
         </TMPL_IF>
     </TMPL_IF>
 
     <TMPL_IF .allow.read_event>
-    <button
-        onclick="listEvents('<TMPL_VAR .project_id>','<TMPL_VAR .studio_id>','<TMPL_VAR .series_id>')"
-    ><sprite-icon name="documents"></sprite-icon><TMPL_VAR .loc.button_event_list></button>
+    <a class="button" href="list-events.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>"
+    ><sprite-icon name="documents"></sprite-icon><TMPL_VAR .loc.button_event_list></a>
     </TMPL_IF>
 
     <TMPL_UNLESS new_event>
     <TMPL_UNLESS show_new_event>
         <TMPL_IF .allow.read_event>
-            <button target="_blank" class="text"
-                onclick="window.open('/programm/sendung/<TMPL_VAR event_id>.html', '_blank');"
-            ><sprite-icon name="open"></sprite-icon><TMPL_VAR .loc.button_show_event></button>
+            <a class="button text" href="/programm/sendung/<TMPL_VAR event_id escape=url>.html" target="_blank" rel="noopener"
+            ><sprite-icon name="open"></sprite-icon><TMPL_VAR .loc.button_show_event></a>
         </TMPL_IF>
 
         <TMPL_IF .allow.read_comment>
-            <button id="showComment" class="text"
+            <button class="text show-comments"
                 onclick="showEventComments('<TMPL_VAR id escape=js>')"
             ><sprite-icon name="comment"></sprite-icon><TMPL_VAR .loc.label_comments></button>
         </TMPL_IF>
@@ -98,9 +87,8 @@ document.addEventListener("DOMContentLoaded",
     <TMPL_UNLESS new_event>
         <TMPL_UNLESS show_new_event>
             <TMPL_IF .allow.read_event>
-                <button target="_blank" class="text"
-                    onclick="showHistory('<TMPL_VAR project_id>', '<TMPL_VAR studio_id>', '<TMPL_VAR series_id>', '<TMPL_VAR event_id>');"
-                ><sprite-icon name="history"></sprite-icon><TMPL_VAR .loc.button_show_changes></button>
+                <a class="button text" href="event-history.cgi?action=show&project_id=<TMPL_VAR project_id escape=url>&studio_id=<TMPL_VAR studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>&event_id=<TMPL_VAR event_id escape=url>"
+                ><sprite-icon name="history"></sprite-icon><TMPL_VAR .loc.button_show_changes></a>
             </TMPL_IF>
         </TMPL_UNLESS>
     </TMPL_UNLESS>
@@ -159,7 +147,7 @@ document.addEventListener("DOMContentLoaded",
     <!-- move to other series -->
     <TMPL_UNLESS show_new_event>
     <TMPL_IF .allow.assign_series_events>
-        <div id="selectChangeSeries" class="active" style="display:none" class="panel">
+        <div id="selectChangeSeries" class="active panel" style="display:none">
             <div class="panel-header">
                 <TMPL_VAR .loc.button_assign_series>
             </div>
@@ -187,7 +175,7 @@ document.addEventListener("DOMContentLoaded",
     <!-- <TMPL_UNLESS new_event>style="display:none"</TMPL_UNLESS> -->
     <div id="edit_time_<TMPL_VAR event_id>" class="edit_event row">
         <TMPL_IF .allow.read_image>
-        <div class="col" style="float:right">
+        <div class="col image-col">
             <TMPL_IF .allow.update_event_field_image>
             <div>
                 <label><TMPL_VAR .loc.label_image></label>
@@ -316,7 +304,7 @@ document.addEventListener("DOMContentLoaded",
                 </div>
             </TMPL_IF>
 
-            <TMPL_IF path><sprite-icon name="play" style="color:#03a9f4"></sprite-icon></TMPL_IF>
+            <TMPL_IF path><sprite-icon name="play" class="has-recording" label="<TMPL_VAR .loc.label_playout>"></sprite-icon></TMPL_IF>
 
             <TMPL_IF .allow.update_event_status_archived>
             <div>
@@ -420,8 +408,8 @@ document.addEventListener("DOMContentLoaded",
 
 <TMPL_IF .allow.read_comment>
 <div id="comments" class="panel">
-    <button id="showComment" onclick="showEventComments('<TMPL_VAR id escape=js>')"><TMPL_VAR .loc.label_comments></button>
-    <div class="event" id="event_<TMPL_VAR id>_comments" style="line-height:100%;display:none;"> </div>
+    <button class="show-comments" onclick="showEventComments('<TMPL_VAR id escape=js>')"><TMPL_VAR .loc.label_comments></button>
+    <div class="event" id="event_<TMPL_VAR id>_comments" style="display:none;"></div>
 </div>
 </TMPL_IF>
 
@@ -456,17 +444,15 @@ document.addEventListener("DOMContentLoaded",
     <TMPL_UNLESS new_event>
         <TMPL_UNLESS is_over>
         <TMPL_IF .allow.upload_audio_recordings>
-            <button class="text"
-                onclick="uploadRecording('<TMPL_VAR .project_id>',<TMPL_VAR .studio_id>,'<TMPL_VAR .series_id>','<TMPL_VAR .event_id>');"
-            ><sprite-icon name="upload"></sprite-icon><TMPL_VAR .loc.button_upload_audio></button>
+            <a class="button text" href="audio-recordings.cgi?action=show&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>&event_id=<TMPL_VAR .event_id escape=url>"
+            ><sprite-icon name="upload"></sprite-icon><TMPL_VAR .loc.button_upload_audio></a>
         </TMPL_IF>
         </TMPL_UNLESS>
 
         <TMPL_IF is_over>
         <TMPL_IF .allow.create_download>
-            <button class="text"
-                onclick="downloadRecording('<TMPL_VAR .project_id>',<TMPL_VAR .studio_id>,'<TMPL_VAR .series_id>','<TMPL_VAR .event_id>');"
-            ><sprite-icon name="download"></sprite-icon><TMPL_VAR .loc.button_download></button>
+            <a class="button text" href="broadcast.cgi?action=download&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>&event_id=<TMPL_VAR .event_id escape=url>"
+            ><sprite-icon name="download"></sprite-icon><TMPL_VAR .loc.button_download></a>
         </TMPL_IF>
         </TMPL_IF>
     </TMPL_UNLESS>
@@ -521,5 +507,7 @@ document.addEventListener("DOMContentLoaded",
 </main>
 </body>
 </html>
+
+
 
 

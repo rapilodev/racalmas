@@ -37,7 +37,9 @@ sub main {
     $params = $request->{params}->{checked};
 
     my $out = '';
-    if (!params::is_json() && $params->{action} eq 'show') {
+    # fragment=1: Kommentarliste wird per JS in eine Seite geladen (comment.js: loadComments) -> ohne Seitenkopf,
+    # sonst würden die Skripte des Kopfes ein zweites Mal ausgeführt
+    if (!params::is_json() && ($params->{action} // '') eq 'show' && !$params->{fragment}) {
         my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
         $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
         $out = template::process($config, template::check($config, 'header.html'), $headerParams);
@@ -110,6 +112,7 @@ sub show {
     $template_parameters->{projects}      = project::get_with_dates($config);
     $template_parameters->{controllers}   = $config->{controllers};
     $template_parameters->{allow}         = $permissions;
+    $template_parameters->{fragment}      = $params->{fragment};
     $template_parameters->{loc} =
       localization::get($config, { user => $params->{presets}->{user}, file => 'comment.po' });
 
@@ -193,6 +196,7 @@ sub check_params {
 
     $checked->{action} = entry::element_of($params->{action},
         [ 'setLock', 'setRead', 'show', 'update', 'delete']);
+    $checked->{fragment} = 1 if ($params->{fragment} // '') eq '1';
 
     #template
     my $template = '';
@@ -254,3 +258,5 @@ sub check_params {
     $checked->{comment} = $comment;
     return $checked;
 }
+
+

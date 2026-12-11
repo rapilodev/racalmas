@@ -502,3 +502,8 @@ msgstr "neuer Sendeplan"
 
 msgid "label_missing_start"
 msgstr "Bitte einen Beginn angeben."
+
+
+
+msgid "label_past_events"
+msgstr "Vergangene Sendungen"
