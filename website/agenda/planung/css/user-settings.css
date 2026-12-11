@@ -9,3 +9,8 @@
 #settings label.inline { flex-direction: row; align-items: center; gap: .4rem; }
 #settings input[type="password"], #settings input[type="text"] { width: 100%; max-width: 24rem; }
 #settings .hint { margin-top: var(--space-xs); font-size: .85rem; opacity: var(--muted-opacity); }
+#settings .choices { display: flex; gap: var(--space-md); flex-wrap: wrap; }
+#settings .choices label.inline { width: auto; }
+#settings .pending { font-size: .9rem; padding: .3rem .5rem; border-radius: .4rem; background: var(--chip-warn-bg); }
+#settings button.link { min-height: 0; padding: 0 .3rem; color: inherit; text-decoration: underline; background: none; box-shadow: none; }
+#settings input[type="email"], #settings input[name="full_name"] { width: 100%; max-width: 24rem; }

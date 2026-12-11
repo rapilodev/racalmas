@@ -16,8 +16,6 @@ msgstr "Anzeigename"
 msgid "label_email"
 msgstr "E-Mail"
 
-msgid "hint_account"
-msgstr "Anzeigename und E-Mail ändert die Nutzerverwaltung."
 
 msgid "label_language"
 msgstr "Sprache"
@@ -68,4 +66,61 @@ msgid "error_language"
 msgstr "Diese Sprache wird nicht unterstützt."
 
 msgid "hint_browser"
-msgstr "Kalenderzeitraum, Filter sowie das zuletzt gewählte Projekt und Studio merkt sich dieser Browser."
+msgstr "Darstellung, Kalenderzeitraum, Filter sowie das zuletzt gewählte Projekt und Studio merkt sich dieser Browser."
+
+msgid "button_save_name"
+msgstr "Anzeigename speichern"
+
+msgid "label_name_saved"
+msgstr "Anzeigename gespeichert"
+
+msgid "hint_email"
+msgstr "Die neue Adresse gilt erst, wenn du den Link in der Mail an diese Adresse bestätigst. Die bisherige Adresse wird danach informiert."
+
+msgid "button_change_email"
+msgstr "E-Mail ändern"
+
+msgid "label_email_sent"
+msgstr "Bestätigungslink an die neue Adresse gesendet."
+
+msgid "label_email_pending"
+msgstr "Wartet auf Bestätigung: {0}"
+
+msgid "button_email_cancel"
+msgstr "zurückziehen"
+
+msgid "label_email_confirmed"
+msgstr "Die neue E-Mail-Adresse ist bestätigt und gespeichert."
+
+msgid "error_email_token"
+msgstr "Der Bestätigungslink ist ungültig oder abgelaufen."
+
+msgid "error_email_invalid"
+msgstr "Bitte eine gültige E-Mail-Adresse eingeben."
+
+msgid "error_email_same"
+msgstr "Das ist bereits deine E-Mail-Adresse."
+
+msgid "error_email_exists"
+msgstr "Diese E-Mail-Adresse gehört zu einem anderen Konto."
+
+msgid "error_email_too_soon"
+msgstr "Bitte eine Minute warten, bevor du einen neuen Link anforderst."
+
+msgid "error_full_name"
+msgstr "Der Anzeigename darf höchstens 30 Zeichen haben."
+
+msgid "label_theme"
+msgstr "Darstellung"
+
+msgid "label_theme_system"
+msgstr "wie das System"
+
+msgid "label_theme_light"
+msgstr "hell"
+
+msgid "label_theme_dark"
+msgstr "dunkel"
+
+msgid "hint_theme"
+msgstr "Gilt für diesen Browser und wirkt sofort."

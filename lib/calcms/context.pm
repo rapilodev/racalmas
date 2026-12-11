@@ -99,6 +99,7 @@ Content-Type: text/html; charset=utf-8
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>calcms</title>
+<script src="js/theme.js"></script>
 <link href="css/default.css" rel="stylesheet">
 <script src="js/context.js" defer></script>
 </head>

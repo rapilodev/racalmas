@@ -513,3 +513,33 @@ ALTER TABLE calcms_user_settings
     DROP COLUMN studio_id,
     DROP COLUMN calendar_fontsize;
 DROP TABLE IF EXISTS calcms_user_default_studios;
+
+-- 2026-12-11 eigene E-Mail-Adresse aendern: offene Anfragen bis zur Bestaetigung
+CREATE TABLE IF NOT EXISTS calcms_email_changes (
+    id         int unsigned NOT NULL AUTO_INCREMENT,
+    user_id    int unsigned NOT NULL,
+    email      varchar(300) NOT NULL,
+    token      varchar(100) NOT NULL,
+    created_at datetime NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY user_id (user_id),
+    UNIQUE KEY token (token)
+);
+
+-- 2026-12-11 Redaktionen erinnern: eigenes Recht und Protokoll der gesendeten Erinnerungen.
+-- Das Recht bekommen zunaechst alle Rollen, die Sendungen lesen duerfen (wie bisher); Admins koennen es danach einschraenken.
+ALTER TABLE calcms_roles ADD COLUMN notify_events tinyint unsigned NOT NULL DEFAULT 0;
+UPDATE calcms_roles SET notify_events = 1 WHERE read_event = 1;
+CREATE TABLE IF NOT EXISTS calcms_event_notifications (
+    id         int unsigned NOT NULL AUTO_INCREMENT,
+    project_id int unsigned NOT NULL,
+    studio_id  int unsigned NOT NULL,
+    series_id  int unsigned NOT NULL,
+    event_id   int unsigned NOT NULL,
+    sent_at    datetime NOT NULL,
+    sent_by    varchar(100) NOT NULL,
+    recipients text NOT NULL,
+    subject    varchar(200) NOT NULL,
+    PRIMARY KEY (id),
+    KEY event (project_id, studio_id, event_id)
+);

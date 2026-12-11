@@ -23,7 +23,7 @@
       <TMPL_IF .allow.menu_calendar><a data-nav="calendar" id="menu_calendar" href="calendar.cgi?" title="<TMPL_VAR .loc.calendar>"><sprite-icon name="calendar"></sprite-icon><span class="label"><TMPL_VAR .loc.calendar></span></a></TMPL_IF>
       <TMPL_IF .allow.read_series><a data-nav="series" href="series.cgi?action=list_series&" title="<TMPL_VAR .loc.series>"><sprite-icon name="list"></sprite-icon><span class="label"><TMPL_VAR .loc.series></span></a></TMPL_IF>
       <TMPL_IF .allow.menu_create_events><a data-nav="create-events" href="create-events.cgi?&action=show_events" title="<TMPL_VAR .loc.create-events>"><sprite-icon name="create-events"></sprite-icon><span class="label"><TMPL_VAR .loc.create-events></span></a></TMPL_IF>
-      <TMPL_IF .allow.menu_notify><a data-nav="notify" href="notify-events.cgi?&duration=7" title="<TMPL_VAR .loc.notify-events>"><sprite-icon name="notify"></sprite-icon><span class="label"><TMPL_VAR .loc.notify-events></span></a></TMPL_IF>
+      <TMPL_IF .allow.menu_notify><a data-nav="notify" href="notify-events.cgi?" title="<TMPL_VAR .loc.notify-events>"><sprite-icon name="notify"></sprite-icon><span class="label"><TMPL_VAR .loc.notify-events></span></a></TMPL_IF>
     </div>
   </TMPL_IF>
 
@@ -57,6 +57,8 @@
 
 </nav>
 <div id="nav-resizer" role="separator" aria-orientation="vertical" tabindex="0"></div>
+
+
 
 
 

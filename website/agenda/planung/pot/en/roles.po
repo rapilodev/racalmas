@@ -511,3 +511,8 @@ msgstr "View members"
 
 msgid "label_manage_members"
 msgstr "Manage members (create, change, disable users, assign roles below this role)"
+
+
+
+msgid "label_notify_events"
+msgstr "Remind editors (e-mail to the members of a series)"

@@ -16,8 +16,6 @@ msgstr "Display name"
 msgid "label_email"
 msgstr "E-mail"
 
-msgid "hint_account"
-msgstr "Display name and e-mail are changed in user management."
 
 msgid "label_language"
 msgstr "Language"
@@ -68,4 +66,61 @@ msgid "error_language"
 msgstr "This language is not supported."
 
 msgid "hint_browser"
-msgstr "Calendar range, filters and the last selected project and studio are remembered by this browser."
+msgstr "Appearance, calendar range, filters and the last selected project and studio are remembered by this browser."
+
+msgid "button_save_name"
+msgstr "Save display name"
+
+msgid "label_name_saved"
+msgstr "Display name saved"
+
+msgid "hint_email"
+msgstr "The new address applies once you confirm the link sent to it. Your previous address is informed afterwards."
+
+msgid "button_change_email"
+msgstr "Change e-mail"
+
+msgid "label_email_sent"
+msgstr "Confirmation link sent to the new address."
+
+msgid "label_email_pending"
+msgstr "Awaiting confirmation: {0}"
+
+msgid "button_email_cancel"
+msgstr "withdraw"
+
+msgid "label_email_confirmed"
+msgstr "The new e-mail address is confirmed and saved."
+
+msgid "error_email_token"
+msgstr "The confirmation link is invalid or has expired."
+
+msgid "error_email_invalid"
+msgstr "Please enter a valid e-mail address."
+
+msgid "error_email_same"
+msgstr "This is already your e-mail address."
+
+msgid "error_email_exists"
+msgstr "This e-mail address belongs to another account."
+
+msgid "error_email_too_soon"
+msgstr "Please wait a minute before requesting a new link."
+
+msgid "error_full_name"
+msgstr "The display name may have at most 30 characters."
+
+msgid "label_theme"
+msgstr "Appearance"
+
+msgid "label_theme_system"
+msgstr "like the system"
+
+msgid "label_theme_light"
+msgstr "light"
+
+msgid "label_theme_dark"
+msgstr "dark"
+
+msgid "hint_theme"
+msgstr "Applies to this browser and takes effect immediately."

@@ -505,3 +505,8 @@ msgstr "Mitglieder sehen"
 
 msgid "label_manage_members"
 msgstr "Mitglieder verwalten (Nutzer anlegen, ändern, deaktivieren, Rollen unterhalb dieser Rolle vergeben)"
+
+
+
+msgid "label_notify_events"
+msgstr "Redaktionen erinnern (E-Mail an die Mitglieder einer Sendereihe)"

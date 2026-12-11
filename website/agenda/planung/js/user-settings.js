@@ -2,8 +2,9 @@ if (window.namespace_user_settings_js) throw "stop"; window.namespace_user_setti
 "use strict";
 
 /*
- * Persönliche Einstellungen: Konto (nur Anzeige), Sprache, Passwort.
- * Farben gelten global; Kalenderzeitraum, Filter und Projekt/Studio merkt sich der Browser.
+ * Persönliche Einstellungen: Konto (Anzeigename, E-Mail), Darstellung, Sprache, Passwort.
+ * - Eine neue E-Mail-Adresse gilt erst nach Klick auf den Link, der an sie geschickt wird.
+ * - Darstellung (hell/dunkel/System) gilt für diesen Browser (js/theme.js).
  * Daten von user-settings.cgi?json=1&action=get; der Server prüft alles erneut.
  */
 
@@ -15,10 +16,28 @@ window.calcms ??= {};
     const post = (action, params) => postJson('user-settings.cgi', { json: 1, action, ...ids(), ...params });
 
     function accountHtml(d) {
-        const row = (label, value) => `<div class="row"><span class="label">${esc(T(label))}</span><span>${esc(value || '–')}</span></div>`;
+        const pending = d.pending_email
+            ? `<div class="pending">${esc(T('label_email_pending').replace('{0}', d.pending_email))}`
+              + ` <button type="button" class="link" id="email_cancel">${esc(T('button_email_cancel'))}</button></div>` : '';
         return `<section class="card"><h2>${esc(T('label_account'))}</h2>`
-            + row('label_user', d.user) + row('label_full_name', d.full_name) + row('label_email', d.email)
-            + `<div class="hint">${esc(T('hint_account'))}</div></section>`;
+            + `<div class="row"><span class="label">${esc(T('label_user'))}</span><span>${esc(d.user)}</span></div>`
+            + `<form id="profile_form"><label>${esc(T('label_full_name'))}`
+            + `<input name="full_name" value="${esc(d.full_name)}" maxlength="30" autocomplete="name"></label>`
+            + `<button type="submit">${esc(T('button_save_name'))}</button></form>`
+            + `<form id="email_form"><label>${esc(T('label_email'))}`
+            + `<input type="email" name="email" value="${esc(d.email)}" maxlength="300" autocomplete="email" required></label>`
+            + pending
+            + `<div class="hint">${esc(T('hint_email'))}</div>`
+            + `<button type="submit">${esc(T('button_change_email'))}</button></form></section>`;
+    }
+
+    // Darstellung: gilt für diesen Browser, sofort wirksam
+    function themeHtml() {
+        const cur = window.calcmsTheme?.get() ?? '';
+        const opt = (value, label) => `<label class="inline"><input type="radio" name="theme" value="${value}"${cur === value ? ' checked' : ''}> ${esc(T(label))}</label>`;
+        return `<section class="card"><h2>${esc(T('label_theme'))}</h2><div class="choices">`
+            + opt('', 'label_theme_system') + opt('light', 'label_theme_light') + opt('dark', 'label_theme_dark')
+            + `</div><div class="hint">${esc(T('hint_theme'))}</div></section>`;
     }
 
     function languageHtml(d) {
@@ -46,7 +65,7 @@ window.calcms ??= {};
     async function load() {
         const d = await getJson('user-settings.cgi', { json: 1, action: 'get', ...ids() });
         if (!d) return;
-        document.getElementById('settings').innerHTML = accountHtml(d) + languageHtml(d) + passwordHtml(d)
+        document.getElementById('settings').innerHTML = accountHtml(d) + themeHtml() + languageHtml(d) + passwordHtml(d)
             + `<div class="hint browser">${esc(T('hint_browser'))}</div>`;
     }
 
@@ -54,11 +73,22 @@ window.calcms ??= {};
         await loadLocalization();
         if (typeof set_breadcrumb === 'function') set_breadcrumb(T('title'));
         const box = document.getElementById('settings');
+        // Ergebnis des Bestätigungslinks (user-settings.cgi?action=confirm_email)
+        const main = document.getElementById('content');
+        if (main?.dataset.message) showInfo(main.dataset.message);
+        if (main?.dataset.error) showError(main.dataset.error);
 
         box.addEventListener('submit', async e => {
             e.preventDefault();
             const form = e.target;
-            if (form.id === 'language_form') {
+            if (form.id === 'profile_form') {
+                if (await post('profile', { full_name: form.elements.full_name.value })) showInfo(T('label_name_saved'));
+            } else if (form.id === 'email_form') {
+                if (await post('email', { email: form.elements.email.value.trim() })) {
+                    showInfo(T('label_email_sent'));
+                    await load();
+                }
+            } else if (form.id === 'language_form') {
                 const language = form.elements.language.value;
                 if (await post('language', { language })) {
                     showInfo(T('label_language_saved'));
@@ -73,7 +103,12 @@ window.calcms ??= {};
                 }
             }
         });
+        box.addEventListener('click', async e => {
+            if (e.target.id !== 'email_cancel') return;
+            if (await post('email_cancel', {})) await load();
+        });
         box.addEventListener('change', e => {
+            if (e.target.name === 'theme') { window.calcmsTheme?.set(e.target.value); return; }
             if (e.target.id !== 'show_password') return;
             box.querySelectorAll('#password_form input[name$="password"], #password_form input[name="user_password2"]')
                 .forEach(i => { i.type = e.target.checked ? 'text' : 'password'; });

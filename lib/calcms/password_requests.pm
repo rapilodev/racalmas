@@ -113,7 +113,8 @@ sub sendToken ($$) {
     my ($config, $entry) = @_;
 
     return undef unless defined $entry->{user};
-    my $user = uac::get_user($config, $entry->{user})->{name} or die "invalid user\n";
+    # vollstaendiger Datensatz: Name, Anzeigename und E-Mail werden fuer die Mail gebraucht
+    my $user = uac::get_user($config, $entry->{user}) or die "invalid user\n";
 
     # check age of existing entry
     my $oldEntry = password_requests::get($config, { user => $entry->{user} });
@@ -133,7 +134,7 @@ sub sendToken ($$) {
 
     my $baseUrl = $config->{locations}->{source_base_url} . $config->{locations}->{editor_base_url};
     my $url     = $baseUrl . "/request-password.cgi?token=" . $entry->{token};
-    my $content = "Hi,$user->{full_name}\n\n";
+    my $content = "Hi " . ($user->{full_name} || $user->{name}) . ",\n\n";
     $content .= "Someone has just tried to reset your password for $baseUrl.\n\n";
     $content .= "If you want to set a new password, please follow this link\n";
     $content .= $url . "\n\n";
@@ -206,3 +207,5 @@ sub isPasswordInvalid($) {
 
 #do not delete last line!
 1;
+
+

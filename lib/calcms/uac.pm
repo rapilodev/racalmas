@@ -824,7 +824,7 @@ sub set_template_permissions ($$) {
     my $allow = $params->{allow} //= {};
     $allow->{menu_calendar}      = 1 if $allow->{read_series};
     $allow->{menu_create_events} = 1 if $allow->{create_event_from_schedule} && $allow->{assign_series_events} && $allow->{read_event};
-    $allow->{menu_notify}        = 1 if $allow->{read_event};
+    $allow->{menu_notify}        = 1 if $allow->{read_event} && $allow->{notify_events};
 
     my $any = sub { scalar grep { $allow->{$_} } @_ };
     $allow->{menu_group_program}   = 1 if $any->(qw(menu_calendar read_series read_comment menu_create_events menu_notify));

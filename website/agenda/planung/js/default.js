@@ -357,16 +357,10 @@ if (!customElements.get('copyable-id')) {
             :host{
                 display:inline-block;
                 vertical-align:middle;
-                --bg:#eee;
-                --txt:#222;
-                --brd:#ddd;
-            }
-            @media(prefers-color-scheme:dark){
-              :host{
-                --bg:#333;
-                --txt:#f5f5f5;
-                --brd:#444;
-              }
+                /* Farben aus css/default.css (hell/dunkel, js/theme.js) */
+                --bg:var(--copy-id-bg, #eee);
+                --txt:var(--copy-id-text, #222);
+                --brd:var(--copy-id-border, #ddd);
             }
             b{
                 display:inline-flex;align-items:center;
@@ -1172,6 +1166,8 @@ document.addEventListener("DOMContentLoaded",async function() {
 
     Nav.init();
 });
+
+
 
 
 

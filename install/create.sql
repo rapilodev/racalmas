@@ -606,6 +606,7 @@ CREATE TABLE `calcms_roles` (
   `read_playout` tinyint unsigned NOT NULL,
   `create_download` tinyint unsigned NOT NULL,
   `read_members` tinyint unsigned NOT NULL DEFAULT 0,
+  `notify_events` tinyint unsigned NOT NULL DEFAULT 0,
   `manage_members` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `project_studio_role` (`project_id`,`studio_id`,`role`),
@@ -1835,7 +1836,27 @@ CREATE TABLE IF NOT EXISTS `calcms_studio_admins` (
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
+CREATE TABLE IF NOT EXISTS `calcms_email_changes` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int unsigned NOT NULL,
+  `email` varchar(300) NOT NULL,
+  `token` varchar(100) NOT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_id` (`user_id`),
+  UNIQUE KEY `token` (`token`)
+);
 
-
-
-
+CREATE TABLE IF NOT EXISTS `calcms_event_notifications` (
+    id         int unsigned NOT NULL AUTO_INCREMENT,
+    project_id int unsigned NOT NULL,
+    studio_id  int unsigned NOT NULL,
+    series_id  int unsigned NOT NULL,
+    event_id   int unsigned NOT NULL,
+    sent_at    datetime NOT NULL,
+    sent_by    varchar(100) NOT NULL,
+    recipients text NOT NULL,
+    subject    varchar(200) NOT NULL,
+    PRIMARY KEY (id),
+    KEY event (project_id, studio_id, event_id)
+);

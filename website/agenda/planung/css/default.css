@@ -10,8 +10,15 @@
     --font-roboto-condensed: 'Roboto Condensed', Roboto, sans-serif;
     --font-open-sans: 'Open Sans', sans-serif;
 
+    /* hell ist Standard; dunkel: :root[data-theme="dark"] (gesetzt von js/theme.js: Wahl oder System) */
+    color-scheme: light;
     --color-body: #000;
     --bg-body: #f6f6f6;
+
+    /* Kennungen zum Kopieren (copyable-id) */
+    --copy-id-bg: #eee;
+    --copy-id-text: #222;
+    --copy-id-border: #ddd;
 
     --nav-bg: rgb(44, 62, 80);
     --nav-hover-bg: #007acc;
@@ -84,46 +91,48 @@
 
 html.nav-collapsed { --nav-w: var(--nav-collapsed-width); }
 
-@media (prefers-color-scheme: dark) {
-    :root {
-        --color-body: #fff;
-        --bg-body: #333;
-        --nav-bg: #222;
-        --nav-hover-bg: #333;
-        --nav-active: rgba(255, 255, 255, 0.12);
-        --nav-border: #444;
-        --button-bg: #0d6efd;
-        --button-hover-bg: #0b5ed7;
-        --border-color: #444;
-        --accent-border: #5bc0de;
-        --panel-bg: #1e1e1e;
-        --panel-border: rgba(255, 255, 255, 0.1);
-        --ok-bg: #28a745;
-        --warn-bg: #ffc107;
-        --error-bg: #dc3545;
-        --chip-bg: rgba(255, 255, 255, 0.12);
-        --chip-link-bg: rgba(91, 192, 222, 0.22);
-        --chip-link-hover-bg: rgba(91, 192, 222, 0.4);
-        --chip-warn-bg: rgba(255, 170, 60, 0.28);
-        --row-border: rgba(255, 255, 255, 0.1);
-        --row-hover-bg: rgba(255, 255, 255, 0.06);
-        --shadow-light: 0 1px 3px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.6);
-        --shadow-heavy: 0 14px 28px rgba(0, 0, 0, 0.8), 0 10px 10px rgba(0, 0, 0, 0.8);
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --copy-id-bg: #333;
+    --copy-id-text: #f5f5f5;
+    --copy-id-border: #444;
+    --color-body: #fff;
+    --bg-body: #333;
+    --nav-bg: #222;
+    --nav-hover-bg: #333;
+    --nav-active: rgba(255, 255, 255, 0.12);
+    --nav-border: #444;
+    --button-bg: #0d6efd;
+    --button-hover-bg: #0b5ed7;
+    --border-color: #444;
+    --accent-border: #5bc0de;
+    --panel-bg: #1e1e1e;
+    --panel-border: rgba(255, 255, 255, 0.1);
+    --ok-bg: #28a745;
+    --warn-bg: #ffc107;
+    --error-bg: #dc3545;
+    --chip-bg: rgba(255, 255, 255, 0.12);
+    --chip-link-bg: rgba(91, 192, 222, 0.22);
+    --chip-link-hover-bg: rgba(91, 192, 222, 0.4);
+    --chip-warn-bg: rgba(255, 170, 60, 0.28);
+    --row-border: rgba(255, 255, 255, 0.1);
+    --row-hover-bg: rgba(255, 255, 255, 0.06);
+    --shadow-light: 0 1px 3px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.6);
+    --shadow-heavy: 0 14px 28px rgba(0, 0, 0, 0.8), 0 10px 10px rgba(0, 0, 0, 0.8);
 
-        /* gleiche Farbtoene, gedeckt, mit heller Schrift */
-        --cal-text: #f2f2f2;
-        --cal-event: #3f5a2e;
-        --cal-draft: #4a4a4a;
-        --cal-schedule: #36474d;
-        --cal-published: #2f6638;
-        --cal-no-series: #6b5f1c;
-        --cal-marked: #1f5f80;
-        --cal-event-error: #7d3527;
-        --cal-schedule-error: #7a5520;
-        --cal-work: #4d3c78;
-        --cal-play: #2a5a8c;
-        --cal-hover: brightness(1.18);
-    }
+    /* gleiche Farbtoene, gedeckt, mit heller Schrift */
+    --cal-text: #f2f2f2;
+    --cal-event: #3f5a2e;
+    --cal-draft: #4a4a4a;
+    --cal-schedule: #36474d;
+    --cal-published: #2f6638;
+    --cal-no-series: #6b5f1c;
+    --cal-marked: #1f5f80;
+    --cal-event-error: #7d3527;
+    --cal-schedule-error: #7a5520;
+    --cal-work: #4d3c78;
+    --cal-play: #2a5a8c;
+    --cal-hover: brightness(1.18);
 }
 
 /* Kalender- und Listenfarben (Reihenfolge wie frueher: spaetere Regeln gewinnen) */
@@ -749,13 +758,11 @@ div.editor {
     --label-top-float: -0.5em;
     --input-padding-top: var(--input-padding-v);
 }
-@media (prefers-color-scheme: dark) {
-    div.editor {
-        --label-color: #bbb;
-        --label-color-focus: #5bc0de;
-        --input-border-color: #2c2c2c;
-        --input-bg-color: #2c2c2c;
-    }
+:root[data-theme="dark"] div.editor {
+    --label-color: #bbb;
+    --label-color-focus: #5bc0de;
+    --input-border-color: #2c2c2c;
+    --input-bg-color: #2c2c2c;
 }
 div.editor div:has(> label ~ *:not(input[type="hidden"])) { position: relative; }
 /* label always reserves its line; empty field: label slides down onto the input, floated: back to its own line */

@@ -1,58 +1,30 @@
-table#events {
-    transition: all 0.5s;
-}
-
-table#events.loading {
-    opacity: 0.6;
-    position: relative;
-}
-
-table#events.loading::after {
-    content: "Sending email...";
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    background: #333;
-    color: white;
-    padding: 4px 8px;
-    border-radius: 4px;
-}
-
-table#events.error {
-    background: #f33;
-    color: white;
-    padding: 1rem;
-}
-
-table#events.done {
-    background: #afa;
-    padding: 1rem;
-}
-
-table#events td:nth-of-type(1) {
-    width: 15ch;
-}
-
-table#events td:nth-of-type(4) {
-    width: 12ch;
-}
-
-td.action, input.action {
-    width: 5ch;
-}
-
-form input {
-    width: 100%;
-}
-
-img.toggle {
-    background: #1678c2;
-    cursor: grab;
-    transition: all 0.5s;
-}
-
-img.toggle:hover {
-    transform: scale(1.2);
-    box-shadow: 0 5px 11px 0 rgba(0, 0, 0, .18), 0 4px 15px 0
-        rgba(0, 0, 0, .15);
-}
+#notify_list { display: flex; flex-direction: column; gap: var(--space-sm); }
+#notify_list > .hint { margin-bottom: var(--space-xs); opacity: var(--muted-opacity); font-size: .9rem; }
+#notify_list .notify-card { padding: var(--space-sm) var(--space-md); background: var(--panel-bg); border: 1px solid var(--panel-border); border-left: 4px solid var(--border-color); border-radius: .6rem; box-shadow: var(--shadow-light); }
+#notify_list .notify-card.done { border-left-color: var(--ok-bg); }
+#notify_list .notify-card.none { border-left-color: var(--warn-bg); }
+#notify_list .head { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
+#notify_list .head .when { min-width: 11rem; font-variant-numeric: tabular-nums; }
+#notify_list .head .title { flex: 1 1 14rem; font-weight: 600; }
+#notify_list .head .icons { display: inline-flex; gap: .2rem; opacity: .8; }
+#notify_list .badge { padding: .1rem .5rem; font-size: .8rem; border-radius: .6rem; background: var(--chip-bg); white-space: nowrap; }
+#notify_list .badge.sent { background: color-mix(in srgb, var(--ok-bg) 25%, transparent); }
+#notify_list form.mail { display: flex; flex-direction: column; gap: var(--space-xs); margin-top: var(--space-xs); }
+#notify_list .edit { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-sm) 0; border-top: 1px solid var(--row-border); }
+#notify_list .row-actions { display: flex; justify-content: flex-end; gap: var(--space-sm); }
+#notify_list .recipients label.extra { font-style: italic; }
+#notify_list .recipients select.add-user { width: auto; padding: .1rem .4rem; }
+#notify_list .field { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--space-sm); align-items: start; }
+#notify_list .field .label { opacity: var(--muted-opacity); padding-top: .3rem; }
+#notify_list .field input, #notify_list .field textarea { width: 100%; }
+#notify_list .field textarea { min-height: 10rem; resize: vertical; font-family: inherit; }
+/* Betreff und Text bleiben lesbar schmal, auch wenn die Karte breit ist */
+#notify_list .edit .field input, #notify_list .edit .field textarea { max-width: 60rem; }
+/* Empfaenger nutzen die ganze Breite; ein Name bricht nie in sich um */
+#notify_list .recipients { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; min-width: 0; }
+#notify_list .recipients label.inline { white-space: nowrap; }
+#notify_list label.inline { display: inline-flex; align-items: center; gap: .35rem; }
+#notify_list label.inline small { opacity: var(--muted-opacity); }
+#notify_list .hint.warn { margin-top: .3rem; padding: .2rem .5rem; font-size: .85rem; border-radius: .4rem; background: var(--chip-warn-bg); }
+@media (max-width: 40rem) { #notify_list .field { grid-template-columns: 1fr; } }
+.sidebar .filter-select { display: flex; flex-direction: column; gap: .2rem; margin-bottom: var(--space-sm); }

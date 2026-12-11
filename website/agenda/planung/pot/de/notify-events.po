@@ -2,7 +2,16 @@ msgid "title"
 msgstr "Redaktionen an ihre Sendungen erinnern"
 
 msgid "button_send"
-msgstr "Senden"
+msgstr "Erinnerung senden"
+
+msgid "button_send_again"
+msgstr "erneut senden"
+
+msgid "button_prepare"
+msgstr "vorbereiten"
+
+msgid "button_close"
+msgstr "schließen"
 
 msgid "subject"
 msgstr "Betreff"
@@ -13,20 +22,101 @@ msgstr "Empfänger"
 msgid "from"
 msgstr "Absender"
 
-msgid "cc"
-msgstr "Kopie"
-
-msgid "bcc"
-msgstr "Blindkopie"
-
-msgid "reply-to"
-msgstr "Antwort an"
-
 msgid "body"
-msgstr "Inhalt"
+msgstr "Text"
 
-msgid "show_details"
-msgstr "Zeige Details"
+msgid "label_days"
+msgstr "Zeitraum"
 
-msgid "result"
-msgstr "Ergebnis"
+msgid "label_day"
+msgstr "nächster Tag"
+
+msgid "label_days_n"
+msgstr "nächste {0} Tage"
+
+msgid "label_only_open"
+msgstr "nur noch nicht erinnerte"
+
+msgid "hint_page"
+msgstr "Sendungen ab heute. Vorausgewählt sind die Mitglieder der Sendereihe; über „+ Empfänger“ lassen sich weitere Nutzer dieses Studios hinzufügen. Gesendet wird der vorgeschlagene Text, über „Text anpassen“ lässt er sich vorher ändern."
+
+msgid "label_not_sent"
+msgstr "noch nicht erinnert"
+
+msgid "label_sent"
+msgstr "erinnert am {0} von {1}"
+
+msgid "label_times"
+msgstr "{0}×"
+
+msgid "label_live"
+msgstr "live"
+
+msgid "label_preproduced"
+msgstr "vorproduziert"
+
+msgid "label_playout"
+msgstr "im Playout"
+
+msgid "label_no_recipient"
+msgstr "Die Sendereihe hat keine Mitglieder mit E-Mail-Adresse."
+
+msgid "label_no_email"
+msgstr "Ohne E-Mail-Adresse, bekommen keine Erinnerung: {0}"
+
+msgid "label_copy_sender"
+msgstr "bekommt eine Kopie, Antworten gehen dorthin"
+
+msgid "label_copy_me"
+msgstr "Kopie an mich ({0})"
+
+msgid "label_sent_ok"
+msgstr "Erinnerung gesendet"
+
+msgid "ask_send_again"
+msgstr "Diese Sendung wurde am {0} schon erinnert. Trotzdem erneut senden?"
+
+msgid "label_no_events"
+msgstr "Keine Sendungen in diesem Zeitraum."
+
+msgid "error_not_allowed"
+msgstr "Erinnerungen senden erfordert das Recht „Redaktionen erinnern“."
+
+msgid "error_event_not_found"
+msgstr "Die Sendung wurde nicht gefunden."
+
+msgid "error_recipient"
+msgstr "Bitte mindestens einen Empfänger wählen."
+
+msgid "error_subject"
+msgstr "Bitte einen Betreff mit höchstens 200 Zeichen angeben."
+
+msgid "error_content"
+msgstr "Bitte einen Text angeben (höchstens 10000 Zeichen)."
+
+msgid "error_no_sender"
+msgstr "In der Konfiguration fehlt event_sender_email."
+
+msgid "mail_greeting"
+msgstr "Hallo {0},"
+
+msgid "mail_and"
+msgstr "und"
+
+msgid "mail_all"
+msgstr "zusammen"
+
+msgid "mail_reminder"
+msgstr "nur zur Erinnerung: am {0}, {1} um {2} Uhr läuft die nächste Sendung von „{3}“."
+
+msgid "mail_regards"
+msgstr "Viele Grüße"
+
+msgid "button_edit_text"
+msgstr "Text anpassen"
+
+msgid "label_add_recipient"
+msgstr "+ Empfänger"
+
+msgid "error_recipient_invalid"
+msgstr "Empfänger müssen Mitglieder der Sendereihe oder Nutzer dieses Studios mit E-Mail-Adresse sein."

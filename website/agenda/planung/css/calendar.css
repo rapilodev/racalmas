@@ -93,7 +93,7 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
 #dialog.play-dialog-box { box-sizing: border-box; max-width: 94vw; max-height: 94vh; }
 #dialog .play-dialog { width: 100%; overflow: auto; max-height: calc(94vh - 8rem); text-align: left; }
 
-@media (prefers-color-scheme: dark) { #content #calendar { --grid-a: #444; --grid-b: #3a3a3a; } }
+:root[data-theme="dark"] #content #calendar { --grid-a: #444; --grid-b: #3a3a3a; }
 @media print { #content #calendar .cal-scroll { overflow: visible; height: auto; } #content #calendar .it { border: 1pt solid #000; } }
 
 /* ---- Switches (unverändert) ---- */

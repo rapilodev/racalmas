@@ -1,32 +1,122 @@
 msgid "title"
-msgstr "Remind Editors For Their Programme"
+msgstr "Remind editors of their shows"
 
 msgid "button_send"
-msgstr "Send"
+msgstr "Send reminder"
+
+msgid "button_send_again"
+msgstr "send again"
+
+msgid "button_prepare"
+msgstr "prepare"
+
+msgid "button_close"
+msgstr "close"
 
 msgid "subject"
 msgstr "Subject"
 
 msgid "to"
-msgstr "Recipient"
+msgstr "To"
 
 msgid "from"
-msgstr "Sender"
-
-msgid "cc"
-msgstr "Copy"
-
-msgid "bcc"
-msgstr "Blind copy"
-
-msgid "reply-to"
-msgstr "Reply To"
+msgstr "From"
 
 msgid "body"
-msgstr "Content"
+msgstr "Text"
 
-msgid "show_details"
-msgstr "Show Details"
+msgid "label_days"
+msgstr "Period"
 
-msgid "result"
-msgstr "Result"
+msgid "label_day"
+msgstr "next day"
+
+msgid "label_days_n"
+msgstr "next {0} days"
+
+msgid "label_only_open"
+msgstr "only not yet reminded"
+
+msgid "hint_page"
+msgstr "Shows from today. Series members are preselected; \"+ Recipient\" adds further users of this studio. The proposed text is sent; \"Edit text\" lets you change it first."
+
+msgid "label_not_sent"
+msgstr "not yet reminded"
+
+msgid "label_sent"
+msgstr "reminded on {0} by {1}"
+
+msgid "label_times"
+msgstr "{0}×"
+
+msgid "label_live"
+msgstr "live"
+
+msgid "label_preproduced"
+msgstr "preproduced"
+
+msgid "label_playout"
+msgstr "in playout"
+
+msgid "label_no_recipient"
+msgstr "The series has no members with an e-mail address."
+
+msgid "label_no_email"
+msgstr "Without e-mail address, get no reminder: {0}"
+
+msgid "label_copy_sender"
+msgstr "gets a copy, replies go there"
+
+msgid "label_copy_me"
+msgstr "Copy to me ({0})"
+
+msgid "label_sent_ok"
+msgstr "Reminder sent"
+
+msgid "ask_send_again"
+msgstr "This show was already reminded on {0}. Send again anyway?"
+
+msgid "label_no_events"
+msgstr "No shows in this period."
+
+msgid "error_not_allowed"
+msgstr "Sending reminders requires the permission \"remind editors\"."
+
+msgid "error_event_not_found"
+msgstr "The show was not found."
+
+msgid "error_recipient"
+msgstr "Please select at least one recipient."
+
+msgid "error_subject"
+msgstr "Please enter a subject with at most 200 characters."
+
+msgid "error_content"
+msgstr "Please enter a text (at most 10000 characters)."
+
+msgid "error_no_sender"
+msgstr "event_sender_email is missing in the configuration."
+
+msgid "mail_greeting"
+msgstr "Hello {0},"
+
+msgid "mail_and"
+msgstr "and"
+
+msgid "mail_all"
+msgstr "everyone"
+
+msgid "mail_reminder"
+msgstr "just a reminder: on {0}, {1} at {2} the next show of \"{3}\" is on air."
+
+msgid "mail_regards"
+msgstr "Best regards"
+
+msgid "button_edit_text"
+msgstr "Edit text"
+
+msgid "label_add_recipient"
+msgstr "+ Recipient"
+
+msgid "error_recipient_invalid"
+msgstr "Recipients must be series members or users of this studio with an e-mail address."

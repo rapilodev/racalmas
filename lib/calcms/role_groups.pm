@@ -17,7 +17,8 @@ our @GROUPS = (
       edit   => [qw(create_event create_event_of_series create_event_from_schedule
                     update_event_of_series update_event_of_others update_event_time
                     update_event_after_day update_event_after_week)],
-      delete => [qw(delete_event)] },
+      delete => [qw(delete_event)],
+      other  => [qw(notify_events)] },
     { key => 'event_content',
       edit   => [qw(update_event_field_title update_event_field_title_extension update_event_field_episode
                     update_event_field_excerpt update_event_field_excerpt_extension update_event_field_description
@@ -66,7 +67,8 @@ our @TEMPLATES = (
       stages => { members => 'read', series => 'edit', event => 'edit', event_content => 'edit',
                   event_status => 'edit', series_team => 'edit', planning => 'edit', image => 'edit',
                   audio => 'read', comment => 'read' },
-      delete => [qw(series event planning)] },
+      delete => [qw(series event planning)],
+      rights => [qw(notify_events)] },
     { role => 'Redaktion',
       stages => { series => 'read', event => 'read', event_content => 'edit', planning => 'read',
                   image => 'edit', audio => 'edit', comment => 'read' } },
@@ -106,8 +108,11 @@ sub template_permissions {
         my $stage = $template->{stages}->{ $g->{key} } // 'none';
         $perm{$_} = 1 for stage_keys($g, $stage, $delete{ $g->{key} });
     }
+    $perm{$_} = 1 for @{ $template->{rights} // [] };    # einzelne Rechte zusaetzlich
     return \%perm;
 }
 
 #do not delete last line!
 1;
+
+
