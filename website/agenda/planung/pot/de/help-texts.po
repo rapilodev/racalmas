@@ -10,3 +10,53 @@ msgstr "Tabelle"
 msgid "column"
 msgstr "spalte"
 
+
+
+
+msgid "title"
+msgstr "Hilfetexte"
+
+msgid "button_search"
+msgstr "Suchen"
+
+msgid "label_only_empty"
+msgstr "nur Felder ohne Text"
+
+msgid "hint_page"
+msgstr "Hilfetexte erscheinen im Sendungseditor als Tooltip am Feld. Sie gelten für alle Projekte und Studios in der Sprache „{0}“. Ein leerer Text entfernt den Hilfetext."
+
+msgid "label_changed"
+msgstr "{0} Feld(er) geändert"
+
+msgid "label_no_changes"
+msgstr "keine Änderungen"
+
+msgid "button_save_changes"
+msgstr "Änderungen speichern"
+
+msgid "button_discard"
+msgstr "verwerfen"
+
+msgid "ask_discard"
+msgstr "Alle ungespeicherten Änderungen verwerfen?"
+
+msgid "label_saved"
+msgstr "{0} Hilfetext(e) gespeichert"
+
+msgid "label_fallback"
+msgstr "Text aus einer anderen Sprache: {0}"
+
+msgid "label_empty"
+msgstr "kein Hilfetext"
+
+msgid "label_no_match"
+msgstr "Keine passenden Felder."
+
+msgid "error_not_allowed"
+msgstr "Hilfetexte bearbeiten nur globale Admins."
+
+msgid "error_field_unknown"
+msgstr "Unbekanntes Feld."
+
+msgid "error_too_long"
+msgstr "Der Text ist zu lang (höchstens {0} Zeichen)."

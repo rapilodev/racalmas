@@ -830,8 +830,8 @@ sub set_template_permissions ($$) {
     my $any = sub { scalar grep { $allow->{$_} } @_ };
     $allow->{menu_group_program}   = 1 if $any->(qw(menu_calendar read_series read_comment menu_create_events menu_notify));
     $allow->{menu_group_operation} = 1 if $any->(qw(read_studio_timeslot_schedule read_schedule read_playout));
-    # Stammdaten von Projekten und Studios: nur globale Admins
-    if ($allow->{is_global_admin}) { $allow->{$_} = 1 for qw(create_project create_studio) }
+    # Stammdaten von Projekten und Studios sowie die globalen Hilfetexte: nur globale Admins
+    if ($allow->{is_global_admin}) { $allow->{$_} = 1 for qw(create_project create_studio edit_help_texts) }
     $allow->{menu_users}           = 1 if $any->(qw(read_members manage_members is_admin));
     $allow->{menu_roles}           = 1 if $allow->{manage_roles};
     $allow->{menu_group_admin}     = 1 if $any->(qw(read_project read_studio menu_users menu_roles read_user_stats edit_help_texts));

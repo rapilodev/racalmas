@@ -446,26 +446,22 @@ function showHistory(project_id, studio_id, series_id, event_id) {
     }).toString());
 }
 
+// Hilfetexte (help-texts.cgi) als Tooltip an die Felder des Editors haengen
 async function loadHelpTexts () {
-    var url = "help-texts.cgi?" + new URLSearchParams({
-        project_id : getProjectId(),
-        studio_id : getStudioId(),
-        action : "get",
-    }).toString();
-    let response = await fetch(url, {
-        method: 'GET',
-        cache: "no-store",
+    const texts = await getJson('help-texts.cgi', {
+        project_id: getProjectId(),
+        studio_id: getStudioId(),
+        action: 'get',
     });
-    let json = await response.json();
-    if (json.error) return showError(json.error);
-    for (let key in json) {
-        let value = json[key];
-        $(`input[name="${key}"]`).hover(function() {
-            $(this).attr("title", value)
-        });
-        $(`textarea[class="${key}"]`).hover(function() {
-            $(this).attr("title", value)
-        });
+    if (!texts || texts.error) return;
+    for (const [key, value] of Object.entries(texts)) {
+        document.querySelectorAll(`#content [name="${CSS.escape(key)}"], #content textarea.${CSS.escape(key)}`)
+            .forEach(el => {
+                if (el.type === 'hidden') return;
+                el.title = value;
+                const label = el.closest('div')?.querySelector('label');
+                if (label && !label.title) label.title = value;
+            });
     }
 }
 
@@ -497,3 +493,4 @@ window.calcms.init_edit_event = async function(el) {
     });
     set_breadcrumb(getEventTitle());
 }
+

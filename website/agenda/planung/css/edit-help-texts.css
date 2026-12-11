@@ -1,3 +1,12 @@
-textarea {
-    width: 100px;
-}
+#help_list { max-width: 60rem; }
+#help_list .hint { margin-bottom: var(--space-sm); }
+#help_list .help-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm); padding: .3rem .6rem; background: var(--panel-bg, inherit); border-radius: 6px; }
+#help_list .help-bar.dirty { outline: 2px solid var(--warn-color, orange); }
+#help_list .help-row { display: grid; grid-template-columns: 14rem 1fr; gap: .2rem var(--space-sm); align-items: start; padding: .5rem 0; border-bottom: 1px solid var(--border-color, #ddd); }
+#help_list .help-row label { font-weight: 600; }
+#help_list .help-row label small { display: block; font-weight: 400; opacity: .6; }
+#help_list .help-row textarea { width: 100%; min-height: 3.2rem; resize: vertical; }
+#help_list .help-row .count { grid-column: 2; justify-self: end; font-size: .75rem; opacity: .6; }
+#help_list .help-row.dirty textarea { outline: 2px solid var(--warn-color, orange); }
+#help_list .help-row.empty label { opacity: .75; }
+@media (max-width: 40rem) { #help_list .help-row { grid-template-columns: 1fr; } #help_list .help-row .count { grid-column: 1; } }

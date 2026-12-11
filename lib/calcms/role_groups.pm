@@ -54,7 +54,7 @@ our @GROUPS = (
     { key => 'structure',
       read   => [qw(read_project read_studio)] },
     { key => 'other',
-      other  => [qw(read_changes undo_changes read_user_stats edit_help_texts)] },
+      other  => [qw(read_changes undo_changes read_user_stats)] },
 );
 
 # Standardrollen fuer neue Studios, von oben nach unten (oben = hoechster Rang).

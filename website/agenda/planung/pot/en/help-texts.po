@@ -10,3 +10,53 @@ msgstr "Table"
 msgid "column"
 msgstr "Column"
 
+
+
+
+msgid "title"
+msgstr "Help texts"
+
+msgid "button_search"
+msgstr "Search"
+
+msgid "label_only_empty"
+msgstr "only fields without text"
+
+msgid "hint_page"
+msgstr "Help texts are shown as tooltips at the fields of the event editor. They apply to all projects and studios in the language \"{0}\". An empty text removes the help text."
+
+msgid "label_changed"
+msgstr "{0} field(s) changed"
+
+msgid "label_no_changes"
+msgstr "no changes"
+
+msgid "button_save_changes"
+msgstr "Save changes"
+
+msgid "button_discard"
+msgstr "discard"
+
+msgid "ask_discard"
+msgstr "Discard all unsaved changes?"
+
+msgid "label_saved"
+msgstr "{0} help text(s) saved"
+
+msgid "label_fallback"
+msgstr "Text from another language: {0}"
+
+msgid "label_empty"
+msgstr "no help text"
+
+msgid "label_no_match"
+msgstr "No matching fields."
+
+msgid "error_not_allowed"
+msgstr "Only global admins edit help texts."
+
+msgid "error_field_unknown"
+msgstr "Unknown field."
+
+msgid "error_too_long"
+msgstr "The text is too long (at most {0} characters)."

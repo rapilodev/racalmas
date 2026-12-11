@@ -484,6 +484,19 @@ SET SESSION sql_mode = @old_sql_mode;
 -- DELETE FROM calcms_project_admins;
 -- ALTER TABLE calcms_users DROP COLUMN global_admin;
 
+-- 2026-12-11 Hilfetexte sind global (fuer alle Projekte und Studios), bearbeiten nur globale Admins.
+-- Je Sprache und Feld bleibt der zuletzt gespeicherte Text (hoechste id).
+-- Vorher pruefen, welche Texte sich je Studio unterscheiden:
+--   SELECT lang, `column`, project_id, studio_id, text FROM calcms_help_texts ORDER BY lang, `column`, id;
+DELETE h FROM calcms_help_texts h
+    JOIN calcms_help_texts n
+      ON n.lang = h.lang AND n.`table` = h.`table` AND n.`column` = h.`column` AND n.id > h.id;
+ALTER TABLE calcms_help_texts
+    DROP COLUMN project_id,
+    DROP COLUMN studio_id,
+    ADD UNIQUE KEY lang_table_column (lang, `table`, `column`);
+ALTER TABLE calcms_roles DROP COLUMN edit_help_texts;
+
 -- Bilder: filename muss eindeutig sein (siehe Abschnitt 5)
 -- SELECT filename, count(*) FROM calcms_images GROUP BY filename HAVING count(*)>1;
 

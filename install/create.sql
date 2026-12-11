@@ -605,7 +605,6 @@ CREATE TABLE `calcms_roles` (
   `delete_audio_recordings` tinyint unsigned NOT NULL,
   `read_playout` tinyint unsigned NOT NULL,
   `create_download` tinyint unsigned NOT NULL,
-  `edit_help_texts` INT(1) UNSIGNED NOT NULL,
   `read_members` tinyint unsigned NOT NULL DEFAULT 0,
   `manage_members` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
@@ -1756,13 +1755,12 @@ UNLOCK TABLES;
 
 CREATE TABLE `calcms_help_texts` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `project_id` INT UNSIGNED NOT NULL,
-  `studio_id` INT UNSIGNED NOT NULL,
   `lang` VARCHAR(5) NOT NULL,
   `table` VARCHAR(45) NOT NULL,
   `column` VARCHAR(45) NOT NULL,
-  `text` TEXT(500) NOT NULL,
-  PRIMARY KEY (`id`));
+  `text` TEXT NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `lang_table_column` (`lang`,`table`,`column`));
 
 ALTER TABLE `calcms`.`calcms_users`
 CHANGE COLUMN `name` `name` VARCHAR(100) NOT NULL ,
