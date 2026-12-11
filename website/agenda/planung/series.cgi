@@ -240,18 +240,17 @@ sub delete_series {
         unless project::is_series_assigned($config, $entry) == 1;
 
     local $config->{access}->{write} = 1;
-    if ($entry->{series_id} ne '') {
-        my $result = series::delete($config, $entry);
-
-        user_stats::increase($config, 'delete_series', {
-            uac::set($entry, 'project_id', 'studio_id', 'series_id'),
-            user => $params->{presets}->{user}
-        });
-    }
+    # 'deleted' oder 'unassigned' (Reihe bleibt fuer andere Projekte/Studios erhalten)
+    my $result = series::delete($config, $entry) // 'deleted';
+    user_stats::increase($config, 'delete_series', {
+        uac::set($entry, 'project_id', 'studio_id', 'series_id'),
+        user => $params->{presets}->{user}
+    });
 
     return uac::json({
         "entry" => { uac::set($params, 'project_id', 'studio_id', 'series_id') },
-        "status" => "series deleted"
+        "status" => "series deleted",
+        "result" => $result,
     });
 }
 
@@ -638,29 +637,35 @@ sub list_series {
     my $params = $request->{params}->{checked};
     my $permissions = $request->{permissions};
     require_permission($request, 'read_series');
-    my $studios = studios::get($config, {
-        uac::set($params, 'project_id', 'studio_id')
-    });
 
-    my $studio_by_id = {};
-    for my $studio (@$studios) {
-        $studio_by_id->{ $studio->{id} } = $studio;
-    }
-    my $studio = $studio_by_id->{ $params->{studio_id} };
-
-    my $series_conditions = { uac::set($params, 'project_id', 'studio_id'), };
-    my $series = series::get_event_age($config, $series_conditions);
-
+    # Gruppen: aktiv (geplant oder letzte Sendung <= 30 Tage), ohne Sendungen, Archiv
+    my $series = series::get_event_age($config, { uac::set($params, 'project_id', 'studio_id') });
+    my %groups = (active => [], empty => [], archive => []);
     for my $serie (@$series) {
         next unless $serie->{series_id};
-        if ($serie->{days_over} > 30) {
-            $serie->{is_old} = 1;
-        } else {
-            $serie->{is_new} = 1;
+        for my $key ('next_start', 'last_start') {
+            $serie->{$key} = substr($serie->{$key}, 0, 16) if defined $serie->{$key};
         }
+        my $group
+            = $serie->{has_single_events}   ? 'active'
+            : $serie->{next_start}          ? 'active'
+            : !$serie->{event_count}        ? 'empty'
+            : $serie->{days_over} <= 30     ? 'active'
+            :                                 'archive';
+        $serie->{is_planned} = 1 if $serie->{next_start};
+        push @{ $groups{$group} }, $serie;
     }
-    my @series = sort {lc $a->{series_name} cmp lc $b->{series_name}} @$series;
-    $params->{series} = \@series;
+    for my $group (keys %groups) {
+        my @sorted = sort {
+            ($b->{has_single_events} // 0) <=> ($a->{has_single_events} // 0)
+                || lc($a->{series_name} // '') cmp lc($b->{series_name} // '')
+        } @{ $groups{$group} };
+        $params->{"series_$group"} = \@sorted;
+        $params->{"count_$group"}  = scalar @sorted;
+    }
+    $params->{count_all} = scalar map { @$_ } values %groups;
+    # Gesamtliste (z. B. fuer template=series-names.html)
+    $params->{series} = [ sort { lc($a->{series_name} // '') cmp lc($b->{series_name} // '') } map { @$_ } values %groups ];
 
     $params->{image} =
       studios::getImageById($config, { project_id => $params->{project_id}, studio_id => $params->{studio_id} })

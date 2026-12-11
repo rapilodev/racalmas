@@ -6,7 +6,7 @@
   // ==========================================
   const CONFIG = {
     birdCount: 10,                 // Maximale Anzahl gleichzeitiger Vögel
-    idleTimeoutMs: 600,          // Stillstandszeit bis zum Start (60.000 ms = 60s)
+    idleTimeoutMs: 60000,          // Stillstandszeit bis zum Start (60.000 ms = 60s)
     initialDelayMs: 1200,          // Verzögerung nach Stillstand bis zum ersten Vogel (ms)
     spawnIntervalMs: 3400,         // Zeitabstand zwischen weiteren Spawns (ms)
     stayDurationMinMs: 28000,      // Minimale Verweildauer auf Elementen (ms)

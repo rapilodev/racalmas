@@ -1,14 +1,20 @@
 if (window.namespace_list_series_js) throw "stop"; window.namespace_list_series_js = true;
 "use strict";
 
-function addSeries() {
-    $('#add-series').toggle();
-    $('#edit_new').toggle();
-    return false;
+// Sendereihen-Übersicht: Gruppen aktiv / ohne Sendungen / Archiv, Suche über alle Gruppen,
+// Sortierung und aufgeklappte Gruppen werden je Browser gemerkt.
+const SERIES_LIST_KEY = 'calcms.series.list';
+
+function seriesListState() {
+    try { return JSON.parse(localStorage.getItem(SERIES_LIST_KEY)) || {}; } catch (e) { return {}; }
 }
 
-function showSeries(project_id, studio_id, series_id, tab) {
-    loadUrl( "series.cgi?" + new URLSearchParams({
+function saveSeriesListState(patch) {
+    try { localStorage.setItem(SERIES_LIST_KEY, JSON.stringify({ ...seriesListState(), ...patch })); } catch (e) {}
+}
+
+function showSeries(project_id, studio_id, series_id, tab = '') {
+    loadUrl("series.cgi?" + new URLSearchParams({
         action: "show_series",
         project_id: project_id,
         studio_id: studio_id,
@@ -16,46 +22,122 @@ function showSeries(project_id, studio_id, series_id, tab) {
     }).toString() + tab);
 }
 
-function view_series_details(project_id, studio_id, series_id) {
-    var elem=$('.series_details_'+series_id).prev();
-    if(elem.hasClass('active')){
-        elem.removeClass('active');
-        $('.series_details_'+series_id).slideToggle(
-            () =>  $('#series_details_'+series_id).html('')
-        );
-    } else {
-        elem.addClass('active');
-        showSeries(project_id,studio_id,series_id);
-    }
+// Neue Sendereihe im Dialog (wie Projekte/Studios); danach direkt zur neuen Reihe
+function addSeries() {
+    const button = document.getElementById('add-series');
+    if (!button) return;
+    const ui = showFormDialog({
+        title: escapeHtml(tr('title_new_series')),
+        width: 'min(34rem, 94vw)',
+        content: formField('series_name', tr('label_name'), '', 'required maxlength="100"')
+            + formField('title', tr('label_title'), '', 'maxlength="100"'),
+        buttons: { [tr('button_create')]: () => ui.submit(), [tr('button_cancel')]: closeDialog },
+    }, async form => {
+        const json = await postJson('series.cgi', new URLSearchParams({
+            ...formValues(form),
+            action: 'create_series',
+            project_id: getProjectId(),
+            studio_id: getStudioId(),
+            image: button.dataset.image || '',
+        }));
+        // Fehler zeigt postJson selbst an; der Dialog bleibt dann offen
+        if (!json) return;
+        if (json.status != 'series created') return showError(tr('label_error'));
+        closeDialog();
+        showInfo(tr('label_series_created'));
+        showSeries(json.entry.project_id, json.entry.studio_id, json.entry.series_id);
+    });
 }
 
-function clearSearch() {
-    $('#searchField').val('');
-    searchEvents();
+// Sortierung innerhalb jeder Gruppe; Einzelsendungen bleiben vorn
+function sortSeries(by) {
+    const cmp = {
+        name: (a, b) => a.dataset.name.localeCompare(b.dataset.name, undefined, { sensitivity: 'base' }),
+        // nächste Sendung: früheste zuerst, ohne Termin ans Ende
+        next: (a, b) => (a.dataset.next || '9999').localeCompare(b.dataset.next || '9999'),
+        // letzte Sendung: jüngste zuerst
+        last: (a, b) => (b.dataset.last || '').localeCompare(a.dataset.last || ''),
+    }[by] || (() => 0);
+    document.querySelectorAll('#content .series-grid').forEach(grid => {
+        const cards = [...grid.querySelectorAll('.series-card')];
+        cards.sort((a, b) =>
+            (b.classList.contains('single') - a.classList.contains('single'))
+            || cmp(a, b)
+            || a.dataset.name.localeCompare(b.dataset.name, undefined, { sensitivity: 'base' }));
+        cards.forEach(card => grid.appendChild(card));
+    });
 }
 
-async function createSeries(form) {
-    var formData = new FormData(form.get(0));
-    formData.append("action", "create_series");
-    // postJson zeigt Fehler des Servers selbst an
-    let json = await postJson("series.cgi", new URLSearchParams(formData));
-    if (!json) return;
-    if (json.status != "series created") return showError(tr('label_error'));
-    showSeries(json.entry.project_id, json.entry.studio_id, json.entry.series_id);
-    $('#add-series').show();
+// Suche über Name, Titel; bei Treffern werden zugeklappte Gruppen geöffnet
+function filterSeries(query) {
+    query = (query || '').trim().toLowerCase();
+    let total = 0;
+    document.querySelectorAll('#content .series-group').forEach(group => {
+        let hits = 0;
+        group.querySelectorAll('.series-card').forEach(card => {
+            const match = !query || card.textContent.toLowerCase().includes(query);
+            card.hidden = !match;
+            if (match) hits++;
+        });
+        total += hits;
+        group.hidden = query && !hits;
+        const count = group.querySelector('.count');
+        if (count) count.textContent = query ? `${hits} / ${group.querySelectorAll('.series-card').length}` : group.querySelectorAll('.series-card').length;
+        if (group.tagName === 'DETAILS') {
+            const open = query ? hits > 0 : !!seriesListState().open?.[group.dataset.group];
+            // programmatisches Öffnen nicht als Nutzerwahl speichern (toggle kommt asynchron)
+            if (group.open !== open) { group.dataset.auto = '1'; group.open = open; }
+        }
+    });
+    document.querySelectorAll('#content .series-group > .empty').forEach(p => p.hidden = !!query);
+    document.getElementById('no-results').hidden = !query || total > 0;
 }
 
 // init function
 window.calcms ??= {};
-window.calcms.init_list_series = function(el) {
-    search.onInput = (query) => {
-        const elems = document.querySelectorAll("#newSeries a, #oldSeries a");
-        query = query.toLowerCase();
-        elems.forEach(elem => {
-            const text = elem.textContent.toLowerCase();
-            elem.style.display = text.includes(query) ? "" : "none";
+window.calcms.init_list_series = async function($el) {
+    // initComponents übergibt ein jQuery-Objekt
+    const el = $el?.jquery ? $el.get(0) : $el;
+    await loadLocalization();
+    const state = seriesListState();
+    document.getElementById('add-series')?.addEventListener('click', addSeries);
+
+    // Initialen für Karten ohne (oder mit kaputtem) Bild
+    el.querySelectorAll('.series-card').forEach(card => {
+        const fallback = card.querySelector('.thumb-fallback');
+        fallback.textContent = initials(card.dataset.name);
+        card.querySelector('.thumb img')?.addEventListener('error', function () {
+            this.hidden = true;
+            fallback.hidden = false;
         });
-    };
+    });
+    formatDates(el);
+
+    // Gruppen: Zustand merken (nur ohne Suche)
+    el.querySelectorAll('details.series-group').forEach(group => {
+        const open = !!state.open?.[group.dataset.group];
+        if (group.open !== open) { group.dataset.auto = '1'; group.open = open; }
+        group.addEventListener('toggle', () => {
+            if (group.dataset.auto) { delete group.dataset.auto; return; }
+            saveSeriesListState({ open: { ...seriesListState().open, [group.dataset.group]: group.open } });
+        });
+    });
+
+    const sort = document.getElementById('sort-series');
+    sort.value = ['name', 'next', 'last'].includes(state.sort) ? state.sort : 'name';
+    sortSeries(sort.value);
+    sort.addEventListener('change', () => {
+        sortSeries(sort.value);
+        saveSeriesListState({ sort: sort.value });
+    });
+
+    const search = document.getElementById('search');
+    search.onInput = filterSeries;
+
+    // "/" springt in die Suche
+    document.addEventListener('keydown', e => {
+        if (e.key !== '/' || e.target.closest?.('input, textarea, select, search-input, [contenteditable]')) return;
+        e.preventDefault();
+        search.shadowRoot?.querySelector('input')?.focus();
+    });
 };
-
-

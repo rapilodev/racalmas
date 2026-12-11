@@ -260,17 +260,10 @@ sub delete($$) {
         }
     );
 
-    #delete series
-
-    my $series_assignments = project::get_series_assignments(
-        $config,
-        {
-            series_id => $series_id
-        }
-    );
-    if (scalar @$series_assignments > 1) {
-        AssignError->throw(error=> "do not delete series, due to assigned to other project or studio");
-    }
+    # Reihe selbst nur löschen, wenn sie keinem anderen Projekt/Studio mehr zugeordnet ist
+    # (vorher: Fehler erst bei > 1 verbleibenden Zuordnungen, bei genau einer wurde sie trotzdem gelöscht)
+    my $series_assignments = project::get_series_assignments($config, { series_id => $series_id });
+    return 'unassigned' if @$series_assignments > 0;
 
     $bind_values = [$series_id];
     $query       = qq{
@@ -279,7 +272,7 @@ sub delete($$) {
     };
 
     db::put($dbh, $query, $bind_values);
-    return;
+    return 'deleted';
 }
 
 # get users directly assigned to project, studio, series (editors)
@@ -644,7 +637,10 @@ sub get_event_age($$) {
         s.title,
         s.has_single_events has_single_events,
         (to_days(now())-to_days(max(e.start))) days_over,
-        s.image
+        s.image,
+        count(e.id) event_count,
+        min(case when e.start >= now() then e.start end) next_start,
+        max(case when e.start <  now() then e.start end) last_start
         from      calcms_project_series ps
         left join calcms_series s         on ps.series_id=s.id
         left join calcms_series_events se on s.id=se.series_id
@@ -1179,3 +1175,5 @@ sub update_recurring_event($$) {
 
 #do not delete last line!
 1;
+
+

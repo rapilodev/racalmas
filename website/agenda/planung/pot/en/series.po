@@ -369,3 +369,63 @@ msgstr "Schedule deleted"
 
 msgid "label_episodes_rebuilt"
 msgstr "Episode numbers rebuilt ({0} events changed)"
+
+msgid "label_next"
+msgstr "next"
+
+msgid "label_last"
+msgstr "last"
+
+msgid "label_events"
+msgstr "events"
+
+msgid "label_no_events"
+msgstr "no events"
+
+msgid "label_sort"
+msgstr "Sort by"
+
+msgid "label_sort_name"
+msgstr "Name"
+
+msgid "label_sort_next"
+msgstr "next event"
+
+msgid "label_sort_last"
+msgstr "last event"
+
+msgid "label_group_active"
+msgstr "Active"
+
+msgid "label_group_empty"
+msgstr "Without events"
+
+msgid "label_group_archive"
+msgstr "Archive"
+
+msgid "hint_group_empty"
+msgstr "Series without any assigned event yet."
+
+msgid "hint_group_archive"
+msgstr "Nothing planned and the last event is more than 30 days ago."
+
+msgid "label_no_active_series"
+msgstr "No active series."
+
+msgid "label_no_results"
+msgstr "No matching series."
+
+msgid "title_new_series"
+msgstr "New series"
+
+msgid "label_series_created"
+msgstr "Series created"
+
+msgid "ask_delete_series"
+msgstr "Delete series \"{0}\"?"
+
+msgid "hint_delete_series"
+msgstr "Schedules and members will be removed. Assigned events are kept but no longer belong to any series."
+
+msgid "label_series_unassigned"
+msgstr "Series removed from this studio (still used in other studios)"

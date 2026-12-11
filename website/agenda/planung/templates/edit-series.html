@@ -514,7 +514,8 @@
     <!-- delete series -->
     <TMPL_IF .allow.delete_series>
         <button class="delete"
-            onclick="commitDeleteSeries('<TMPL_VAR .project_id>','<TMPL_VAR .studio_id>','<TMPL_VAR .series_id>');return false;"
+            data-name="<TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF>"
+            onclick="commitDeleteSeries('<TMPL_VAR .project_id escape=js>','<TMPL_VAR .studio_id escape=js>','<TMPL_VAR .series_id escape=js>',this.dataset.name);return false;"
             title="<TMPL_VAR .loc.label_delete_series>"
         >
             <sprite-icon name="delete"></sprite-icon>

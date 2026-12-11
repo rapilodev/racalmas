@@ -208,11 +208,11 @@ async function editSeriesMembers(btn) {
     });
 }
 
-function commitDeleteSeries(project_id, studio_id, series_id) {
-    var loc = getLocalization();
+function commitDeleteSeries(project_id, studio_id, series_id, name) {
     commitAction(
-        loc["button_remove_series"],
+        tr('ask_delete_series', name || series_id) + ' ' + tr('hint_delete_series'),
         async function() {
+            closeDialog();
             let json = await postJson("series.cgi", {
                 action: "delete_series",
                 project_id: project_id,
@@ -220,8 +220,8 @@ function commitDeleteSeries(project_id, studio_id, series_id) {
                 series_id: series_id,
             });
             if (!json) return;
-            showInfo(tr('label_series_deleted'));
-            // die geloeschte Reihe gibt es nicht mehr: zur Liste
+            showInfo(tr(json.result === 'unassigned' ? 'label_series_unassigned' : 'label_series_deleted'));
+            // die geloeschte Reihe gibt es hier nicht mehr: zur Liste
             loadUrl("series.cgi?" + new URLSearchParams({ action: "list_series", project_id, studio_id }).toString());
         }
     );

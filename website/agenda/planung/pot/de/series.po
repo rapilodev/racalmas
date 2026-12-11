@@ -379,3 +379,63 @@ msgstr "Sendeplan gelöscht"
 
 msgid "label_episodes_rebuilt"
 msgstr "Folgennummern neu vergeben ({0} Sendungen geändert)"
+
+msgid "label_next"
+msgstr "nächste"
+
+msgid "label_last"
+msgstr "zuletzt"
+
+msgid "label_events"
+msgstr "Sendungen"
+
+msgid "label_no_events"
+msgstr "keine Sendungen"
+
+msgid "label_sort"
+msgstr "Sortierung"
+
+msgid "label_sort_name"
+msgstr "Name"
+
+msgid "label_sort_next"
+msgstr "nächste Sendung"
+
+msgid "label_sort_last"
+msgstr "letzte Sendung"
+
+msgid "label_group_active"
+msgstr "Aktiv"
+
+msgid "label_group_empty"
+msgstr "Ohne Sendungen"
+
+msgid "label_group_archive"
+msgstr "Archiv"
+
+msgid "hint_group_empty"
+msgstr "Sendereihen, denen noch keine Sendung zugeordnet ist."
+
+msgid "hint_group_archive"
+msgstr "Keine Sendung geplant und die letzte liegt mehr als 30 Tage zurück."
+
+msgid "label_no_active_series"
+msgstr "Keine aktiven Sendereihen."
+
+msgid "label_no_results"
+msgstr "Keine passenden Sendereihen."
+
+msgid "title_new_series"
+msgstr "Neue Sendereihe"
+
+msgid "label_series_created"
+msgstr "Sendereihe angelegt"
+
+msgid "ask_delete_series"
+msgstr "Sendereihe „{0}“ löschen?"
+
+msgid "hint_delete_series"
+msgstr "Sendepläne und Mitglieder werden entfernt. Zugeordnete Sendungen bleiben erhalten, gehören danach aber zu keiner Sendereihe mehr."
+
+msgid "label_series_unassigned"
+msgstr "Sendereihe aus diesem Studio entfernt (in anderen Studios weiter vorhanden)"

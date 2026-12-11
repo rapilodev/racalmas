@@ -4,80 +4,56 @@
     data-region="<TMPL_VAR loc.region escape=js>"
 >
 <div class="sidebar nav">
-    <button onclick="$('#oldSeries').slideToggle()" class="toggle-rotate">
-        <TMPL_VAR .loc.button_old_series>
-        <sprite-icon name="arrow-up" ></sprite-icon>
+    <TMPL_IF .allow.create_series>
+    <button id="add-series" type="button" data-image="<TMPL_VAR .image>">
+        <sprite-icon name="create"></sprite-icon><TMPL_VAR .loc.button_add_series>
     </button>
+    </TMPL_IF>
+    <search-input id="search" placeholder="<TMPL_VAR .loc.label_search>" label="<TMPL_VAR .loc.label_search>"></search-input>
+
+    <label class="sort-series">
+        <span class="field-label"><TMPL_VAR .loc.label_sort></span>
+        <select id="sort-series">
+            <option value="name"><TMPL_VAR .loc.label_sort_name></option>
+            <option value="next"><TMPL_VAR .loc.label_sort_next></option>
+            <option value="last"><TMPL_VAR .loc.label_sort_last></option>
+        </select>
+    </label>
+
 </div>
 
-<!-- container -->
 <div id="container" class="scrollable"
     <TMPL_IF .getBack>data-get-back="true"</TMPL_IF>
 >
-    <div id="newSeries" class="series new">
-    <TMPL_LOOP series><TMPL_IF is_new>
-        <a class="panel"
-            onclick="view_series_details('<TMPL_VAR .project_id escape=js>','<TMPL_VAR .studio_id escape=js>','<TMPL_VAR series_id escape=js>')"
-            href="series.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&series_id=<TMPL_VAR series_id>&action=show_series"
-        >
-        <div class="series-name"><TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF></div>
-        <TMPL_IF title><div class="series-title"><TMPL_VAR title></div></TMPL_IF>
-        </a>
-    </TMPL_IF></TMPL_LOOP>
-    </div>
-    
-    <div id="oldSeries" class="series old" style="display:none;">
-    <TMPL_LOOP series><TMPL_IF is_old>
-        <a class="panel"
-            onclick="view_series_details('<TMPL_VAR .project_id escape=js>','<TMPL_VAR .studio_id escape=js>','<TMPL_VAR series_id escape=js>')"
-            href="series.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&series_id=<TMPL_VAR series_id>&action=show_series"
-        >
-        <div class="series-name"><TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF></div>
-        <TMPL_IF title><div class="series-title"><TMPL_VAR title></div></TMPL_IF>
-        </a>
-    </TMPL_IF></TMPL_LOOP>
-    </div>
+    <section class="series-group" data-group="active">
+        <h3><TMPL_VAR .loc.label_group_active> <span class="count"><TMPL_VAR .count_active></span></h3>
+        <div class="series-grid">
+            <TMPL_LOOP series_active><TMPL_INCLUDE list-series-card.html></TMPL_LOOP>
+        </div>
+        <TMPL_UNLESS .count_active><p class="empty"><TMPL_VAR .loc.label_no_active_series></p></TMPL_UNLESS>
+    </section>
 
-</div>
-<!-- container end-->
-
-<div class="sidebar action">
-    <search-input id="search" placeholder="<TMPL_VAR loc.label_search>"></search-input>
-
-    <button id="add-series" onclick="addSeries('<TMPL_VAR series_name escape=js>')">
-       <sprite-icon name="add"></sprite-icon><TMPL_VAR .loc.button_add_series>
-   </button>
-
-    <!-- create a new series -->
-    <TMPL_IF .allow.create_series>
-    <div id="edit_new" class="editor panel" style="display:none;">
-        <form id="add_series" method="post" action="series.cgi">
-            <input type="hidden" name="project_id" value="<TMPL_VAR .project_id>">
-            <input type="hidden" name="studio_id" value="<TMPL_VAR .studio_id>">
-            <input type="hidden" name="image" value="<TMPL_VAR .image>">
-
-            <div class="formField">
-                <label><TMPL_VAR .loc.label_name></label>
-                <input name="series_name" placeholder=" ">
-            </div>
-
-            <div class="formField">
-                <label><TMPL_VAR .loc.label_title></label>
-                <input name="title" placeholder=" ">
-            </div>
-
-            <div class="formField">
-                <button class="primary"
-                    onclick="createSeries($('form#add_series'));return false"
-                    ><TMPL_VAR .loc.button_create></button>
-
-                <button onclick="$('#edit_new').hide();$('#add-series').show();return false;"
-                    ><TMPL_VAR .loc.button_cancel></button>
-            </div>
-        </form>
-    </div>
+    <TMPL_IF .count_empty>
+    <details class="series-group" data-group="empty">
+        <summary><h3><TMPL_VAR .loc.label_group_empty> <span class="count"><TMPL_VAR .count_empty></span></h3></summary>
+        <p class="hint"><TMPL_VAR .loc.hint_group_empty></p>
+        <div class="series-grid">
+            <TMPL_LOOP series_empty><TMPL_INCLUDE list-series-card.html></TMPL_LOOP>
+        </div>
+    </details>
     </TMPL_IF>
 
+    <TMPL_IF .count_archive>
+    <details class="series-group" data-group="archive">
+        <summary><h3><TMPL_VAR .loc.label_group_archive> <span class="count"><TMPL_VAR .count_archive></span></h3></summary>
+        <p class="hint"><TMPL_VAR .loc.hint_group_archive></p>
+        <div class="series-grid">
+            <TMPL_LOOP series_archive><TMPL_INCLUDE list-series-card.html></TMPL_LOOP>
+        </div>
+    </details>
+    </TMPL_IF>
+
+    <p id="no-results" class="empty" hidden><TMPL_VAR .loc.label_no_results></p>
 </div>
 </main>
 </body>
