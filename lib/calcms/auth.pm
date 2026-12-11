@@ -52,15 +52,16 @@ sub login($$$) {
     return create_cookie($session_id, '+' . $timeout . 'm');
 }
 
+# Abmelden: Sitzung beenden, Cookie im Browser löschen (im selben Redirect, sonst bleibt es bestehen)
+# und zur aufgerufenen Seite ohne Parameter umleiten (dort erscheint das Anmeldeformular).
 sub logout($) {
     my ($config) = @_;
-    my $session_id = read_cookie();
-    delete_session($config, $session_id);
-    delete_cookie();
+    my $session_id = eval { read_cookie() };      # ohne Cookie: trotzdem sauber umleiten
+    delete_session($config, $session_id) if defined $session_id;
     my $uri = params::get_uri() || '';
     $uri =~ s/\?.*//;
-    return CGI::Simple->new()->redirect($uri);
-    return;
+    $uri ||= './';
+    return CGI::Simple->new()->redirect(-uri => $uri, -cookie => delete_cookie());
 }
 
 #read and write data from browser, http://perldoc.perl.org/CGI/Cookie.html
@@ -86,13 +87,13 @@ sub read_cookie() {
 }
 
 sub delete_cookie() {
-    my $cookie = CGI::Cookie->new(
+    return CGI::Cookie->new(
         -name    => 'sessionID',
         -value   => '',
-        -expires => '+1s',
+        -expires => '-1d',
         -secure   => 1,
         -samesite => "Lax"
-   )->bake;
+    );
 }
 
 # read and write server-side session data
@@ -308,3 +309,5 @@ Content-type:text/html
 
 #do not delete last line!
 1;
+
+

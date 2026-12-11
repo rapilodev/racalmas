@@ -906,16 +906,21 @@ sub init{
         my $session = try {
             return auth::get_session($config, $params);
         } catch {
-            if (blessed $_ and $_->isa('AuthError')) {
+            if (blessed $_ and $_->isa('LogoutDone')) {
+                # Redirect wurde bereits ausgegeben (auth::logout) - keine zweite Antwort anhängen,
+                # sonst landet das Anmeldeformular samt Kopfzeilen als Text im Body
+                $error = ' ';
+            } elsif (blessed $_ and $_->isa('AuthError')) {
                 if(params::is_json){
                     $error = "json login error";
                 } else {
                     $error = auth::show_login_form($config, '', $_->message // $_->error);
                 }
             } else {
-                $error = $_->message;
+                $error = blessed $_ ? ($_->message // $_->error) : "$_";
             }
         };
+        return '' if defined $error && $error eq ' ';
         return $error if $error;
         $params = $session->{params};
 
@@ -968,6 +973,8 @@ sub missing {
 
 #do not delete last line!
 1;
+
+
 
 
 
