@@ -556,10 +556,14 @@ sub save_event {
 
     local $config->{access}->{write} = 1;
 
-    if ($entry->{content_format} ne 'markdown'){
+    # Wiki-Sprache ist nicht mehr im Formular: massgeblich ist das gespeicherte Format der Sendung.
+    # Creole-Texte werden beim Speichern nach Markdown umgewandelt (nur die mitgeschickten Felder).
+    my $content_format = $entry->{content_format} // $event->{content_format} // '';
+    if ($content_format ne 'markdown' && (defined $entry->{content} || defined $entry->{topic})) {
         $entry->{content_format} = 'markdown';
-        $entry->{content} = markup::creole_to_markdown($entry->{content});
-        $entry->{topic} = markup::creole_to_markdown($entry->{topic});
+        for my $field ('content', 'topic') {
+            $entry->{$field} = markup::creole_to_markdown($entry->{$field}) if defined $entry->{$field};
+        }
     }
 
     #update content
@@ -788,3 +792,5 @@ sub check_params {
     
     return $checked;
 }
+
+

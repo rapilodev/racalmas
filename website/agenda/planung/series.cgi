@@ -284,7 +284,13 @@ sub save_series {
                                              series_id => $entry->{predecessor_id} }) };
     }
 
-    if (($entry->{content_format} // '') eq "markdown") {
+    # Wiki-Sprache ist nicht mehr im Formular: gespeichertes Format der Reihe verwenden
+    my $content_format = $entry->{content_format};
+    if (!defined $content_format && $entry->{series_id}) {
+        my ($current) = @{ series::get($config, { uac::set($entry, 'project_id', 'studio_id', 'series_id') }) };
+        $content_format = $current->{content_format} if $current;
+    }
+    if (($content_format // '') eq "markdown") {
         $entry->{html_content} = markup::markdown_to_html($entry->{content});
     } else {
         $entry->{html_content} = markup::creole_to_html($entry->{content});

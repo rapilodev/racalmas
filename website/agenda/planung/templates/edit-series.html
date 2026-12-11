@@ -134,13 +134,6 @@
                 <TMPL_LOOP predecessor_options><option value="<TMPL_VAR id>"<TMPL_IF selected> selected</TMPL_IF>><TMPL_VAR name></option></TMPL_LOOP>
             </select>
         </div>
-        <div>
-            <label><TMPL_VAR .loc.template_content_format></label>
-            <select name="content_format">
-                <option value="creole"<TMPL_IF content_format_creole> selected="selected"</TMPL_IF>><TMPL_VAR .loc.template_content_format_creole></option>
-                <option value="markdown"<TMPL_IF content_format_markdown> selected="selected"</TMPL_IF>><TMPL_VAR .loc.template_content_format_markdown></option>
-            </select>
-        </div>
     </div>
 
 </div>
