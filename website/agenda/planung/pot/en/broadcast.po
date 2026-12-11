@@ -181,3 +181,8 @@ msgstr "excerpt is too long. for longer text please use the field «Current Topi
 msgid "button_copy_to_clipboard"
 msgstr "copy to clipboard"
 
+
+
+
+msgid "label_copied"
+msgstr "Copied to clipboard"

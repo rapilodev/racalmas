@@ -187,3 +187,8 @@ msgstr "Auszug ist zu lang. Für längeren Text bitte das Feld «aktuelle Themen
 
 msgid "button_copy_to_clipboard"
 msgstr "in Zwischenablage kopieren"
+
+
+
+msgid "label_copied"
+msgstr "In die Zwischenablage kopiert"

@@ -7,14 +7,11 @@
 <link href="css/comments.css" rel="preload" as="style" onload="this.rel='stylesheet'">
 <link href="css/image.css" rel="preload" as="style" onload="this.rel='stylesheet'">
      
-<!-- for edit series-->
-<script src="js/list-series.js" type="text/javascript " defer></script>
-<script src="js/select-series.js" type="text/javascript " defer></script>
-<script src="js/edit-event.js" type="text/javascript " defer></script>
-<script src="js/select-event.js" type="text/javascript " defer></script>
-<script src="js/comment.js" type="text/javascript " defer></script>
-
-<script src="js/image.js" type="text/javascript " defer></script>
+<script src="js/select-series.js" type="text/javascript" defer></script>
+<script src="js/edit-event.js" type="text/javascript" defer></script>
+<script src="js/select-event.js" type="text/javascript" defer></script>
+<script src="js/comment.js" type="text/javascript" defer></script>
+<script src="js/image.js" type="text/javascript" defer></script>
 
 <!-- TODO: move to edit-event.js -->
 <script defer>
@@ -71,7 +68,7 @@ document.addEventListener("DOMContentLoaded",
     <TMPL_IF series_id>
         <TMPL_IF .allow.read_series>
         <button
-            onclick="view_series_details('<TMPL_VAR .project_id escape=js>','<TMPL_VAR .studio_id escape=js>','<TMPL_VAR series_id escape=js>')"
+            onclick="loadUrl('series.cgi?action=show_series&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>')"
         ><sprite-icon name="edit"></sprite-icon><TMPL_VAR .loc.button_edit_series></button>
         </TMPL_IF>
     </TMPL_IF>
@@ -271,7 +268,7 @@ document.addEventListener("DOMContentLoaded",
 
             <div>
                 <label><TMPL_VAR .loc.label_end></label>
-                <span id="end_date" class="date fmtdatetime" name="end_date" ><TMPL_VAR end></span>
+                <span id="end_date" class="date"><TMPL_VAR end></span>
             </div>
         </div>
         <TMPL_ELSE>
@@ -351,7 +348,7 @@ document.addEventListener("DOMContentLoaded",
     </div>
 
     <!-- edit event content -->
-    <div id="edit_content_<TMPL_VAR event_id>" class="edit_event form-group" />
+    <div id="edit_content_<TMPL_VAR event_id>" class="edit_event form-group">
         <div id="excerpt">
             <label><TMPL_VAR .loc.label_excerpt></label>
             <TMPL_IF .allow.update_event_field_excerpt>
@@ -391,7 +388,7 @@ document.addEventListener("DOMContentLoaded",
 
         <div>
             <label><TMPL_VAR .loc.label_description></label>
-            <TMPL_IF .allow.update_event_field_description>
+            <TMPL_IF .allow.update_event_field_content>
                 <textarea name="content" placeholder=" "><TMPL_VAR content></textarea>
             <TMPL_ELSE>
                 <TMPL_VAR html_content escape=none>
@@ -417,9 +414,9 @@ document.addEventListener("DOMContentLoaded",
             </TMPL_IF>
         </div>
 
-    </div>
-    </form>
-</div>
+    </div><!-- edit_content -->
+</div><!-- edit_event -->
+</form>
 
 <TMPL_IF .allow.read_comment>
 <div id="comments" class="panel">
@@ -477,7 +474,7 @@ document.addEventListener("DOMContentLoaded",
     <TMPL_UNLESS new_event>
     <TMPL_IF .allow.update_event>
         <button class="text"
-            onclick="selectRerun('rerunEventId', <TMPL_VAR start_date>)"
+            onclick="selectRerun('rerunEventId', '<TMPL_VAR start_date escape=js>')"
         ><sprite-icon name="rerun"></sprite-icon><TMPL_VAR .loc.button_rerun></button>
     </TMPL_IF>
     </TMPL_UNLESS>
@@ -516,7 +513,7 @@ document.addEventListener("DOMContentLoaded",
     </TMPL_UNLESS>
 
     <TMPL_IF modified_at>
-        <label><TMPL_VAR .loc.label_modified_at> <TMPL_VAR modified_at> <TMPL_VAR .loc.label_modified_by> <TMPL_VAR modified_by>.</span>
+        <div class="hint modified"><TMPL_VAR .loc.label_modified_at> <span class="fmt-datetime"><TMPL_VAR modified_at></span> <TMPL_VAR .loc.label_modified_by> <TMPL_VAR modified_by></div>
     </TMPL_IF>
 
 </div> <!--  sidebar -->

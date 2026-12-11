@@ -145,8 +145,7 @@ async function changeSeries(seriesId) {
         event_id : eventId,
         new_series_id: newSeriesId,
     });
-    console.log(json)
-    assert(json, "error on post")
+    if (!json) return false;
     loadUrl("broadcast.cgi?" + new URLSearchParams({
         action: "edit",
         project_id : projectId,
@@ -249,21 +248,22 @@ function getEventTitle(){
     return result;}
 
 
-function copyEventToClipboard() {
-    var text = $('textarea[name="excerpt"]').val()+"\n";
-    if ($('textarea[name="user_excerpt"]').val()) text += $('textarea[name="user_excerpt"]').val()+"\n";
-    text += $('textarea[name="topic"]').val()+"\n\n";
-    text += $('textarea[name="content"]').val()+"\n";
-
-    text = '<textarea style="none" id="clipboard">' + text + '</textarea>';
-    $('body').append(text);
-
-    var copyText = document.getElementById('clipboard');
-    copyText.select();
-    copyText.setSelectionRange(0, 99999);
-    document.execCommand("copy");
-    $(copyText).remove();
-    showInfo("copied");
+async function copyEventToClipboard() {
+    const val = name => document.querySelector(`#edit_event textarea[name="${name}"]`)?.value || '';
+    const text = [val('excerpt'), val('user_excerpt'), val('topic'), '', val('content')]
+        .filter((v, i) => v || i === 3).join("\n").trim() + "\n";
+    // Text nicht mehr als HTML einfügen (Inhalte mit </textarea> konnten Markup/Skripte einschleusen)
+    try {
+        await navigator.clipboard.writeText(text);
+    } catch (e) {
+        const area = document.createElement('textarea');
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        area.remove();
+    }
+    showInfo(tr('label_copied'));
 }
 
 function listEvents(project_id, studio_id, series_id) {
@@ -275,8 +275,6 @@ function listEvents(project_id, studio_id, series_id) {
 }
 
 function deleteFromSchedule(project_id, studio_id, series_id, start) {
-    console.log(start)
-    //alert(start);
     loadUrl( 'series.cgi?' + new URLSearchParams({
         action: 'show_series',
         project_id: project_id,
@@ -307,12 +305,13 @@ async function loadEvent(projectId,studioId,seriesId,eventId, callback) {
         cache: "no-store",
     });
     let json = await response.json();
-    if (json.error) showError(json.error);
+    if (json.error) return showError(json.error);
 
     var event = json;
-    $("#edit_event input[name='title']").attr('value', event.title)
-    $("#edit_event input[name='user_title']").attr('value', event.user_title)
-    $("#edit_event input[name='episode']").attr('value', event.episode)
+    // .val() statt .attr('value'): sonst bleibt ein bereits bearbeitetes Feld unverändert
+    $("#edit_event input[name='title']").val(event.title ?? '');
+    $("#edit_event input[name='user_title']").val(event.user_title ?? '');
+    $("#edit_event input[name='episode']").val(event.episode ?? '');
 
     updateCheckBox( "#edit_event input[name='live']", event.live);
     updateCheckBox( "#edit_event input[name='published']", event.published);
@@ -321,12 +320,13 @@ async function loadEvent(projectId,studioId,seriesId,eventId, callback) {
     updateCheckBox( "#edit_event input[name='playout']", event.playout);
     updateCheckBox( "#edit_event input[name='draft']", event.draft);
 
-    for (let field in ['excerpt', 'user_excerpt', 'topic', 'content']) {
-        $(`#edit_event textarea[name='${field}']`).html(event[field]).trigger('change')
+    // "of" statt "in": "in" lieferte die Indizes 0..3, die Texte wurden nie übernommen
+    for (let field of ['excerpt', 'user_excerpt', 'topic', 'content']) {
+        $(`#edit_event textarea[name='${field}']`).val(event[field] ?? '').trigger('change');
     }
-    updateImage(event.image);
-    $("#edit_event input[name='podcast_url']").attr('value', event.podcast_url);
-    $("#edit_event input[name='archive_url']").attr('value', event.archive_url);
+    if (event.image && document.querySelector("form > div#edit_event input.image")) updateImage(event.image);
+    $("#edit_event input[name='podcast_url']").val(event.podcast_url ?? '');
+    $("#edit_event input[name='archive_url']").val(event.archive_url ?? '');
 
     updateDuration("#edit_event #duration", event.duration);
     if (eventId != getUrlParameter('event_id')) $('#copy_event_line').hide();
@@ -479,4 +479,6 @@ window.calcms.init_edit_event = async function(el) {
     });
     set_breadcrumb(getEventTitle());
 }
+
+
 

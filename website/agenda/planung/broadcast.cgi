@@ -42,6 +42,7 @@ sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
     my $out = $session->{header} // '';
+    $params->{action} //= 'edit';
     if ($params->{action} =~ m/^(edit|show_new_event|show_new_event_from_schedule)$/) {
         my $headerParams =
             uac::set_template_permissions($request->{permissions}, $params);
@@ -52,7 +53,6 @@ sub main {
             template::check($config, 'event-header.html'),
             $headerParams);
     }
-    $params->{action} //= 'edit';
     return $out . show_event($config, $request) if $params->{action} eq 'edit';
     return $out . show_new_event($config, $request) if ($params->{action} eq 'show_new_event')
         || ($params->{action} eq 'show_new_event_from_schedule');
@@ -90,7 +90,8 @@ sub show_event {
             event_id   => $params->{event_id}
         }
     );
-    $permissions->{update_event} = 1;
+    # nur fuer das Template; die Rechte des Requests nicht veraendern
+    $permissions = { %$permissions, update_event => 1 };
 
     #TODO: move to JS
     my @durations = ();
@@ -151,7 +152,7 @@ sub show_event {
         }
     }
 
-    $event->{rerun} = 1 if ($event->{rerun} =~ /[a-z]/);
+    $event->{rerun} = 1 if ($event->{rerun} // '') =~ /[a-z]/;
     $event->{series_id} = $params->{series_id};
 
     $event->{duration} = events::get_duration_min($config, $event);
@@ -164,7 +165,7 @@ sub show_event {
     $event->{start} =~ s/(\d\d:\d\d)\:\d\d/$1/;
     $event->{end} =~ s/(\d\d:\d\d)\:\d\d/$1/;
 
-    if ((defined $params->{setImage}) and ($params->{setImage} ne $event->{image})) {
+    if ((defined $params->{setImage}) and ($params->{setImage} ne ($event->{image} // ''))) {
         $event->{image}          = $params->{setImage};
         $params->{forced_change} = 1;
     }
@@ -185,9 +186,9 @@ sub show_event {
     );
     $params->{series_users} = $users;
 
-    $params->{series_users_email_list} = join(',', (map { $_->{email} } (@$users)));
+    $params->{series_users_email_list} = join(',', grep { $_ } map { $_->{email} } @$users);
     $params->{series_user_names} =
-      join(' und ', (map { (split(/\s+/, $_->{full_name}))[0] } (@$users)));
+      join(' und ', map { (split(/\s+/, $_->{full_name} || $_->{name} // ''))[0] // '' } @$users);
 
     for my $permission (sort keys %{$permissions}) {
         $params->{'allow'}->{$permission} = $permissions->{$permission};
@@ -206,12 +207,12 @@ sub show_event {
         && (!(defined $params->{error})));
     $params->{user} = $params->{presets}->{user};
 
-    # remove all edit permissions if event is over for more than 2 weeks
+    # Sendung zu alt (update_event_after_day/_week): alle Schreibrechte im Template entfernen.
+    # Vorher lief die Schleife ueber %$params statt ueber die Rechte und entfernte nichts.
     if ($editLock == 1) {
-        for my $key (keys %$params) {
-            unless ($key =~ /create_download/) {
-                delete $params->{allow}->{$key} if $key =~ /^(update|delete|create|assign)/;
-            }
+        for my $key (keys %{ $params->{allow} }) {
+            next if $key =~ /create_download/;
+            delete $params->{allow}->{$key} if $key =~ /^(update|delete|create|assign)/;
         }
         $params->{edit_lock} = 1;
     }
@@ -309,14 +310,15 @@ sub get_json {
             }
         );
     }
-    $permissions->{update_event} = 1;
+    # nur fuer das Template; die Rechte des Requests nicht veraendern
+    $permissions = { %$permissions, update_event => 1 };
     my $event = series::get_event($config, {%$src});
     unless (defined $event) {
         ParamError->throw(error => "event not found");
     }
     ParamError->throw(error => "draft of another studio") if $foreign && $event->{draft};
 
-    $event->{rerun} = 1 if ($event->{rerun} =~ /[a-z]/);
+    $event->{rerun} = 1 if ($event->{rerun} // '') =~ /[a-z]/;
     $event->{series_id} = $src->{series_id};
     $event->{start} =~ s/(\d\d:\d\d)\:\d\d/$1/;
     $event->{end} =~ s/(\d\d:\d\d)\:\d\d/$1/;
@@ -397,11 +399,12 @@ sub show_new_event {
     }
 
     #check user permissions and then:
-    $permissions->{update_event} = 1;
+    # nur fuer das Template; die Rechte des Requests nicht veraendern
+    $permissions = { %$permissions, update_event => 1 };
 
     #set permissions to template
-    for my $permission (keys %{ $request->{permissions} }) {
-        $params->{'allow'}->{$permission} = $request->{permissions}->{$permission};
+    for my $permission (keys %$permissions) {
+        $params->{'allow'}->{$permission} = $permissions->{$permission};
     }
 
     for my $value ('markdown', 'creole'){
@@ -651,7 +654,8 @@ sub get_download_event {
             uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id')
         }
     );
-    $permissions->{update_event} = 1;
+    # nur fuer das Template; die Rechte des Requests nicht veraendern
+    $permissions = { %$permissions, update_event => 1 };
 
     my $request2 = {
         params => {
