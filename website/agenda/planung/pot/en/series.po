@@ -355,3 +355,17 @@ msgstr "You are not allowed to add members."
 
 msgid "label_no_members"
 msgstr "This series has no members yet."
+
+
+
+msgid "label_series_deleted"
+msgstr "Series deleted"
+
+msgid "label_schedule_saved"
+msgstr "Schedule saved"
+
+msgid "label_schedule_deleted"
+msgstr "Schedule deleted"
+
+msgid "label_episodes_rebuilt"
+msgstr "Episode numbers rebuilt ({0} events changed)"

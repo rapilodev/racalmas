@@ -435,7 +435,7 @@
     <table class="table">
     <TMPL_LOOP events>
         <tr id="event_<TMPL_VAR event_id>" style="cursor:pointer"
-            <TMPL_IF .allow.update_series>
+            <TMPL_IF .allow.update_event>
             onclick="edit_event('<TMPL_VAR event_id escape=js>','<TMPL_VAR .series_id escape=js>','<TMPL_VAR .studio_id escape=js>','<TMPL_VAR .project_id escape=js>','hide_series')"
             </TMPL_IF>
         >
@@ -464,7 +464,7 @@
 <TMPL_UNLESS has_single_events>
 <!-- series members: Liste; bearbeitet wird im Dialog (js/edit-series.js, Zuordnung wie Rollen/Studios) -->
 <div id="tabs-members" class="scrollable">
-    <TMPL_IF .allow.update_series>
+    <TMPL_IF .allow.edit_members>
     <button id="edit_members"
         data-project_id="<TMPL_VAR .project_id>" data-studio_id="<TMPL_VAR .studio_id>" data-series_id="<TMPL_VAR .series_id>">
         <sprite-icon name="person-edit"></sprite-icon>
@@ -529,5 +529,7 @@
 </body>
 </html>
 </TMPL_IF>
+
+
 
 

@@ -220,7 +220,9 @@ function commitDeleteSeries(project_id, studio_id, series_id) {
                 series_id: series_id,
             });
             if (!json) return;
-            showInfo("Series removed");
+            showInfo(tr('label_series_deleted'));
+            // die geloeschte Reihe gibt es nicht mehr: zur Liste
+            loadUrl("series.cgi?" + new URLSearchParams({ action: "list_series", project_id, studio_id }).toString());
         }
     );
 }
@@ -239,7 +241,7 @@ async function saveSchedule(form) {
     formData.append("action", "save_schedule");
     let json = await postJson("series.cgi", formData);
     if (!json) return;
-    showInfo("schedule saved");
+    showInfo(tr('label_schedule_saved'));
     if (json.status == "schedule added") {
         showSeries(
             form.find("input[name='project_id']").val(),
@@ -257,8 +259,8 @@ async function deleteSchedule(form) {
             var formData = new FormData(form.get(0));
             formData.append("action", "delete_schedule");
             let json = await postJson("series.cgi", formData);
-            showInfo("schedule deleted");
             if (!json) return;
+            showInfo(tr('label_schedule_deleted'));
             showSeries(
                 form.find("input[name='project_id']").val(),
                 form.find("input[name='studio_id']").val(),
@@ -303,7 +305,7 @@ async function rebuildEpisodes(project_id, studio_id, series_id) {
         action: 'set_rebuild_episodes',
     }).toString());
     if (!json) return;
-    showInfo("episodes rebuit");
+    showInfo(tr('label_episodes_rebuilt', json.updates ?? 0));
 }
 
 async function previewRebuildEpisodes(project_id, studio_id, series_id) {
@@ -313,7 +315,6 @@ async function previewRebuildEpisodes(project_id, studio_id, series_id) {
         series_id: series_id,
         action: 'preview_rebuild_episodes',
     }).toString());
-    console.log(json)
     if (!json) return;
 
     const doc = document.createElement("div");
@@ -421,6 +422,8 @@ window.calcms.init_edit_series = async function(el) {
 
     registerImageHandler();
 }
+
+
 
 
 

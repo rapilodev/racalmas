@@ -37,16 +37,10 @@ function clearSearch() {
 async function createSeries(form) {
     var formData = new FormData(form.get(0));
     formData.append("action", "create_series");
-    let response = await fetch("series.cgi?",{
-        method: 'POST',
-        cache: "no-store",
-        body: new URLSearchParams(formData)
-    });
-    if (response.status == 500) { showError(response.statusText); return }
-    let json = await response.json();
-    console.log(json)
-    if (json.error) return showError(json.error);
-    if (json.status != "series created") return showError("Could not create series");
+    // postJson zeigt Fehler des Servers selbst an
+    let json = await postJson("series.cgi", new URLSearchParams(formData));
+    if (!json) return;
+    if (json.status != "series created") return showError(tr('label_error'));
     showSeries(json.entry.project_id, json.entry.studio_id, json.entry.series_id);
     $('#add-series').show();
 }
@@ -63,3 +57,5 @@ window.calcms.init_list_series = function(el) {
         });
     };
 };
+
+

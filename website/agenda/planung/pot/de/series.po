@@ -365,3 +365,17 @@ msgstr "Zum Hinzufügen fehlt die Berechtigung."
 
 msgid "label_no_members"
 msgstr "Diese Sendereihe hat noch keine Mitglieder."
+
+
+
+msgid "label_series_deleted"
+msgstr "Sendereihe gelöscht"
+
+msgid "label_schedule_saved"
+msgstr "Sendeplan gespeichert"
+
+msgid "label_schedule_deleted"
+msgstr "Sendeplan gelöscht"
+
+msgid "label_episodes_rebuilt"
+msgstr "Folgennummern neu vergeben ({0} Sendungen geändert)"
