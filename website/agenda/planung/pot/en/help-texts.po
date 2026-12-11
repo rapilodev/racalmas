@@ -72,3 +72,6 @@ msgstr "Series schedule"
 
 msgid "label_image"
 msgstr "Image"
+
+msgid "label_unsaved"
+msgstr "unsaved changes"

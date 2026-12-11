@@ -4,7 +4,8 @@ if (window.namespace_edit_help_texts_js) throw "stop"; window.namespace_edit_hel
 /*
  * Hilfetexte zu den Feldern von Sendungen, Sendereihen und Sendeplänen,
  * global für alle Projekte und Studios (nur globale Admins).
- * - Je Bereich (Tabelle) ein Abschnitt, eine Zeile je Feld: Bezeichnung wie im Editor, Feldname, Text.
+ * - Je Bereich (Tabelle) ein Tab mit Anzahl der Felder mit Text; "•" markiert ungespeicherte Änderungen.
+ *   Angezeigt wird nur der gewählte Bereich, eine Zeile je Feld: Bezeichnung wie im Editor, Feldname, Text.
  * - Texte gelten für alle Studios in der eigenen Sprache; fehlt ein eigener Text,
  *   steht der Text einer anderen Sprache als Vorlage im leeren Feld.
  * - Änderungen werden markiert und gemeinsam gespeichert; ein leerer Text entfernt den Hilfetext.
@@ -13,7 +14,7 @@ if (window.namespace_edit_help_texts_js) throw "stop"; window.namespace_edit_hel
 
 window.calcms ??= {};
 (() => {
-    const S = { data: null, query: '', onlyEmpty: false, pending: new Map() };   // pending: "tabelle.feld" -> Text
+    const S = { data: null, table: null, query: '', onlyEmpty: false, pending: new Map() };   // pending: "tabelle.feld" -> Text
     const esc = escapeHtml;
     const ids = () => ({ project_id: getProjectId(), studio_id: getStudioId() });
     const T = (key, ...args) => {
@@ -24,7 +25,7 @@ window.calcms ??= {};
     const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(`help_texts.${k}`); localStorage.setItem(`help_texts.${k}`, v); } catch { return null; } };
 
     // Felder aller Bereiche, jeweils mit ihrer Tabelle
-    const allFields = () => S.data.sections.flatMap(sec => sec.fields.map(f => Object.assign(f, { table: sec.table })));
+    const allFields = () => S.data.sections.flatMap(sec => sec.fields);
     const keyOf = f => `${f.table}.${f.column}`;
     const field = key => allFields().find(f => keyOf(f) === key);
     const current = f => S.pending.get(keyOf(f)) ?? f.text;
@@ -33,8 +34,10 @@ window.calcms ??= {};
     async function load() {
         const data = await getJson('help-texts.cgi', { json: 1, action: 'list', ...ids() });   // ids nur für den Seitenkontext
         if (!data) return;
+        data.sections.forEach(sec => sec.fields.forEach(f => { f.table = sec.table; }));   // jedes Feld kennt seine Tabelle
         S.data = data;
         S.pending.clear();
+        if (!data.sections.some(sec => sec.table === S.table)) S.table = data.sections[0]?.table ?? null;
         render();
     }
 
@@ -71,13 +74,23 @@ window.calcms ??= {};
     function render() {
         const el = document.getElementById('help_list');
         if (!el || !S.data) return;
-        const sections = S.data.sections.map(sec => {
-            const rows = visible(sec);
-            return rows.length ? `<section class="help-section"><h3>${esc(sec.label)}</h3>${rows.map(rowHtml).join('')}</section>` : '';
-        }).join('');
+        const sec = S.data.sections.find(x => x.table === S.table) ?? S.data.sections[0];
+        const rows = sec ? visible(sec) : [];
         el.innerHTML = `<div class="hint">${esc(T('hint_page', S.data.lang))}</div>`
+            + tabsHtml()
             + barHtml()
-            + (sections || `<div class="empty">${esc(T('label_no_match'))}</div>`);
+            + (rows.length ? rows.map(rowHtml).join('') : `<div class="empty">${esc(T('label_no_match'))}</div>`);
+    }
+
+    // Tab je Bereich: Bezeichnung, Felder mit Text / alle, "•" bei ungespeicherten Änderungen
+    function tabsHtml() {
+        return `<div class="tabs" role="tablist">` + S.data.sections.map(sec => {
+            const filled = sec.fields.filter(f => current(f).trim()).length;
+            const dirty = sec.fields.some(isDirty);
+            const active = sec.table === S.table;
+            return `<button type="button" class="tab${active ? ' active' : ''}" role="tab" aria-selected="${active}" data-table="${esc(sec.table)}">`
+                + `${esc(sec.label)} <small>${filled}/${sec.fields.length}</small>${dirty ? ' <span class="dot" title="' + esc(T('label_unsaved')) + '">•</span>' : ''}</button>`;
+        }).join('') + `</div>`;
     }
 
     // nur Leiste und Zeilenzustand aktualisieren, damit der Cursor im Textfeld bleibt
@@ -87,6 +100,7 @@ window.calcms ??= {};
         row.classList.toggle('empty', !text.trim());
         row.querySelector('.count').textContent = `${text.length}/${S.data.max_length}`;
         document.querySelector('#help_list .help-bar').outerHTML = barHtml();
+        document.querySelector('#help_list .tabs').outerHTML = tabsHtml();
     }
 
     async function saveAll() {
@@ -109,6 +123,7 @@ window.calcms ??= {};
         if (typeof set_breadcrumb === 'function') set_breadcrumb(T('title'));
 
         S.onlyEmpty = store('onlyEmpty') === '1';
+        S.table = store('table');
         const empty = document.getElementById('only_empty');
         if (empty) {
             empty.checked = S.onlyEmpty;
@@ -129,6 +144,8 @@ window.calcms ??= {};
             refreshState(f, area.closest('.help-row'));
         });
         list.addEventListener('click', e => {
+            const tab = e.target.closest('button.tab[data-table]');
+            if (tab) { S.table = tab.dataset.table; store('table', S.table); render(); return; }
             if (e.target.closest('button.save-all')) saveAll();
             else if (e.target.closest('button.discard-all')) discardAll();
         });

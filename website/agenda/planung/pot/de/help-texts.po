@@ -72,3 +72,6 @@ msgstr "Sendeplan einer Sendereihe"
 
 msgid "label_image"
 msgstr "Bild"
+
+msgid "label_unsaved"
+msgstr "ungespeicherte Änderungen"
