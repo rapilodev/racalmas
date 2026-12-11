@@ -28,3 +28,47 @@ msgstr "4 weeks"
 msgid "8week"
 msgstr "8 weeks"
 
+
+
+
+msgid "13week"
+msgstr "13 weeks"
+
+msgid "label_series"
+msgstr "Series"
+
+msgid "label_all_series"
+msgstr "all series"
+
+msgid "label_no_dates"
+msgstr "No open dates in this period."
+
+msgid "label_select_all"
+msgstr "select all"
+
+msgid "label_date"
+msgstr "Date"
+
+msgid "label_time"
+msgstr "Time"
+
+msgid "label_failed"
+msgstr "Not created"
+
+msgid "label_single_event"
+msgstr "Single event"
+
+msgid "label_stats"
+msgstr "{0} open dates from {1} till {2}"
+
+msgid "button_create_n"
+msgstr "Create {0} events"
+
+msgid "ask_create"
+msgstr "Create {0} events?"
+
+msgid "label_created"
+msgstr "{0} events created"
+
+msgid "label_created_failed"
+msgstr "{0} events created, {1} failed (see list)"

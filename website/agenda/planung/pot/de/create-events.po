@@ -28,3 +28,47 @@ msgstr "4 Wochen"
 msgid "8week"
 msgstr "8 Wochen"
 
+
+
+
+msgid "13week"
+msgstr "13 Wochen"
+
+msgid "label_series"
+msgstr "Sendereihe"
+
+msgid "label_all_series"
+msgstr "alle Sendereihen"
+
+msgid "label_no_dates"
+msgstr "Keine offenen Termine in diesem Zeitraum."
+
+msgid "label_select_all"
+msgstr "alle auswählen"
+
+msgid "label_date"
+msgstr "Datum"
+
+msgid "label_time"
+msgstr "Zeit"
+
+msgid "label_failed"
+msgstr "Nicht angelegt"
+
+msgid "label_single_event"
+msgstr "Einzelsendung"
+
+msgid "label_stats"
+msgstr "{0} offene Termine vom {1} bis {2}"
+
+msgid "button_create_n"
+msgstr "{0} Sendungen anlegen"
+
+msgid "ask_create"
+msgstr "{0} Sendungen anlegen?"
+
+msgid "label_created"
+msgstr "{0} Sendungen angelegt"
+
+msgid "label_created_failed"
+msgstr "{0} Sendungen angelegt, {1} nicht (siehe Liste)"

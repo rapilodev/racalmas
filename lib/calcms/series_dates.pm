@@ -526,18 +526,28 @@ sub getDatesWithoutEvent ($$) {
     my $dbh = db::connect($config);
     my $cond = $options->{series_id} ? 'and sd.series_id = ?' : '';
 
+    # Termin gilt als belegt, wenn im selben Projekt/Studio eine Sendung den Zeitraum ueberschneidet.
+    # (vorher: irgendeine Sendung mit exakt gleichem Beginn - auch aus anderen Studios -,
+    #  verschobene Sendungen wurden dagegen nicht erkannt)
     my $query = qq{
         SELECT sd.*
-        FROM calcms_series_dates sd LEFT JOIN calcms_events e
-        on (sd.start = e.start)
-        where e.start is null
-        and sd.exclude != 1
+        FROM calcms_series_dates sd
+        where sd.exclude != 1
         and sd.project_id = ?
         and sd.studio_id  = ?
         $cond
         and sd.start      > ?
         and sd.end        < ?
-        order by sd.start
+        and not exists (
+            select 1
+            from calcms_series_events se
+            inner join calcms_events e on e.id = se.event_id
+            where se.project_id = sd.project_id
+            and   se.studio_id  = sd.studio_id
+            and   e.start < sd.end
+            and   e.end   > sd.start
+        )
+        order by sd.start, sd.series_id
     };
 
     my $bind_values = [
@@ -552,3 +562,5 @@ sub getDatesWithoutEvent ($$) {
 
 #do not delete last line!
 1;
+
+
