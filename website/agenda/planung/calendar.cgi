@@ -99,15 +99,14 @@ sub showCalendar {
     PermissionError->throw(error => 'Missing permission to read_series')
         unless $permissions->{read_series};
 
-    #get range from user settings
+    # Zeitraum: aus der URL; sonst waehlt js/calendar.js (im Browser je Projekt/Studio gemerkt)
     my $user_settings =
       user_settings::get($config, {user => $params->{presets}->{user}});
-    $params->{range} //= $user_settings->{period} // 28;
+    $params->{cal_range} = $params->{range} // '';
+    $params->{range} //= 28;
 
+    # Farben gelten global (css/default.css)
     my $out = '';
-    #get colors from user settings
-    $out .=
-      user_settings::getColorCss($config, {user => $params->{presets}->{user}});
 
     $params->{loc} =
       localization::get($config,
@@ -133,7 +132,7 @@ sub showCalendar {
 sub getSidebar {
     my ($config, $params, $calendar) = @_;
     my $day_start = $params->{day_start} || '';
-    my $range = $params->{range} || '';
+    my $range = $params->{cal_range} // '';
     my $year_month = "$calendar->{month} $calendar->{year}";
     return "<script>
         var day_start='$day_start';
@@ -187,6 +186,10 @@ sub check_params {
         ]
     );
 
+    # Zeitraum: Tage (1..365) oder "month"; wird in ein Script eingesetzt, daher streng pruefen
+    delete $checked->{range};
+    $checked->{range} = $1 if ($params->{range} // '') =~ /^(month|[1-9]\d{0,2})$/;
+
     $checked->{action} = entry::element_of(
         $params->{action},
         [
@@ -197,3 +200,5 @@ sub check_params {
 
     return $checked;
 }
+
+

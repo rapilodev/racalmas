@@ -57,9 +57,6 @@ sub main {
     $headerParams->{loc} = localization::get($config, { user => $session->{user}, file => 'menu.po' });
     my $out = template::process($config, template::check($config, 'default.html'), $headerParams);
 
-    if (($params->{action} // '') eq 'change_password') {
-        return $out . change_password($config, $request, $session->{user});
-    }
     return $out . show_users($config, $request);
 }
 
@@ -495,23 +492,6 @@ sub show_users {
     return $out;
 }
 
-sub change_password {
-    my $config   = shift;
-    my $request  = shift;
-    my $userName = shift;
-
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-
-    my $result = password_requests::changePassword($config, $request, $userName);
-
-    $params->{errors} = $result->{error}   if defined $result->{error};
-    $params->{info}   = $result->{success} if defined $result->{success};
-    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'users.po' });
-    uac::set_template_permissions($permissions, $params);
-
-    return template::process($config, template::check($config, 'change-password'), $params);
-}
 
 sub check_params {
     my ($config, $params) = @_;
@@ -532,7 +512,7 @@ sub check_params {
     }
 
     $checked->{action} = entry::element_of($params->{action},
-        ['list', 'save', 'assign', 'delete', 'admin', 'change_password']);
+        ['list', 'save', 'assign', 'delete', 'admin']);
 
     # role_ids=1,2,3 (leer = alle Rollen entfernen); fehlt der Parameter, bleibt role_ids undef
     $checked->{role_ids} = entry::id_set($params->{role_ids});
@@ -541,6 +521,8 @@ sub check_params {
 
 #do not delete last line!
 1;
+
+
 
 
 

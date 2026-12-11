@@ -35,7 +35,7 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
         border-radius: .4rem; border-top: 1px solid var(--panel-bg); cursor: pointer; pointer-events: auto;
         transition: box-shadow .15s;
     }
-    & .it:not(.grid) { color: #111; }
+    & .it:not(.grid) { color: var(--cal-text); }
     & .it.cu { border-top-left-radius: 0; border-top-right-radius: 0; }
     & .it.cd { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
     & .it .header { font-size: .8rem; word-break: break-word; }
@@ -117,3 +117,4 @@ div.sidebar form { display: contents; }
 .cal-opts select#day_start { flex: 0 0 5.5rem; }
 div.sidebar search-select, div.sidebar select, div.sidebar input { padding: 8px; }
 input.search { width: 100%; }
+

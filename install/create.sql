@@ -1364,33 +1364,6 @@ INSERT INTO `calcms_user_day_start` (`id`, `project_id`, `studio_id`, `user`, `d
 UNLOCK TABLES;
 
 --
--- Table structure for table `calcms_user_default_studios`
---
-
-DROP TABLE IF EXISTS `calcms_user_default_studios`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `calcms_user_default_studios` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `project_id` int NOT NULL,
-  `studio_id` int NOT NULL,
-  `user` varchar(50) NOT NULL,
-  PRIMARY KEY (`id`),
-  KEY `user` (`user`)
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb3;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `calcms_user_default_studios`
---
-
-LOCK TABLES `calcms_user_default_studios` WRITE;
-/*!40000 ALTER TABLE `calcms_user_default_studios` DISABLE KEYS */;
-INSERT INTO `calcms_user_default_studios` (`id`, `project_id`, `studio_id`, `user`) VALUES (4,1,1,'ccAdmin');
-/*!40000 ALTER TABLE `calcms_user_default_studios` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
 -- Table structure for table `calcms_user_events`
 --
 
@@ -1572,13 +1545,8 @@ DROP TABLE IF EXISTS `calcms_user_settings`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `calcms_user_settings` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
-  `project_id` int unsigned DEFAULT NULL,
-  `studio_id` int unsigned DEFAULT NULL,
-  `user` varchar(20) CHARACTER SET latin1 COLLATE latin1_swedish_ci NOT NULL,
-  `colors` longtext NOT NULL,
+  `user` varchar(100) NOT NULL,
   `language` varchar(3) DEFAULT 'de',
-  `period` varchar(16) DEFAULT 'month',
-  `calendar_fontsize` smallint unsigned DEFAULT '12',
   PRIMARY KEY (`id`,`user`) USING BTREE,
   KEY `user` (`user`)
 ) ENGINE=MyISAM AUTO_INCREMENT=49 DEFAULT CHARSET=utf8mb3;
@@ -1590,7 +1558,7 @@ CREATE TABLE `calcms_user_settings` (
 
 LOCK TABLES `calcms_user_settings` WRITE;
 /*!40000 ALTER TABLE `calcms_user_settings` DISABLE KEYS */;
-INSERT INTO `calcms_user_settings` (`id`, `project_id`, `studio_id`, `user`, `colors`, `language`, `period`, `calendar_fontsize`) VALUES (5,1,1,'ccAdmin','#content .event=#c5e1a5\n#content .draft=#eeeeee\n#content .schedule=#dde4e6\n#content .event.published=#a5d6a7\n#content .event.no_series=#fff59d\n#content .event.marked=#81d4fa\n#content.conflicts .event.error=#ffab91\n#content.conflicts .schedule.error=#ffcc80\n#content .work=#b39ddb\n#content .play=#90caf9','en','14',12);
+INSERT INTO `calcms_user_settings` (`id`, `user`, `language`) VALUES (5,'ccAdmin','en');
 /*!40000 ALTER TABLE `calcms_user_settings` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1776,9 +1744,6 @@ CHANGE COLUMN `user` `user` VARCHAR(100) CHARACTER SET 'latin1' NOT NULL ;
 ALTER TABLE `calcms`.`calcms_user_stats`
 CHANGE COLUMN `user` `user` VARCHAR(100) NOT NULL ;
 
-ALTER TABLE `calcms`.`calcms_user_default_studios`
-CHANGE COLUMN `user` `user` VARCHAR(100) NOT NULL ;
-
 ALTER TABLE `calcms`.`calcms_user_day_start`
 CHANGE COLUMN `user` `user` VARCHAR(100) NOT NULL ;
 
@@ -1869,6 +1834,8 @@ CREATE TABLE IF NOT EXISTS `calcms_studio_admins` (
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+
 
 
 

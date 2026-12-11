@@ -501,3 +501,15 @@ ALTER TABLE calcms_roles DROP COLUMN edit_help_texts;
 -- SELECT filename, count(*) FROM calcms_images GROUP BY filename HAVING count(*)>1;
 
 
+
+
+
+-- 2026-12-11 Benutzereinstellungen: nur noch die Sprache.
+-- Farben gelten global (css/default.css); Kalenderzeitraum und Projekt/Studio merkt sich der Browser.
+ALTER TABLE calcms_user_settings
+    DROP COLUMN colors,
+    DROP COLUMN period,
+    DROP COLUMN project_id,
+    DROP COLUMN studio_id,
+    DROP COLUMN calendar_fontsize;
+DROP TABLE IF EXISTS calcms_user_default_studios;

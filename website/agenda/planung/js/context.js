@@ -209,8 +209,11 @@ if (window.Context) throw "stop";
             const ctx = await this.load();
             const u = new URL(location.href);
             if (reason.startsWith('missing') && !u.searchParams.has('_ctx')) {
-                // only take a stored/default selection that is exactly valid
-                const c = [this.stored(), ctx.default].find(c => c && this.isValid(ctx, c));
+                // only take a stored/default selection that is exactly valid;
+                // with exactly one project and studio no choice is needed
+                const p0 = ctx.projects.length === 1 && ctx.projects[0].studios.length === 1 ? ctx.projects[0] : null;
+                const only = p0 ? { project_id: str(p0.project_id), studio_id: str(p0.studios[0].id) } : null;
+                const c = [this.stored(), ctx.default, only].find(c => c && this.isValid(ctx, c));
                 if (c) {
                     u.searchParams.set('project_id', c.project_id);
                     u.searchParams.set('studio_id', c.studio_id);
@@ -245,3 +248,4 @@ if (window.Context) throw "stop";
 
     window.Context = Context;
 })();
+

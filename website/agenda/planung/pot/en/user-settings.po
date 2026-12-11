@@ -1,90 +1,71 @@
 msgid "region"
 msgstr "en"
 
-msgid  "title"
-msgstr "user settings"
+msgid "title"
+msgstr "Settings"
 
-msgid  "label_language"
-msgstr "language"
+msgid "label_account"
+msgstr "Account"
 
-msgid "label_studio"
-msgstr "Studio"
+msgid "label_user"
+msgstr "User name"
 
-msgid "label_project"
-msgstr "Project"
+msgid "label_full_name"
+msgstr "Display name"
 
-msgid  "label_color"
-msgstr "color"
+msgid "label_email"
+msgstr "E-mail"
 
-msgid  "button_colors_save"
-msgstr "save"
+msgid "hint_account"
+msgstr "Display name and e-mail are changed in user management."
 
-msgid  "button_colors_reset"
-msgstr "reset"
+msgid "label_language"
+msgstr "Language"
 
-msgid  "color_event"
-msgstr "event"
+msgid "hint_language"
+msgstr "Applies to menus, texts and help texts. The page reloads after saving."
 
-msgid  "color_schedule"
-msgstr "schedule"
-
-msgid  "color_draft"
-msgstr "draft"
-
-msgid  "color_no_series"
-msgstr "no series assigned to event"
-
-msgid  "color_published"
-msgstr "published events"
-
-msgid  "color_marked"
-msgstr "selected events"
-
-msgid  "color_event_error"
-msgstr "event error"
-
-msgid  "color_schedule_error"
-msgstr "schedule error"
-
-msgid  "color_work"
-msgstr "work time"
-
-msgid  "color_playout"
-msgstr "playout"
-
-msgid "label_period"
-msgstr "time range"
-
-msgid "label_period_7"
-msgstr "week"
-
-msgid "label_period_14"
-msgstr "2 weeks"
-
-msgid "label_period_28"
-msgstr "4 weeks"
-
-msgid "label_period_month"
-msgstr "month"
+msgid "button_save_language"
+msgstr "Save language"
 
 msgid "label_change_password"
 msgstr "Change password"
 
+msgid "label_current_password"
+msgstr "Current password"
+
+msgid "label_password"
+msgstr "New password"
+
+msgid "label_password2"
+msgstr "New password (repeat)"
+
+msgid "password_hint"
+msgstr "At least 8 characters with lower and upper case letters and a digit."
+
 msgid "button_change_password"
 msgstr "Change password"
 
-msgid "label_password"
-msgstr "Password"
+msgid "label_show_password"
+msgstr "Show passwords"
 
-msgid "label_password2"
-msgstr "Password (repeat)"
+msgid "label_password_changed"
+msgstr "The password has been changed."
 
-msgid "password_hint"
-msgstr "at least 8 characters (small and big characters, numbers and special characters)"
+msgid "label_language_saved"
+msgstr "Language saved"
 
-msgid "setDefaultProjectStudio"
-msgstr "set project and studio for default"
+msgid "error_current_password"
+msgstr "The current password is not correct."
 
-msgid "label_project_studio"
-msgstr "Project and Studio"
+msgid "error_password_same"
+msgstr "The new password must differ from the current one."
 
+msgid "error_password_mismatch"
+msgstr "The new passwords do not match."
+
+msgid "error_language"
+msgstr "This language is not supported."
+
+msgid "hint_browser"
+msgstr "Calendar range, filters and the last selected project and studio are remembered by this browser."

@@ -8,7 +8,6 @@ use uac();
 use project();
 use studios();
 use user_settings();
-use user_default_studios();
 
 # modes:
 #   strict     project and studio must be concrete and the user needs read_series (default)
@@ -78,14 +77,8 @@ sub get_user_context {
         $p->{studios} = [ sort { lc($a->{name} // '') cmp lc($b->{name} // '') } @{ $p->{studios} } ];
     }
 
-    # stored preference; only offered to the client, the client validates it
-    my $settings = user_settings::get($config, { user => $user }) // {};
-    my $default  = { project_id => $settings->{project_id} // '', studio_id => $settings->{studio_id} // '' };
-    if ($default->{project_id} ne '') {
-        my $d = user_default_studios::get($config, { user => $user, project_id => $default->{project_id} });
-        $default->{studio_id} = $d->{studio_id} if $d && defined $d->{studio_id};
-    }
-    return { user => $user, projects => \@projects, default => $default };
+    # Projekt/Studio merkt sich der Browser (js/context.js); ohne gemerkte Auswahl gilt das erste
+    return { user => $user, projects => \@projects, default => { project_id => '', studio_id => '' } };
 }
 
 # response on ContextError: HTML for navigation, JSON for fetch/ajax
@@ -117,4 +110,6 @@ Content-Type: text/html; charset=utf-8
 }
 
 1;
+
+
 

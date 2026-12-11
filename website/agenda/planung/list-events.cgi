@@ -155,7 +155,7 @@ sub list_events {
         template::check($config, 'list-events.html'),
         $headerParams
     );
-    $out .= user_settings::getColorCss($config, {user => $params->{presets}->{user}});
+    # Farben gelten global (css/default.css)
 
     $params->{loc} = localization::get($config,
         {user => $params->{presets}->{user}, file => 'menu.po,all.po,calendar.po'});
@@ -221,5 +221,7 @@ sub check_params {
 
     return $checked;
 }
+
+
 
 

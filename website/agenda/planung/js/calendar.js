@@ -28,7 +28,8 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     function readUrl() {
         const p = new URLSearchParams(location.search);
         S.dayStart = (Number(p.get('day_start') ?? window.day_start) || 0) % 24;
-        S.range = p.get('range') ?? (innerWidth < 960 ? '1' : (window.cal_range || '28'));
+        // Zeitraum: Link > im Browser gemerkt (je Projekt/Studio) > Handy: 1 Tag > 28 Tage
+        S.range = p.get('range') || window.cal_range || loadRange() || (innerWidth < 960 ? '1' : '28');
         const d = p.get('date') || '';
         S.date = /^\d{4}-\d\d-\d\d/.test(d) ? d.slice(0, 10) : ymd(todayNo());
     }
@@ -448,6 +449,10 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     const fkey = () => `calcms.calendar.filters.${getProjectId()}.${getStudioId()}`;
     const loadFilters = () => { try { return JSON.parse(localStorage.getItem(fkey())) || {}; } catch { return {}; } };
     const saveFilters = () => { try { localStorage.setItem(fkey(), JSON.stringify(Object.fromEntries(FILTERS.map(f => [f[1], +isChecked('#' + f[2])])))); } catch { /* privater Modus */ } };
+    // gewaehlter Zeitraum je Projekt/Studio im Browser (ersetzt die fruehere Benutzereinstellung)
+    const rkey = () => `calcms.calendar.range.${getProjectId()}.${getStudioId()}`;
+    function loadRange() { try { const v = localStorage.getItem(rkey()); return /^(month|\d{1,3})$/.test(v || '') ? v : null; } catch { return null; } }
+    function saveRange(v) { try { localStorage.setItem(rkey(), v); } catch { /* privater Modus */ } }
     const go2 = dir => go({ date: shift(dir) });
     function initControls() {
         const alt = (fn, e) => e.which === 2 ? openNewTab(makeUrl(fn())) : 0;
@@ -469,7 +474,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
                 if (d) { e.preventDefault(); go2(d); } else if (k === 't') go({ date: ymd(todayNo()) });
             });
         }
-        $('#range').on('change', e => go({ range: e.target.value }));
+        $('#range').on('change', e => { saveRange(e.target.value); go({ range: e.target.value }); });
         $('#day_start').on('change', e => {
             S.dayStart = (+e.target.value) % 24;
             fetch('set-user-day-start.cgi?' + new URLSearchParams({ ...ids(), day_start: e.target.value }));
@@ -507,4 +512,6 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         }
     };
 })();
+
+
 

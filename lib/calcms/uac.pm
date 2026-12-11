@@ -21,7 +21,6 @@ use project();
 use studios();
 use role_groups();
 use user_settings();
-use user_default_studios();
 require "startup.pl";
 
 # get user by name
@@ -969,5 +968,7 @@ sub missing {
 
 #do not delete last line!
 1;
+
+
 
 

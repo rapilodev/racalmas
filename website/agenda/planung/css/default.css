@@ -44,6 +44,21 @@
 
     --shadow-light: 0 1px 3px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.23);
     --shadow-heavy: 0 14px 28px rgba(0, 0, 0, 0.25), 0 10px 10px rgba(0, 0, 0, 0.22);
+
+    /* Kalender und Sendungsliste: Farben gelten global (frueher je Nutzer) */
+    --cal-text: #111;
+    --cal-event: #c5e1a5;           /* Sendung */
+    --cal-draft: #eeeeee;           /* Entwurf */
+    --cal-schedule: #dde4e6;        /* Sendeplan */
+    --cal-published: #a5d6a7;       /* veroeffentlicht */
+    --cal-no-series: #fff59d;       /* Sendung ohne Sendereihe */
+    --cal-marked: #81d4fa;          /* markiert */
+    --cal-event-error: #ffab91;     /* Konflikt Sendung */
+    --cal-schedule-error: #ffcc80;  /* Konflikt Sendeplan */
+    --cal-work: #b39ddb;            /* Arbeitszeit */
+    --cal-play: #90caf9;            /* Playout */
+    --cal-hover: brightness(.94);
+
     --transition-standard: 0.3s cubic-bezier(.05, .05, .05, 1);
     --transition-hover: 0.5s cubic-bezier(.64, .09, .08, 1);
 
@@ -94,8 +109,35 @@ html.nav-collapsed { --nav-w: var(--nav-collapsed-width); }
         --row-hover-bg: rgba(255, 255, 255, 0.06);
         --shadow-light: 0 1px 3px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.6);
         --shadow-heavy: 0 14px 28px rgba(0, 0, 0, 0.8), 0 10px 10px rgba(0, 0, 0, 0.8);
+
+        /* gleiche Farbtoene, gedeckt, mit heller Schrift */
+        --cal-text: #f2f2f2;
+        --cal-event: #3f5a2e;
+        --cal-draft: #4a4a4a;
+        --cal-schedule: #36474d;
+        --cal-published: #2f6638;
+        --cal-no-series: #6b5f1c;
+        --cal-marked: #1f5f80;
+        --cal-event-error: #7d3527;
+        --cal-schedule-error: #7a5520;
+        --cal-work: #4d3c78;
+        --cal-play: #2a5a8c;
+        --cal-hover: brightness(1.18);
     }
 }
+
+/* Kalender- und Listenfarben (Reihenfolge wie frueher: spaetere Regeln gewinnen) */
+#content .event { background-color: var(--cal-event); }
+#content .draft { background-color: var(--cal-draft); }
+#content .schedule { background-color: var(--cal-schedule); }
+#content .event.published { background-color: var(--cal-published); }
+#content .event.no_series { background-color: var(--cal-no-series); }
+#content .event.marked { background-color: var(--cal-marked); }
+#content.conflicts .event.error { background-color: var(--cal-event-error); }
+#content.conflicts .schedule.error { background-color: var(--cal-schedule-error); }
+#content .work { background-color: var(--cal-work); }
+#content .play { background-color: var(--cal-play); }
+#content :is(.event, .draft, .schedule, .work, .play):hover { filter: var(--cal-hover); }
 
 /* 2. FONTS -------------------------------------------------------------- */
 @font-face {
@@ -873,4 +915,6 @@ search-select div, search-select div#drop, search-select div#btn { position: ini
     html, body { height: auto; overflow: visible; }
     body #content, main#content { height: auto; overflow: visible; margin: 0; }
 }
+
+
 

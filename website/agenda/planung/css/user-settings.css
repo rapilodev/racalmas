@@ -1,5 +1,11 @@
-div.col {
-    float: left;
-    width: 2rem;
-    height: 2rem;
-}
+#settings { display: flex; flex-direction: column; gap: var(--space-md); max-width: 36rem; }
+#settings .card { padding: var(--space-md); background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: .6rem; box-shadow: var(--shadow-light); }
+#settings h2 { margin: 0 0 var(--space-sm); font-size: 1.1rem; }
+#settings .row { display: grid; grid-template-columns: 10rem 1fr; gap: var(--space-sm); padding: .2rem 0; }
+#settings .row .label { opacity: var(--muted-opacity); }
+#settings form { display: flex; flex-direction: column; gap: var(--space-sm); align-items: flex-start; }
+#settings #language_form { flex-direction: row; align-items: center; flex-wrap: wrap; }
+#settings label { display: flex; flex-direction: column; gap: .2rem; width: 100%; }
+#settings label.inline { flex-direction: row; align-items: center; gap: .4rem; }
+#settings input[type="password"], #settings input[type="text"] { width: 100%; max-width: 24rem; }
+#settings .hint { margin-top: var(--space-xs); font-size: .85rem; opacity: var(--muted-opacity); }
