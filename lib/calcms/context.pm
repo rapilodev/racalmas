@@ -12,7 +12,7 @@ use user_default_studios();
 
 # modes:
 #   strict     project and studio must be concrete and the user needs read_series (default)
-#   project    like strict, additionally studio_id=0 for admins (project without studios yet)
+#   project    like strict, additionally studio_id=0 for global admins (project without studios yet)
 #   none       no project/studio needed (context.cgi, localization.cgi)
 
 sub _fail {
@@ -41,7 +41,7 @@ sub validate {
     my $studio = {};
     if ($studio_id == 0) {
         _fail($mode, 'invalid_studio_id', 'studio required') unless $mode eq 'project';
-        _fail($mode, 'no_access', "project $project_id requires admin") unless $permissions->{is_admin};
+        _fail($mode, 'no_access', "project $project_id requires global admin") unless $permissions->{is_global_admin};
     } else {
         $studio = studios::get($config, { project_id => $project_id, studio_id => $studio_id })->[0]
             or _fail($mode, 'invalid_studio_id', "studio $studio_id not in project $project_id");
@@ -66,11 +66,11 @@ sub get_user_context {
         my $entry = $by_project{ $p->{project_id} } //= { (map { $_ => $p->{$_} } qw(project_id name title start_date end_date)), studios => [] };
         push @{ $entry->{studios} }, { id => $s->{id}, name => $s->{name}, location => $s->{location} };
     }
-    # Admins sehen auch Projekte ohne Studio (um das erste anzulegen)
+    # globale Admins sehen auch Projekte ohne Studio (nur sie legen Studios an)
     my $global = uac::is_global_admin($config, $user);
     for my $p (@{ project::get($config) }) {
         next if $by_project{ $p->{project_id} };
-        next unless $global || uac::is_project_admin($config, $user, $p->{project_id});
+        next unless $global;
         $by_project{ $p->{project_id} } = { (map { $_ => $p->{$_} } qw(project_id name title start_date end_date)), studios => [] };
     }
     my @projects = reverse sort { $a->{end_date} cmp $b->{end_date} } values %by_project;
@@ -117,3 +117,4 @@ Content-Type: text/html; charset=utf-8
 }
 
 1;
+

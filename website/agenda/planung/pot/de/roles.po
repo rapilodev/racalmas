@@ -308,7 +308,7 @@ msgid "ask_delete_role"
 msgstr "Rolle „{0}“ löschen"
 
 msgid "error_not_allowed"
-msgstr "Dazu fehlt die Berechtigung."
+msgstr "Rollen verwalten nur Admins."
 
 msgid "error_role_not_found"
 msgstr "Rolle nicht gefunden."
@@ -404,10 +404,10 @@ msgid "group_role_hint"
 msgstr "Rollen bearbeiten und Nutzern Rollen geben"
 
 msgid "group_structure"
-msgstr "Studios und Projekte"
+msgstr "Projekt und Studio"
 
 msgid "group_structure_hint"
-msgstr "Grundeinstellungen; Anlegen und Löschen nur für globale Admins"
+msgstr "Stammdaten lesen; ändern nur globale Admins"
 
 msgid "group_other_hint"
 msgstr "Änderungsverlauf und Hilfetexte"
@@ -428,7 +428,7 @@ msgid "label_no_changes"
 msgstr "Keine ungespeicherten Änderungen"
 
 msgid "hint_matrix"
-msgstr "Häkchen direkt setzen; Gruppen-Häkchen setzt die Gruppe für eine Rolle, Umschalt-Klick einen Bereich in einer Spalte. Klick auf den Rollennamen öffnet Name, Rang und Admin."
+msgstr "Rollen nur für Admins. Häkchen in der Bereichszeile setzt alle Rechte des Bereichs. Reihenfolge per Ziehen der Spaltenköpfe: links steht oben. Wer Mitglieder verwaltet, vergibt nur Rollen rechts von seiner Verwaltungsrolle."
 
 msgid "label_no_match"
 msgstr "Kein Recht passt zur Suche."
@@ -450,3 +450,58 @@ msgstr "1 Rolle gespeichert"
 
 msgid "hint_admin_roles"
 msgstr "Studio-Admins haben immer alle Rechte und stehen deshalb nicht in der Tabelle:"
+
+
+
+
+
+
+
+
+
+
+
+msgid "hint_drag_role"
+msgstr "Ziehen, um die Reihenfolge (den Rang) zu ändern"
+
+msgid "button_move_up"
+msgstr "nach links (höher)"
+
+msgid "button_move_down"
+msgstr "nach rechts (niedriger)"
+
+msgid "hint_expand"
+msgstr "Bereich auf- oder zuklappen"
+
+msgid "button_create_defaults"
+msgstr "Standardrollen anlegen"
+
+msgid "hint_create_defaults"
+msgstr "Legt Verwaltung, Sendeplanung und Redaktion mit Startwerten an. Danach frei anpassbar."
+
+msgid "label_defaults_created"
+msgstr "Standardrollen angelegt"
+
+msgid "hint_new_role_position"
+msgstr "Neue Rollen stehen zuerst ganz rechts (niedrigster Rang)."
+
+msgid "error_too_many_roles"
+msgstr "Ein Studio kann höchstens 99 Rollen haben."
+
+msgid "error_order_invalid"
+msgstr "Die Reihenfolge ist ungültig. Bitte die Seite neu laden."
+
+msgid "error_has_roles"
+msgstr "Das Studio hat bereits Rollen."
+
+msgid "group_members"
+msgstr "Mitglieder"
+
+msgid "group_members_hint"
+msgstr "sehen oder verwalten (anlegen, Rollen vergeben)"
+
+msgid "label_read_members"
+msgstr "Mitglieder sehen"
+
+msgid "label_manage_members"
+msgstr "Mitglieder verwalten (Nutzer anlegen, ändern, deaktivieren, Rollen unterhalb dieser Rolle vergeben)"

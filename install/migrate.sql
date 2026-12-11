@@ -382,24 +382,109 @@ RENAME TABLE calcms_series_events TO calcms_series_events_old,
 ALTER TABLE `calcms`.`calcms_roles`
 ADD COLUMN `update_event_after_day` TINYINT(1) UNSIGNED NOT NULL AFTER `update_event_time`;
 
--- 2026-12-05 add admin
+-- 2026-12-10 Rechtemodell: Admins je Bereich, Rollen je Studio, Mitglieder verwalten
+--
+-- Vorher:
+--   * Backup erstellen (install/backup.sh), die Tabellen sind MyISAM (keine Transaktion).
+--   * Namen der globalen Admins ermitteln und in config.cgi eintragen:
+--         SELECT id, name FROM calcms_users WHERE id IN (4, 17);
+--         <permissions>
+--             global_admins   name1, name2
+--         </permissions>
+--   * @global_admin_ids unten auf dieselben Nutzer setzen.
+-- Nachher: Apache neu starten (die Rollen-Spalten werden im Prozess zwischengespeichert).
 
-ALTER TABLE calcms_users ADD COLUMN global_admin tinyint unsigned NOT NULL DEFAULT 0;
-UPDATE calcms_users SET global_admin=1 WHERE name='<dein-account>';
+SET @global_admin_ids = '4,17';
+SET @old_sql_mode = @@SESSION.sql_mode;
+SET SESSION sql_mode = '';
 
-create table calcms_project_admins (
-    project_id int not null,
-    user_id    int not null,
-    created_at timestamp default current_timestamp,
-    primary key (project_id, user_id)
+-- ungueltige Datumswerte, sonst scheitern die ALTER TABLE im strikten Modus
+UPDATE calcms_roles SET created_at = NULL WHERE CAST(created_at AS CHAR) = '0000-00-00 00:00:00';
+
+-- Admins fuer Projekte und Studios (ohne Rollen, ohne Rechte, nur die Zuordnung)
+CREATE TABLE IF NOT EXISTS calcms_project_admins (
+    project_id int unsigned NOT NULL,
+    user_id    int unsigned NOT NULL,
+    created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (project_id, user_id),
+    KEY user_id (user_id)
 );
 
--- insert admin users into project admins
-INSERT INTO calcms_project_admins (project_id, user_id)
-    SELECT DISTINCT ur.project_id, ur.user_id
-    FROM calcms_user_roles ur
-    JOIN calcms_roles r ON r.id = ur.role_id AND r.admin = 1
-    WHERE ur.project_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS calcms_studio_admins (
+    project_id int unsigned NOT NULL,
+    studio_id  int unsigned NOT NULL,
+    user_id    int unsigned NOT NULL,
+    created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (project_id, studio_id, user_id),
+    KEY user_id (user_id)
+);
+
+-- Mitglieder aller Rollen mit "admin" im Namen werden Studio-Admins (ohne globale Admins).
+-- Danach hat der Name keine Bedeutung mehr.
+INSERT IGNORE INTO calcms_studio_admins (project_id, studio_id, user_id)
+    SELECT DISTINCT ur.project_id, ur.studio_id, ur.user_id
+    FROM   calcms_user_roles ur
+    JOIN   calcms_roles r ON r.id = ur.role_id
+    WHERE  LOWER(r.role) LIKE '%admin%'
+    AND    NOT FIND_IN_SET(ur.user_id, @global_admin_ids);
+
+DELETE ur FROM calcms_user_roles ur
+    JOIN calcms_roles r ON r.id = ur.role_id
+    WHERE LOWER(r.role) LIKE '%admin%';
+DELETE FROM calcms_roles WHERE LOWER(role) LIKE '%admin%';
+
+-- Zuweisungen auf nicht mehr vorhandene Rollen
+DELETE ur FROM calcms_user_roles ur
+    LEFT JOIN calcms_roles r ON r.id = ur.role_id
+    WHERE r.id IS NULL;
+
+-- Mitglieder sehen / verwalten ersetzt die einzelnen Nutzer- und Rollenrechte.
+-- Wer Nutzer anlegen durfte, darf jetzt auch Rollen vergeben.
+ALTER TABLE calcms_roles
+    ADD COLUMN read_members   tinyint unsigned NOT NULL DEFAULT 0,
+    ADD COLUMN manage_members tinyint unsigned NOT NULL DEFAULT 0;
+UPDATE calcms_roles SET manage_members = 1 WHERE create_user = 1 OR update_user_role = 1;
+UPDATE calcms_roles SET read_members   = 1 WHERE read_user = 1 OR read_user_role = 1 OR manage_members = 1;
+
+-- Rechte, die es in Rollen nicht mehr gibt: Rollen verwalten nur Admins,
+-- Projekt- und Studio-Stammdaten sowie Nutzer loeschen nur globale Admins
+ALTER TABLE calcms_roles
+    DROP COLUMN admin,
+    DROP COLUMN read_role,
+    DROP COLUMN update_role,
+    DROP COLUMN read_user_role,
+    DROP COLUMN update_user_role,
+    DROP COLUMN read_user,
+    DROP COLUMN create_user,
+    DROP COLUMN update_user,
+    DROP COLUMN disable_user,
+    DROP COLUMN delete_user,
+    DROP COLUMN create_project,
+    DROP COLUMN update_project,
+    DROP COLUMN delete_project,
+    DROP COLUMN assign_project_studio,
+    DROP COLUMN create_studio,
+    DROP COLUMN update_studio,
+    DROP COLUMN delete_studio;
+
+-- Rang 1..99, Rollennamen eindeutig je Projekt und Studio
+UPDATE calcms_roles SET level = 1  WHERE level < 1;
+UPDATE calcms_roles SET level = 99 WHERE level > 99;
+ALTER TABLE calcms_roles
+    DROP INDEX role_2,
+    ADD UNIQUE KEY project_studio_role (project_id, studio_id, role),
+    MODIFY project_id int unsigned NOT NULL,
+    MODIFY level tinyint unsigned NOT NULL DEFAULT 1;
+-- ab MySQL 8.0.16 wird CHECK durchgesetzt
+ALTER TABLE calcms_roles ADD CONSTRAINT level_range CHECK (level BETWEEN 1 AND 99);
+
+SET SESSION sql_mode = @old_sql_mode;
+
+-- nur Testsystem, falls der Block vom 2026-12-05 dort schon eingespielt wurde:
+-- DELETE FROM calcms_project_admins;
+-- ALTER TABLE calcms_users DROP COLUMN global_admin;
 
 -- Bilder: filename muss eindeutig sein (siehe Abschnitt 5)
 -- SELECT filename, count(*) FROM calcms_images GROUP BY filename HAVING count(*)>1;
+
+

@@ -75,16 +75,19 @@ sub allowed {
     return (($request->{permissions}->{$permission} // '') eq '1') ? 1 : 0;
 }
 
-# Studio muss zum aktuellen Projekt gehoeren; Admins duerfen alle,
-# sonst nur das aktuelle Studio mit update_studio
+# Studio-Stammdaten aendern, anlegen und loeschen nur globale Admins
+# (Studios koennen zu mehreren Projekten gehoeren)
+sub global_admin {
+    my ($request) = @_;
+    return (($request->{permissions}->{is_global_admin} // '') eq '1') ? 1 : 0;
+}
+
 sub can_edit_studio {
     my ($config, $request, $sid) = @_;
     my $p = $request->{params}->{checked};
     return 0 unless ($sid // '') =~ /^\d+$/;
     return 0 unless project::is_studio_assigned($config, { project_id => $p->{project_id}, studio_id => $sid });
-    my $perm = $request->{permissions};
-    return 1 if $perm->{is_global_admin} || $perm->{is_project_admin};
-    return (allowed($request, 'update_studio') && $sid == ($p->{studio_id} // 0)) ? 1 : 0;
+    return global_admin($request);
 }
 
 # Bilder liegen global; show-image.cgi braucht aber ein gueltiges Studio im Kontext
@@ -112,7 +115,7 @@ sub list_studios {
     my %shared = map { $_->{studio_id} => $_->{n} } @{ db::get($dbh,
         'select studio_id, count(*) n from calcms_project_studios where project_id<>? group by studio_id', [$pid]) };
 
-    my $can_delete = allowed($request, 'delete_studio');
+    my $can_delete = global_admin($request);
     my $can_image  = allowed($request, 'read_image');
     my @out;
     for my $s (@$studios) {
@@ -135,7 +138,7 @@ sub list_studios {
     return {
         project_id => $pid,
         studio_id  => $p->{studio_id},
-        can        => { create_studio => allowed($request, 'create_studio'), read_image => $can_image },
+        can        => { create_studio => global_admin($request), read_image => $can_image },
         studios    => [ sort { lc($a->{name}) cmp lc($b->{name}) } @out ],
     };
 }
@@ -168,7 +171,7 @@ sub save_studio {
     if (defined $id) {
         deny($loc, 'error_not_allowed') unless can_edit_studio($config, $request, $id);
     } else {
-        deny($loc, 'error_not_allowed') unless allowed($request, 'create_studio');
+        deny($loc, 'error_not_allowed') unless global_admin($request);
     }
 
     my $entry = { map { $_ => $p->{$_} // '' } qw(name description location stream image) };
@@ -182,6 +185,7 @@ sub save_studio {
     } else {
         $id = $entry->{id} = studios::insert($config, $entry);
         project::assign_studio($config, { project_id => $p->{project_id}, studio_id => $id });
+        uac::create_default_roles($config, $p->{project_id}, $id);
         $status = 'created';
     }
 
@@ -209,12 +213,14 @@ sub delete_studio {
     my $p   = $request->{params}->{checked};
     my $id  = $p->{id};
 
-    deny($loc, 'error_not_allowed') unless allowed($request, 'delete_studio');
+    deny($loc, 'error_not_allowed') unless global_admin($request);
     deny($loc, 'error_studio_not_found')
         unless defined $id && project::is_studio_assigned($config, { project_id => $p->{project_id}, studio_id => $id });
 
     local $config->{access}->{write} = 1;
     project::unassign_studio($config, { project_id => $p->{project_id}, studio_id => $id });
+    db::put(db::connect($config), 'delete from calcms_studio_admins where project_id=? and studio_id=?',
+        [ $p->{project_id}, $id ]);
 
     # in anderen Projekten noch in Gebrauch: nur austragen, nicht loeschen
     return { status => 'unassigned', id => $id }
@@ -252,3 +258,5 @@ sub check_params {
 
 #do not delete last line!
 1;
+
+

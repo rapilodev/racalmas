@@ -311,7 +311,7 @@ msgid "ask_delete_role"
 msgstr "Delete role “{0}”"
 
 msgid "error_not_allowed"
-msgstr "You are not allowed to do this."
+msgstr "Only admins manage roles."
 
 msgid "error_role_not_found"
 msgstr "Role not found."
@@ -410,10 +410,10 @@ msgid "group_role_hint"
 msgstr "Edit roles and assign roles to users"
 
 msgid "group_structure"
-msgstr "Studios and projects"
+msgstr "Project and studio"
 
 msgid "group_structure_hint"
-msgstr "Basic settings; creating and deleting only for global admins"
+msgstr "read master data; only global admins change it"
 
 msgid "group_other_hint"
 msgstr "Change history and help texts"
@@ -434,7 +434,7 @@ msgid "label_no_changes"
 msgstr "No unsaved changes"
 
 msgid "hint_matrix"
-msgstr "Set checkmarks directly; the group checkbox sets the group for one role, shift-click a range in a column. Click a role name for name, level and admin."
+msgstr "Roles are managed by admins only. The checkbox in an area row sets all rights of the area. Drag column headers to reorder: left is higher. Whoever manages members can only assign roles to the right of their managing role."
 
 msgid "label_no_match"
 msgstr "No permission matches the search."
@@ -456,3 +456,58 @@ msgstr "1 role saved"
 
 msgid "hint_admin_roles"
 msgstr "Studio admins always have all permissions and are therefore not listed in the table:"
+
+
+
+
+
+
+
+
+
+
+
+msgid "hint_drag_role"
+msgstr "Drag to change the order (rank)"
+
+msgid "button_move_up"
+msgstr "move left (higher)"
+
+msgid "button_move_down"
+msgstr "move right (lower)"
+
+msgid "hint_expand"
+msgstr "Expand or collapse area"
+
+msgid "button_create_defaults"
+msgstr "Create default roles"
+
+msgid "hint_create_defaults"
+msgstr "Creates Management, Program Planning and Editorial with default levels. Adjust them afterwards."
+
+msgid "label_defaults_created"
+msgstr "Default roles created"
+
+msgid "hint_new_role_position"
+msgstr "New roles start at the far right (lowest rank)."
+
+msgid "error_too_many_roles"
+msgstr "A studio can have at most 99 roles."
+
+msgid "error_order_invalid"
+msgstr "Invalid order. Please reload the page."
+
+msgid "error_has_roles"
+msgstr "The studio already has roles."
+
+msgid "group_members"
+msgstr "Members"
+
+msgid "group_members_hint"
+msgstr "view or manage (create, assign roles)"
+
+msgid "label_read_members"
+msgstr "View members"
+
+msgid "label_manage_members"
+msgstr "Manage members (create, change, disable users, assign roles below this role)"

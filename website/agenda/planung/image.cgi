@@ -106,6 +106,12 @@ sub get_image {
         $conds{created_by} = $user if $params->{mine};
         $conds{limit}      = $params->{limit};
         $images = images::get($config, \%conds);
+        # Bilder anderer Studios nur mit Leserecht im Herkunftsstudio
+        my %can_read;
+        $images = [ grep {
+            my $key = ($_->{project_id} // '') . '_' . ($_->{studio_id} // '');
+            $can_read{$key} //= uac::has_permission($config, $user, $_->{project_id}, $_->{studio_id}, 'read_image');
+        } @$images ];
     }
     my $results = modify_results($config, $request, $images, $local_media_url);
     return uac::json({images => $results});
@@ -203,3 +209,5 @@ sub check_params {
     entry::set_bools($checked, $params, [ 'public', 'mine' ]);
     return $checked;
 }
+
+

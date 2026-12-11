@@ -19,6 +19,7 @@ use template();
 use context();
 use project();
 use studios();
+use role_groups();
 use user_settings();
 use user_default_studios();
 require "startup.pl";
@@ -77,31 +78,26 @@ sub get_users_by_studio ($$) {
     my ($config, $condition) = @_;
     return unless defined $condition->{studio_id};
 
-    my @conditions  = ();
-    my @bind_values = ();
-
-    if ((defined $condition->{project_id}) && ($condition->{project_id} ne '')) {
-        push @conditions,  'ur.project_id=?';
-        push @bind_values, $condition->{project_id};
+    my (@roles, @admins, @bind_values);
+    for my $key ('project_id', 'studio_id') {
+        next unless (defined $condition->{$key}) && ($condition->{$key} ne '');
+        push @roles,  "ur.$key=?";
+        push @admins, "sa.$key=?";
     }
+    my @values = map { $condition->{$_} } grep { (defined $condition->{$_}) && ($condition->{$_} ne '') } ('project_id', 'studio_id');
+    my $roles  = @roles  ? ' where ' . join(' and ', @roles)  : '';
+    my $admins = @admins ? ' where ' . join(' and ', @admins) : '';
 
-    if ((defined $condition->{studio_id}) && ($condition->{studio_id} ne '')) {
-        push @conditions,  'ur.studio_id=?';
-        push @bind_values, $condition->{studio_id};
-    }
-
-    my $conditions = '';
-    $conditions = " and " . join(" and ", @conditions) if (scalar @conditions > 0);
-
+    # members by role and the studio admins of this studio (they have no role)
     my $query = qq{
-        select    distinct(u.id), u.name, u.full_name
-        from     calcms_user_roles ur, calcms_users u
-        where     ur.user_id=u.id
-        $conditions
+        select    distinct u.id, u.name, u.full_name
+        from      calcms_users u
+        where     u.id in (select ur.user_id from calcms_user_roles ur $roles)
+        or        u.id in (select sa.user_id from calcms_studio_admins sa $admins)
     };
 
     my $dbh = db::connect($config);
-    my $users = db::get($dbh, $query, \@bind_values);
+    my $users = db::get($dbh, $query, [ @values, @values ]);
     return $users;
 }
 
@@ -147,35 +143,31 @@ sub get_projects_by_user ($$) {
 sub get_studios_by_user ($$) {
     my ($config, $condition) = @_;
 
-    my @conditions  = ();
-    my @bind_values = ();
-
-    if ((defined $condition->{project_id}) && ($condition->{project_id} ne '')) {
-        push @conditions,  'ur.project_id=?';
-        push @bind_values, $condition->{project_id};
+    my (@roles, @admins, @values);
+    for my $f (['project_id', 'ur.project_id', 'sa.project_id'], ['studio_id', 'ur.studio_id', 'sa.studio_id'], ['user', 'u.name', 'u.name']) {
+        my $value = $condition->{ $f->[0] };
+        next unless (defined $value) && ($value ne '');
+        push @roles,  "$f->[1]=?";
+        push @admins, "$f->[2]=?";
+        push @values, $value;
     }
+    my $roles  = @roles  ? ' and ' . join(' and ', @roles)  : '';
+    my $admins = @admins ? ' and ' . join(' and ', @admins) : '';
 
-    if ((defined $condition->{studio_id}) && ($condition->{studio_id} ne '')) {
-        push @conditions,  'ur.studio_id=?';
-        push @bind_values, $condition->{studio_id};
-    }
-
-    if ((defined $condition->{user}) && ($condition->{user} ne '')) {
-        push @conditions,  'u.name=?';
-        push @bind_values, $condition->{user};
-    }
-
-    my $conditions = '';
-    $conditions = " and " . join(" and ", @conditions) if (@conditions > 0);
-
+    # studios by role and studios the user is studio admin of
     my $query = qq{
         select    distinct s.*, ur.project_id project_id
-        from     calcms_user_roles ur, calcms_users u, calcms_studios s
+        from      calcms_user_roles ur, calcms_users u, calcms_studios s
         where     ur.user_id=u.id and s.id=ur.studio_id
-        $conditions
+        $roles
+        union
+        select    distinct s.*, sa.project_id project_id
+        from      calcms_studio_admins sa, calcms_users u, calcms_studios s
+        where     sa.user_id=u.id and s.id=sa.studio_id
+        $admins
     };
     my $dbh = db::connect($config);
-    my $users = db::get($dbh, $query, \@bind_values);
+    my $users = db::get($dbh, $query, [ @values, @values ]);
     return $users;
 }
 
@@ -352,33 +344,97 @@ sub delete_role($$) {
     db::put($dbh, $query, [$id]);
 }
 
-my @GLOBAL_ONLY = qw(create_project delete_project assign_project_studio create_studio delete_studio);
-my %META = map { $_ => 1 } qw(id role level project_id studio_id created_at modified_at);
+# ---------------------------------------------------------------- admins and ranks
+#
+# Admins are assigned for a scope: everything (config.cgi), a project (calcms_project_admins)
+# or a studio in a project (calcms_studio_admins). They have no roles; their rights and
+# their rank are computed here. Roles have a rank of 1..99 (calcms_roles.level).
+
+use constant {
+    RANK_STUDIO_ADMIN  => 100,
+    RANK_PROJECT_ADMIN => 200,
+    RANK_GLOBAL_ADMIN  => 1000,
+};
 my $ROLE_COLUMNS = undef;
 
-sub get_admin_project_ids($$) {
-    my ($config, $user) = @_;
-    my $rows = db::get(db::connect($config), q{
-        select pa.project_id from calcms_project_admins pa, calcms_users u
-        where pa.user_id=u.id and u.name=?}, [$user]);
-    return { map { $_->{project_id} => 1 } @$rows };
+# names of the global admins from config.cgi:
+#   <permissions>
+#       global_admins   name1, name2
+#   </permissions>
+sub global_admin_names($) {
+    my ($config) = @_;
+    my $list = $config->{permissions}->{global_admins} // '';
+    return { map { $_ => 1 } grep { $_ ne '' } split /[\s,]+/, $list };
 }
 
 sub is_global_admin($$) {
     my ($config, $user) = @_;
     return 0 unless defined $user && $user ne '';
+    return 0 unless global_admin_names($config)->{$user};
     my $rows = db::get(db::connect($config),
-        'select 1 from calcms_users where binary name=? and global_admin=1 and coalesce(disabled,0)=0', [$user]);
+        'select 1 from calcms_users where binary name=? and coalesce(disabled,0)=0', [$user]);
     return @$rows ? 1 : 0;
+}
+
+# names of global admins may only be created or given by global admins
+sub is_reserved_name($$) {
+    my ($config, $name) = @_;
+    return 0 unless defined $name;
+    return scalar(grep { lc($_) eq lc($name) } keys %{ global_admin_names($config) }) ? 1 : 0;
+}
+
+# admin scope of a user: { global => 0|1, projects => { pid => 1 }, studios => { "pid_sid" => 1 } }
+# disabled accounts have no admin scope, unless $options->{any_state} (used to protect targets)
+sub get_admin_scope($$;$) {
+    my ($config, $user, $options) = @_;
+    my $scope = { global => 0, projects => {}, studios => {} };
+    return $scope unless defined $user && $user ne '';
+    my $enabled = $options->{any_state} ? '' : 'and coalesce(u.disabled,0)=0';
+    $scope->{global} = global_admin_names($config)->{$user} ? 1 : 0;
+    $scope->{global} = is_global_admin($config, $user) if $scope->{global} && !$options->{any_state};
+    my $dbh = db::connect($config);
+    my $projects = db::get($dbh, qq{
+        select pa.project_id from calcms_project_admins pa, calcms_users u
+        where  pa.user_id=u.id and binary u.name=? $enabled}, [$user]);
+    $scope->{projects}->{ $_->{project_id} } = 1 for @$projects;
+    my $studios = db::get($dbh, qq{
+        select sa.project_id, sa.studio_id from calcms_studio_admins sa, calcms_users u
+        where  sa.user_id=u.id and binary u.name=? $enabled}, [$user]);
+    $scope->{studios}->{"$_->{project_id}_$_->{studio_id}"} = 1 for @$studios;
+    return $scope;
+}
+
+# admin rank of a scope in a project/studio (0 = no admin there)
+sub admin_rank($$$) {
+    my ($scope, $project_id, $studio_id) = @_;
+    return RANK_GLOBAL_ADMIN if $scope->{global};
+    return 0 unless defined $project_id;
+    return RANK_PROJECT_ADMIN if $scope->{projects}->{$project_id};
+    return RANK_STUDIO_ADMIN if defined $studio_id && $scope->{studios}->{"${project_id}_$studio_id"};
+    return 0;
 }
 
 sub is_project_admin($$$) {
     my ($config, $user, $project_id) = @_;
     return 0 unless ($project_id // '') =~ /^\d+$/;
-    return get_admin_project_ids($config, $user)->{$project_id} ? 1 : 0;
+    return get_admin_scope($config, $user)->{projects}->{$project_id} ? 1 : 0;
 }
 
-# nur echte Rollen dieses (Projekt, Studio). Keine Admin-Eskalation mehr.
+# rank of a user (by id) in a project/studio: highest role there or admin rank
+sub user_rank($$$$) {
+    my ($config, $user_id, $project_id, $studio_id) = @_;
+    my $dbh = db::connect($config);
+    my $u = db::get($dbh, 'select name from calcms_users where id=?', [$user_id])->[0] or return 0;
+    my $rank = admin_rank(get_admin_scope($config, $u->{name}, { any_state => 1 }), $project_id, $studio_id);
+    my $row = db::get($dbh, q{
+        select max(r.level) level from calcms_user_roles ur, calcms_roles r
+        where  ur.role_id=r.id and ur.user_id=? and ur.project_id=? and ur.studio_id=?},
+        [ $user_id, $project_id, $studio_id ])->[0];
+    my $level = $row->{level} // 0;
+    return $rank > $level ? $rank : $level;
+}
+
+# real roles of exactly this (project, studio)
 sub get_user_roles($$) {
     my ($config, $condition) = @_;
     my (@c, @b);
@@ -392,41 +448,44 @@ sub get_user_roles($$) {
         where ur.user_id=u.id and ur.role_id=r.id $where}, \@b);
 }
 
-# permissions of a user for exactly one (project, studio):
-# global admin: everything, project admin: everything in the project,
-# studio admin (role with admin=1): everything in this studio
+# permissions of a user for exactly one (project, studio)
+#  roles:  union of the rights of all roles there, level = highest role
+#  admins: all rights, level = admin rank
+#  manage_rank: how far "manage_members" reaches = highest role that contains it (admins: admin rank)
 sub get_user_permissions ($$;$) {
     my ($config, $c, $perm) = @_;
     $perm //= {};
-    my $user    = $c->{user} // '';
-    my $roles   = get_user_roles($config, $c);
-    my $global  = is_global_admin($config, $user);
-    my $project = $global || is_project_admin($config, $user, $c->{project_id});
-    my $admin   = ($project || scalar(grep { $_->{admin} } @$roles)) ? 1 : 0;
+    my $user = $c->{user} // '';
+    my ($project_id, $studio_id) = @$c{qw(project_id studio_id)};
+    my $roles = get_user_roles($config, $c);
+    my $rank  = admin_rank(get_admin_scope($config, $user), $project_id, $studio_id);
 
-    my $max = -1;
+    my ($level, $manage) = (0, 0);
     for my $role (@$roles) {
-        if ($role->{level} > $max) {
-            $max = $role->{level};
-            @$perm{qw(level id role)} = @$role{qw(level id role)};
+        my $l = $role->{level} // 0;
+        if ($l > $level) {
+            $level = $l;
+            @$perm{qw(id role)} = @$role{qw(id role)};
         }
+        $manage = $l if ($role->{manage_members} // 0) && $l > $manage;
         for my $key (keys %$role) {
-            next if $META{$key} || !($role->{$key} // '');
+            next if $role_groups::META{$key} || !($role->{$key} // '');
             $perm->{$key} = 1;
         }
     }
-    @$perm{qw(project_id studio_id)} = @$c{qw(project_id studio_id)};
-
-    if ($admin) {
+    if ($rank) {
         $ROLE_COLUMNS //= get_role_columns($config);
-        $perm->{$_} = 1 for grep { !$META{$_} } keys %$ROLE_COLUMNS;
-        $perm->{is_admin} = 1;
-        $perm->{level}    = 100;
-        $perm->{role}   //= 'Admin';
+        $perm->{$_} = 1 for grep { !$role_groups::META{$_} } keys %$ROLE_COLUMNS;
+        $perm->{is_admin}         = 1;
+        $perm->{is_studio_admin}  = 1;
+        $perm->{is_project_admin} = 1 if $rank >= RANK_PROJECT_ADMIN;
+        $perm->{is_global_admin}  = 1 if $rank >= RANK_GLOBAL_ADMIN;
+        $perm->{manage_roles}     = 1;
+        $level = $manage = $rank;
     }
-    $perm->{is_global_admin}  = 1 if $global;
-    $perm->{is_project_admin} = 1 if $project;
-    delete @$perm{@GLOBAL_ONLY} unless $global;
+    $perm->{level}       = $level;
+    $perm->{manage_rank} = $manage;
+    @$perm{qw(project_id studio_id)} = ($project_id, $studio_id);
     return $perm;
 }
 
@@ -444,7 +503,7 @@ sub assert_permission($$$$$) {
         unless has_permission($config, $user, $project_id, $studio_id, $permission);
 }
 
-# Admins brauchen keine explizite Rollenzeile, aber nur im validierten Kontext
+# Admins need no role, but only in the validated context
 sub is_user_assigned_to_studio ($$) {
     my ($request, $options) = @_;
     for ('project_id', 'studio_id') {
@@ -459,29 +518,126 @@ sub is_user_assigned_to_studio ($$) {
     return (@$s == 1);
 }
 
-# may $actor change/lock/delete the account $target_id?
+# may the actor (permissions $perm of the current project/studio) change the account $target_id
+# (name, e-mail, disable)?
+#  - needs manage_members; the target's rank here must be below the actor's manage_rank
+#  - global admins are only changed via config.cgi
+#  - all roles and admin assignments of the target must lie in the actor's scope
+#    (studio; project for project admins; everything for global admins)
+#  - accounts without any assignment: created by the actor, or the actor is admin
 sub can_manage_user($$$$) {
     my ($config, $perm, $actor, $target_id) = @_;
-    return 1 if $perm->{is_global_admin};
     return 0 unless ($target_id // '') =~ /^\d+$/;
+    my $manage = $perm->{manage_rank} // 0;
+    return 0 unless $manage > 0;
+    my ($pid, $sid) = @$perm{qw(project_id studio_id)};
     my $dbh = db::connect($config);
-    my $u = db::get($dbh, 'select name, created_by, global_admin from calcms_users where id=?', [$target_id])->[0]
+    my $u = db::get($dbh, 'select name, created_by from calcms_users where id=?', [$target_id])->[0]
         or return 0;
-    return 0 if $u->{global_admin};
-    my $pa = db::get($dbh, 'select project_id from calcms_project_admins where user_id=?', [$target_id]);
-    return 0 if grep { $_->{project_id} != $perm->{project_id} } @$pa;
-    return 0 if @$pa && !$perm->{is_project_admin};
+    my $target = get_admin_scope($config, $u->{name}, { any_state => 1 });
+    return 0 if $target->{global};
+    return 0 if user_rank($config, $target_id, $pid, $sid) >= $manage;
+    return 1 if $perm->{is_global_admin};
+
+    my $project_scope = $perm->{is_project_admin} ? 1 : 0;
+    my $inside = sub {
+        my ($p, $s) = @_;
+        return 0 unless $p == $pid;
+        return 1 if $project_scope;
+        return (defined $s && $s == $sid) ? 1 : 0;
+    };
+    for my $p (keys %{ $target->{projects} }) {
+        return 0 unless $project_scope && $p == $pid;
+    }
+    for my $key (keys %{ $target->{studios} }) {
+        return 0 unless $inside->(split /_/, $key);
+    }
     my $rows = db::get($dbh, 'select project_id, studio_id from calcms_user_roles where user_id=?', [$target_id]);
-    unless (@$rows) {
-        return 1 if @$pa && $perm->{is_project_admin};
-        return (($u->{created_by} // '') eq $actor) ? 1 : 0;
-    }
     for my $r (@$rows) {
-        my $mine = $r->{project_id} == $perm->{project_id}
-            && ($perm->{is_project_admin} || $r->{studio_id} == $perm->{studio_id});
-        return 0 unless $mine;    # user also has roles outside my scope
+        return 0 unless $inside->($r->{project_id}, $r->{studio_id});
     }
-    return 1;
+    return 1 if @$rows || %{ $target->{projects} } || %{ $target->{studios} };
+    return (($u->{created_by} // '') eq $actor || $perm->{is_admin}) ? 1 : 0;
+}
+
+# may the actor give or take this role (level) to/from the target in the current studio?
+#  - nobody changes his own roles
+#  - role and target must be below the actor's manage_rank
+sub can_assign_role($$$$$) {
+    my ($config, $perm, $actor_id, $target_id, $role_level) = @_;
+    my $manage = $perm->{manage_rank} // 0;
+    return 0 unless $manage > 0;
+    return 0 if defined $actor_id && defined $target_id && $actor_id == $target_id;
+    return 0 unless ($role_level // 0) < $manage;
+    return 1 unless defined $target_id;
+    return user_rank($config, $target_id, $perm->{project_id}, $perm->{studio_id}) < $manage ? 1 : 0;
+}
+
+# ---------------------------------------------------------------- admin assignments
+
+sub get_project_admins($$) {
+    my ($config, $project_id) = @_;
+    return [ map { $_->{user_id} } @{ db::get(db::connect($config),
+        'select user_id from calcms_project_admins where project_id=?', [$project_id]) } ];
+}
+
+sub get_studio_admins($$$) {
+    my ($config, $project_id, $studio_id) = @_;
+    return [ map { $_->{user_id} } @{ db::get(db::connect($config),
+        'select user_id from calcms_studio_admins where project_id=? and studio_id=?', [ $project_id, $studio_id ]) } ];
+}
+
+sub set_project_admin($$$$) {
+    my ($config, $project_id, $user_id, $on) = @_;
+    my $dbh = db::connect($config);
+    db::put($dbh, 'delete from calcms_project_admins where project_id=? and user_id=?', [ $project_id, $user_id ]);
+    db::put($dbh, 'insert into calcms_project_admins (project_id, user_id) values (?,?)', [ $project_id, $user_id ])
+        if $on;
+}
+
+sub set_studio_admin($$$$$) {
+    my ($config, $project_id, $studio_id, $user_id, $on) = @_;
+    my $dbh = db::connect($config);
+    db::put($dbh, 'delete from calcms_studio_admins where project_id=? and studio_id=? and user_id=?',
+        [ $project_id, $studio_id, $user_id ]);
+    db::put($dbh, 'insert into calcms_studio_admins (project_id, studio_id, user_id) values (?,?,?)',
+        [ $project_id, $studio_id, $user_id ]) if $on;
+}
+
+# ---------------------------------------------------------------- role order and templates
+
+# set the rank of the roles of a studio by their order (first = highest); levels n..1
+sub reorder_roles($$$$) {
+    my ($config, $project_id, $studio_id, $ids) = @_;
+    my $dbh = db::connect($config);
+    my $n = scalar @$ids;
+    my $i = 0;
+    for my $id (@$ids) {
+        my $level = $n - $i++;
+        $level = 1 if $level < 1;
+        $level = 99 if $level > 99;
+        db::put($dbh, 'update calcms_roles set level=? where id=? and project_id=? and studio_id=?',
+            [ $level, $id, $project_id, $studio_id ]);
+    }
+}
+
+# create the default roles (role_groups::TEMPLATES) for a studio without roles
+sub create_default_roles($$$) {
+    my ($config, $project_id, $studio_id) = @_;
+    return 0 if @{ get_roles($config, { project_id => $project_id, studio_id => $studio_id }) };
+    my $columns = get_role_columns($config);
+    my @templates = @role_groups::TEMPLATES;
+    my $level = scalar @templates;
+    for my $t (@templates) {
+        my $perm  = role_groups::template_permissions($t);
+        my $entry = { project_id => $project_id, studio_id => $studio_id, role => $t->{role}, level => $level-- };
+        for my $column (keys %$columns) {
+            next if $role_groups::META{$column};
+            $entry->{$column} = $perm->{$column} ? 1 : 0;
+        }
+        insert_role($config, $entry);
+    }
+    return scalar @templates;
 }
 
 #get user id by user name
@@ -500,18 +656,18 @@ sub get_user_id ($$) {
     return $users->[0]->{id};
 }
 
-#get role id by role name
-sub get_role_id ($$) {
-    my ($config, $role) = @_;
-    return undef unless defined $role;
+#get role id by role name; role names are unique per project and studio
+sub get_role_id ($$$$) {
+    my ($config, $role, $project_id, $studio_id) = @_;
+    return undef unless defined $role && defined $project_id && defined $studio_id;
 
     my $query = qq{
         select    id
         from     calcms_roles
-        where     role=?
+        where     role=? and project_id=? and studio_id=?
     };
     my $dbh = db::connect($config);
-    my $roles = db::get($dbh, $query, [$role]);
+    my $roles = db::get($dbh, $query, [$role, $project_id, $studio_id]);
     return undef if scalar @$roles == 0;
     return $roles->[0]->{id};
 }
@@ -596,8 +752,10 @@ sub get_accessible_studios($$;$) {
     my ($config, $user, $permission) = @_;
     $permission //= 'read_series';
     my $dbh      = db::connect($config);
-    my $global   = is_global_admin($config, $user);
-    my $admin_of = get_admin_project_ids($config, $user);
+    my $scope    = get_admin_scope($config, $user);
+    my $global   = $scope->{global};
+    my $admin_of = $scope->{projects};
+    my %studio_admin_project = map { my ($p) = split /_/; ($p => 1) } keys %{ $scope->{studios} };
     my @roles = @{ db::get($dbh, q{
         select ur.project_id, ur.studio_id from calcms_user_roles ur, calcms_users u
         where ur.user_id=u.id and u.name=?}, [$user]) };
@@ -608,10 +766,10 @@ sub get_accessible_studios($$;$) {
     for my $project (@{ project::get($config) }) {
         my $pid = $project->{project_id};
         my $all = $global || $admin_of->{$pid};
-        next unless $all || $role_project{$pid};
+        next unless $all || $role_project{$pid} || $studio_admin_project{$pid};
         for my $studio (@{ studios::get($config, { project_id => $pid }) }) {
             my $sid = $studio->{id};
-            unless ($all) {
+            unless ($all || $scope->{studios}->{"${pid}_$sid"}) {
                 next unless $has_role{"${pid}_$sid"};
                 my $p = get_user_permissions($config, { user => $user, project_id => $pid, studio_id => $sid });
                 next unless ($p->{$permission} // '') eq '1';
@@ -672,8 +830,12 @@ sub set_template_permissions ($$) {
     my $any = sub { scalar grep { $allow->{$_} } @_ };
     $allow->{menu_group_program}   = 1 if $any->(qw(menu_calendar read_series read_comment menu_create_events menu_notify));
     $allow->{menu_group_operation} = 1 if $any->(qw(read_studio_timeslot_schedule read_schedule read_playout));
-    $allow->{menu_group_admin}     = 1 if $any->(qw(read_project read_studio read_user read_role read_user_stats edit_help_texts));    
-    $allow->{menu_group_manage}    = 1 if $any->(qw(read_studio_timeslot_schedule read_schedule read_playout read_project read_studio read_user read_role read_user_stats edit_help_texts));
+    # Stammdaten von Projekten und Studios: nur globale Admins
+    if ($allow->{is_global_admin}) { $allow->{$_} = 1 for qw(create_project create_studio) }
+    $allow->{menu_users}           = 1 if $any->(qw(read_members manage_members is_admin));
+    $allow->{menu_roles}           = 1 if $allow->{manage_roles};
+    $allow->{menu_group_admin}     = 1 if $any->(qw(read_project read_studio menu_users menu_roles read_user_stats edit_help_texts));
+    $allow->{menu_group_manage}    = 1 if $any->(qw(read_studio_timeslot_schedule read_schedule read_playout menu_group_admin));
 
     return $params;
 }
@@ -807,3 +969,5 @@ sub missing {
 
 #do not delete last line!
 1;
+
+

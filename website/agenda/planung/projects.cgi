@@ -76,14 +76,16 @@ sub allowed {
     return (($request->{permissions}->{$permission} // '') eq '1') ? 1 : 0;
 }
 
-# globaler Admin: jedes Projekt; Projekt-Admin oder update_project: nur das aktuelle Projekt
+# Projekt-Stammdaten aendern, anlegen, loeschen und Studios zuordnen nur globale Admins
+sub global_admin {
+    my ($request) = @_;
+    return (($request->{permissions}->{is_global_admin} // '') eq '1') ? 1 : 0;
+}
+
 sub can_edit_project {
     my ($request, $pid) = @_;
-    my $perm = $request->{permissions};
     return 0 unless ($pid // '') =~ /^\d+$/;
-    return 1 if $perm->{is_global_admin};
-    return 0 unless $pid == ($request->{params}->{checked}->{project_id} // 0);
-    return ($perm->{is_project_admin} || allowed($request, 'update_project')) ? 1 : 0;
+    return global_admin($request);
 }
 
 # Projekte, die der Anwender sehen darf: globaler Admin alle, sonst nur das aktuelle
@@ -168,8 +170,8 @@ sub list_projects {
     my %assigned;
     push @{ $assigned{ $_->{project_id} } }, $_->{studio_id} for @$assignments;
 
-    my $can_delete = allowed($request, 'delete_project');
-    my $can_assign = allowed($request, 'assign_project_studio');
+    my $can_delete = global_admin($request);
+    my $can_assign = global_admin($request);
     my @out;
     for my $pr (@{ visible_projects($config, $request) }) {
         my $pid = $pr->{project_id};
@@ -203,7 +205,7 @@ sub list_projects {
         studio_id  => $p->{studio_id},
         image      => image_context($config, $request),
         can        => {
-            create_project        => allowed($request, 'create_project'),
+            create_project        => global_admin($request),
             assign_project_studio => $can_assign,
             read_image            => allowed($request, 'read_image'),
         },
@@ -247,7 +249,7 @@ sub save_project {
         deny($loc, 'error_not_allowed') unless can_edit_project($request, $pid);
         deny($loc, 'error_project_not_found') unless @{ project::get($config, { project_id => $pid }) };
     } else {
-        deny($loc, 'error_not_allowed') unless allowed($request, 'create_project');
+        deny($loc, 'error_not_allowed') unless global_admin($request);
     }
 
     my $entry = { map { $_ => $p->{$_} // '' } qw(name title subtitle start_date end_date email image) };
@@ -272,7 +274,7 @@ sub set_studios {
     my $p   = $request->{params}->{checked};
     my $pid = $p->{pid};
 
-    deny($loc, 'error_not_allowed') unless allowed($request, 'assign_project_studio');
+    deny($loc, 'error_not_allowed') unless global_admin($request);
     deny($loc, 'error_project_not_found') unless defined $pid && @{ project::get($config, { project_id => $pid }) };
 
     my %wanted  = %{ $p->{studio_ids} // {} };
@@ -293,8 +295,12 @@ sub set_studios {
     for my $sid (@remove) {
         remove_single_series($config, $pid, $sid);
         project::unassign_studio($config, { project_id => $pid, studio_id => $sid });
+        db::put(db::connect($config), 'delete from calcms_studio_admins where project_id=? and studio_id=?', [ $pid, $sid ]);
     }
-    project::assign_studio($config, { project_id => $pid, studio_id => $_ }) for @add;
+    for my $sid (@add) {
+        project::assign_studio($config, { project_id => $pid, studio_id => $sid });
+        uac::create_default_roles($config, $pid, $sid);
+    }
     return { status => 'assigned', pid => $pid, added => scalar @add, removed => scalar @remove };
 }
 
@@ -306,7 +312,7 @@ sub delete_project {
     my $p   = $request->{params}->{checked};
     my $pid = $p->{pid};
 
-    deny($loc, 'error_not_allowed') unless allowed($request, 'delete_project');
+    deny($loc, 'error_not_allowed') unless global_admin($request);
     deny($loc, 'error_project_not_found') unless defined $pid && @{ project::get($config, { project_id => $pid }) };
     fail($loc, 'error_delete_current') if $pid == ($p->{project_id} // 0);
     # an Studios haengen Sendereihen, Sendungen und Rechte: erst die Studios entfernen
@@ -315,6 +321,7 @@ sub delete_project {
 
     local $config->{access}->{write} = 1;
     db::put(db::connect($config), 'delete from calcms_project_admins where project_id=?', [$pid]);
+    db::put(db::connect($config), 'delete from calcms_studio_admins where project_id=?', [$pid]);
     project::delete($config, { project_id => $pid });
     return { status => 'deleted', pid => $pid };
 }
@@ -350,3 +357,5 @@ sub check_params {
 
 #do not delete last line!
 1;
+
+

@@ -31,7 +31,7 @@
 
     <div class="filters">
         <label class="filter"><input type="checkbox" id="show_disabled"><span><TMPL_VAR .loc.label_show_disabled></span></label>
-        <TMPL_IF allow.update_user_role>
+        <TMPL_IF allow.manage_members>
         <label class="filter"><input type="checkbox" id="show_others"><span><TMPL_VAR .loc.label_show_others></span></label>
         </TMPL_IF>
     </div>
@@ -40,3 +40,5 @@
 <div class="panel scrollable">
     <div id="user_list"></div>
 </div>
+
+

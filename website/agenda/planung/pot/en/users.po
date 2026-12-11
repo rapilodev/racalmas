@@ -77,10 +77,10 @@ msgid "title_edit_roles"
 msgstr "Permissions of {0}"
 
 msgid "hint_roles_scope"
-msgstr "These permissions apply to the selected studio only."
+msgstr "Roles only apply to this studio."
 
 msgid "hint_role_locked"
-msgstr "You are not allowed to change this role."
+msgstr "not below your managing role"
 
 msgid "label_level"
 msgstr "Level"
@@ -101,7 +101,7 @@ msgid "error_role_unknown"
 msgstr "This role does not belong to this studio."
 
 msgid "error_role_level"
-msgstr "You are not allowed to change the role {0}."
+msgstr "The role \"{0}\" or the user is not below your managing role."
 
 msgid "error_name_invalid"
 msgstr "The login may only contain letters, digits and . _ @ - (2 to 30 characters)."
@@ -146,10 +146,10 @@ msgid "label_single_events"
 msgstr "Single shows"
 
 msgid "hint_admin_global"
-msgstr "Global admins have all permissions in all projects and studios."
+msgstr "Global admin (set in config.cgi): has all rights everywhere."
 
 msgid "hint_admin_project"
-msgstr "Project admins have all permissions in all studios of this project."
+msgstr "Admin of this project: has all rights in all studios of the project."
 
 msgid "title_view_user"
 msgstr "User: {0}"
@@ -162,3 +162,35 @@ msgstr "User statistics"
 
 msgid "button_show_active_users"
 msgstr "Active users"
+
+
+
+msgid "label_admin_studio"
+msgstr "Studio admin"
+
+msgid "hint_admin_studio"
+msgstr "Admin of this studio: has all rights here and needs no roles."
+
+msgid "label_studio_admin"
+msgstr "Admin of this studio"
+
+msgid "label_project_admin"
+msgstr "Admin of this project"
+
+msgid "hint_admin_switches"
+msgstr "Admins have all rights in their scope and need no roles."
+
+msgid "hint_lock_own"
+msgstr "You cannot change your own roles."
+
+msgid "hint_lock_rank"
+msgstr "This user is at the same or a higher position than your managing role."
+
+msgid "hint_lock_global"
+msgstr "Global admins are only set in the configuration."
+
+msgid "error_own_roles"
+msgstr "You cannot change your own roles."
+
+msgid "error_name_reserved"
+msgstr "This name is reserved for global admins."

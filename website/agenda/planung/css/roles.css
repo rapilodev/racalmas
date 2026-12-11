@@ -38,14 +38,12 @@
 #role_list td.perm-label small { display: block; opacity: .6; }
 #role_list tr.perm:hover td { background: var(--row-hover-bg); }
 #role_list tr.perm:hover td.perm-label { background: var(--panel-bg); box-shadow: inset 0 0 0 999px var(--row-hover-bg); }
-#role_list tr.global-only td.perm-label { opacity: .6; font-style: italic; }
 #role_list td.cell input { cursor: pointer; }
 #role_list td.cell input:disabled { cursor: not-allowed; }
 #role_list td.cell.changed { box-shadow: inset 0 0 0 999px var(--chip-warn-bg); }
 
 /* Leiste mit ungespeicherten Änderungen */
-#role_list .matrix-hint, #role_list .admin-roles { margin-bottom: var(--space-sm); }
-#role_list .admin-roles .chip { margin: 0; padding: .05rem .6rem; min-height: 0; color: inherit; border: 0; box-shadow: none; cursor: pointer; }
+#role_list .matrix-hint { margin-bottom: var(--space-sm); }
 #role_list .matrix-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); padding: var(--space-xs) var(--space-sm); font-size: .9rem; font-weight: normal; }
 #role_list .matrix-bar:not(.dirty) .state { opacity: .6; }
 #role_list .matrix-bar.dirty { background: var(--chip-warn-bg); border-radius: var(--space-sm); }
@@ -57,3 +55,12 @@
 #dialog .row.role-head { flex-wrap: wrap; gap: var(--gap); }
 #dialog .row.role-head > div:first-child { flex: 3 1 14rem; }
 #dialog .row.role-head > div:last-child { flex: 1 1 6rem; }
+
+
+
+/* Reihenfolge: Spaltenköpfe ziehen oder Pfeile */
+#role_list th.role-col[draggable="true"] { cursor: grab; }
+#role_list th.role-col .move { display: flex; justify-content: center; gap: .2rem; margin-top: .15rem; }
+#role_list th.role-col .move button { min-height: 0; margin: 0; padding: 0 .35rem; font-size: .7rem; color: inherit; background: none; box-shadow: none; opacity: .6; }
+#role_list th.role-col .move button:hover:not(:disabled) { opacity: 1; background: var(--row-hover-bg); }
+#role_list th.role-col .move button:disabled { opacity: .2; }

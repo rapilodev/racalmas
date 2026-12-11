@@ -5,7 +5,9 @@ if (window.namespace_users_js) throw "stop"; window.namespace_users_js = true;
  * Benutzerverwaltung
  * - Nutzer, Rollen und Rechte kommen als JSON von users.cgi?json=1&action=list
  * - Die Liste und alle Formulare (Anlegen, Bearbeiten, Rechte) werden hier erzeugt; Formulare erscheinen als Dialog in der Mitte.
- * - Was ein Button darf, steht pro Nutzer im JSON (can_update, can_delete, can_disable, can_roles).
+ * - Was ein Button darf, steht pro Nutzer im JSON (can_update, can_delete, can_disable, can_roles,
+ *   can_studio_admin, can_project_admin). Eigene Rollen ändert niemand selbst; Rollen vergibt man nur
+ *   unterhalb der eigenen Verwaltungsrolle (lock_reason: own, rank, global).
  *   Der Server prüft jede Aktion erneut, für das gewählte Projekt/Studio.
  */
 
@@ -51,7 +53,7 @@ window.calcms ??= {};
         name:      u => u.name,
         full_name: u => u.full_name,
         email:     u => u.email ?? '',
-        roles:     u => (u.admin ? 1000 : 0) + Math.max(0, ...u.role_ids.map(i => roleName(i)?.level ?? 0)),
+        roles:     u => ({ global: 1000, project: 200, studio: 100 }[u.admin] ?? 0) + Math.max(0, ...u.role_ids.map(i => roleName(i)?.level ?? 0)),
         series:    u => u.series.map(seriesLabel).sort(collator.compare)[0] ?? '',
     };
     const byDefault = (a, b) => ((b.role_ids.length > 0) || !!b.admin) - ((a.role_ids.length > 0) || !!a.admin) || collator.compare(a.name, b.name);
@@ -69,14 +71,14 @@ window.calcms ??= {};
     }
 
     function rowHtml(u) {
-        const adminChip = u.admin ? `<span class="chip chip-warn">${esc(T(u.admin === 'global' ? 'label_admin_global' : 'label_admin_project'))}</span>` : '';
+        const adminChip = u.admin ? `<span class="chip chip-warn">${esc(T(`label_admin_${u.admin}`))}</span>` : '';
         const chips = adminChip + (u.role_ids.length
             ? u.role_ids.map(i => roleName(i)).filter(Boolean).sort((a, b) => b.level - a.level)
-                .map(r => `<span class="chip${r.admin ? ' chip-warn' : ''}">${esc(r.role)}</span>`).join('')
+                .map(r => `<span class="chip">${esc(r.role)}</span>`).join('')
             : (u.admin ? '' : `<span class="chip chip-muted">${esc(T('label_no_roles'))}</span>`));
         // Sendereihen sehen aus wie Labels, sind aber Links
         const series = u.series.map(s => `<a class="chip series-link" href="${esc(seriesUrl(s.id))}" title="${esc(seriesLabel(s))}">${esc(seriesLabel(s))}</a>`).join('');
-        return `<tr data-id="${u.id}" tabindex="0" class="${u.can_update || u.can_roles ? 'editable ' : ''}${u.disabled ? 'disabled' : ''}${u.role_ids.length || u.admin ? '' : ' unassigned'}">`
+        return `<tr data-id="${u.id}" tabindex="0" class="${editableUser(u) ? 'editable ' : ''}${u.disabled ? 'disabled' : ''}${u.role_ids.length || u.admin ? '' : ' unassigned'}">`
             + `<td class="name">${esc(u.name)}${u.disabled ? `<span class="chip chip-error">${esc(T('label_disabled'))}</span>` : ''}</td>`
             + `<td class="full_name">${esc(u.full_name)}</td>`
             + `<td class="email">${esc(u.email ?? '')}</td>`
@@ -118,6 +120,7 @@ window.calcms ??= {};
     }
 
     const render = renderShell;
+    const editableUser = u => !!(u.can_update || u.can_roles || u.can_studio_admin || u.can_project_admin);
 
     // ------------------------------------------------------------ Dialoge (js/forms.js)
     const field = formField;
@@ -127,10 +130,21 @@ window.calcms ??= {};
     // Rollen, die der Anwender nicht vergeben/entziehen darf, gesperrt (der Server prüft zusätzlich)
     function roleListHtml(selected = [], readonly = false) {
         return checkListHtml(S.data.roles.map(r => ({
-            id: r.id, label: r.role, note: `${T('label_level')} ${r.level}`,
+            id: r.id, label: r.role,
             locked: !r.assignable, title: T('hint_role_locked'),
         })), selected, { name: 'role', hint: T('hint_roles_scope'), readonly });
     }
+
+    // Admin für dieses Studio / dieses Projekt (nur wer das vergeben darf, sieht die Schalter)
+    function adminHtml(u) {
+        let out = '';
+        if (u.can_studio_admin) out += check('studio_admin', T('label_studio_admin'), u.studio_admin, '');
+        if (u.can_project_admin) out += check('project_admin', T('label_project_admin'), u.project_admin, '');
+        return out ? `<div class="admin-switches">${out}<div class="hint">${esc(T('hint_admin_switches'))}</div></div>` : '';
+    }
+
+    const lockHint = u => u.lock_reason && !u.can_roles
+        ? `<div class="hint">${esc(T(`hint_lock_${u.lock_reason}`))}</div>` : '';
 
     const formParams = form => formValues(form, ['role']);
     const showForm = showFormDialog;
@@ -139,7 +153,7 @@ window.calcms ??= {};
     function openUser(id) {
         const u = S.data.users.find(x => idKey(x.id) === idKey(id));
         if (!u) return;
-        const editable = u.can_update || u.can_roles;
+        const editable = editableUser(u);
 
         const buttons = {};
         if (editable) buttons[T('button_save_user')] = () => ui.submit();
@@ -154,8 +168,8 @@ window.calcms ??= {};
             + field('user_full_name', T('label_full_name'), u.full_name, `maxlength="30"${ro}`)
             + (u.can_update || u.email != null ? field('user_email', T('label_email'), u.email ?? '', `type="email" required maxlength="300"${ro}`) : '')
             + (u.can_disable || !u.can_update ? check('disabled', T('label_disabled'), u.disabled, u.can_disable ? '' : ' disabled') : '');
-        const adminNote = u.admin ? `<div class="hint hint-warn">${esc(T(u.admin === 'global' ? 'hint_admin_global' : 'hint_admin_project'))}</div>` : '';
-        const roles = adminNote + roleListHtml(u.role_ids, !u.can_roles);
+        const adminNote = u.admin ? `<div class="hint hint-warn">${esc(T(`hint_admin_${u.admin}`))}</div>` : '';
+        const roles = adminNote + adminHtml(u) + lockHint(u) + (u.admin === 'global' ? '' : roleListHtml(u.role_ids, !u.can_roles));
         const series = u.series.length
             ? `<div class="tab-series"><span class="field-label">${esc(T('label_series'))}</span><div class="chips series">${u.series.map(s => `<a class="chip series-link" href="${esc(seriesUrl(s.id))}">${esc(seriesLabel(s))}</a>`).join('')}</div></div>` : '';
 
@@ -177,6 +191,11 @@ window.calcms ??= {};
                 const wanted = checkListValue(form, 'role');
                 if (!sameIds(wanted, u.role_ids)) ok = !!(await postJson('users.cgi', { json: 1, action: 'assign', ...ids(), user_id: u.id, role_ids: wanted.join(',') }));
             }
+            for (const scope of ['studio', 'project']) {
+                const box = form.elements[`${scope}_admin`];
+                if (ok && box && u[`can_${scope}_admin`] && box.checked !== !!u[`${scope}_admin`])
+                    ok = !!(await postJson('users.cgi', { json: 1, action: 'admin', ...ids(), user_id: u.id, scope, on: box.checked ? 1 : 0 }));
+            }
             await load();
             if (ok) showInfo(T('label_saved'));
         });
@@ -184,7 +203,7 @@ window.calcms ??= {};
 
     function addUser() {
         if (!S.data?.can.create_user) return;
-        const canRoles = S.data.can.update_user_role && S.data.roles.some(r => r.assignable);
+        const canRoles = S.data.can.manage_members && S.data.roles.some(r => r.assignable);
         const ui = showForm({
             title: esc(T('title_new_user')), width: 'min(34rem, 94vw)',
             content: field('user_name', T('label_name'), '', 'required minlength="2" maxlength="30" pattern="[A-Za-z0-9._@\\-]+" autocapitalize="off"')
@@ -250,5 +269,7 @@ window.calcms ??= {};
         await load();
     };
 })();
+
+
 
 

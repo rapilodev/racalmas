@@ -9,6 +9,7 @@ use utf8;
 use Data::Dumper;
 use Scalar::Util qw(blessed);
 use Try::Tiny;
+use List::Util qw(max);
 use Exception::Class qw(ActionError ParamError PermissionError UserError);
 
 use config();
@@ -33,7 +34,8 @@ print uac::init($r, \&check_params, \&main, {context => 'strict'});
 # GET  users.cgi?json=1&action=list               Nutzer, Rollen und Rechte des aktuellen Projekts/Studios
 # POST users.cgi json=1 action=save               Nutzer anlegen (ohne user_id) oder aendern
 # POST users.cgi json=1 action=assign             Rollen des Nutzers im aktuellen Studio setzen (role_ids=1,2,3)
-# POST users.cgi json=1 action=delete             Nutzer loeschen
+# POST users.cgi json=1 action=delete             Nutzer loeschen (nur globale Admins)
+# POST users.cgi json=1 action=admin              Admin fuer Projekt/Studio setzen (user_id, scope=project|studio, on=0|1)
 #
 # Alle Rechte gelten fuer das validierte Projekt/Studio (uac::init, context strict).
 # Die Entscheidungen werden hier im Server getroffen; das JSON enthaelt nur, was der Browser anzeigen darf.
@@ -47,6 +49,7 @@ sub main {
         return uac::json(save_user($config, $request))  if $action eq 'save';
         return uac::json(assign_roles($config, $request)) if $action eq 'assign';
         return uac::json(delete_user($config, $request)) if $action eq 'delete';
+        return uac::json(set_admin($config, $request))   if $action eq 'admin';
         ActionError->throw(error => 'invalid action');
     }
 
@@ -87,31 +90,42 @@ sub allowed {
     return (($request->{permissions}->{$permission} // '') eq '1') ? 1 : 0;
 }
 
-# Nutzer, die der Anwender in diesem Projekt/Studio verwalten bzw. einsehen darf:
+# Mitglieder verwalten: Reichweite = hoechste Rolle mit manage_members (Admins: Admin-Rang)
+sub manage_rank {
+    my ($request) = @_;
+    return $request->{permissions}->{manage_rank} // 0;
+}
+
+sub can_read_members {
+    my ($request) = @_;
+    return (allowed($request, 'read_members') || manage_rank($request) > 0 || allowed($request, 'is_admin')) ? 1 : 0;
+}
+
+# Nutzer, die der Anwender in diesem Projekt/Studio sieht:
 #  - globaler Admin: alle
-#  - Projekt-Admin: Nutzer mit Rolle im Projekt, selbst angelegte
-#  - sonst:        Nutzer mit Rolle in diesem Studio, selbst angelegte
-#  - Admins (global, dieses Projekt) sind fuer alle sichtbar, aber nur lesbar (Admins haben keine Rollenzeilen)
+#  - Projekt-Admin: Nutzer mit Rolle im Projekt, Admins des Projekts und seiner Studios, selbst angelegte
+#  - sonst:        Nutzer mit Rolle in diesem Studio, Studio-Admins dieses Studios, selbst angelegte
+# Projekt- und globale Admins erscheinen in Studio-Listen nicht automatisch.
 sub scope_users {
     my ($config, $request) = @_;
     my $perm = $request->{permissions};
     my $p    = $request->{params}->{checked};
     my $dbh  = db::connect($config);
-    my $cols = 'u.id, u.name, u.full_name, u.email, u.disabled, u.created_by, u.global_admin';
+    my $cols = 'u.id, u.name, u.full_name, u.email, u.disabled, u.created_by';
 
     return db::get($dbh, "select $cols from calcms_users u", [])
         if $perm->{is_global_admin};
 
     my (@or, @bind);
-    push @or,   'u.global_admin=1';
-    push @or,   'u.id in (select user_id from calcms_project_admins where project_id=?)';
-    push @bind, $p->{project_id};
     if ($perm->{is_project_admin}) {
         push @or,   'u.id in (select user_id from calcms_user_roles where project_id=?)';
-        push @bind, $p->{project_id};
+        push @or,   'u.id in (select user_id from calcms_studio_admins where project_id=?)';
+        push @or,   'u.id in (select user_id from calcms_project_admins where project_id=?)';
+        push @bind, ($p->{project_id}) x 3;
     } else {
         push @or,   'u.id in (select user_id from calcms_user_roles where project_id=? and studio_id=?)';
-        push @bind, $p->{project_id}, $p->{studio_id};
+        push @or,   'u.id in (select user_id from calcms_studio_admins where project_id=? and studio_id=?)';
+        push @bind, $p->{project_id}, $p->{studio_id}, $p->{project_id}, $p->{studio_id};
     }
     push @or,   'u.created_by=?';
     push @bind, $request->{user};
@@ -126,17 +140,18 @@ sub user_in_scope {
     return scalar(grep { $_->{id} == $user_id } @{ scope_users($config, $request) }) ? 1 : 0;
 }
 
-# Rechte fuer das aktuelle Studio duerfen auch Nutzern gegeben werden, die hier noch keine haben
-# (Nutzer arbeiten in mehreren Projekten/Studios). Admins brauchen keine Rollen.
+sub get_user_by_id {
+    my ($config, $user_id) = @_;
+    return undef unless ($user_id // '') =~ /^\d+$/;
+    return db::get(db::connect($config), 'select id, name, disabled from calcms_users where id=?', [$user_id])->[0];
+}
+
+# Rollen fuer das aktuelle Studio duerfen auch Nutzern gegeben werden, die hier noch keine haben
+# (Nutzer arbeiten in mehreren Projekten/Studios). Globale Admins bekommen keine Rollen.
 sub user_assignable {
     my ($config, $request, $user_id) = @_;
-    return 0 unless ($user_id // '') =~ /^\d+$/;
-    my $dbh = db::connect($config);
-    my $u = db::get($dbh, 'select global_admin from calcms_users where id=?', [$user_id])->[0] or return 0;
-    return 0 if $u->{global_admin};
-    my $pa = db::get($dbh, 'select 1 from calcms_project_admins where user_id=? and project_id=?',
-        [ $user_id, $request->{params}->{checked}->{project_id} ]);
-    return @$pa ? 0 : 1;
+    my $u = get_user_by_id($config, $user_id) or return 0;
+    return uac::global_admin_names($config)->{ $u->{name} } ? 0 : 1;
 }
 
 sub my_user_id {
@@ -149,14 +164,13 @@ sub my_user_id {
 sub list_users {
     my ($config, $request) = @_;
     my $loc = get_loc($config, $request);
-    deny($loc, 'error_not_allowed') unless allowed($request, 'read_user');
+    deny($loc, 'error_not_allowed') unless can_read_members($request);
 
-    my $perm = $request->{permissions};
-    my $p    = $request->{params}->{checked};
+    my $perm   = $request->{permissions};
+    my $p      = $request->{params}->{checked};
     my ($pid, $sid) = ($p->{project_id}, $p->{studio_id});
-    my $my_level = $perm->{level} // 0;
-    my $is_admin = $perm->{is_admin} ? 1 : 0;
-    my $my_id    = my_user_id($config, $request);
+    my $manage = manage_rank($request);
+    my $my_id  = my_user_id($config, $request);
 
     my $roles = uac::get_roles($config, { project_id => $pid, studio_id => $sid });
     my %level_of = map { $_->{id} => $_->{level} // 0 } @$roles;
@@ -164,9 +178,8 @@ sub list_users {
         +{
             id         => 0 + $_->{id},
             role       => $_->{role},
-            level      => $_->{level} // 0,
-            admin      => $_->{admin} ? 1 : 0,
-            assignable => ($is_admin || (!$_->{admin} && ($_->{level} // 0) < $my_level)) ? 1 : 0,
+            level      => 0 + ($_->{level} // 0),
+            assignable => (($_->{level} // 0) < $manage) ? 1 : 0,
         }
     } sort { ($b->{level} // 0) <=> ($a->{level} // 0) || $a->{role} cmp $b->{role} } @$roles;
 
@@ -176,21 +189,17 @@ sub list_users {
     my %role_ids;
     push @{ $role_ids{ $_->{user_id} } }, 0 + $_->{role_id} for grep { exists $level_of{ $_->{role_id} } } @$rows;
 
-    my $can_update_user = allowed($request, 'update_user');
-    my $can_delete_user = allowed($request, 'delete_user');
-    my $can_disable     = allowed($request, 'disable_user');
-    my $can_roles       = allowed($request, 'update_user_role');
-
-    my %project_admin = map { $_->{user_id} => 1 }
-        @{ db::get($dbh, 'select user_id from calcms_project_admins where project_id=?', [$pid]) };
+    my %global_name   = %{ uac::global_admin_names($config) };
+    my %project_admin = map { $_ => 1 } @{ uac::get_project_admins($config, $pid) };
+    my %studio_admin  = map { $_ => 1 } @{ uac::get_studio_admins($config, $pid, $sid) };
 
     my @scope = @{ scope_users($config, $request) };
     my %in_scope = map { $_->{id} => 1 } @scope;
-    # weitere Nutzer (ohne Rechte in diesem Studio), nur auf Wunsch und nur fuer Anwender, die Rechte vergeben duerfen
+    # weitere Nutzer (ohne Rechte in diesem Studio), nur auf Wunsch und nur fuer Anwender, die Mitglieder verwalten
     my @others;
-    if ($p->{others} && $can_roles) {
-        @others = grep { !$in_scope{ $_->{id} } } @{ db::get($dbh,
-            'select id, name, full_name, disabled, global_admin from calcms_users where global_admin=0 and coalesce(disabled,0)=0', []) };
+    if ($p->{others} && $manage > 0) {
+        @others = grep { !$in_scope{ $_->{id} } && !$global_name{ $_->{name} } } @{ db::get($dbh,
+            'select id, name, full_name, disabled from calcms_users where coalesce(disabled,0)=0', []) };
     }
 
     # Sendereihen der Nutzer in diesem Projekt/Studio (nur mit Recht read_series)
@@ -211,13 +220,16 @@ sub list_users {
 
     my @users;
     for my $u (@scope, @others) {
-        my $other = $in_scope{ $u->{id} } ? 0 : 1;
-        my $ids = $role_ids{ $u->{id} } // [];
-        my $target_level = 0;
-        for (@$ids) { $target_level = $level_of{$_} if $level_of{$_} > $target_level }
-        my $manage = $other ? 0 : (uac::can_manage_user($config, $perm, $request->{user}, $u->{id}) ? 1 : 0);
-        my $admin  = $u->{global_admin} ? 'global' : $project_admin{ $u->{id} } ? 'project' : '';
+        my $other  = $in_scope{ $u->{id} } ? 0 : 1;
+        my $ids    = $role_ids{ $u->{id} } // [];
         my $self   = (defined $my_id && $my_id == $u->{id}) ? 1 : 0;
+        my $global = $global_name{ $u->{name} } ? 1 : 0;
+        my $admin  = $global ? 'global' : $project_admin{ $u->{id} } ? 'project' : $studio_admin{ $u->{id} } ? 'studio' : '';
+        my $rank   = $global ? uac::RANK_GLOBAL_ADMIN()
+                   : $project_admin{ $u->{id} } ? uac::RANK_PROJECT_ADMIN()
+                   : $studio_admin{ $u->{id} }  ? uac::RANK_STUDIO_ADMIN()
+                   : max(0, map { $level_of{$_} } @$ids);
+        my $manage_user = $other ? 0 : (uac::can_manage_user($config, $perm, $request->{user}, $u->{id}) ? 1 : 0);
         my $item = {
             id          => 0 + $u->{id},
             name        => $u->{name},
@@ -226,35 +238,47 @@ sub list_users {
             self        => $self,
             role_ids    => $ids,
             series      => $series_of{ $u->{id} } // [],
-            can_update  => ($can_update_user && $manage) ? 1 : 0,
-            can_delete  => ($can_delete_user && $manage && !$self) ? 1 : 0,
-            can_disable => ($can_disable && $manage && !$self) ? 1 : 0,
-            can_roles   => ($can_roles && !$admin && ($is_admin || $target_level < $my_level)) ? 1 : 0,
+            can_update  => $manage_user,
+            can_disable => ($manage_user && !$self) ? 1 : 0,
+            can_delete  => ($perm->{is_global_admin} && !$self && !$global) ? 1 : 0,
+            can_roles   => ($manage > 0 && !$self && !$global && $rank < $manage) ? 1 : 0,
+            can_studio_admin  => ($perm->{is_project_admin} && !$self && !$global && $admin ne 'project') ? 1 : 0,
+            can_project_admin => ($perm->{is_global_admin} && !$self && !$global) ? 1 : 0,
+            studio_admin  => $studio_admin{ $u->{id} } ? 1 : 0,
+            project_admin => $project_admin{ $u->{id} } ? 1 : 0,
         };
+        $item->{lock_reason} = $self ? 'own' : $global ? 'global' : ($rank >= $manage && $manage > 0) ? 'rank' : '';
         $item->{admin} = $admin if $admin;
         $item->{other} = 1 if $other;
-        $item->{email} = $u->{email} if $manage;      # e-mail only for accounts inside my scope
+        $item->{email} = $u->{email} if $manage_user || $perm->{is_global_admin};
         push @users, $item;
     }
 
     return {
         project_id => $pid,
         studio_id  => $sid,
-        can        => { create_user => allowed($request, 'create_user'), update_user_role => $can_roles },
-        roles      => \@roles_out,
-        users      => [ sort { lc($a->{name}) cmp lc($b->{name}) } @users ],
+        can        => {
+            create_user    => ($manage > 0) ? 1 : 0,
+            manage_members => ($manage > 0) ? 1 : 0,
+            studio_admin   => $perm->{is_project_admin} ? 1 : 0,
+            project_admin  => $perm->{is_global_admin} ? 1 : 0,
+        },
+        roles => \@roles_out,
+        users => [ sort { lc($a->{name}) cmp lc($b->{name}) } @users ],
     };
 }
 
 # ---------------------------------------------------------------- roles
 
 # prueft alle Aenderungen, bevor etwas geschrieben wird; $user_id ist undef bei neuen Nutzern
+#  - eigene Rollen aendert niemand selbst
+#  - nur Rollen unterhalb der eigenen Verwaltungsrolle, nur bei Nutzern unterhalb davon
 sub plan_role_changes {
     my ($config, $request, $user_id, $wanted) = @_;
     my $loc  = get_loc($config, $request);
     my $perm = $request->{permissions};
     my $p    = $request->{params}->{checked};
-    deny($loc, 'error_not_allowed') unless allowed($request, 'update_user_role');
+    deny($loc, 'error_not_allowed') unless manage_rank($request) > 0;
 
     my $roles = uac::get_roles($config, { project_id => $p->{project_id}, studio_id => $p->{studio_id} });
     my %role_by_id = map { $_->{id} => $_ } @$roles;
@@ -268,20 +292,18 @@ sub plan_role_changes {
             { project_id => $p->{project_id}, studio_id => $p->{studio_id}, user_id => $user_id });
         %current = map { $_->{id} => $_ } @$user_roles;
     }
-    my $max_user_level = 0;
-    for (values %current) { $max_user_level = $_->{level} if ($_->{level} // 0) > $max_user_level }
 
     my ($add, $remove) = entry::diff_ids([ keys %current ], $wanted);
     my @add    = @$add;
     my @remove = grep { $role_by_id{$_} } @$remove;
+    return { add => [], remove => [] } unless @add || @remove;
 
-    unless ($perm->{is_admin}) {
-        my $my_level = $perm->{level} // 0;
-        for my $id (@add, @remove) {
-            my $role = $role_by_id{$id};
-            deny($loc, 'error_role_level', $role->{role})
-                if $role->{admin} || ($role->{level} // 0) >= $my_level || $max_user_level >= $my_level;
-        }
+    my $me = my_user_id($config, $request);
+    deny($loc, 'error_own_roles') if defined $user_id && defined $me && $me == $user_id;
+    for my $id (@add, @remove) {
+        my $role = $role_by_id{$id};
+        deny($loc, 'error_role_level', $role->{role})
+            unless uac::can_assign_role($config, $perm, $me, $user_id, $role->{level});
     }
     return { add => \@add, remove => \@remove };
 }
@@ -304,11 +326,44 @@ sub assign_roles {
     my ($config, $request) = @_;
     my $loc = get_loc($config, $request);
     my $p   = $request->{params}->{checked};
-    deny($loc, 'error_not_allowed') unless allowed($request, 'update_user_role');
+    deny($loc, 'error_not_allowed') unless manage_rank($request) > 0;
     deny($loc, 'error_user_not_found') unless user_assignable($config, $request, $p->{user_id});
     my $plan = plan_role_changes($config, $request, $p->{user_id}, $p->{role_ids} // {});
     execute_role_changes($config, $request, $p->{user_id}, $plan);
     return { status => 'assigned', user_id => $p->{user_id} };
+}
+
+# ---------------------------------------------------------------- admins
+
+# Admin fuer das aktuelle Projekt (nur globale Admins) oder das aktuelle Studio (Admins des Projekts)
+sub set_admin {
+    my ($config, $request) = @_;
+    my $loc  = get_loc($config, $request);
+    my $p    = $request->{params}->{checked};
+    my $perm = $request->{permissions};
+    my $scope = $p->{scope} // '';
+    my $on    = $p->{on} ? 1 : 0;
+
+    if ($scope eq 'project') {
+        deny($loc, 'error_not_allowed') unless $perm->{is_global_admin};
+    } elsif ($scope eq 'studio') {
+        deny($loc, 'error_not_allowed') unless $perm->{is_project_admin};
+    } else {
+        ParamError->throw(error => 'invalid scope');
+    }
+    my $u = get_user_by_id($config, $p->{user_id}) or deny($loc, 'error_user_not_found');
+    deny($loc, 'error_not_allowed') if uac::global_admin_names($config)->{ $u->{name} };
+    fail($loc, 'error_self_action') if (my_user_id($config, $request) // -1) == $u->{id};
+
+    local $config->{access}->{write} = 1;
+    if ($scope eq 'project') {
+        uac::set_project_admin($config, $p->{project_id}, $u->{id}, $on);
+    } else {
+        deny($loc, 'error_not_allowed')
+            if scalar grep { $_ == $u->{id} } @{ uac::get_project_admins($config, $p->{project_id}) };
+        uac::set_studio_admin($config, $p->{project_id}, $p->{studio_id}, $u->{id}, $on);
+    }
+    return { status => 'saved', user_id => 0 + $u->{id}, scope => $scope, on => $on };
 }
 
 # ---------------------------------------------------------------- create / update / delete
@@ -326,10 +381,9 @@ sub check_user_fields {
 
 sub save_user {
     my ($config, $request) = @_;
-    my $loc  = get_loc($config, $request);
-    my $p    = $request->{params}->{checked};
-    my $perm = $request->{permissions};
-    my $id   = $p->{user_id};
+    my $loc = get_loc($config, $request);
+    my $p   = $request->{params}->{checked};
+    my $id  = $p->{user_id};
 
     return (defined $id && $id ne '')
         ? update_user($config, $request, $loc)
@@ -339,11 +393,14 @@ sub save_user {
 sub create_user {
     my ($config, $request, $loc) = @_;
     my $p = $request->{params}->{checked};
-    deny($loc, 'error_not_allowed') unless allowed($request, 'create_user');
+    deny($loc, 'error_not_allowed') unless manage_rank($request) > 0;
 
     my $name = $p->{user_name} // '';
     fail($loc, 'error_name_invalid') unless $name =~ /^[A-Za-z0-9._@\-]{2,30}$/;
     fail($loc, 'error_name_exists') if @{ uac::get_users($config, { name => $name }) };
+    # Namen der globalen Admins vergibt nur ein globaler Admin
+    deny($loc, 'error_name_reserved')
+        if uac::is_reserved_name($config, $name) && !$request->{permissions}->{is_global_admin};
     check_user_fields($loc, $config, $p, undef);
 
     my $error = password_requests::isPasswordInvalid($p->{user_password});
@@ -365,8 +422,8 @@ sub create_user {
         salt       => $crypt->{salt},
         pass       => $crypt->{crypt},
         created_by => $request->{user},
+        disabled   => $p->{disabled} ? 1 : 0,
     };
-    $user->{disabled} = $p->{disabled} ? 1 : 0 if allowed($request, 'disable_user');
 
     {
         local $config->{access}->{write} = 1;
@@ -383,13 +440,12 @@ sub update_user {
     my $perm = $request->{permissions};
     my $id   = $p->{user_id};
 
-    deny($loc, 'error_not_allowed') unless allowed($request, 'update_user');
     deny($loc, 'error_user_not_found') unless user_in_scope($config, $request, $id);
     deny($loc, 'error_not_allowed') unless uac::can_manage_user($config, $perm, $request->{user}, $id);
     check_user_fields($loc, $config, $p, $id);
 
     my $user = { id => $id, full_name => $p->{user_full_name} // '', email => $p->{user_email} };
-    if (allowed($request, 'disable_user') && defined $p->{disabled}) {
+    if (defined $p->{disabled}) {
         my $disable = $p->{disabled} ? 1 : 0;
         fail($loc, 'error_self_action') if $disable && (my_user_id($config, $request) // -1) == $id;
         $user->{disabled} = $disable;
@@ -399,6 +455,7 @@ sub update_user {
     return { status => 'updated', user_id => $id };
 }
 
+# Nutzerkonten loescht nur ein globaler Admin
 sub delete_user {
     my ($config, $request) = @_;
     my $loc  = get_loc($config, $request);
@@ -406,15 +463,16 @@ sub delete_user {
     my $perm = $request->{permissions};
     my $id   = $p->{user_id};
 
-    deny($loc, 'error_not_allowed') unless allowed($request, 'delete_user');
-    deny($loc, 'error_user_not_found') unless user_in_scope($config, $request, $id);
-    deny($loc, 'error_not_allowed') unless uac::can_manage_user($config, $perm, $request->{user}, $id);
+    deny($loc, 'error_not_allowed') unless $perm->{is_global_admin};
+    my $u = get_user_by_id($config, $id) or deny($loc, 'error_user_not_found');
+    deny($loc, 'error_not_allowed') if uac::global_admin_names($config)->{ $u->{name} };
     fail($loc, 'error_self_action') if (my_user_id($config, $request) // -1) == $id;
 
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
     db::put($dbh, 'delete from calcms_user_roles where user_id=?',     [$id]);
     db::put($dbh, 'delete from calcms_project_admins where user_id=?', [$id]);
+    db::put($dbh, 'delete from calcms_studio_admins where user_id=?',  [$id]);
     uac::delete_user($config, $id);
     return { status => 'deleted', user_id => $id };
 }
@@ -426,10 +484,12 @@ sub show_users {
     my ($config, $request) = @_;
     my $params = $request->{params}->{checked};
     my $loc    = get_loc($config, $request);
-    deny($loc, 'error_not_allowed') unless allowed($request, 'read_user');
+    deny($loc, 'error_not_allowed') unless can_read_members($request);
 
     $params->{loc} = $loc;
     uac::set_template_permissions($request->{permissions}, $params);
+    $params->{allow}->{create_user} = 1 if manage_rank($request) > 0;
+    $params->{allow}->{manage_members} = 1 if manage_rank($request) > 0;
     my $out = template::process($config, $params->{template}, $params);
     $out .= qq{</main></body></html>};
     return $out;
@@ -460,7 +520,8 @@ sub check_params {
     $checked->{template} = template::check($config, $params->{template}, 'users');
 
     entry::set_numbers($checked, $params, [
-        'project_id', 'user_id', 'default_studio_id', 'studio_id', 'disabled', 'json', 'others']);
+        'project_id', 'user_id', 'default_studio_id', 'studio_id', 'disabled', 'json', 'others', 'on']);
+    $checked->{scope} = entry::element_of($params->{scope}, ['project', 'studio']);
 
     entry::set_strings($checked, $params,
         [ 'user_name', 'user_full_name', 'user_email', 'user_password', 'user_password2' ]
@@ -471,7 +532,7 @@ sub check_params {
     }
 
     $checked->{action} = entry::element_of($params->{action},
-        ['list', 'save', 'assign', 'delete', 'change_password']);
+        ['list', 'save', 'assign', 'delete', 'admin', 'change_password']);
 
     # role_ids=1,2,3 (leer = alle Rollen entfernen); fehlt der Parameter, bleibt role_ids undef
     $checked->{role_ids} = entry::id_set($params->{role_ids});
@@ -480,5 +541,7 @@ sub check_params {
 
 #do not delete last line!
 1;
+
+
 
 
