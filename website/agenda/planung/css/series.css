@@ -105,5 +105,3 @@ div#tabs > div {
 #content #tabs-events table.events tr.next { background: var(--c-accent-soft); }
 #content #tabs-events table.events td.time { white-space: nowrap; }
 #content #tabs-events table.events td.episode { text-align: right; }
-
-

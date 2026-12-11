@@ -17,8 +17,3 @@
 #stats_list td.score { position: relative; min-width: 6rem; }
 #stats_list td.score .bar { position: absolute; left: 0; top: 15%; bottom: 15%; background: var(--c-accent-soft); border-radius: 0 .2rem .2rem 0; }
 #stats_list td.score b { position: relative; }
-
-
-
-
-

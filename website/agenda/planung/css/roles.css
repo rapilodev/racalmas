@@ -56,13 +56,9 @@
 #dialog .row.role-head > div:first-child { flex: 3 1 14rem; }
 #dialog .row.role-head > div:last-child { flex: 1 1 6rem; }
 
-
-
 /* Reihenfolge: Spaltenköpfe ziehen oder Pfeile */
 #role_list th.role-col[draggable="true"] { cursor: grab; }
 #role_list th.role-col .move { display: flex; justify-content: center; gap: .2rem; margin-top: .15rem; }
 #role_list th.role-col .move button { min-height: 0; margin: 0; padding: 0 .35rem; font-size: .7rem; color: inherit; background: none; box-shadow: none; opacity: .6; }
 #role_list th.role-col .move button:hover:not(:disabled) { opacity: 1; background: var(--c-hover); }
 #role_list th.role-col .move button:disabled { opacity: .2; }
-
-
