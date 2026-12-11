@@ -429,3 +429,66 @@ msgstr "Schedules and members will be removed. Assigned events are kept but no l
 
 msgid "label_series_unassigned"
 msgstr "Series removed from this studio (still used in other studios)"
+
+msgid "label_no_schedule"
+msgstr "No schedule yet."
+
+msgid "label_schedule_dates"
+msgstr "Planned dates"
+
+msgid "label_no_schedule_dates"
+msgstr "No planned dates."
+
+msgid "label_events_range"
+msgstr "Events from"
+
+msgid "label_all_events"
+msgstr "show all events"
+
+msgid "label_date"
+msgstr "Date"
+
+msgid "label_time"
+msgstr "Time"
+
+msgid "label_episode"
+msgstr "Episode"
+
+msgid "label_status"
+msgstr "Status"
+
+msgid "label_next_event"
+msgstr "next"
+
+msgid "label_draft"
+msgstr "draft"
+
+msgid "label_live"
+msgstr "live"
+
+msgid "label_rerun"
+msgstr "rerun"
+
+msgid "label_published"
+msgstr "published"
+
+msgid "label_recorded"
+msgstr "recording"
+
+msgid "label_no_events_in_range"
+msgstr "No events in this period."
+
+msgid "label_starting"
+msgstr "from {0}"
+
+msgid "label_until"
+msgstr "until {0}"
+
+msgid "label_no_end"
+msgstr "no end"
+
+msgid "label_new_schedule"
+msgstr "new schedule"
+
+msgid "label_missing_start"
+msgstr "Please enter a start."

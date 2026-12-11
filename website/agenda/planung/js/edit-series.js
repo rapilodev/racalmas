@@ -1,183 +1,244 @@
 if (window.namespace_edit_series_js) throw "stop"; window.namespace_edit_series_js = true;
 "use strict";
 
-//todo: reload content only
+// Sendereihe anzeigen/bearbeiten (series.cgi?action=show_series)
+// Reiter: Vorlage, Sendepläne, Sendungen, Mitglieder
+
 function loadSeries(projectId, studioId, seriesId) {
-    loadUrl("series.cgi?" + new URLSearchParams({
-        action: "show_series",
-        project_id : projectId,
-        studio_id : studioId,
-        series_id : seriesId,
-    }).toString());
+    showSeries(projectId, studioId, seriesId);
 }
 
+function showSeries(project_id, studio_id, series_id, tab = '') {
+    loadUrl("series.cgi?" + new URLSearchParams({
+        action: "show_series",
+        project_id: project_id,
+        studio_id: studio_id,
+        series_id: series_id,
+    }).toString() + (tab || ''));
+}
 
-async function saveSeries(selector, action, ) {
-    let params = formToParams(document.querySelector(selector));
+/* ------------------------------------------------------------ Vorlage */
+
+// ungespeicherte Änderungen: Vorlage und Sendepläne
+const SeriesDirty = new Set();
+
+function setDirty(key, dirty) {
+    if (dirty) SeriesDirty.add(key); else SeriesDirty.delete(key);
+    document.getElementById('save_series')?.classList.toggle('dirty', SeriesDirty.has('template'));
+}
+
+async function saveSeries(selector, action) {
+    const form = document.querySelector(selector);
+    if (!form) return;
+    if (!form.reportValidity()) return;
+    let params = formToParams(form);
     params.append("action", action);
     let json = await postJson("series.cgi", params);
     if (!json) return;
-    if(json.status != 'series saved') return showError(loc.label_error);
-    showInfo(loc.label_saved);
+    if (json.status != 'series saved') return showError(tr('label_error'));
+    setDirty('template', false);
+    showInfo(tr('label_saved'));
+    // Titel und Seitenleiste zeigen den alten Namen: nur neu laden, wenn er sich geändert hat
+    const name = form.elements.series_name?.value, title = form.elements.title?.value;
+    if (form.dataset.name !== name || form.dataset.title !== title) {
+        form.dataset.name = name; form.dataset.title = title;
+        const head = [name === '_single_' ? tr('single_events') : name, title].filter(Boolean).join(' - ');
+        if (head) { document.title = head; if (typeof set_breadcrumb === 'function') set_breadcrumb(head); }
+    }
 }
 
-// set checkbox values checked depending on value
-function initCheckBoxes() {
-    $('div.editor input[type="checkbox"]').each(
-        function() {
-            if ($(this).attr('value') == '1') {
-                $(this).attr('value', '1');
-                $(this).attr('checked', 'checked');
-            } else {
-                $(this).attr('value', '0');
-                $(this).attr('checked', null);
+function initTemplateForm() {
+    const form = document.getElementById('edit_series');
+    if (!form) return;
+    form.dataset.name = form.elements.series_name?.value ?? '';
+    form.dataset.title = form.elements.title?.value ?? '';
+
+    const excerpt = form.elements.excerpt;
+    const counter = document.getElementById('excerpt_length');
+    const count = () => { if (excerpt && counter) counter.textContent = excerpt.value.length; };
+    excerpt?.addEventListener('input', count);
+    count();
+
+    const mark = () => setDirty('template', true);
+    form.addEventListener('input', mark);
+    form.addEventListener('change', mark);
+    // Bildauswahl setzt das versteckte Feld ohne Event
+    form.querySelector('button.select-image')?.addEventListener('click', () => {
+        const input = form.elements.image, before = input?.value;
+        const check = setInterval(() => {
+            if (!document.getElementById('image-manager') || input?.value !== before) {
+                if (input?.value !== before) mark();
+                clearInterval(check);
             }
-        }
-    );
+        }, 500);
+    });
+    form.addEventListener('submit', e => { e.preventDefault(); saveSeries('form#edit_series', 'save_series'); });
 }
 
-// add checkbox handler to change value on click
-function addCheckBoxHandler() {
-    $('div.editor input[type="checkbox"]').click(
-        function() {
-            if ($(this).attr('value') == '1') {
-                $(this).attr('value', '0');
-            } else {
-                $(this).attr('value', '1');
-            }
-        }
-    );
-}
+/* ------------------------------------------------------------ Sendepläne */
 
-// show/hide schedule fields for all schedules
-function updateScheduleFields() {
-    document.querySelectorAll('div.schedule').forEach(schedule => {
-        const type = schedule.querySelector('select[name="period_type"]').value;
-        const get = cls => schedule.querySelector(`div.cell.${cls}`);
-        const cells = {
-            frequency: get('frequency'),
-            end: get('end'),
-            weekday: get('schedule_weekday'),
-            weekOfMonth: get('week_of_month'),
-            month: get('schedule_month'),
-            nextDay: get('nextDay')
-        };
-        const visible = new Set(
-            type === 'days' ? [cells.frequency, cells.end] :
-            type === 'week_of_month' ? [cells.end, cells.weekday, cells.weekOfMonth, cells.month, cells.nextDay] :
-            []
-        );
-        // 'single' type leaves visible empty (everything hidden)
+// welche Felder je Art des Sendeplans
+const SCHEDULE_FIELDS = {
+    single:        [],
+    days:          ['frequency', 'end'],
+    week_of_month: ['end', 'schedule_weekday', 'week_of_month', 'schedule_month', 'nextDay'],
+};
+const SCHEDULE_OPTIONAL = ['frequency', 'end', 'schedule_weekday', 'week_of_month', 'schedule_month', 'nextDay'];
 
-        Object.entries(cells).filter(Boolean).forEach(([key, cell]) => {
-            cell.style.display = visible.has(cell) ? '' : 'none';
+function updateScheduleFields(form) {
+    const forms = form ? [form] : document.querySelectorAll('form.schedule-form');
+    forms.forEach(f => {
+        const type = f.elements.period_type.value;
+        const visible = SCHEDULE_FIELDS[type] || [];
+        SCHEDULE_OPTIONAL.forEach(cls => {
+            const cell = f.querySelector(`.cell.${cls}`);
+            if (cell) cell.hidden = !visible.includes(cls);
         });
+        f.classList.toggle('is-exclude', f.elements.exclude.checked);
+        updateScheduleSummary(f);
     });
 }
 
-// preselect options in select boxes
-function setSelectedOptions() {
-    $('#tabs-schedule select').each(
-        function() {
-            var value = $(this).attr('value');
-            if (value == null) return;
-            if (value == '') return;
-            $(this).children().each(
-                function() {
-                    if ($(this).attr('value') == value) {
-                        $(this).attr('selected', 'selected');
-                    }
-                }
-            );
+const selectedText = select => select?.selectedOptions?.[0]?.textContent.trim() ?? '';
+
+// Auswahl mit "frei wählen": das Zahlenfeld trägt den Wert, die Auswahl ist nur Hilfe
+function initFreeSelect(select) {
+    const input = select.parentElement.querySelector('input.free-value');
+    if (!input) return;
+    const has = v => [...select.options].some(o => o.value === v && v !== '');
+    const sync = () => {
+        if (select.value === '') {
+            input.hidden = false;
+        } else {
+            input.value = select.value;
+            input.hidden = true;
         }
-    );
-}
-
-function initSelectChangeHandler(selector, name, title) {
-    $(selector).each(
-        function() {
-            //replace select by input, if no matching field
-            var value = $(this).attr('value');
-
-            //check if a child is selected
-            var found = 0;
-            $(this).children().each(function() {
-                if (found == 1) return;
-                if ($(this).attr('value') == value) {
-                    found = 1;
-                    $(this).attr('selected');
-                } else {
-                    $(this).removeAttr('selected');
-                }
-            });
-            if (found == 1) {
-                return;
-            }
-
-            // find option with empty value
-            var loc = getLocalization();
-            $(this).children().each(function() {
-                if ($(this).attr('value') == '') {
-                    // add selected option
-                    $(this).parent().append('<option value="' + value + '" selected="1">' + value + ' Min</option>');
-                    // add option to edit field
-                    $(this).parent().append(
-                        loc[title] + '<br>' + '<input name="' + name + '" value="' + value + '" class="' + name + '">'
-                    );
-                }
-            });
-        }
-    );
-}
-
-//add handler to replace select boxes by input fields if choosen value is empty
-function addSelectChangeHandler(selector, name, title) {
-    $(selector).each(
-        function() {
-            $(this).change(function() {
-                var loc = getLocalization();
-                if ($(this).val() == '') {
-                    //replace select by input, copy value from select to input,
-                    var value = $(this).attr('value');
-                    $(this).parent().html(
-                        loc[title] + '<br>'
-                        + '<input name="' + name + '" value="' + value + '" class="' + name + '">'
-                    );
-                } else {
-                    $(this).attr('value', $(this).val());
-                }
-            });
-        }
-    );
-}
-
-// change create schedule button name (add/remove)
-function updateScheduleButtonName() {
-    var buttonChecked = $('#schedule_add input[name="exclude"]');
-    var loc = getLocalization();
-    if (buttonChecked.prop('checked')) {
-        $('#addScheduleButton').text(loc['label_remove_schedule']);
-    } else {
-        $('#addScheduleButton').text(loc['label_add_schedule']);
-    }
-}
-
-function checkExcerptField() {
-    var elem = $('textarea[name="excerpt"]');
-    if (elem.length == 0) return;
-    var length = elem.val().length;
-    if (length > 250) {
-        $('#excerpt_too_long').show();
-    } else {
-        $('#excerpt_too_long').hide();
-    }
-}
-
-function checkFields() {
-    checkExcerptField();
-    $('textarea[name="excerpt"]').on("keyup", function() {
-        checkExcerptField();
+    };
+    if (has(input.value)) select.value = input.value;
+    else if (input.value !== '') select.value = '';
+    else input.value = select.value;
+    sync();
+    select.addEventListener('change', () => {
+        sync();
+        if (select.value === '') input.focus();
+        input.dispatchEvent(new Event('change', { bubbles: true }));
     });
+}
+
+// Klartext des Sendeplans, z. B. "2. Dienstag · jeden Monat · ab Di, 05.01.2027 20:00 · bis … · 1 Stunde"
+function freeText(f, name, unitKey) {
+    const select = f.elements[name]?.parentElement.querySelector('select.free-select');
+    const value = f.elements[name]?.value;
+    if (select && select.value !== '') return selectedText(select);
+    return value ? `${value} ${tr(unitKey)}` : '';
+}
+
+function updateScheduleSummary(f) {
+    const box = f.querySelector('.schedule-summary');
+    if (!box) return;
+    const v = name => f.elements[name]?.value ?? '';
+    const type = v('period_type');
+    const start = v('start'), end = v('end');
+    const parts = [];
+    if (type === 'single') {
+        if (start) parts.push(DTF.datetime(start));
+    } else if (type === 'days') {
+        const freq = freeText(f, 'frequency', 'days');
+        if (freq) parts.push(freq);
+        if (start) parts.push(tr('label_starting', DTF.datetime(start)));
+    } else if (type === 'week_of_month') {
+        parts.push(`${selectedText(f.elements.week_of_month)} ${selectedText(f.elements.weekday)}`);
+        parts.push(selectedText(f.elements.month));
+        if (start) parts.push(tr('label_starting', DTF.datetime(start)));
+        if (f.elements.nextDay?.checked) parts.push(tr('nextDay'));
+    }
+    if (type !== 'single') parts.push(end ? tr('label_until', DTF.date(end)) : tr('label_no_end'));
+    const duration = freeText(f, 'duration', 'minutes');
+    if (duration) parts.push(duration);
+
+    box.innerHTML = (f.elements.exclude.checked ? `<span class="chip chip-warn">${escapeHtml(tr('exception'))}</span> ` : '')
+        + escapeHtml(parts.filter(Boolean).join(' · ') || tr('label_new_schedule'));
+}
+
+function scheduleIds(form) {
+    return {
+        project_id: form.elements.project_id.value,
+        studio_id: form.elements.studio_id.value,
+        series_id: form.elements.series_id.value,
+    };
+}
+
+async function saveSchedule(form) {
+    form = form.jquery ? form.get(0) : form;
+    if (!form.elements.start.value) return showError(tr('label_missing_start'));
+    const formData = new FormData(form);
+    formData.append("action", "save_schedule");
+    let json = await postJson("series.cgi", formData);
+    if (!json) return;
+    setDirty('schedule_' + (form.dataset.scheduleId || 'new'), false);
+    showInfo(tr('label_schedule_saved'));
+    // Termine werden neu berechnet: Seite mit Reiter Sendepläne neu laden
+    const ids = scheduleIds(form);
+    showSeries(ids.project_id, ids.studio_id, ids.series_id, '#tabs-schedule');
+}
+
+async function deleteSchedule(form) {
+    form = form.jquery ? form.get(0) : form;
+    commitAction(tr('button_delete_schedule'),
+        async function() {
+            closeDialog();
+            const formData = new FormData(form);
+            formData.append("action", "delete_schedule");
+            let json = await postJson("series.cgi", formData);
+            if (!json) return;
+            showInfo(tr('label_schedule_deleted'));
+            const ids = scheduleIds(form);
+            showSeries(ids.project_id, ids.studio_id, ids.series_id, '#tabs-schedule');
+        });
+}
+
+function initScheduleForm(f) {
+    f.querySelectorAll('select[data-value]').forEach(select => {
+        const value = select.dataset.value;
+        if (value !== '' && [...select.options].some(o => o.value === value)) select.value = value;
+    });
+    f.querySelectorAll('select.free-select').forEach(initFreeSelect);
+
+    const key = 'schedule_' + (f.dataset.scheduleId || 'new');
+    const saveButton = f.querySelector('button.save-schedule');
+    const addLabel = f.querySelector('button.add-schedule .label');
+    const changed = () => {
+        updateScheduleFields(f);
+        if (saveButton) { saveButton.disabled = false; setDirty(key, true); }
+        if (addLabel) addLabel.textContent = tr(f.elements.exclude.checked ? 'label_remove_schedule' : 'button_add_schedule');
+    };
+    f.addEventListener('input', changed);
+    f.addEventListener('change', changed);
+    f.addEventListener('submit', e => { e.preventDefault(); saveSchedule(f); });
+    f.querySelector('button.delete-schedule')?.addEventListener('click', () => deleteSchedule(f));
+    updateScheduleFields(f);
+}
+
+/* ------------------------------------------------------------ Sendungen */
+
+function initEventRows() {
+    const table = document.querySelector('#tabs-events table.events');
+    if (!table) return;
+    const open = row => {
+        const p = new URLSearchParams(location.search);
+        edit_event(row.dataset.eventId, p.get('series_id'), p.get('studio_id') || getStudioId(),
+                   p.get('project_id') || getProjectId(), 'hide_series');
+    };
+    table.addEventListener('click', e => {
+        const row = e.target.closest('tr.clickable');
+        if (row) open(row);
+    });
+    table.addEventListener('keydown', e => {
+        const row = e.target.closest('tr.clickable');
+        if (row && e.key === 'Enter') open(row);
+    });
+    // nächste Sendung in den sichtbaren Bereich holen
+    table.querySelector('tr.next')?.scrollIntoView({ block: 'center' });
 }
 
 // Mitglieder der Sendereihe: Dialog mit Zuordnungsliste (forms.js), gleiches Verfahren wie Rollen und Studios.
@@ -225,49 +286,6 @@ function commitDeleteSeries(project_id, studio_id, series_id, name) {
             loadUrl("series.cgi?" + new URLSearchParams({ action: "list_series", project_id, studio_id }).toString());
         }
     );
-}
-
-function showSeries(project_id, studio_id, series_id, tab) {
-    loadUrl("series.cgi?" + new URLSearchParams({
-        action: "show_series",
-        project_id: project_id,
-        studio_id: studio_id,
-        series_id: series_id,
-    }).toString() + tab);
-}
-
-async function saveSchedule(form) {
-    var formData = new FormData(form.get(0));
-    formData.append("action", "save_schedule");
-    let json = await postJson("series.cgi", formData);
-    if (!json) return;
-    showInfo(tr('label_schedule_saved'));
-    if (json.status == "schedule added") {
-        showSeries(
-            form.find("input[name='project_id']").val(),
-            form.find("input[name='studio_id']").val(),
-            form.find("input[name='series_id']").val(),
-            '#tabs-schedule'
-        );
-    }
-}
-
-async function deleteSchedule(form) {
-    var loc = getLocalization();
-    commitAction(loc["button_delete_schedule"],
-        async function() {
-            var formData = new FormData(form.get(0));
-            formData.append("action", "delete_schedule");
-            let json = await postJson("series.cgi", formData);
-            if (!json) return;
-            showInfo(tr('label_schedule_deleted'));
-            showSeries(
-                form.find("input[name='project_id']").val(),
-                form.find("input[name='studio_id']").val(),
-                form.find("input[name='series_id']").val(),
-                '#tabs-schedule'
-            );
-        });
 }
 
 function listEvents(project_id, studio_id, series_id) {
@@ -385,8 +403,8 @@ async function previewRebuildEpisodes(project_id, studio_id, series_id) {
 }
 
 // init function
-window.calcms??={};
-window.calcms.init_edit_series = async function(el) {
+window.calcms ??= {};
+window.calcms.init_edit_series = async function($el) {
     await loadLocalization();
 
     document.getElementById('edit_members')?.addEventListener('click', e => editSeriesMembers(e.currentTarget));
@@ -394,37 +412,34 @@ window.calcms.init_edit_series = async function(el) {
     showDateTimePicker('input.datetimepicker.start');
     showDatePicker('input.datetimepicker.end');
 
-    initCheckBoxes();
-    addCheckBoxHandler();
+    initTemplateForm();
+    document.querySelectorAll('form.schedule-form').forEach(initScheduleForm);
+    initEventRows();
+    formatDates(document.getElementById('content'));
 
-    updateScheduleButtonName();
-    updateScheduleFields();
-
-    // Hilfetexte als Tooltip: Felder der Sendereihe und ihrer Sendeplaene
+    // Hilfetexte als Tooltip: Felder der Sendereihe und ihrer Sendepläne
     const seriesForm = document.getElementById('edit_series');
     if (seriesForm) applyHelpTexts('calcms_series', seriesForm);
-    applyHelpTexts('calcms_series_schedule');
-    setSelectedOptions();
+    const schedules = document.getElementById('schedules');
+    if (schedules) applyHelpTexts('calcms_series_schedule', schedules);
 
-    //if value is not selected in a option, replace select box by input field
-    initSelectChangeHandler('#tabs-schedule .frequency select', 'frequency', 'frequency_days');
-    addSelectChangeHandler('#tabs-schedule .frequency select', 'frequency', 'frequency_days');
-
-    initSelectChangeHandler('#tabs-schedule .duration select', 'duration', 'duration_in_minutes');
-    addSelectChangeHandler('#tabs-schedule .duration select', 'duration', 'duration_in_minutes');
-
-    checkFields();
-
-    $('table#schedule_table').tablesorter({
-        widgets: ["filter"],
-        usNumberFormat: false
-    });
+    if (document.querySelector('table#schedule_table tbody tr')) {
+        $('table#schedule_table').tablesorter({ widgets: ["filter"], usNumberFormat: false });
+    }
 
     registerImageHandler();
-}
 
-
-
-
-
-
+    // Strg+S speichert die Vorlage
+    document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.getElementById('save_series')) {
+            e.preventDefault();
+            saveSeries('form#edit_series', 'save_series');
+        }
+    });
+    // Warnung beim Verlassen mit ungespeicherten Änderungen
+    window.addEventListener('beforeunload', e => {
+        if (!SeriesDirty.size) return;
+        e.preventDefault();
+        e.returnValue = '';
+    });
+};

@@ -275,8 +275,12 @@ sub save_series {
     if ($entry->{predecessor_id}) {
         ParamError->throw(error => sprintf("Predecessor %s must be different from series id %s.",
             $entry->{predecessor_id}, $entry->{series_id})) if $entry->{predecessor_id} eq $entry->{series_id};
+        # ein bereits gespeicherter Vorgaenger (evtl. aus anderem Studio) bleibt erlaubt
+        my ($stored) = $entry->{series_id}
+            ? @{ series::get($config, { uac::set($entry, 'project_id', 'studio_id', 'series_id') }) } : ();
         ExistError->throw(error => "predecessor $entry->{predecessor_id} not found in this studio")
-            unless @{ series::get($config, { project_id => $entry->{project_id}, studio_id => $entry->{studio_id},
+            unless ($stored && ($stored->{predecessor_id} // '') eq $entry->{predecessor_id})
+                || @{ series::get($config, { project_id => $entry->{project_id}, studio_id => $entry->{studio_id},
                                              series_id => $entry->{predecessor_id} }) };
     }
 
@@ -333,13 +337,16 @@ sub save_series {
         ) if (scalar(@$series_ids) == 1)
             && ($series_ids->[0]->{series_id} ne $params->{series_id});
 
+        my ($stored) = @{ series::get($config, { uac::set($entry, 'project_id', 'studio_id', 'series_id') }) };
         local $config->{access}->{write} = 1;
         series::update($config, $entry);
 
+        # Bild der Reihe in die Sendungen uebernehmen - nur wenn es sich geaendert hat
+        # (schreibt sonst bei jedem Speichern alle Sendungen der Reihe neu)
         series_events::update_series_images($config, {
             uac::set($entry, 'project_id', 'studio_id', 'series_id'),
             series_image => $params->{image}
-        });
+        }) if defined $params->{image} && ($stored->{image} // '') ne $params->{image};
 
         user_stats::increase($config, 'update_series', {
             uac::set($entry, 'project_id', 'studio_id', 'series_id'),
@@ -737,17 +744,18 @@ sub show_series {
     # Mitglieder bearbeiten: wer hinzufuegen oder entfernen darf
     $params->{allow}->{edit_members} = 1 if allowed($request, 'assign_series_member') || allowed($request, 'remove_series_member');
 
-    #show events from last month until next 3 months
-    my $from = DateTime->now(time_zone => $config->{date}->{time_zone})->subtract(months => 1)
-      ->datetime();
-    my $till =
-      DateTime->now(time_zone => $config->{date}->{time_zone})->add(months => 3)->datetime();
+    # Sendungen: letzte 3 Monate bis 6 Monate voraus (vollstaendige Liste: list-events.cgi)
+    my $now  = DateTime->now(time_zone => $config->{date}->{time_zone});
+    my $from = $now->clone->subtract(months => 3)->datetime();
+    my $till = $now->clone->add(months => 6)->datetime();
 
     #add name of current studio
     my $studio = $studio_by_id->{ $serie->{studio_id} };
     $serie->{studio} = $studio->{name};
     my $location = $studio->{location};
 
+    # eigenes Bild der Reihe (Formularwert); angezeigt wird ersatzweise das Bild von Studio/Projekt
+    $serie->{own_image} = $serie->{image} // '';
     # set default image from studio
     $serie->{image} = studios::getImageById($config, {
         uac::set($params, 'project_id', 'studio_id')
@@ -770,12 +778,25 @@ sub show_series {
             from_date => $from,
             till_date => $till,
             location  => $location,
-            limit     => 30,
+            limit     => 100,
             phase     => 'all',
             published => 'all'
         }
     );
     @{ $serie->{events} } = reverse @{ $serie->{events} };
+    # vergangen / naechste Sendung markieren
+    my $now_str = $now->strftime('%Y-%m-%d %H:%M:%S');
+    my $next_found = 0;
+    for my $event (@{ $serie->{events} }) {
+        if (($event->{end} // $event->{start} // '') lt $now_str) {
+            $event->{is_past} = 1;
+        } elsif (!$next_found++) {
+            $event->{is_next} = 1;
+        }
+    }
+    $serie->{count_events} = scalar @{ $serie->{events} };
+    $serie->{events_from}  = substr($from, 0, 10);
+    $serie->{events_till}  = substr($till, 0, 10);
 
     $params->{allow}->{update_event} = 1;
     try {
@@ -845,10 +866,35 @@ sub show_series {
     }
     $serie->{series_dates} = $series_dates;
 
+    $serie->{count_series_dates} = scalar @$series_dates;
     $serie->{show_hint_to_add_schedule} = $params->{show_hint_to_add_schedule};
+
+    # Vorlage fuer "Sendeplan hinzufuegen" (gleiches Formular wie bestehende Plaene)
+    $serie->{new_schedule} = {
+        is_new   => 1,
+        start    => $serie->{start},
+        end      => $serie->{end},
+        frequency => $serie->{frequency},
+        duration => $serie->{duration},
+        period_type_single => 1,
+        show_hint_to_add_schedule => $serie->{show_hint_to_add_schedule},
+    };
+
+    # Vorgaenger: Auswahl aus den Reihen dieses Studios (statt ID eintippen)
+    $serie->{predecessor_options} = [
+        map { +{ id => $_->{series_id}, name => join(' - ', grep { $_ } $_->{series_name}, $_->{title}),
+                 selected => (($serie->{predecessor_id} // '') eq $_->{series_id}) ? 1 : 0 } }
+        sort { lc($a->{series_name} // '') cmp lc($b->{series_name} // '') }
+        grep { $_->{series_id} ne $serie->{series_id} && !$_->{has_single_events} }
+        @{ series::get($config, { uac::set($params, 'project_id', 'studio_id') }) }
+    ];
+    # gespeicherter Vorgaenger ausserhalb der Liste: erhalten statt beim Speichern verlieren
+    push @{ $serie->{predecessor_options} }, { id => $serie->{predecessor_id}, name => "#$serie->{predecessor_id}", selected => 1 }
+        if $serie->{predecessor_id} && !grep { $_->{selected} } @{ $serie->{predecessor_options} };
 
     if ((defined $params->{setImage}) && ($params->{setImage} ne ($serie->{image} // ''))) {
         $serie->{image}          = $params->{setImage};
+        $serie->{own_image}      = $params->{setImage};
         $params->{forced_change} = 1;
     }
 

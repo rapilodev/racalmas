@@ -2,7 +2,7 @@
 <link href="css/theme.default.css" rel="preload" as="style" onload="this.rel='stylesheet'">
 <link href="css/image.css" rel="preload" as="style" onload="this.rel='stylesheet'">
 
-<script src="js/image.js" type="text/javascript " defer></script>
+<script src="js/image.js" type="text/javascript" defer></script>
 
 <main id="content"
     data-js-init="calcms.init_edit_series"
@@ -12,9 +12,7 @@
 >
 <div class="sidebar nav">
     <TMPL_IF .allow.read_event>
-        <button onclick="listEvents('<TMPL_VAR .project_id>','<TMPL_VAR .studio_id>','<TMPL_VAR .series_id>');return false;"
-            style="float:left"
-        >
+        <button onclick="listEvents('<TMPL_VAR .project_id>','<TMPL_VAR .studio_id>','<TMPL_VAR .series_id>');return false;">
             <sprite-icon name="documents"></sprite-icon>
             <TMPL_VAR .loc.button_event_list>
         </button>
@@ -39,75 +37,58 @@
 <!-- edit template-->
 <TMPL_IF .allow.update_series_template>
 <div id="tabs-template" class="scrollable">
-<form id="edit_series">
+<form id="edit_series" autocomplete="off">
 <div id="edit_<TMPL_VAR .series_id>" class="editor">
     <input type="hidden" name="project_id" value="<TMPL_VAR .project_id>">
     <input type="hidden" name="studio_id"  value="<TMPL_VAR .studio_id>">
     <input type="hidden" name="series_id"  value="<TMPL_VAR .series_id>">
 
-    <div class="row">
-        <div class="col">
+    <div class="row template-head">
         <TMPL_IF .allow.read_image>
-        <div class="col" style="float:right">
+        <div class="image-cell">
+            <label><TMPL_VAR .loc.template_image></label>
             <TMPL_IF .allow.update_event_field_image>
-            <div>
-                <label><TMPL_VAR .loc.label_image></label>
-                <button type="button" class="select-image"
-                    data-search="<TMPL_VAR series_name>"
-                    data-filename="<TMPL_VAR image>"
-                    data-target="broadcast"
-                    data-project_id="<TMPL_VAR .project_id>"
-                    data-studio_id="<TMPL_VAR .studio_id>"
-                    data-series_id="<TMPL_VAR series_id>"
-                    data-event_id="<TMPL_VAR event_id>"
-                    onclick="return false"
-                >
-                <img id="imagePreview" class="cover-art" title="<TMPL_VAR image>" 
-                    src="show-image.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR studio_id>&filename=<TMPL_VAR image>&type=icon"
-                >
-                </button>
-                <input type="hidden" id="image_<TMPL_VAR event_id>" name="image" value="<TMPL_VAR image>" class="image" placeholder=" " />
-            </div>
-            <input type="hidden" name="series_image" value="<TMPL_VAR series_image>" />
+            <button type="button" class="select-image"
+                data-search="<TMPL_VAR series_name>"
+                data-filename="<TMPL_VAR image>"
+                data-target="series"
+                data-project_id="<TMPL_VAR .project_id>"
+                data-studio_id="<TMPL_VAR .studio_id>"
+                data-series_id="<TMPL_VAR series_id>"
+            >
+                <img id="imagePreview" class="cover-art" alt="" title="<TMPL_VAR image>"
+                    src="show-image.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&filename=<TMPL_VAR image escape=url>&type=icon">
+            </button>
+            <input type="hidden" name="image" value="<TMPL_VAR own_image>" class="image">
+            <TMPL_ELSE>
+            <img class="cover-art" alt="" title="<TMPL_VAR image>"
+                src="show-image.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&filename=<TMPL_VAR image escape=url>&type=icon">
             </TMPL_IF>
         </div>
         </TMPL_IF>
-
-            <!--             
-            <TMPL_IF .allow.read_image>
-                <button class="selectImage"
-                    onclick="selectImage('<TMPL_VAR series_name escape=js>', '<TMPL_VAR image escape=js>', 'series', '<TMPL_VAR .project_id escape=js>','<TMPL_VAR .studio_id escape=js>','<TMPL_VAR series_id escape=js>'); return false;"
-                >
-                    <img id="imagePreview" class="cover-art"
-                        src="show-image.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&filename=<TMPL_VAR image escape=js>&type=icon"
-                    >
-                </button>
-                <input type="hidden" name="series_image" value="<TMPL_VAR series_image>" >
-                <input type="hidden" id="image_<TMPL_VAR .series_id>" name="image" value="<TMPL_VAR image>" class="image" placeholder=" " readonly="readonly">
-            </TMPL_IF>
-             -->
-        </div>
-        <div>
-             <label><TMPL_VAR .loc.template_series></label>
+        <div class="template-fields">
             <TMPL_UNLESS has_single_events>
-                 <input name="series_name" value="<TMPL_VAR series_name>" placeholder=" ">
+            <div>
+                <label><TMPL_VAR .loc.template_series></label>
+                <input name="series_name" value="<TMPL_VAR series_name>" placeholder=" " maxlength="100">
+            </div>
             <TMPL_ELSE>
-                 <input type="hidden" name="series_name" value="_single_">
+                <input type="hidden" name="series_name" value="_single_">
             </TMPL_UNLESS>
-        </div>
-        <div>
-            <label><TMPL_VAR .loc.template_title></label>
-            <input name="title" value="<TMPL_VAR title>" placeholder=" ">
-        </div>
-        <div>
-            <label><TMPL_VAR .loc.template_duration> (<TMPL_VAR .loc.minutes>)</label>
-            <input name="default_duration" value="<TMPL_VAR default_duration>" placeholder=" ">
+            <div>
+                <label><TMPL_VAR .loc.template_title></label>
+                <input name="title" value="<TMPL_VAR title>" placeholder=" " maxlength="100">
+            </div>
+            <div>
+                <label><TMPL_VAR .loc.template_duration> (<TMPL_VAR .loc.minutes>)</label>
+                <input name="default_duration" value="<TMPL_VAR default_duration>" type="number" min="1" max="1440" placeholder=" ">
+            </div>
         </div>
     </div>
     <div id="excerpt">
         <label><TMPL_VAR .loc.template_excerpt></label>
-        <textarea name="excerpt" class="animated grow-y'" style="width:100%;" maxlength="251" placeholder=" "><TMPL_VAR excerpt></textarea>
-        <div id="excerpt_too_long" class="error" style="display:none"><TMPL_VAR .loc.label_excerpt_too_long></div>
+        <textarea name="excerpt" class="animated" style="width:100%;" maxlength="250" placeholder=" "><TMPL_VAR excerpt></textarea>
+        <div class="hint counter"><span id="excerpt_length">0</span> / 250</div>
     </div>
     <div>
         <label><TMPL_VAR .loc.template_topic></label>
@@ -120,23 +101,23 @@
     <div class="row">
         <div>
             <label><TMPL_VAR .loc.template_live></label>
-            <input name="live" type="checkbox"<TMPL_IF live> value="1" checked="checked"<TMPL_ELSE> value="0"</TMPL_IF> >
+            <input name="live" type="checkbox" value="1"<TMPL_IF live> checked</TMPL_IF>>
         </div>
         <div>
             <label><TMPL_VAR .loc.template_count_episodes></label>
             <TMPL_UNLESS has_single_events>
-            <input name="count_episodes" type="checkbox"<TMPL_IF count_episodes> value="1" checked="checked"<TMPL_ELSE> value="0"</TMPL_IF> >
+            <input name="count_episodes" type="checkbox" value="1"<TMPL_IF count_episodes> checked</TMPL_IF>>
             </TMPL_UNLESS>
         </div>
     </div>
     <div class="row">
         <div>
             <label><TMPL_VAR .loc.template_podcast_url></label>
-            <input name="podcast_url" style="width:100%;" value="<TMPL_VAR podcast_url>" placeholder=" ">
+            <input name="podcast_url" type="url" style="width:100%;" value="<TMPL_VAR podcast_url>" placeholder=" ">
         </div>
         <div>
             <label><TMPL_VAR .loc.template_archive_url></label>
-            <input name="archive_url" style="width:100%;" value="<TMPL_VAR archive_url>" placeholder=" ">
+            <input name="archive_url" type="url" style="width:100%;" value="<TMPL_VAR archive_url>" placeholder=" ">
         </div>
     </div>
     
@@ -148,269 +129,40 @@
     <div class="row">
         <div>
             <label><TMPL_VAR .loc.template_predecessor_id></label>
-            <input name="predecessor_id" style="width:100%;" value="<TMPL_VAR predecessor_id>" placeholder=" ">
+            <select name="predecessor_id">
+                <option value="">–</option>
+                <TMPL_LOOP predecessor_options><option value="<TMPL_VAR id>"<TMPL_IF selected> selected</TMPL_IF>><TMPL_VAR name></option></TMPL_LOOP>
+            </select>
         </div>
         <div>
             <label><TMPL_VAR .loc.template_content_format></label>
-            <select name="content_format" value="<TMPL_VAR content_format>">
+            <select name="content_format">
                 <option value="creole"<TMPL_IF content_format_creole> selected="selected"</TMPL_IF>><TMPL_VAR .loc.template_content_format_creole></option>
                 <option value="markdown"<TMPL_IF content_format_markdown> selected="selected"</TMPL_IF>><TMPL_VAR .loc.template_content_format_markdown></option>
             </select>
         </div>
     </div>
 
-</form>
 </div>
+</form>
 </div>
 </TMPL_IF>
 
 <!-- schedule -->
-<div id="tabs-schedule" class="scrollable" style="width:content">
-    <!-- edit schedule -->
-    <TMPL_IF .allow.update_schedule>
-    <div id="edit_schedule_<TMPL_VAR .series_id>" class="editor">
-        <TMPL_LOOP schedule>
-        <form method="post"
-                action="series.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&series_id=<TMPL_VAR .series_id>#tabs-schedule"
-                id="schedule_<TMPL_VAR schedule_id>"
-            >
-        <div class="row schedule" data-schedule-id="<TMPL_VAR schedule_id>">
-                <input type="hidden" name="project_id" value="<TMPL_VAR .project_id>">
-                <input type="hidden" name="studio_id"  value="<TMPL_VAR .studio_id>" />
-                <input type="hidden" name="series_id"  value="<TMPL_VAR .series_id>" />
-                <input type="hidden" name="schedule_id" value="<TMPL_VAR schedule_id>" />
-
-                <div class="cell exclude">
-                    <label><TMPL_VAR .loc.exception></label>
-                    <input name="exclude" value="<TMPL_VAR exclude>" type="checkbox" class="exclude">
-                </div>
-
-                <div class="cell start">
-                    <label><TMPL_VAR .loc.schedule_start></label>
-                    <input name="start" value="<TMPL_VAR start>" class="datetimepicker start" placeholder=" "/>
-                </div>
-
-                <div class="cell duration">
-                    <label><TMPL_VAR .loc.duration></label>
-                    <select name="duration" value="<TMPL_VAR duration>" class="duration"/>
-                        <option value="30">30 <TMPL_VAR .loc.minutes></option>
-                        <option value="60">1 <TMPL_VAR .loc.hour></option>
-                        <option value="90">1.5 <TMPL_VAR .loc.hours></option>
-                        <option value="120">2 <TMPL_VAR .loc.hours></option>
-                        <option value=""><TMPL_VAR .loc.choose_free></option>
-                    </select>
-                </div>
-
-                <div class="cell period_type">
-                    <label><TMPL_VAR .loc.period_type></label>
-                    <select name="period_type" onchange="updateScheduleFields()">
-                        <option value="single" <TMPL_IF period_type_single>selected="selected"</TMPL_IF>
-                        ><TMPL_VAR .loc.period_type_single></option>
-                        <option value="days" <TMPL_IF period_type_days>selected="selected"</TMPL_IF>
-                        ><TMPL_VAR .loc.period_type_days></option>
-                        <option value="week_of_month" <TMPL_IF period_type_week_of_month>selected="selected"</TMPL_IF>
-                        ><TMPL_VAR .loc.period_type_week_of_month></option>
-                    </select>
-                </div>
-
-                <div class="cell end">
-                    <label><TMPL_VAR .loc.schedule_end></label>
-                    <input name="end"  value="<TMPL_VAR end>" class="datetimepicker datepicker end" placeholder=" "/>
-                </div>
-
-                <div class="cell frequency">
-                    <label><TMPL_VAR .loc.frequency></label>
-                    <select name="frequency" value="<TMPL_VAR frequency>" class="frequency">
-                        <option value="1"><TMPL_VAR .loc.daily></option>
-                        <option value="7"><TMPL_VAR .loc.weekly></option>
-                        <option value="14"><TMPL_VAR .loc.every> 2 <TMPL_VAR .loc.weeks></option>
-                        <option value="21"><TMPL_VAR .loc.every> 3 <TMPL_VAR .loc.weeks></option>
-                        <option value="28"><TMPL_VAR .loc.every> 4 <TMPL_VAR .loc.weeks></option>
-                        <option value="42"><TMPL_VAR .loc.every> 6 <TMPL_VAR .loc.weeks></option>
-                        <option value="56"><TMPL_VAR .loc.every> 8 <TMPL_VAR .loc.weeks></option>
-                        <option value=""><TMPL_VAR .loc.choose_free></option>
-                    </select>
-                </div>
-
-                <div class="cell week_of_month">
-                    <label><TMPL_VAR .loc.week_of_month></label>
-                    <select name="week_of_month" value="<TMPL_VAR week_of_month>" class="week_of_month">
-                        <option value="1"><TMPL_VAR .loc.week_1st></option>
-                        <option value="2"><TMPL_VAR .loc.week_2nd></option>
-                        <option value="3"><TMPL_VAR .loc.week_3rd></option>
-                        <option value="4"><TMPL_VAR .loc.week_4th></option>
-                        <option value="5"><TMPL_VAR .loc.week_5th></option>
-                    </select>
-                </div>
-
-                <div class="cell schedule_weekday">
-                    <label><TMPL_VAR .loc.weekday></label>
-                    <select name="weekday" value="<TMPL_VAR weekday>" class="schedule_weekday"/>
-                        <option value="1"><TMPL_VAR .loc.monday></option>
-                        <option value="2"><TMPL_VAR .loc.tuesday></option>
-                        <option value="3"><TMPL_VAR .loc.wednesday></option>
-                        <option value="4"><TMPL_VAR .loc.thursday></option>
-                        <option value="5"><TMPL_VAR .loc.friday></option>
-                        <option value="6"><TMPL_VAR .loc.saturday></option>
-                        <option value="7"><TMPL_VAR .loc.sunday></option>
-                    </select>
-                </div>
-
-                <div class="cell schedule_month">
-                    <label><TMPL_VAR .loc.every_month></label>
-                    <select name="month" value="<TMPL_VAR month>" class="schedule_month"/>
-                        <option value="1"><TMPL_VAR .loc.every_time></option>
-                        <option value="2"><TMPL_VAR .loc.every_2nd_time></option>
-                        <option value="3"><TMPL_VAR .loc.every_3rd_time></option>
-                        <option value="4"><TMPL_VAR .loc.every_4th_time></option>
-                    </select>
-                </div>
-
-                <div class="cell nextDay">
-                    <label><TMPL_VAR .loc.nextDay></label>
-                    <input name="nextDay" value="<TMPL_VAR nextDay>" type="checkbox" class="nextDay">
-                </div>
-
-                <div class="cell save"><br>
-                    <button class="primary" 
-                        onclick="saveSchedule($(this).closest('form'));return false;"
-                    >
-                    <sprite-icon name="save"></sprite-icon>
-                    <TMPL_VAR .loc.button_save_schedule>
-                    </button>
-                </div>
-                <TMPL_IF .allow.delete_schedule>
-                <div class="cell delete"><br>
-                    <button class="delete"
-                        onclick="deleteSchedule($(this.closest('form')));return false;"
-                    >
-                    <sprite-icon name="delete"></sprite-icon>
-                    <TMPL_VAR .loc.button_delete_schedule>
-                    </button>
-                </div>
-                </TMPL_IF>
-            </form>
-        </div>
-        </TMPL_LOOP>
-
-        <form id="schedule_add" method="post"
-            action="series.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&series_id=<TMPL_VAR .series_id>#tabs-schedule"
-        >
-        <div class="row schedule <TMPL_IF show_hint_to_add_schedule>active</TMPL_IF>">
-                <input type="hidden" name="project_id" value="<TMPL_VAR .project_id>">
-                <input type="hidden" name="studio_id"  value="<TMPL_VAR .studio_id>" />
-                <input type="hidden" name="series_id"  value="<TMPL_VAR .series_id>" />
-
-                <div class="cell exclude">
-                    <label><TMPL_VAR .loc.exception></label>
-                    <input name="exclude" value="<TMPL_VAR exclude>" type="checkbox" class="exclude" onclick="updateScheduleButtonName()"/>
-                </div>
-
-                <div class="cell start">
-                    <label><TMPL_VAR .loc.schedule_start></label>
-                    <input name="start" value="<TMPL_VAR start>" class="datetimepicker start" placeholder=" "/>
-                </div>
-
-                <div class="cell duration">
-                    <label><TMPL_VAR .loc.duration></label>
-                    <select name="duration" value="<TMPL_VAR duration>" class="duration"/>
-                        <option value="30">30 <TMPL_VAR .loc.minutes></option>
-                        <option value="60">1 <TMPL_VAR .loc.hour></option>
-                        <option value="90">1.5 <TMPL_VAR .loc.hours></option>
-                        <option value="120">2 <TMPL_VAR .loc.hours></option>
-                        <option value=""><TMPL_VAR .loc.choose_free></option>
-                    </select>
-                </div>
-
-                <div class="cell period_type">
-                    <label><TMPL_VAR .loc.period_type></label>
-                    <select name="period_type" onchange="updateScheduleFields()">
-                        <option value="single" <TMPL_IF period_type_single>selected="selected"</TMPL_IF>
-                        ><TMPL_VAR .loc.period_type_single></option>
-                        <option value="days" <TMPL_IF period_type_days>selected="selected"</TMPL_IF>
-                        ><TMPL_VAR .loc.period_type_days></option>
-                        <option value="week_of_month" <TMPL_IF period_type_week_of_month>selected="selected"</TMPL_IF>
-                        ><TMPL_VAR .loc.period_type_week_of_month></option>
-                    </select>
-                </div>
-
-                <div class="cell end">
-                    <label><TMPL_VAR .loc.schedule_end></label>
-                    <input name="end"  value="<TMPL_VAR end>" class="datetimepicker end" placeholder=" "/>
-                </div>
-
-                <div class="cell frequency">
-                    <label><TMPL_VAR .loc.frequency></label>
-                    <select name="frequency" value="<TMPL_VAR frequency>" class="frequency">
-                        <option value="1"><TMPL_VAR .loc.daily></option>
-                        <option value="7"><TMPL_VAR .loc.weekly></option>
-                        <option value="14"><TMPL_VAR .loc.every> 2 <TMPL_VAR .loc.weeks></option>
-                        <option value="21"><TMPL_VAR .loc.every> 3 <TMPL_VAR .loc.weeks></option>
-                        <option value="28"><TMPL_VAR .loc.every> 4 <TMPL_VAR .loc.weeks></option>
-                        <option value="42"><TMPL_VAR .loc.every> 6 <TMPL_VAR .loc.weeks></option>
-                        <option value="56"><TMPL_VAR .loc.every> 8 <TMPL_VAR .loc.weeks></option>
-                        <option value=""><TMPL_VAR .loc.choose_free></option>
-                    </select>
-                </div>
-
-                <div class="cell week_of_month">
-                    <label><TMPL_VAR .loc.week_of_month></label>
-                    <select name="week_of_month" value="<TMPL_VAR week_of_month>" class="week_of_month">
-                        <option value="1"><TMPL_VAR .loc.week_1st></option>
-                        <option value="2"><TMPL_VAR .loc.week_2nd></option>
-                        <option value="3"><TMPL_VAR .loc.week_3rd></option>
-                        <option value="4"><TMPL_VAR .loc.week_4th></option>
-                        <option value="5"><TMPL_VAR .loc.week_5th></option>
-                    </select>
-                </div>
-
-                <div class="cell schedule_weekday">
-                    <label><TMPL_VAR .loc.weekday></label>
-                    <select name="weekday" value="<TMPL_VAR weekday>" class="schedule_weekday"/>
-                        <option value="1"><TMPL_VAR .loc.monday></option>
-                        <option value="2"><TMPL_VAR .loc.tuesday></option>
-                        <option value="3"><TMPL_VAR .loc.wednesday></option>
-                        <option value="4"><TMPL_VAR .loc.thursday></option>
-                        <option value="5"><TMPL_VAR .loc.friday></option>
-                        <option value="6"><TMPL_VAR .loc.saturday></option>
-                        <option value="7"><TMPL_VAR .loc.sunday></option>
-                    </select>
-                </div>
-
-                <div class="cell schedule_month">
-                    <label><TMPL_VAR .loc.every_month></label>
-                    <select name="month" value="<TMPL_VAR month>" class="schedule_month"/>
-                        <option value="1"><TMPL_VAR .loc.every_time></option>
-                        <option value="2"><TMPL_VAR .loc.every_2nd_time></option>
-                        <option value="3"><TMPL_VAR .loc.every_3rd_time></option>
-                        <option value="4"><TMPL_VAR .loc.every_4th_time></option>
-                    </select>
-                </div>
-
-                <div class="cell nextDay">
-                    <label><TMPL_VAR .loc.nextDay></label>
-                    <input name="nextDay" value="<TMPL_VAR nextDay>" type="checkbox" class="nextDay">
-                </div>
-
-                <TMPL_IF .allow.update_schedule>
-                    <div class="cell save">
-                        <br/>
-                        <button class="primary" id="addScheduleButton"
-                            onclick="saveSchedule($(this).closest('form'));return false"
-                        >
-                            <sprite-icon name="save"></sprite-icon>
-                            <TMPL_VAR .loc.button_add_schedule>
-                        </button>
-                        <TMPL_IF show_hint_to_add_schedule><TMPL_VAR .loc.label_hint_to_add_schedule></TMPL_IF>
-                    </div>
-                </TMPL_IF>
-            </form>
-        </div>
+<div id="tabs-schedule" class="scrollable">
+    <div id="schedules" class="editor">
+        <TMPL_LOOP schedule><TMPL_INCLUDE edit-series-schedule.html></TMPL_LOOP>
+        <TMPL_UNLESS schedule><p class="empty"><TMPL_VAR .loc.label_no_schedule></p></TMPL_UNLESS>
+        <TMPL_IF .allow.update_schedule>
+        <TMPL_WITH new_schedule><TMPL_INCLUDE edit-series-schedule.html></TMPL_WITH>
+        </TMPL_IF>
     </div>
-    </TMPL_IF>
 
     <!-- show schedule -->
     <div id="show_schedule_<TMPL_VAR series_id>" class="show_schedule">
+        <h4><TMPL_VAR .loc.label_schedule_dates> <span class="count"><TMPL_VAR count_series_dates></span></h4>
+        <TMPL_UNLESS series_dates><p class="empty"><TMPL_VAR .loc.label_no_schedule_dates></p></TMPL_UNLESS>
+        <TMPL_IF series_dates>
         <table id="schedule_table" class="table">
             <thead>
             <tr>
@@ -427,38 +179,59 @@
             </TMPL_LOOP>
             </tbody>
         </table>
+        </TMPL_IF>
     </div>
 </div>
 
 <!-- series events -->
-<div id="tabs-events"  class="scrollable">
-    <table class="table">
+<div id="tabs-events" class="scrollable">
+    <p class="hint">
+        <TMPL_VAR .loc.label_events_range> <span class="fmt-date"><TMPL_VAR events_from></span> – <span class="fmt-date"><TMPL_VAR events_till></span>
+        (<TMPL_VAR count_events>)
+        <TMPL_IF .allow.read_event>
+        · <a href="list-events.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&series_id=<TMPL_VAR .series_id>"><TMPL_VAR .loc.label_all_events></a>
+        </TMPL_IF>
+    </p>
+    <TMPL_IF events>
+    <table class="list events">
+        <thead><tr>
+            <TMPL_IF .allow.read_image><th></th></TMPL_IF>
+            <th><TMPL_VAR .loc.label_date></th>
+            <th><TMPL_VAR .loc.label_time></th>
+            <th><TMPL_VAR .loc.label_episode></th>
+            <th><TMPL_VAR .loc.template_title></th>
+            <th><TMPL_VAR .loc.label_status></th>
+        </tr></thead>
+        <tbody>
     <TMPL_LOOP events>
-        <tr id="event_<TMPL_VAR event_id>" style="cursor:pointer"
-            <TMPL_IF .allow.update_event>
-            onclick="edit_event('<TMPL_VAR event_id escape=js>','<TMPL_VAR .series_id escape=js>','<TMPL_VAR .studio_id escape=js>','<TMPL_VAR .project_id escape=js>','hide_series')"
-            </TMPL_IF>
+        <tr id="event_<TMPL_VAR event_id>" class="<TMPL_IF is_past>past</TMPL_IF><TMPL_IF is_next> next</TMPL_IF><TMPL_IF .allow.update_event> clickable</TMPL_IF>"
+            data-event-id="<TMPL_VAR event_id>"
+            <TMPL_IF .allow.update_event>tabindex="0"</TMPL_IF>
         >
             <TMPL_IF .allow.read_image>
-            <td class="logo"><img width="33" height="33" class="cover-art"
-                src="show-image.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR .studio_id>&type=icon&filename=<TMPL_VAR image>"
+            <td class="logo"><img width="33" height="33" class="cover-art" alt="" loading="lazy"
+                src="show-image.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&type=icon&filename=<TMPL_VAR image escape=url>"
             ></td>
             </TMPL_IF>
             <td class="date fmt-date"><TMPL_VAR start_date></td>
-            <td class="time fmt-time"><TMPL_VAR start_time></td>
-            <td class="spacer">-</td>
-            <td class="time fmt-time"><TMPL_VAR end_time></td>
+            <td class="time"><span class="fmt-time"><TMPL_VAR start_time></span>–<span class="fmt-time"><TMPL_VAR end_time></span></td>
+            <td class="episode"><TMPL_VAR episode></td>
             <td class="title"><TMPL_VAR full_title></td>
+            <td class="status"><span class="chips">
+                <TMPL_IF is_next><span class="chip chip-accent"><TMPL_VAR .loc.label_next_event></span></TMPL_IF>
+                <TMPL_IF draft><span class="chip chip-warn"><TMPL_VAR .loc.label_draft></span></TMPL_IF>
+                <TMPL_IF live><span class="chip"><TMPL_VAR .loc.label_live></span></TMPL_IF>
+                <TMPL_IF rerun><span class="chip"><TMPL_VAR .loc.label_rerun></span></TMPL_IF>
+                <TMPL_IF published><span class="chip"><TMPL_VAR .loc.label_published></span></TMPL_IF>
+                <TMPL_IF path><span class="chip"><TMPL_VAR .loc.label_recorded></span></TMPL_IF>
+            </span></td>
         </tr>
-        <tr id="event_container_<TMPL_VAR event_id>" style="display:none">
-            <td colspan="5">
-                <div id="event_details_<TMPL_VAR event_id>">
-                </div>
-            </td>
-        </tr>
-
     </TMPL_LOOP>
+        </tbody>
     </table>
+    <TMPL_ELSE>
+    <p class="empty"><TMPL_VAR .loc.label_no_events_in_range></p>
+    </TMPL_IF>
 </div>
 
 <TMPL_UNLESS has_single_events>
@@ -485,12 +258,13 @@
 
 <div class="sidebar action">
     <TMPL_IF .allow.update_series_template>
-        <button name="action" value="save_series" class="primary"
+        <button id="save_series" type="button" class="primary"
+            title="Strg+S"
             onclick="saveSeries('form#edit_series', 'save_series');return false;"
         >
             <sprite-icon name="save"></sprite-icon>
             <TMPL_VAR .loc.button_save>
-        <TMPL_VAR .loc.button_save_template></button>
+        </button>
     </TMPL_IF>
 
     <TMPL_IF .allow.create_event>
@@ -523,14 +297,10 @@
         </button>
     </TMPL_IF>
     
-    <div class="label right"><TMPL_VAR .loc.modified> <TMPL_VAR .loc.at> <TMPL_VAR modified_at> <TMPL_VAR .loc.by> <TMPL_VAR modified_by>.</div>
+    <TMPL_IF modified_at><div class="hint modified"><TMPL_VAR .loc.modified> <span class="fmt-datetime"><TMPL_VAR modified_at></span><TMPL_IF modified_by> <TMPL_VAR .loc.by> <TMPL_VAR modified_by></TMPL_IF></div></TMPL_IF>
 </div>
 
 </main>
 </body>
 </html>
 </TMPL_IF>
-
-
-
-

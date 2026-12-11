@@ -136,17 +136,19 @@ html.nav-collapsed { --nav-w: var(--nav-collapsed-width); }
 }
 
 /* Kalender- und Listenfarben (Reihenfolge wie frueher: spaetere Regeln gewinnen) */
-#content .event { background-color: var(--cal-event); }
-#content .draft { background-color: var(--cal-draft); }
-#content .schedule { background-color: var(--cal-schedule); }
-#content .event.published { background-color: var(--cal-published); }
-#content .event.no_series { background-color: var(--cal-no-series); }
-#content .event.marked { background-color: var(--cal-marked); }
-#content.conflicts .event.error { background-color: var(--cal-event-error); }
-#content.conflicts .schedule.error { background-color: var(--cal-schedule-error); }
-#content .work { background-color: var(--cal-work); }
-#content .play { background-color: var(--cal-play); }
-#content :is(.event, .draft, .schedule, .work, .play):hover { filter: var(--cal-hover); }
+/* nur Kalender und Sendungsliste (main#content.cal-colors) - die Klassen .schedule/.event/... kommen auch
+   auf anderen Seiten vor (Studiozeiten, Sendepläne, Arbeitszeiten) */
+#content.cal-colors .event { background-color: var(--cal-event); }
+#content.cal-colors .draft { background-color: var(--cal-draft); }
+#content.cal-colors .schedule { background-color: var(--cal-schedule); }
+#content.cal-colors .event.published { background-color: var(--cal-published); }
+#content.cal-colors .event.no_series { background-color: var(--cal-no-series); }
+#content.cal-colors .event.marked { background-color: var(--cal-marked); }
+#content.cal-colors.conflicts .event.error { background-color: var(--cal-event-error); }
+#content.cal-colors.conflicts .schedule.error { background-color: var(--cal-schedule-error); }
+#content.cal-colors .work { background-color: var(--cal-work); }
+#content.cal-colors .play { background-color: var(--cal-play); }
+#content.cal-colors :is(.event, .draft, .schedule, .work, .play):hover { filter: var(--cal-hover); }
 
 /* 2. FONTS -------------------------------------------------------------- */
 @font-face {

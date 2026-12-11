@@ -439,3 +439,66 @@ msgstr "Sendepläne und Mitglieder werden entfernt. Zugeordnete Sendungen bleibe
 
 msgid "label_series_unassigned"
 msgstr "Sendereihe aus diesem Studio entfernt (in anderen Studios weiter vorhanden)"
+
+msgid "label_no_schedule"
+msgstr "Noch kein Sendeplan."
+
+msgid "label_schedule_dates"
+msgstr "Geplante Termine"
+
+msgid "label_no_schedule_dates"
+msgstr "Keine geplanten Termine."
+
+msgid "label_events_range"
+msgstr "Sendungen vom"
+
+msgid "label_all_events"
+msgstr "alle Sendungen anzeigen"
+
+msgid "label_date"
+msgstr "Datum"
+
+msgid "label_time"
+msgstr "Zeit"
+
+msgid "label_episode"
+msgstr "Folge"
+
+msgid "label_status"
+msgstr "Status"
+
+msgid "label_next_event"
+msgstr "nächste"
+
+msgid "label_draft"
+msgstr "Entwurf"
+
+msgid "label_live"
+msgstr "live"
+
+msgid "label_rerun"
+msgstr "Wiederholung"
+
+msgid "label_published"
+msgstr "veröffentlicht"
+
+msgid "label_recorded"
+msgstr "Aufnahme"
+
+msgid "label_no_events_in_range"
+msgstr "Keine Sendungen in diesem Zeitraum."
+
+msgid "label_starting"
+msgstr "ab {0}"
+
+msgid "label_until"
+msgstr "bis {0}"
+
+msgid "label_no_end"
+msgstr "ohne Ende"
+
+msgid "label_new_schedule"
+msgstr "neuer Sendeplan"
+
+msgid "label_missing_start"
+msgstr "Bitte einen Beginn angeben."
