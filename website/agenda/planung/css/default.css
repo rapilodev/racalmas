@@ -851,6 +851,9 @@ tab-group > [role="tabpanel"][hidden] { display: none; }
 #dialog .commit-ask { display: flex; align-items: center; gap: var(--space-md); font-weight: normal; }
 #dialog .commit-ask sprite-icon { flex: none; font-size: 2rem; color: var(--c-warn); }
 #dialog #buttons { display: flex; flex-direction: row; align-items: center; gap: var(--space-sm); }
+#dialog #buttons button { display: inline-flex; align-items: center; gap: var(--space-xs); }
+#dialog #buttons button.cancel { color: var(--c-text-muted); }   /* Abbrechen/Schliessen: schwach (Textknopf) */
+#dialog #buttons button.cancel:hover { color: var(--c-text); }
 #dialog [hidden] { display: none !important; }
 #dialog > form { align-self: stretch; min-width: 0; min-height: 0; padding: 0 var(--space-xs); overflow-y: auto; }
 #dialog form .editor { min-width: min(30rem, 86vw); padding: var(--space-sm) 0; text-align: left; align-items: stretch; }

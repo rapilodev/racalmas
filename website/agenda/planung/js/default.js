@@ -828,7 +828,27 @@ function commitAction(title, action) {
    Nicht modal geöffnet (show), damit Bildverwaltung und Datumsauswahl außerhalb bedienbar bleiben;
    Fokus wird im Dialog gehalten (Tab), Esc schließt, danach geht der Fokus zurück.
    Rückgabe: jQuery-Objekt (wie bisher). options: title (HTML), content (HTML), buttons {Text: fn},
-   danger [Texte], width, height, role, onOpen */
+   danger [Texte], icons {Text: Symbolname|null}, width, height, role, onOpen
+   Knöpfe bekommen ein Symbol nach ihrem po-Schlüssel (dialogButtonIcon); Abbrechen/Schließen erscheint
+   schwach (Textknopf). */
+var DIALOG_ICONS = [
+    [/^button_(cancel|close)$/, 'cancel'],
+    [/^button_delete/, 'delete'],
+    [/^(button_create_schedule|button_schedule|label_add_schedule|extend_button_extend)$/, 'schedule'],
+    [/^button_(create|add)/, 'create'],
+    [/^button_save/, 'save'],
+    [/^button_assign/, 'assign'],
+    [/^button_apply$/, 'rerun'],
+];
+// po-Schlüssel zum Knopftext (window.loc) -> Symbolname bzw. null
+function dialogButtonIcon(label) {
+    const key = Object.keys(window.loc ?? {}).find(k => window.loc[k] === label);
+    return key ? DIALOG_ICONS.find(([re]) => re.test(key))?.[1] ?? null : null;
+}
+function isCancelLabel(label) {
+    return [window.loc?.button_cancel, window.loc?.button_close, 'Abbrechen', 'Cancel'].includes(label);
+}
+
 function showDialog(options) {
     closeDialog();
     const opener = document.activeElement;
@@ -846,9 +866,17 @@ function showDialog(options) {
     if (options.buttons) {
         const bar = Object.assign(document.createElement('div'), { id: 'buttons' });
         Object.entries(options.buttons).forEach(([label, fn]) => {
-            const btn = Object.assign(document.createElement('button'), { type: 'button', textContent: label });
+            const btn = Object.assign(document.createElement('button'), { type: 'button' });
             btn.className = 'dialog-' + label.toLowerCase().replace(/[^a-zA-Z0-9]/g, '-');
+            const icon = options.icons && label in options.icons ? options.icons[label] : dialogButtonIcon(label);
+            if (icon) {
+                const si = document.createElement('sprite-icon');
+                si.setAttribute('name', icon);
+                btn.append(si);
+            }
+            btn.append(Object.assign(document.createElement('span'), { textContent: label }));
             if (options.danger?.includes(label)) btn.classList.add('danger');
+            else if (isCancelLabel(label)) btn.classList.add('text', 'cancel');
             btn.addEventListener('click', fn);
             bar.appendChild(btn);
         });
