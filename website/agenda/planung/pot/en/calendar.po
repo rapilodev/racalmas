@@ -217,3 +217,17 @@ msgstr "Close"
 
 msgid "button_delete"
 msgstr "Delete"
+
+
+
+msgid "label_free_slot"
+msgstr "Free slot"
+
+msgid "hint_free_slot"
+msgstr "A single show can later be assigned to a series in the show editor via \"Change series\". A schedule is only needed to plan a pattern in advance."
+
+msgid "button_create_event"
+msgstr "Create show"
+
+msgid "button_create_schedule"
+msgstr "Create schedule"

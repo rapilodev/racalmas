@@ -222,3 +222,17 @@ msgstr "Schließen"
 
 msgid "button_delete"
 msgstr "Löschen"
+
+
+
+msgid "label_free_slot"
+msgstr "Freier Sendeplatz"
+
+msgid "hint_free_slot"
+msgstr "Eine Einzelsendung lässt sich später im Sendungs-Editor über „Sendereihe ändern“ einer Sendereihe zuordnen. Einen Sendeplan braucht es nur, wenn ein Schema im Voraus geplant werden soll."
+
+msgid "button_create_event"
+msgstr "Sendung anlegen"
+
+msgid "button_create_schedule"
+msgstr "Sendeplan anlegen"

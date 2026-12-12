@@ -202,7 +202,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     const schedTitle = r => [r.series_name === '_single_' ? L('single_events') : r.series_name, r.title].filter(Boolean).join(' – ');
     const title = it => it.kind === 'event' ? (it.r.full_title_no_series || it.r.title || '') : it.kind === 'schedule' ? schedTitle(it.r) : (it.r.title || it.r.type || '');
     const tip = it => `${hm(it.s)}–${hm(it.e)} ${it.kind === 'event' ? [it.r.series_name, title(it)].filter(Boolean).join(' – ') : title(it)}`
-        + ({ event: L('label_edit_show'), schedule: L('label_create_show'), grid: L('label_create_schedule') }[it.kind] ? '\n' + L({ event: 'label_edit_show', schedule: 'label_create_show', grid: 'label_create_schedule' }[it.kind]) : '');
+        + ({ event: L('label_edit_show'), schedule: L('label_create_show'), grid: L('label_free_slot') }[it.kind] ? '\n' + L({ event: 'label_edit_show', schedule: 'label_create_show', grid: 'label_free_slot' }[it.kind]) : '');
 
     function cls(it) {
         const r = it.r, c = [it.kind];
@@ -336,7 +336,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const rows = m.all.filter(i => !i.hidden && i.kind !== 'grid' && inDay(i)).sort((a, b) => a.s - b.s || (a.kind === 'play') - (b.kind === 'play') || a.e - b.e);   // Playout direkt nach seiner Sendung
         const slots = m.all.filter(i => i.kind === 'grid' && inDay(i)).sort((a, b) => a.s - b.s);
         return `<div class="ag-head"><h2>${esc(fmt({ dateStyle: 'full' }).format(new Date(d * 864e5)))}</h2><div class="ag-slots">`
-            + slots.map(i => `<button type="button" class="grid" id="${i.id}" data-iid="${i.id}" data-at="${dt(Math.max(i.s, cs))}" title="${esc(L('label_create_schedule'))}"><sprite-icon name="add"></sprite-icon> ${hm(i.s)}–${hm(i.e)}</button>`).join('')
+            + slots.map(i => `<button type="button" class="grid" id="${i.id}" data-iid="${i.id}" data-at="${dt(Math.max(i.s, cs))}" title="${esc(L('label_free_slot'))}"><sprite-icon name="add"></sprite-icon> ${hm(i.s)}–${hm(i.e)}</button>`).join('')
             + `</div></div><div class="ag-list">${rows.map(card).join('') || `<div class="ag-empty">${esc(L('label_no_events'))}</div>`}</div>`;
     }
 
@@ -379,6 +379,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         return dt(+col.dataset.cs + Math.floor((S.view.top * 60 + y * 60 / S.view.hh) / 15) * 15);
     }
     window.getNearestDatetime = () => S.pointAt || dt(nowMin());     // wird von calendar-tools.js::handleGrid benutzt
+    window.getGridSlot = iid => { const it = S.byId.get(iid); return it ? { start: dt(it.s), end: dt(it.e) } : null; };   // Studiozeit unter dem Klick (handleGrid)
 
     /* ---- Playout: Hover = schwebende Vorschau (nimmt keine Maus-Ereignisse an), Klick = Dialog ---- */
     const playRec = el => { const it = S.byId.get(el.dataset.play || el.dataset.iid); return it && (el.dataset.play ? it.pl : it.r); };

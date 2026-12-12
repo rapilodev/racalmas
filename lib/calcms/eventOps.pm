@@ -110,17 +110,26 @@ sub setAttributesFromOtherEvent ($$$){
     return $event;
 }
 
-sub setAttributesForCurrentTime ($$){
-    my ($serie, $event) = @_;
+# Neue Sendung ohne Sendeplan: Startzeit aus dem Aufruf (z. B. angeklickter Sendeplatz im Kalender),
+# sonst die aktuelle volle Stunde. Dauer aus dem Aufruf, sonst aus der Sendereihe, sonst 60 Minuten.
+sub setAttributesForCurrentTime ($$;$){
+    my ($serie, $event, $params) = @_;
+    $params //= {};
+
+    if (($params->{start_date} // '') =~ /^(\d\d\d\d\-\d\d\-\d\d \d\d:\d\d)/) {
+        $event->{start} = $1;
+    }
 
     #on new event not from schedule use current time
-    if ($event->{start} eq '') {
+    if (($event->{start} // '') eq '') {
         $event->{start} = time::time_to_datetime();
         if ($event->{start} =~ /(\d\d\d\d\-\d\d\-\d\d \d\d)/) {
             $event->{start} = $1 . ':00';
         }
     }
-    $event->{duration} = $serie->{duration} || 60;
+    my $duration = $params->{duration} // 0;
+    $duration = 0 unless $duration =~ /^\d+$/ && $duration > 0 && $duration <= 24 * 60;
+    $event->{duration} = $duration || $serie->{duration} || $serie->{default_duration} || 60;
     $event->{end} = time::add_minutes_to_datetime($event->{start}, $event->{duration});
     $event->{end} =~ s/(\d\d:\d\d)\:\d\d/$1/;
 
@@ -153,7 +162,7 @@ sub getNewEvent($$$) {
     if ($action eq 'show_new_event_from_schedule') {
         eventOps::setAttributesFromSchedule($config, $params, $event);
     } else {
-        eventOps::setAttributesForCurrentTime($serie, $event);
+        eventOps::setAttributesForCurrentTime($serie, $event, $params);
     }
 
     if (defined $params->{source_event_id}) {
@@ -290,3 +299,5 @@ sub createEvent($$$) {
 }
 
 return 1;
+
+

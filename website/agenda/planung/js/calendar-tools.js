@@ -27,7 +27,7 @@ function setup_actions() {
         handleSchedule($(this).attr("id"), $(this).attr("start"), e);
     });
     base.on("click", ".grid", function() {
-        handleGrid($(this).attr("id"));
+        handleGrid($(this).attr("id"), this.dataset.iid);
     });
     base.on("mousedown", ".work", function(e) {
         handleWorktime($(this).attr("id"), e, $(this).attr("start"));
@@ -73,14 +73,15 @@ function handleSchedule(id, start_date, event) {
     }
 }
 
-function handleGrid(id) {
-    const [, project_id, studio_id, series_id, event_id] = id.split('_');
-    if (project_id < 0 || studio_id < 0) {
-        return;
-    }
-    if (!Context.can('update_schedule')) return;
-    const startTime = getNearestDatetime();
-    show_schedule_series_dialog(project_id, studio_id, series_id, startTime);
+// Klick auf einen freien Sendeplatz (Studiozeit): direkt eine Sendung anlegen (Standard: Einzelsendung)
+// oder - fuer ein im Voraus geplantes Schema - einen Sendeplan.
+function handleGrid(id, iid) {
+    const [, project_id, studio_id] = id.split('_');
+    if (project_id < 0 || studio_id < 0) return;
+    const canEvent = Context.can('create_event'), canSchedule = Context.can('update_schedule');
+    if (!canEvent && !canSchedule) return;
+    const slot = window.getGridSlot?.(iid);
+    show_free_slot_dialog(project_id, studio_id, getNearestDatetime(), slot?.end, canEvent, canSchedule);
 }
 
 function handleWorktime(id, event, startDate) {
@@ -143,20 +144,54 @@ async function show_not_assigned_to_series_dialog(project_id, studio_id, event_i
     });
 }
 
-async function show_schedule_series_dialog(project_id, studio_id, series_id, start_date) {
+async function show_free_slot_dialog(project_id, studio_id, start, slotEnd, canEvent, canSchedule) {
     await calcms.loadCalendarLoc();
     const data = await getJson('series.cgi', { action: 'list_series', json: 1, project_id, studio_id }); if (!data) return;
+    const series = data.series.filter(s => s.series_id);
+    const single = series.find(s => s.has_single_events == 1);
+
+    // Ende: eine Stunde nach Start, hoechstens bis zum Ende der Studiozeit
+    const startDate = parseDateTime(start);
+    let endDate = addMinutes(startDate, 60);
+    const limit = parseDateTime(slotEnd);
+    if (limit && limit > startDate && limit < endDate) endDate = limit;
+
+    const options = series.map(s => `<option value="${s.series_id}"${s === single ? ' selected' : ''}>${_esc(_seriesLabel(s))}</option>`).join('');
+    const field = (label, input) => `<label class="field"><span class="field-label">${_esc(label)}</span>${input}</label>`;
+    const content = `<div class="free-slot">`
+        + field(calText('label_series'), `<select id="slot_series">${options}</select>`)
+        + `<div class="row">`
+        + field(calText('label_start'), `<input id="slot_start">`)
+        + field(calText('label_end'), `<input id="slot_end" class="timepicker" value="${formatTime(endDate)}">`)
+        + `</div>`
+        + (canEvent ? `<p class="hint" id="slot_hint">${_esc(calText('hint_free_slot'))}</p>` : '')
+        + `</div>`;
+
+    // Start (Datum + Uhrzeit) und Ende (Uhrzeit) -> Minuten; Ende vor Start = naechster Tag
+    const values = () => {
+        const s = parseDateTime($('#slot_start').val());
+        const [h, m] = String($('#slot_end').val()).split(':').map(Number);
+        if (!s || isNaN(h) || isNaN(m)) return null;
+        const e = new Date(s); e.setHours(h, m, 0, 0);
+        if (e <= s) e.setDate(e.getDate() + 1);
+        return { series_id: $('#slot_series').val(), start: `${formatDate(s)} ${formatTime(s)}`, duration: Math.round((e - s) / 60000) };
+    };
+    const go = (cgi, params) => { const v = values(); if (!v) return; _closeDialog(); loadUrl(cgi + '?' + new URLSearchParams({ project_id, studio_id, ...params(v) }).toString()); };
+
+    const buttons = {};
+    if (canEvent) buttons[calText('button_create_event')] = () => go('broadcast.cgi', v => ({ action: 'show_new_event', series_id: v.series_id, start_date: v.start, duration: v.duration }));
+    if (canSchedule) buttons[calText('button_create_schedule')] = () => go('series-schedule.cgi', v => ({ series_id: v.series_id, start: v.start, duration: v.duration, show_hint_to_add_schedule: 1 }));
+    buttons[calText('button_cancel')] = _closeDialog;
+
     showDialog({
-        title: _esc(calText('label_schedule_series')), width: '50rem',
-        content: `<table><tr><td>${_esc(calText('label_series'))}</td><td><select id="series_select">${data.series.map(s => `<option value="${s.series_id || -1}">${_esc(_seriesLabel(s))}</option>`).join('')}</select></td></tr>`
-            + `<tr><td>${_esc(calText('label_date'))}</td><td><input id="series_date"></td></tr><tr><td>${_esc(calText('label_duration'))}</td><td><input id="series_duration" value="60"></td></tr></table>`,
-        buttons: {
-            [calText('button_schedule')]: () => loadUrl('series-schedule.cgi?' + new URLSearchParams({ project_id, studio_id, series_id: $('#series_select').val(),
-                start: $('#series_date').val(), duration: $('#series_duration').val(), show_hint_to_add_schedule: 1 }).toString()),
-            [calText('button_cancel')]: _closeDialog,
+        title: _esc(calText('label_free_slot')), width: '32rem', content, buttons,
+        onOpen: () => {
+            showDateTimePicker('#slot_start', { date: startDate });
+            showTimePicker('#slot_end');
         },
-        onOpen: () => { $('#series_date').val(start_date); showDateTimePicker('#series_date', { date: parseDateTime(start_date) }); },
     });
 }
+
+
 
 
