@@ -194,3 +194,8 @@ msgstr "Eigene Rollen kann man nicht selbst ändern."
 
 msgid "error_name_reserved"
 msgstr "Dieser Name ist für globale Admins reserviert."
+
+
+
+msgid "button_show_users"
+msgstr "Nutzer"

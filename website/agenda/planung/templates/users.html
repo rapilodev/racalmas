@@ -7,18 +7,7 @@
 <TMPL_INCLUDE status.html>
 
 <div class="sidebar nav">
-    <TMPL_IF allow.read_user_stats>
-    <a class="button" href="user-stats.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&action=show-user-stats">
-        <sprite-icon name="activity"></sprite-icon>
-        <TMPL_VAR .loc.button_show_user_stats>
-    </a>
-    <TMPL_IF allow.is_global_admin>
-    <a class="button" href="user-stats.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&action=show-active-users">
-        <sprite-icon name="accounts"></sprite-icon>
-        <TMPL_VAR .loc.button_show_active_users>
-    </a>
-    </TMPL_IF>
-    </TMPL_IF>
+    <TMPL_INCLUDE users-nav.html>
 </div>
 
 <div class="sidebar action">
