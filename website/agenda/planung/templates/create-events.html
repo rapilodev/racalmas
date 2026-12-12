@@ -7,7 +7,10 @@
     data-series-id="<TMPL_VAR .series_id>"
     data-duration="<TMPL_VAR .duration>"
 >
-<div class="sidebar nav">
+<div class="sidebar action">
+    <button id="create_events" class="primary" disabled>
+        <sprite-icon name="create"></sprite-icon><span class="label"><TMPL_VAR .loc.create_button></span>
+    </button>
     <label class="field">
         <span class="field-label"><TMPL_VAR .loc.create_till></span>
         <select id="duration">
@@ -46,11 +49,8 @@
     </div>
 </div>
 
-<div class="sidebar action">
-    <button id="create_events" class="primary" disabled>
-        <sprite-icon name="create"></sprite-icon><span class="label"><TMPL_VAR .loc.create_button></span>
-    </button>
-</div>
 </main>
 </body>
 </html>
+
+

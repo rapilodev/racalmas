@@ -75,12 +75,6 @@ document.addEventListener("DOMContentLoaded",
             <a class="button text" href="/programm/sendung/<TMPL_VAR event_id escape=url>.html" target="_blank" rel="noopener"
             ><sprite-icon name="open"></sprite-icon><TMPL_VAR .loc.button_show_event></a>
         </TMPL_IF>
-
-        <TMPL_IF .allow.read_comment>
-            <button class="text show-comments"
-                onclick="showEventComments('<TMPL_VAR id escape=js>')"
-            ><sprite-icon name="comment"></sprite-icon><TMPL_VAR .loc.label_comments></button>
-        </TMPL_IF>
     </TMPL_UNLESS>
     </TMPL_UNLESS>
 
@@ -92,11 +86,6 @@ document.addEventListener("DOMContentLoaded",
             </TMPL_IF>
         </TMPL_UNLESS>
     </TMPL_UNLESS>
-
-    <!-- download output -->
-    <TMPL_IF download>
-        <div type="hidden" class="panel" name="event_id"><sprite-icon name="download"></sprite-icon><TMPL_VAR download escape=none></div>
-    </TMPL_IF>
 </div> <!--  sidebar -->
 
 <!-- edit1 -->
@@ -427,6 +416,12 @@ document.addEventListener("DOMContentLoaded",
     <TMPL_IF download>
         <div type="hidden" class="panel" name="event_id" ><TMPL_VAR download escape=none></div>
     </TMPL_IF>
+
+    <TMPL_UNLESS new_event><TMPL_UNLESS show_new_event><TMPL_IF .allow.read_comment>
+        <button class="text show-comments"
+            onclick="showEventComments('<TMPL_VAR id escape=js>')"
+        ><sprite-icon name="comment"></sprite-icon><TMPL_VAR .loc.label_comments></button>
+    </TMPL_IF></TMPL_UNLESS></TMPL_UNLESS>
 
     <button class="text" onclick="copyEventToClipboard();return false;">
         <sprite-icon name="copy"></sprite-icon>

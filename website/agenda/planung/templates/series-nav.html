@@ -1,5 +1,12 @@
 <!-- Navigation zwischen den Seiten einer Sendereihe (in .sidebar.nav einbinden).
-     Aktuelle Seite: series_page_template | series_page_schedule | series_page_members | series_page_events (Sendungen) -->
+     Aktuelle Seite: series_page_events (Sendungen, Standard) | series_page_template | series_page_schedule | series_page_members -->
+<TMPL_IF .allow.read_event>
+<a class="button" href="list-events.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>"
+    <TMPL_IF .series_page_events>aria-current="page"</TMPL_IF>>
+    <sprite-icon name="documents"></sprite-icon>
+    <TMPL_VAR .loc.button_event_list>
+</a>
+</TMPL_IF>
 <a class="button" href="series.cgi?action=show_series&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>"
     <TMPL_IF .series_page_template>aria-current="page"</TMPL_IF>>
     <sprite-icon name="edit"></sprite-icon>
@@ -17,10 +24,3 @@
     <TMPL_VAR .loc.tab_members>
 </a>
 </TMPL_UNLESS>
-<TMPL_IF .allow.read_event>
-<a class="button" href="list-events.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>"
-    <TMPL_IF .series_page_events>aria-current="page"</TMPL_IF>>
-    <sprite-icon name="documents"></sprite-icon>
-    <TMPL_VAR .loc.button_event_list>
-</a>
-</TMPL_IF>

@@ -7,13 +7,6 @@
 <TMPL_INCLUDE status.html>
 
 <div class="sidebar nav">
-    <TMPL_IF allow.create_user>
-    <button id="add_user">
-        <sprite-icon name="create"></sprite-icon>
-        <TMPL_VAR .loc.button_add_user>
-    </button>
-    </TMPL_IF>
-
     <TMPL_IF allow.read_user_stats>
     <a class="button" href="user-stats.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&action=show-user-stats">
         <sprite-icon name="activity"></sprite-icon>
@@ -25,6 +18,15 @@
         <TMPL_VAR .loc.button_show_active_users>
     </a>
     </TMPL_IF>
+    </TMPL_IF>
+</div>
+
+<div class="sidebar action">
+    <TMPL_IF allow.create_user>
+    <button id="add_user">
+        <sprite-icon name="create"></sprite-icon>
+        <TMPL_VAR .loc.button_add_user>
+    </button>
     </TMPL_IF>
 
     <search-input id="search" placeholder="<TMPL_VAR .loc.button_search>"></search-input>
@@ -40,6 +42,8 @@
 <div class="panel scrollable">
     <div id="user_list"></div>
 </div>
+
+
 
 
 
