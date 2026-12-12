@@ -1179,17 +1179,16 @@ search-select .opt[aria-selected="true"] { font-weight: 600; }
     html, body { height: auto; overflow: visible; }
     body #content, main#content { height: auto; overflow: visible; margin: 0; }
 }
-
-
-
-
-
-
-
-
 /* Kalender, Dialog "Freier Sendeplatz" (js/calendar-tools.js show_free_slot_dialog) */
 #dialog .free-slot { display: flex; flex-direction: column; gap: var(--space-md); }
 #dialog .free-slot .row { display: flex; flex-wrap: wrap; gap: var(--space-md); }
 #dialog .free-slot .row > .field { flex: 1 1 10rem; }
 #dialog .free-slot select, #dialog .free-slot input { width: 100%; }
 #dialog .free-slot .field { display: flex; flex-direction: column; gap: var(--space-xs); }
+
+
+
+
+
+
+

@@ -203,4 +203,12 @@ function addDays(datetime, days){
     return d;
 }
 
+// Minuten von from bis till (Date oder String), null bei ungueltigen Werten
+function diffMinutes(from, till){
+    const a = toDate(from), b = toDate(till);
+    if (!a || !b) return null;
+    return Math.round((b - a) / 60000);
+}
+
+
 

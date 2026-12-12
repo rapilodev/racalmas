@@ -116,9 +116,8 @@ sub setAttributesForCurrentTime ($$;$){
     my ($serie, $event, $params) = @_;
     $params //= {};
 
-    if (($params->{start_date} // '') =~ /^(\d\d\d\d\-\d\d\-\d\d \d\d:\d\d)/) {
-        $event->{start} = $1;
-    }
+    # start_date ist in broadcast.cgi::check_params bereits geprueft ("YYYY-MM-DD HH:MM:00")
+    $event->{start} = time::strip_seconds($params->{start_date}) if ($params->{start_date} // '') ne '';
 
     #on new event not from schedule use current time
     if (($event->{start} // '') eq '') {

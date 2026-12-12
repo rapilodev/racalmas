@@ -170,11 +170,10 @@ async function show_free_slot_dialog(project_id, studio_id, start, slotEnd, canE
     // Start (Datum + Uhrzeit) und Ende (Uhrzeit) -> Minuten; Ende vor Start = naechster Tag
     const values = () => {
         const s = parseDateTime($('#slot_start').val());
-        const [h, m] = String($('#slot_end').val()).split(':').map(Number);
-        if (!s || isNaN(h) || isNaN(m)) return null;
-        const e = new Date(s); e.setHours(h, m, 0, 0);
-        if (e <= s) e.setDate(e.getDate() + 1);
-        return { series_id: $('#slot_series').val(), start: `${formatDate(s)} ${formatTime(s)}`, duration: Math.round((e - s) / 60000) };
+        let e = s && parseDateTime(`${formatDate(s)} ${$('#slot_end').val()}`);
+        if (!e) return null;
+        if (e <= s) e = addDays(e, 1);
+        return { series_id: $('#slot_series').val(), start: `${formatDate(s)} ${formatTime(s)}`, duration: diffMinutes(s, e) };
     };
     const go = (cgi, params) => { const v = values(); if (!v) return; _closeDialog(); loadUrl(cgi + '?' + new URLSearchParams({ project_id, studio_id, ...params(v) }).toString()); };
 
