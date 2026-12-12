@@ -11,7 +11,7 @@ msgid "calendar"
 msgstr "Kalender"
 
 msgid "series"
-msgstr "Sendereihe"
+msgstr "Sendereihen"
 
 msgid "users"
 msgstr "Nutzer"
@@ -84,3 +84,5 @@ msgstr "Verwaltung"
 
 msgid "comments"
 msgstr "Kommentare"
+
+

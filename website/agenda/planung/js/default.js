@@ -791,6 +791,24 @@ function setTextWidth(select, minValue) {
 // escapeHtml: forms.js
 
 // Rückfrage vor einer Aktion (OK/Abbrechen)
+// Löschen bestätigen, überall gleich: Was gelöscht wird (fett), Hinweis "nicht rückgängig", roter Knopf mit
+// dem Wort der Aktion (Standard "Löschen"), Abbrechen hat den Fokus. action läuft nach dem Schließen des Dialogs.
+// what: Text, z. B. "Sendung: Nachtfunk, 12.12.2026"; label: z. B. "Entfernen" statt "Löschen"
+function confirmDelete(what, action, label) {
+    const del = label ?? loc.button_delete ?? 'Löschen';
+    return showDialog({
+        title: '<div class="commit-ask"><sprite-icon name="delete"></sprite-icon><div>'
+               + '<b>' + escapeHtml(what ?? '') + '</b><br>'
+               + escapeHtml(loc.label_ask_for_delete ?? loc.label_ask_for_commit ?? '') + '</div></div>',
+        role: 'alertdialog',
+        danger: [del],
+        buttons: {
+            [del]: async () => { closeDialog(); await action(); },
+            [loc.button_cancel ?? 'Abbrechen']: () => closeDialog(),
+        },
+    });
+}
+
 function commitAction(title, action) {
     if (title == null) { console.error("commitAction: missing title"); return; }
     if (action == null) { console.error("commitAction: missing action"); return; }
@@ -1220,6 +1238,8 @@ document.addEventListener("DOMContentLoaded",async function() {
 
     Nav.init();
 });
+
+
 
 
 

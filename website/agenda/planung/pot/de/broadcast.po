@@ -192,3 +192,11 @@ msgstr "in Zwischenablage kopieren"
 
 msgid "label_copied"
 msgstr "In die Zwischenablage kopiert"
+
+
+
+msgid "label_no_event_selected"
+msgstr "Bitte eine Sendung auswählen."
+
+msgid "label_no_series_selected"
+msgstr "Bitte eine Sendereihe auswählen."

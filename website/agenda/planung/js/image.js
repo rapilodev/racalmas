@@ -367,7 +367,7 @@ class ImageManager {
 
         if (image.permissions?.delete_image) {
             let btn = this._btn("delete", loc.button_delete_image || "Delete", () => {
-                if (confirm("Delete this image?")) this.deleteImage(image.filename);
+                confirmDelete(image.name || image.filename, () => this.deleteImage(image.filename));
             });
             btn.classList.add('delete');
             tools.append(btn);
@@ -434,6 +434,8 @@ function registerImageHandler() {
 
 window.calcms = window.calcms || {};
 window.calcms.init_image = async function(el) { await loadLocalization("image"); registerImageHandler(); };
+
+
 
 
 

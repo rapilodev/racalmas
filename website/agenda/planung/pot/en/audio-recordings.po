@@ -63,3 +63,8 @@ msgstr "Mastered"
 
 msgid "modified_at"
 msgstr "Last Modified"
+
+
+
+msgid "label_file_deleted"
+msgstr "File deleted"

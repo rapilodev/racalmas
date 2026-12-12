@@ -66,10 +66,9 @@ function initTemplateForm() {
 }
 
 function commitDeleteSeries(project_id, studio_id, series_id, name) {
-    commitAction(
+    confirmDelete(
         tr('ask_delete_series', name || series_id) + ' ' + tr('hint_delete_series'),
         async function() {
-            closeDialog();
             let json = await postJson("series.cgi", {
                 action: "delete_series",
                 project_id: project_id,
@@ -193,5 +192,7 @@ window.calcms.init_edit_series = async function($el) {
         }
     });
 };
+
+
 
 

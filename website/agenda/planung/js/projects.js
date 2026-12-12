@@ -137,7 +137,7 @@ window.calcms ??= {};
 
         const buttons = {};
         if (editable) buttons[tr('button_save')] = () => ui.submit();
-        if (p.can_delete) buttons[tr('button_delete')] = () => confirmDelete(p);
+        if (p.can_delete) buttons[tr('button_delete')] = () => askDeleteProject(p);
         buttons[tr(editable ? 'button_cancel' : 'button_close')] = closeDialog;
 
         const ui = showFormDialog({
@@ -157,11 +157,10 @@ window.calcms ??= {};
         else { bindDates(ui.form); bindImageField(ui, imgCtx(), { target: 'project', titleField: 'title' }); }
     }
 
-    function confirmDelete(p) {
+    function askDeleteProject(p) {
         if (p.current) { showError(tr('error_delete_current')); return; }
         if (p.studios.length) { showError(tr('error_project_has_studios')); return; }
-        commitAction(tr('ask_delete_project', p.title || p.name), async () => {
-            closeDialog();
+        confirmDelete(tr('ask_delete_project', p.title || p.name), async () => {
             if (await post('delete', { pid: p.pid })) { await load(); showInfo(tr('label_project_deleted')); }
         });
     }
@@ -217,5 +216,7 @@ window.calcms ??= {};
         await load();
     };
 })();
+
+
 
 

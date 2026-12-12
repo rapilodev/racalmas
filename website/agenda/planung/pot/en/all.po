@@ -78,3 +78,8 @@ msgstr "All"
 
 msgid "button_select_none"
 msgstr "None"
+
+
+
+msgid "label_ask_for_delete"
+msgstr "This cannot be undone."

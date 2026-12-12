@@ -397,7 +397,8 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     function playDialog(r) {
         hideTip();
         const buttons = {};
-        if (Context.can('update_event_status_playout')) buttons[L('button_delete')] = () => deletePlayout(r);
+        if (Context.can('update_event_status_playout'))
+            buttons[L('button_delete')] = () => confirmDelete(`${L('label_playout')}: ${r.file ?? DTF.datetime(r.start)}`, () => deletePlayout(r));
         buttons[L('button_close')] = closeDialog;
         showDialog({ width: 'min(940px, 94vw)', title: esc(DTF.datetime(r.start)), buttons,
             content: `<div class="play-dialog">${rmsImg(r)}<div>${playHtml(r)}</div></div>` }).addClass('play-dialog-box');
@@ -519,6 +520,8 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         }
     };
 })();
+
+
 
 
 

@@ -40,16 +40,12 @@
             <td><TMPL_VAR modified_at></td>
             <TMPL_IF .allow.delete_audio_recordings>
             <td>
-                <form>
-                    <input type="hidden" name="project_id" value="<TMPL_VAR project_id>" />
-                    <input type="hidden" name="studio_id"  value="<TMPL_VAR studio_id>" />
-                    <input type="hidden" name="series_id"  value="<TMPL_VAR .series_id>" />
-                    <input type="hidden" name="event_id"   value="<TMPL_VAR event_id>" />
-                    <input type="hidden" name="path"       value="<TMPL_VAR path>" />
-                    <input type="hidden" name="action"     value="delete" />
-                    <input type="hidden" name="json"       value="1" />
-                    <button id="deleteButton"><TMPL_VAR .loc.button_delete></button>
-                </form>
+                <!-- Loeschen mit Rueckfrage (confirmDelete, js/audio-recordings.js) -->
+                <button type="button" class="delete delete-recording"
+                    data-project_id="<TMPL_VAR project_id>" data-studio_id="<TMPL_VAR studio_id>"
+                    data-series_id="<TMPL_VAR .series_id>" data-event_id="<TMPL_VAR event_id>" data-path="<TMPL_VAR path>">
+                    <sprite-icon name="delete"></sprite-icon><TMPL_VAR .loc.button_delete>
+                </button>
             </td>
             </TMPL_IF>
         </tr>
@@ -110,5 +106,7 @@
 </main>
 </body>
 </html>
+
+
 
 

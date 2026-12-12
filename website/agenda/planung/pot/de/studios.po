@@ -96,3 +96,8 @@ msgstr "{0} darf höchstens {1} Zeichen lang sein."
 
 msgid "error_stream_invalid"
 msgstr "Die Stream-URL muss mit http:// oder https:// beginnen."
+
+
+
+msgid "button_unassign"
+msgstr "Entfernen"

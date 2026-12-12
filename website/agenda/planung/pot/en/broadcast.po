@@ -186,3 +186,11 @@ msgstr "copy to clipboard"
 
 msgid "label_copied"
 msgstr "Copied to clipboard"
+
+
+
+msgid "label_no_event_selected"
+msgstr "Please select an event."
+
+msgid "label_no_series_selected"
+msgstr "Please select a series."

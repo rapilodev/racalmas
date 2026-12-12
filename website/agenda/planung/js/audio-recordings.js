@@ -129,32 +129,24 @@ function uploadFile(uploadButton){
     );
 }
 
-async function deleteFile(elem) {
-    hideInfo();
-    hideError();
-
-    let form = elem.closest('form');
-    let data = new URLSearchParams();
-    for (let pair of new FormData(form.get(0))) {
-        data.append(pair[0], pair[1]);
-    }
-    let response = await fetch("audio-recordings.cgi", {
-        method: 'POST',
-        body: data,
-        cache: "no-store",
+// Datei löschen, mit Rückfrage wie überall (confirmDelete)
+function deleteFile(button) {
+    const d = button.dataset;
+    confirmDelete(d.path, async () => {
+        const json = await postJson('audio-recordings.cgi', {
+            action: 'delete', json: 1,
+            project_id: d.project_id, studio_id: d.studio_id, series_id: d.series_id, event_id: d.event_id, path: d.path,
+        });
+        if (!json) return;
+        button.closest('tr')?.remove();
+        showInfo(loc.label_file_deleted ?? loc.button_delete);
     });
-    let json = await response.json();
-    if (json.error) {
-        showError(json.error);
-    } else {
-        elem.closest('tr').fadeOut();
-        $('#info').html("file deleted");
-    }
 }
 
 // init function
 window.calcms??={};
-window.calcms.init_audio_recordings = function(el){
+window.calcms.init_audio_recordings = async function(el){
+    await loadLocalization();
 
     $('#uploadButton').on('click', function() {
         uploadFile(this);
@@ -162,10 +154,7 @@ window.calcms.init_audio_recordings = function(el){
     });
     $('#uploadButton').hide();
 
-    $('#deleteButton').on('click', function() {
-        deleteFile($(this));
-        return false;
-    });
+    document.querySelectorAll('button.delete-recording').forEach(b => b.addEventListener('click', () => deleteFile(b)));
 
     $('#file').on('change', function() {
         changeFile(this);
@@ -175,5 +164,7 @@ window.calcms.init_audio_recordings = function(el){
     var number = 1 + Math.floor(11 * Math.random());
     $('#progress img').attr("src", "/agenda/planung/image/upload/bird" + number + ".gif");
 };
+
+
 
 

@@ -1,5 +1,5 @@
 <a class="panel series-card<TMPL_IF has_single_events> single</TMPL_IF>"
-    href="series.cgi?action=show_series&project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&series_id=<TMPL_VAR series_id>"
+    href="list-events.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>"
     data-name="<TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF>"
     data-next="<TMPL_VAR next_start>" data-last="<TMPL_VAR last_start>" data-count="<TMPL_VAR event_count>"
 >
@@ -18,5 +18,7 @@
         </div>
     </div>
 </a>
+
+
 
 

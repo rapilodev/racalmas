@@ -23,30 +23,35 @@ function onDateModified() {
     updateCalendarLink();
 }
 
+/* ------------------------------------------------------------ Dialog "Wiederholung übernehmen"
+   Inhalt einer früheren Sendung (dieser Sendereihe oder beliebig) in die Sendung übernehmen.
+   Auswahl: Fragment select-event.cgi, das die gewählte Sendung in #rerunEventId schreibt. */
 function selectRerun(resultSelector, tillDate) {
-    $('#selectRerun').show();
-    $('#selectRerun input:radio.default').attr("value","1");
-    $('#selectRerun input:radio.default').prop("checked",true);
-    $('#selectRerun input:radio.default').click();
-    $('.buttons').hide();
-}
-
-// hide buttons and events
-function hideSelectRerun(resultSelector, tillDate) {
-    $('#selectRerun').hide();
-    $('#import_rerun_header').hide('slideUp');
-    $('#import_rerun').hide();
-
-    $('.buttons').show();
-    $('#edit_event').show();
+    const content = `
+        <fieldset class="rerun-source">
+            <label class="check"><input type="radio" name="rerun_source" value="series" checked> ${escapeHtml(loc.label_rerun_select_old ?? '')}</label>
+            <label class="check"><input type="radio" name="rerun_source" value="other"> ${escapeHtml(loc.label_rerun_select_other ?? '')}</label>
+        </fieldset>
+        <input type="hidden" id="rerunEventId" value="-1">
+        <div id="import_rerun" class="editor"></div>`;
+    const dlg = showDialog({
+        title: escapeHtml(`${loc.label_overwrite_event ?? ''} ${loc.label_rerun ?? ''}`.trim()),
+        width: 'min(48rem, 94vw)',
+        content,
+        buttons: {
+            [loc.button_apply ?? 'OK']: () => copyFromEvent('rerunEventId'),
+            [loc.button_cancel ?? 'Cancel']: () => closeDialog(),
+        },
+    });
+    const load = source => source === 'other'
+        ? selectOtherEvent('rerunEventId')
+        : selectOldEventFromSeries('rerunEventId', tillDate);
+    dlg.find('input[name=rerun_source]').on('change', e => load(e.target.value));
+    dlg.find('#buttons button').first().addClass('primary');
+    load('series');
 }
 
 async function selectOldEventFromSeries(resultSelector, tillDate) {
-    $('#edit_event').hide();
-    $('#import_rerun').show();
-    $('#import_rerun_header').show('slideUp');
-    if ($('#import_rerun_header').css('display')=='none')return;
-
     var url='select-event.cgi?' + new URLSearchParams({
         action : "edit",
         project_id : getProjectId(),
@@ -57,18 +62,10 @@ async function selectOldEventFromSeries(resultSelector, tillDate) {
         till_date: tillDate,
         selectRange: 1
     }).toString();
-    await loadHtmlFragment({
-        url: url,
-        target: '#import_rerun'
-    });
+    await loadHtmlFragment({ url: url, target: '#dialog #import_rerun' });
 }
 
 async function selectOtherEvent(resultSelector) {
-    $('#edit_event').hide();
-    $('#import_rerun').show();
-    $('#import_rerun_header').show('slideUp');
-    if ($('#import_rerun_header').css('display')=='none')return;
-
     var url='select-event.cgi?' + new URLSearchParams({
         project_id : getProjectId(),
         studio_id : getStudioId(),
@@ -79,35 +76,38 @@ async function selectOtherEvent(resultSelector) {
         selectProjectStudio: 1,
         selectSeries: 1,
     }).toString();
-    await loadHtmlFragment({
-        url: url,
-        target: '#import_rerun'
-    });
+    await loadHtmlFragment({ url: url, target: '#dialog #import_rerun' });
 }
 
+// gewählte Sendung in das Formular übernehmen (Felder werden ersetzt, gespeichert wird erst mit "Speichern")
 function copyFromEvent(resultSelector) {
-    resultSelector='#'+resultSelector;
-    var eventId=$(resultSelector).val();
-    if (eventId<=0) {
-        alert("no valid event selected");
-        return
-    }
+    var eventId = $('#' + resultSelector).val();
+    if (!(eventId > 0)) return showError(loc.label_no_event_selected ?? 'no valid event selected');
 
     var projectId = $('#selectEvent #projectId').val();
     var studioId  = $('#selectEvent #studioId').val();
     var seriesId  = $('#selectEvent #seriesId').val();
-    var eventId   = $('#selectEvent #eventId').val();
 
     loadEvent(projectId, studioId, seriesId, eventId, function() {
-        hideSelectRerun();
+        closeDialog();
         updateCheckBox( "#edit_event input[name='published']", 1);
     });
     return 1;
 }
 
-
-// load series selection
+/* ------------------------------------------------------------ Dialog "Sendereihe ändern"
+   Sendung einer anderen Sendereihe zuordnen. Auswahl: Fragment select-series.cgi (schreibt in #changeSeriesId). */
 async function selectChangeSeries(resultSelector) {
+    const dlg = showDialog({
+        title: escapeHtml(loc.button_assign_series ?? ''),
+        width: 'min(36rem, 94vw)',
+        content: `<div id="changeSeriesContainer"></div><input type="hidden" id="changeSeriesId" value="-1">`,
+        buttons: {
+            [loc.button_assign ?? 'OK']: () => changeSeries(),
+            [loc.button_cancel ?? 'Cancel']: () => closeDialog(),
+        },
+    });
+    dlg.find('#buttons button').first().addClass('primary');
     var url='select-series.cgi?' + new URLSearchParams({
         project_id : getProjectId(),
         studio_id : getStudioId(),
@@ -115,27 +115,18 @@ async function selectChangeSeries(resultSelector) {
         resultElemId: resultSelector,
         selectSeries: 1,
     }).toString();
-    await loadHtmlFragment({
-        url: url,
-        target: '#changeSeriesContainer'
-    });
-    $('#selectSeries').removeClass('panel');
-    $('#selectChangeSeries').addClass('panel');
-    $('div.buttons').hide();
-    $('#selectChangeSeries').show('slideUp');
+    await loadHtmlFragment({ url: url, target: '#dialog #changeSeriesContainer' });
+    $('#dialog #selectSeries').removeClass('panel');
 }
 
-// will be fired on updatine resultSelector of series selection
-async function changeSeries(seriesId) {
-    var projectId= $('#selectSeries #projectId').val();
-    var studioId= $('#selectSeries #studioId').val();
+async function changeSeries() {
+    var projectId= $('#selectSeries #projectId').val() ?? getProjectId();
+    var studioId= $('#selectSeries #studioId').val() ?? getStudioId();
     var seriesId= getUrlParameter('series_id');
     var eventId= getUrlParameter('event_id');
     var newSeriesId= $('#changeSeriesId').val();
-    assert ({projectId, studioId, seriesId, eventId, newSeriesId});
+    if (!(newSeriesId > 0)) return showError(loc.label_no_series_selected ?? 'no series selected');
 
-    $('div.buttons').show();
-    $('#selectChangeSeries').hide('slideUp');
     let json = await postJson("series.cgi", {
         action: "reassign_event",
         project_id : projectId,
@@ -145,6 +136,7 @@ async function changeSeries(seriesId) {
         new_series_id: newSeriesId,
     });
     if (!json) return false;
+    closeDialog();
     loadUrl("broadcast.cgi?" + new URLSearchParams({
         action: "edit",
         project_id : projectId,
@@ -153,13 +145,6 @@ async function changeSeries(seriesId) {
         event_id : eventId,
     }).toString());
     return false;
-}
-
-// hide change series on abort
-function hideChangeSeries() {
-    $('#selectChangeSeries').hide('slideUp');
-    $('#changeSeriesContainer').html('');
-    $('div.buttons').show();
 }
 
 var durationUpdated=0;
@@ -394,7 +379,8 @@ async function saveEvent(selector, action) {
 }
 
 async function deleteEvent(selector) {
-    commitAction(loc.button_delete, function() {
+    const title = [$('#edit_event input[name=series_name]').val(), $('#edit_event input[name=title]').val()].filter(Boolean).join(' - ');
+    confirmDelete(title || loc.button_delete, function() {
         let params = formToParams(document.querySelector(selector));
         params.append('action','delete');
         modifyEvent(params, function(json) {
@@ -460,6 +446,8 @@ window.calcms.init_edit_event = async function(el) {
     });
     set_breadcrumb(getEventTitle());
 }
+
+
 
 
 

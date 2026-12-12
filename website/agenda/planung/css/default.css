@@ -481,8 +481,6 @@ html.nav-collapsed #nav-collapse sprite-icon { transform: rotate(180deg); }
     border-radius: var(--radius-md);
 }
 #nav-sub:empty { display: none; }
-/* aktuelle Seite in der Seitennavigation (z. B. templates/series-nav.html) */
-.sidebar a.button[aria-current="page"] { color: var(--c-accent-text); background: var(--c-accent); border-color: var(--c-accent); }
 #nav-sub .nav-section { all: unset; display: flex; flex-direction: column; gap: .35rem; box-sizing: border-box; width: 100%; }
 #nav-sub .nav-section + .nav-section { padding-top: var(--space-sm); border-top: 1px solid var(--c-border-subtle); }
 
@@ -556,6 +554,16 @@ html.nav-collapsed #nav-collapse sprite-icon { transform: rotate(180deg); }
 }
 .sidebar > button:not(.primary, .danger):hover, .sidebar > a.button:not(.primary, .danger):hover { background: var(--c-hover); }
 .sidebar > button.delete, .sidebar > a.button.delete { color: var(--c-danger); }
+/* aktuelle Seite im Untermenue (aria-current: Templates wie series-nav.html oder js/nav.js).
+   Steht nach den Seitenleisten-Regeln und hat dieselbe bzw. hoehere Spezifitaet, damit es gewinnt. */
+.sidebar > a.button[aria-current="page"]:not(.primary, .danger),
+.sidebar > a.button[aria-current="page"]:not(.primary, .danger):hover,
+#content .sidebar > a.button[aria-current="page"]:not(.primary, .danger) {
+    font-weight: 600;
+    background: color-mix(in srgb, var(--c-accent) 16%, transparent);
+    box-shadow: inset 3px 0 0 var(--c-accent);
+    cursor: default;
+}
 .sidebar button.delete, .sidebar a.button.delete { margin-top: var(--space-xl); }
 .toggle-rotate svg { transition: transform var(--transition-standard); transform-origin: 50% 50%; }
 .toggle-rotate.rotated svg { transform: rotate(180deg); }
@@ -921,6 +929,9 @@ form.schedule-form.select-to-edit.selected { cursor: auto; }
 #content form.schedule-form.is-past { opacity: .7; }
 .sidebar #hidden-count[hidden], .msg[hidden] { display: none; }
 #dialog form.schedule-form { margin: 0; text-align: left; }   /* "Studiozeit hinzufügen" */
+/* Sendungs-Editor, Dialog "Wiederholung uebernehmen": Quelle waehlen (js/edit-event.js) */
+#dialog fieldset.rerun-source { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-lg); border: 0; padding: 0; margin: 0 0 var(--space-md); }
+#dialog fieldset.rerun-source label { display: inline-flex; align-items: center; gap: var(--space-xs); cursor: pointer; }
 #dialog .extend-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--gap); }
 #dialog .extend-preview { max-height: 45vh; overflow: auto; }
 #dialog .extend-preview th:first-child, #dialog .extend-preview td:first-child { width: 2rem; }
@@ -1168,6 +1179,8 @@ search-select .opt[aria-selected="true"] { font-weight: 600; }
     html, body { height: auto; overflow: visible; }
     body #content, main#content { height: auto; overflow: visible; margin: 0; }
 }
+
+
 
 
 

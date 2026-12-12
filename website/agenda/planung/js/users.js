@@ -157,8 +157,7 @@ window.calcms ??= {};
 
         const buttons = {};
         if (editable) buttons[T('button_save_user')] = () => ui.submit();
-        if (u.can_delete) buttons[T('button_delete_user')] = () => commitAction(T('button_delete_user') + ': ' + u.name, async () => {
-            closeDialog();
+        if (u.can_delete) buttons[T('button_delete_user')] = () => confirmDelete(T('button_delete_user') + ': ' + u.name, async () => {
             if (await send('delete', { user_id: u.id })) showInfo(T('label_user_deleted'));
         });
         buttons[T(editable ? 'button_cancel' : 'button_close')] = closeDialog;
@@ -265,6 +264,8 @@ window.calcms ??= {};
         await load();
     };
 })();
+
+
 
 
 

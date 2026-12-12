@@ -78,3 +78,8 @@ msgstr "Alle"
 
 msgid "button_select_none"
 msgstr "Keine"
+
+
+
+msgid "label_ask_for_delete"
+msgstr "Das lässt sich nicht rückgängig machen."

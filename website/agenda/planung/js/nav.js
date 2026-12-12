@@ -38,6 +38,20 @@ window.Nav = (function () {
     return MAP[c];
   }
 
+  // Untermenue: Link auf die aktuelle Seite markieren, falls das Template es nicht schon tut.
+  // Gleich = gleiche Datei und gleiche Werte fuer action, series_id, event_id.
+  function markCurrent(bar) {
+    if (bar.querySelector('a[aria-current="page"]')) return;
+    const here = new URL(location.href);
+    const file = u => u.pathname.split('/').pop();
+    const same = u => file(u) === file(here)
+      && ['action', 'series_id', 'event_id'].every(k => (u.searchParams.get(k) ?? '') === (here.searchParams.get(k) ?? ''));
+    for (const a of bar.querySelectorAll('a.button[href]')) {
+      let u; try { u = new URL(a.getAttribute('href'), here); } catch (e) { continue; }
+      if (same(u)) { a.setAttribute('aria-current', 'page'); break; }
+    }
+  }
+
   const wantOpen = d => !!d.querySelector('a.active') || store.get('group.' + d.dataset.group) === '1';
 
   // ---- width / collapse -------------------------------------------------
@@ -127,6 +141,7 @@ window.Nav = (function () {
     if (el.closest('#image-manager')) return;                       // image manager has its own layout
     if (el.parentElement?.closest('.sidebar')) return;              // nested: parent moves along
     el.classList.remove('left', 'right', 'glas', 'active');
+    if (isNavBar(el)) markCurrent(el);
     bars.add(el);
     queuePlace();
   }
@@ -201,4 +216,6 @@ window.Nav = (function () {
   }
   return { init };
 })();
+
+
 

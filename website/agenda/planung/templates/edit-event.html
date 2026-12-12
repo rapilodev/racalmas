@@ -104,62 +104,7 @@ document.addEventListener("DOMContentLoaded",
     class="container panel scrollable"
 >
 
-    <!-- import rerun from old event of series or any event of any project -->
-    <TMPL_IF .allow.update_event>
-    <div id="selectRerun" 
-        data-js-init="calcms.init_select_event"
-        style="display:none;" class="select panel">
-
-        <div class="panel-header">
-            <b><TMPL_VAR weekday_short_name>, <TMPL_VAR start_date_name>, <TMPL_VAR start_time></b>,
-            <TMPL_VAR .loc.label_overwrite_event> <TMPL_VAR .loc.label_rerun>
-        </div>
-
-        <div class="panel-body">
-            <div onclick="selectOldEventFromSeries('rerunEventId','<TMPL_VAR start_date escape=js>'); updateCheckBox($(this).find('input:radio'),true);"
-                class="option"
-            >
-                <label><TMPL_VAR .loc.label_rerun_select_old></label>
-                <input type="radio" name="group" class="default" />
-            </div>
-
-            <div onclick="selectOtherEvent('rerunEventId'); updateCheckBox($(this).find('input:radio'),true);"
-                class="option"
-            >
-                <label><TMPL_VAR .loc.label_rerun_select_other></label>
-                <input type="radio" name="group" />
-            </div>
-
-            <input id="rerunEventId" value="-1" style="display:none" onchange="" />
-            <div id="import_rerun" class="active text" style="display:none;"></div>
-            <button onclick="hideSelectRerun('rerunEventId')">
-                <sprite-icon name="cancel"></sprite-icon>
-                <TMPL_VAR .loc.button_cancel>
-            </button>
-            <button onclick="if ($('#rerunEventId').val()) copyFromEvent('rerunEventId')">
-                <sprite-icon name="rerun"></sprite-icon>
-                <TMPL_VAR .loc.button_apply>
-            </button>
-        </div>
-    </div>
-    </TMPL_IF>
-
-    <!-- move to other series -->
-    <TMPL_UNLESS show_new_event>
-    <TMPL_IF .allow.assign_series_events>
-        <div id="selectChangeSeries" class="active panel" style="display:none">
-            <div class="panel-header">
-                <TMPL_VAR .loc.button_assign_series>
-            </div>
-            <div class="panel-body">
-                <div id="changeSeriesContainer"> </div>
-                <input id="changeSeriesId" value="-1" style="display:none" />
-                <button onclick="hideChangeSeries()" ><TMPL_VAR .loc.button_cancel></button>
-                <button onclick="changeSeries()"><TMPL_VAR .loc.button_assign></button>
-            </div>
-        </div>
-    </TMPL_IF>
-    </TMPL_UNLESS>
+    <!-- "Wiederholung uebernehmen" und "Sendereihe aendern": Dialoge (js/edit-event.js) -->
 
     <!-- edit event -->
 <form id="edit_event_<TMPL_VAR event_id>">
@@ -507,6 +452,8 @@ document.addEventListener("DOMContentLoaded",
 </main>
 </body>
 </html>
+
+
 
 
 

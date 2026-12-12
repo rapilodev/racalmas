@@ -122,8 +122,8 @@ async function saveScheduleForm(form, options) {
 }
 
 function deleteScheduleForm(form, options) {
-    commitAction(tr('button_delete_schedule'), async function() {
-        closeDialog();
+    const what = form.querySelector('.schedule-summary')?.textContent.trim() || tr('button_delete_schedule');
+    confirmDelete(what, async function() {
         const formData = new FormData(form);
         formData.append("action", "delete_schedule");
         const json = await postJson(options.endpoint, formData);
@@ -181,3 +181,5 @@ function initScheduleForm(f, options = {}) {
     f.querySelector('button.delete-schedule')?.addEventListener('click', () => deleteScheduleForm(f, options));
     updateScheduleFields(f);
 }
+
+

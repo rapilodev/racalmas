@@ -64,3 +64,8 @@ msgstr "gemastert"
 msgid "modified_at"
 msgstr "letzte Änderung"
 
+
+
+
+msgid "label_file_deleted"
+msgstr "Datei gelöscht"

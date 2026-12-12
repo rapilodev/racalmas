@@ -221,7 +221,7 @@ window.calcms ??= {};
             width: 'min(32rem, 94vw)', danger: [tr('button_delete')],
             buttons: {
                 [tr('button_save')]: () => ui.submit(),
-                [tr('button_delete')]: () => confirmDelete(r),
+                [tr('button_delete')]: () => askDeleteRole(r),
                 [tr('button_cancel')]: closeDialog,
             },
             content: roleFields(r),
@@ -241,10 +241,9 @@ window.calcms ??= {};
         });
     }
 
-    function confirmDelete(r) {
+    function askDeleteRole(r) {
         if (r.users) { showError(tr('error_role_in_use', r.role, r.users)); return; }
-        commitAction(tr('ask_delete_role', r.role), async () => {
-            closeDialog();
+        confirmDelete(tr('ask_delete_role', r.role), async () => {
             if (await post('delete', { id: r.id })) { await load(true); showInfo(tr('label_role_deleted')); }
         });
     }
@@ -364,5 +363,7 @@ window.calcms ??= {};
         await load();
     };
 })();
+
+
 
 

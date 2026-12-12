@@ -81,7 +81,7 @@ window.calcms ??= {};
 
         const buttons = {};
         if (!ro) buttons[tr('button_save')] = () => ui.submit();
-        if (s.can_delete) buttons[tr('button_delete')] = () => confirmDelete(s);
+        if (s.can_delete) buttons[tr('button_delete')] = () => askDeleteStudio(s);
         buttons[tr(ro ? 'button_close' : 'button_cancel')] = closeDialog;
 
         const ui = showFormDialog({
@@ -96,15 +96,15 @@ window.calcms ??= {};
         else bindImageField(ui, imgCtx(s), { target: 'studio' });
     }
 
-    function confirmDelete(s) {
+    function askDeleteStudio(s) {
         const what = s.other_projects
             ? tr('ask_unassign_studio', s.name, s.other_projects)
             : tr('ask_delete_studio', s.name);
-        commitAction(what, async () => {
-            closeDialog();
+        // aus anderen Projekten nur entfernen, sonst löschen
+        confirmDelete(what, async () => {
             const res = await send('delete', { id: s.id });
             if (res) showInfo(tr(res.status === 'deleted' ? 'label_studio_deleted' : 'label_studio_unassigned'));
-        });
+        }, s.other_projects ? tr('button_unassign') : undefined);
     }
 
     function addStudio() {
@@ -146,5 +146,7 @@ window.calcms ??= {};
         await load();
     };
 })();
+
+
 
 
