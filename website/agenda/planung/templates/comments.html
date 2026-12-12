@@ -5,12 +5,6 @@
 <script defer>
 var event_id='<TMPL_VAR event_id escape=js>';
 var selectImageId='';
-<TMPL_IF .event_edited>
-document.addEventListener("DOMContentLoaded", function(){
-    if ($('div.error').length>0) return;
-    if(comeFromCalendar()) getBack();
-});
-</TMPL_IF>
 </script>
 
 <div id="comments"
@@ -68,5 +62,7 @@ document.addEventListener("DOMContentLoaded", function(){
 <TMPL_ELSE>
 missing permission to read comment
 </TMPL_IF>
+
+
 
 

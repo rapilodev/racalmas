@@ -194,3 +194,6 @@ msgstr "Please select an event."
 
 msgid "label_no_series_selected"
 msgstr "Please select a series."
+
+msgid "label_event_created"
+msgstr "Show created"

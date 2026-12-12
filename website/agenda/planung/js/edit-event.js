@@ -316,20 +316,21 @@ async function modifyEvent(params, callback) {
     callback(json);
 }
 
-// create event from series, hint createEvent is given
-function createEventForSeries(selector) {
+// Nach dem Anlegen: zurueck in den Kalender bzw. die Sendungsliste, von dem aus angelegt wurde
+// (history.js returnTarget), sonst die neue Sendung im Editor oeffnen.
+function createEvent(selector, action) {
     let params = formToParams(document.querySelector(selector));
-    params.append("action",'create_event');
-    showInfo("wird angelegt")
+    params.append('action', action);
     modifyEvent(params, function(doc) {
-        if (doc.status == 'created') {
-            showInfo("angelegt")
-        } else {
-            showError("could not create");
+        if (doc.status != 'created') {
+            showError(doc.error ?? 'could not create');
             return 1;
         }
-        let event = doc.entry;
-        showInfo(event.event_id + " angelegt")
+        showInfo(loc.label_event_created);
+        leavePage();
+        const target = returnTarget();
+        if (target) return goTo(target);
+        const event = doc.entry;
         loadUrl("broadcast.cgi?" + new URLSearchParams({
             action: "edit",
             project_id : event.project_id,
@@ -337,30 +338,15 @@ function createEventForSeries(selector) {
             series_id : event.series_id,
             event_id : event.event_id,
         }).toString());
-        // TODO: Edit in place without reloading the whole page
     });
 }
 
+function createEventForSeries(selector) {
+    createEvent(selector, 'create_event');
+}
+
 function createEventFromSchedule(selector) {
-    let params = formToParams(document.querySelector(selector));
-    params.append('action', 'create_event_from_schedule');
-    modifyEvent(params, function(doc) {
-        if (doc.status == 'created') {
-            showInfo("angelegt")
-        } else {
-            showError("could not create");
-            return 1;
-        }
-        let event = doc.entry;
-        loadUrl("broadcast.cgi?" + new URLSearchParams({
-            action: "edit",
-            project_id : event.project_id,
-            studio_id : event.studio_id,
-            series_id : event.series_id,
-            event_id : event.event_id,
-        }).toString());
-    });
-    // TODO: Edit in place without reloading the whole page
+    createEvent(selector, 'create_event_from_schedule');
 }
 
 async function saveEvent(selector, action) {

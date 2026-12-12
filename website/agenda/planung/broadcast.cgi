@@ -188,14 +188,6 @@ sub show_event {
     for my $key (sort keys %$event) {
         $params->{$key} = $event->{$key};
     }
-    $params->{event_edited} = 1
-      if (($params->{action} eq 'save') && (!(defined $params->{error})));
-    $params->{event_edited} = 1 if ($params->{action} eq 'delete');
-    $params->{event_edited} = 1
-      if (($params->{action} eq 'create_event') && (!(defined $params->{error})));
-    $params->{event_edited} = 1
-      if (($params->{action} eq 'create_event_from_schedule')
-        && (!(defined $params->{error})));
     $params->{user} = $params->{presets}->{user};
 
     # Sendung zu alt (update_event_after_day/_week): alle Schreibrechte im Template entfernen.
@@ -771,6 +763,8 @@ sub check_params {
     
     return $checked;
 }
+
+
 
 
 

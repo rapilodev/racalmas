@@ -554,7 +554,7 @@ function opensNewTab(event) {
 }
 
 function loadUrl(uri, event) {
-    const url = resolveUrl(uri);
+    const url = typeof withBack === "function" ? withBack(resolveUrl(uri)) : resolveUrl(uri);   // Editor: Herkunft mitgeben (history.js)
     if (opensNewTab(event)) {
         event.preventDefault?.();
         window.open(url, '_blank', 'noopener');
