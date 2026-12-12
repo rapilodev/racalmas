@@ -1,0 +1,20 @@
+<!-- Sortierung, Filter und "Plaene verlaengern" fuer Planlisten; in einer .sidebar.action einbinden.
+     Texte: extend-schedules.po; Logik: js/schedule-tools.js (initScheduleTools).
+     extend_kind: timeslots | series (Knopf nur mit dem Recht dazu); schedule_list: Sortierung und Filter zeigen -->
+<TMPL_IF extend_kind>
+<button id="extend-schedules" type="button" data-kind="<TMPL_VAR extend_kind>">
+    <sprite-icon name="schedule"></sprite-icon><TMPL_IF extend_timeslots><TMPL_VAR .loc.extend_button_extend_timeslots><TMPL_ELSE><TMPL_VAR .loc.extend_button_extend_series></TMPL_IF>
+</button>
+</TMPL_IF>
+<TMPL_IF schedule_list>
+<label class="filter-select"><TMPL_VAR .loc.extend_label_sort>
+    <select id="schedule-sort">
+        <option value="end"><TMPL_VAR .loc.extend_label_sort_end></option>
+        <option value="start"><TMPL_VAR .loc.extend_label_sort_start></option>
+    </select>
+</label>
+<div class="filters">
+    <label class="filter"><input type="checkbox" id="hide-past"><span><TMPL_VAR .loc.extend_label_hide_past></span>
+        <span class="count" id="hidden-count" hidden></span></label>
+</div>
+</TMPL_IF>

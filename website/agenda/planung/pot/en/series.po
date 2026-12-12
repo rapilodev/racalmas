@@ -497,3 +497,18 @@ msgstr "Please enter a start."
 
 msgid "label_past_events"
 msgstr "Past events"
+
+msgid "button_series_schedule"
+msgstr "Schedule"
+
+msgid "button_back_to_series"
+msgstr "Back to series"
+
+msgid "button_studio_timeslots"
+msgstr "Studio timeslots"
+
+msgid "label_add_schedule"
+msgstr "Add schedule"
+
+msgid "label_hint_to_add_schedule"
+msgstr "Taken from calendar or event: please check and add."

@@ -66,8 +66,9 @@ function handleSchedule(id, start_date, event) {
     }
     if (event.which == 3) {
         if (!Context.can('update_schedule')) return;
-        var params = new URLSearchParams({ action: "show_series", project_id, studio_id, series_id, start: start_date, exclude: 1, show_hint_to_add_schedule: 1 });
-        var url = "series.cgi?" + params.toString() + '#tabs-schedule';
+        // Planung der Sendereihe: Dialog "Sendeplan hinzufügen" mit Ausnahme für diesen Termin
+        var params = new URLSearchParams({ project_id, studio_id, series_id, start: start_date, exclude: 1, show_hint_to_add_schedule: 1 });
+        var url = "series-schedule.cgi?" + params.toString();
         loadUrl(url);
     }
 }
@@ -150,8 +151,8 @@ async function show_schedule_series_dialog(project_id, studio_id, series_id, sta
         content: `<table><tr><td>${_esc(calText('label_series'))}</td><td><select id="series_select">${data.series.map(s => `<option value="${s.series_id || -1}">${_esc(_seriesLabel(s))}</option>`).join('')}</select></td></tr>`
             + `<tr><td>${_esc(calText('label_date'))}</td><td><input id="series_date"></td></tr><tr><td>${_esc(calText('label_duration'))}</td><td><input id="series_duration" value="60"></td></tr></table>`,
         buttons: {
-            [calText('button_schedule')]: () => loadUrl('series.cgi?' + new URLSearchParams({ action: 'show_series', project_id, studio_id, series_id: $('#series_select').val(),
-                start: $('#series_date').val(), duration: $('#series_duration').val(), show_hint_to_add_schedule: 1 }).toString() + '#tabs-schedule'),
+            [calText('button_schedule')]: () => loadUrl('series-schedule.cgi?' + new URLSearchParams({ project_id, studio_id, series_id: $('#series_select').val(),
+                start: $('#series_date').val(), duration: $('#series_duration').val(), show_hint_to_add_schedule: 1 }).toString()),
             [calText('button_cancel')]: _closeDialog,
         },
         onOpen: () => { $('#series_date').val(start_date); showDateTimePicker('#series_date', { date: parseDateTime(start_date) }); },

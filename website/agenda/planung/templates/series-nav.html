@@ -1,0 +1,26 @@
+<!-- Navigation zwischen den Seiten einer Sendereihe (in .sidebar.nav einbinden).
+     Aktuelle Seite: series_page_template | series_page_schedule | series_page_members | series_page_events (Sendungen) -->
+<a class="button" href="series.cgi?action=show_series&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>"
+    <TMPL_IF .series_page_template>aria-current="page"</TMPL_IF>>
+    <sprite-icon name="edit"></sprite-icon>
+    <TMPL_VAR .loc.tab_template>
+</a>
+<a class="button" href="series-schedule.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>"
+    <TMPL_IF .series_page_schedule>aria-current="page"</TMPL_IF>>
+    <sprite-icon name="schedule"></sprite-icon>
+    <TMPL_VAR .loc.tab_schedule>
+</a>
+<TMPL_UNLESS .has_single_events>
+<a class="button" href="series-members.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>"
+    <TMPL_IF .series_page_members>aria-current="page"</TMPL_IF>>
+    <sprite-icon name="accounts"></sprite-icon>
+    <TMPL_VAR .loc.tab_members>
+</a>
+</TMPL_UNLESS>
+<TMPL_IF .allow.read_event>
+<a class="button" href="list-events.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>"
+    <TMPL_IF .series_page_events>aria-current="page"</TMPL_IF>>
+    <sprite-icon name="documents"></sprite-icon>
+    <TMPL_VAR .loc.button_event_list>
+</a>
+</TMPL_IF>

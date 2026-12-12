@@ -266,15 +266,15 @@ async function copyEventToClipboard() {
 }
 
 function deleteFromSchedule(project_id, studio_id, series_id, start) {
-    loadUrl( 'series.cgi?' + new URLSearchParams({
-        action: 'show_series',
+    // Planung der Sendereihe: Dialog "Sendeplan hinzufügen" mit Ausnahme für diesen Termin
+    loadUrl( 'series-schedule.cgi?' + new URLSearchParams({
         project_id: project_id,
         studio_id: studio_id,
         series_id: series_id,
         start: start,
         exclude: 1,
         show_hint_to_add_schedule: 1
-    }).toString() + '#tabs-schedule');
+    }).toString());
 }
 
 async function loadEvent(projectId,studioId,seriesId,eventId, callback) {

@@ -481,6 +481,8 @@ html.nav-collapsed #nav-collapse sprite-icon { transform: rotate(180deg); }
     border-radius: var(--radius-md);
 }
 #nav-sub:empty { display: none; }
+/* aktuelle Seite in der Seitennavigation (z. B. templates/series-nav.html) */
+.sidebar a.button[aria-current="page"] { color: var(--c-accent-text); background: var(--c-accent); border-color: var(--c-accent); }
 #nav-sub .nav-section { all: unset; display: flex; flex-direction: column; gap: .35rem; box-sizing: border-box; width: 100%; }
 #nav-sub .nav-section + .nav-section { padding-top: var(--space-sm); border-top: 1px solid var(--c-border-subtle); }
 
@@ -756,6 +758,7 @@ input:hover, input:focus { border-bottom: 1px solid var(--c-focus); }
 input.image { width: 28ch; }
 input.datetimepicker { width: 19ch !important; }
 input.datepicker { width: 14ch !important; }
+input.timepicker { width: 10ch !important; }
 
 /* Textfelder wachsen mit dem Inhalt: field-sizing (alle aktuellen Browser),
    ältere Browser: default.js (autoSizeTextarea) setzt die Höhe */
@@ -878,18 +881,18 @@ dialog.context-dialog h2 { margin: 0 0 var(--space-sm); font-size: var(--fs-lg);
 dialog.context-dialog .context-field { display: flex; flex-direction: column; gap: var(--space-xs); margin: var(--space-sm) 0; padding: 0; }
 
 /* Plan-Formular (js/schedule-form.js): Sendepläne der Sendereihen und Arbeitszeiten; ein Formular je Plan */
-#content form.schedule-form {
+form.schedule-form {
     margin-bottom: var(--space-md);
     padding: var(--space-sm) var(--space-md);
     background: var(--c-surface);
     border-left: 4px solid var(--c-accent);
     border-radius: var(--radius-sm);
 }
-#content form.schedule-form.is-exclude { border-left-color: var(--c-danger); }
-#content form.schedule-form.new { border-left-style: dashed; }
-#content form.schedule-form h4 { margin: 0 0 var(--space-xs); }
-#content form.schedule-form .schedule-summary { margin-bottom: var(--space-xs); font-weight: 600; }
-#content form.schedule-form fieldset.row {
+form.schedule-form.is-exclude { border-left-color: var(--c-danger); }
+form.schedule-form.new { border-left-style: dashed; }
+form.schedule-form h4 { margin: 0 0 var(--space-xs); }
+form.schedule-form .schedule-summary { margin-bottom: var(--space-xs); font-weight: 600; }
+form.schedule-form fieldset.row {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
@@ -898,16 +901,29 @@ dialog.context-dialog .context-field { display: flex; flex-direction: column; ga
     padding: 0;
     border: none;
 }
-#content form.schedule-form fieldset[disabled] .free-select { display: none; }
-#content form.schedule-form .cell[hidden] { display: none; }
-#content form.schedule-form .cell input.free-value { width: 6rem; }
-#content form.schedule-form .cell input.free-value[hidden] { display: none; }
-#content form.schedule-form .cell.buttons { display: flex; gap: var(--space-sm); margin-left: auto; }
-#content form.schedule-form button.save-schedule[disabled] { opacity: .5; cursor: default; }
+form.schedule-form fieldset[disabled] .free-select { display: none; }
+form.schedule-form .cell[hidden] { display: none; }
+form.schedule-form .cell input.free-value { width: 6rem; }
+form.schedule-form .cell input.free-value[hidden] { display: none; }
+form.schedule-form .cell.buttons { display: flex; gap: var(--space-sm); margin-left: auto; }
+form.schedule-form button.save-schedule[disabled] { opacity: .5; cursor: default; }
 
 #content #schedule_table tr.exclude td { text-decoration: line-through; color: var(--c-text-muted); }
-#content form.schedule-form.selected { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+form.schedule-form.selected { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+/* selectToEdit (js/schedule-form.js): Knöpfe nur am ausgewählten oder geänderten Plan; Platz bleibt reserviert */
+form.schedule-form.select-to-edit:not(.selected, .dirty) .cell.buttons { visibility: hidden; }
+form.schedule-form.select-to-edit { cursor: pointer; }
+form.schedule-form.select-to-edit.selected { cursor: auto; }
 #content div.show_schedule h4 { margin: var(--space-md) 0 var(--space-sm); }
+
+/* Planlisten (templates/schedule-tools.html, js/schedule-tools.js): gefilterte und vergangene Pläne, Dialog "verlängern" */
+#content form.schedule-form[hidden], #content .schedule-group[hidden] { display: none; }
+#content form.schedule-form.is-past { opacity: .7; }
+.sidebar #hidden-count[hidden], .msg[hidden] { display: none; }
+#dialog form.schedule-form { margin: 0; text-align: left; }   /* "Studiozeit hinzufügen" */
+#dialog .extend-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--gap); }
+#dialog .extend-preview { max-height: 45vh; overflow: auto; }
+#dialog .extend-preview th:first-child, #dialog .extend-preview td:first-child { width: 2rem; }
 
 /* Meldungsleiste unten (showInfo/showWarn/showError) */
 #toast {
@@ -983,6 +999,11 @@ div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ *:not(input[
     border-radius: var(--radius-sm);
 }
 div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ :is(input, textarea, select, search-select) { line-height: 1.5; }
+/* Inputs und Selects gleich hoch: Browser ignorieren line-height bei <select>, daher feste Höhe für beide
+   (border-box: Innenabstand + eine Textzeile + Rahmen); Textfelder wachsen weiter mit dem Inhalt */
+div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ :is(input:not([type="checkbox"], [type="radio"]), select) {
+    height: calc(var(--input-padding-top) + var(--input-padding-v) + var(--input-font-size) * 1.5 + 2px);
+}
 div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ div {
     min-height: calc(var(--input-padding-top) + var(--input-padding-v) + var(--input-font-size) * 1.5);
     cursor: text;

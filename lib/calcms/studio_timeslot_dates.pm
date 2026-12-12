@@ -151,8 +151,21 @@ sub update {
         }
     }
 
-    for my $date (sort keys %$dates) {
+    # Termine, die ein anderer Plan desselben Studios schon belegt (überlappende Pläne), nicht doppelt anlegen:
+    # der Primärschlüssel (project_id, studio_id, start, end) erlaubt jeden Termin nur einmal
+    my @keys = sort keys %$dates;
+    my %taken;
+    if (@keys) {
+        my ($first, $last) = ($dates->{ $keys[0] }, $dates->{ $keys[-1] });
+        $taken{"$_->{studio_id} $_->{start} $_->{end}"} = 1 for @{ db::get($dbh, q{
+            select studio_id, start, end from calcms_studio_timeslot_dates
+            where project_id=? and studio_id=? and start between ? and ?
+        }, [ $first->{project_id}, $first->{studio_id}, $first->{start}, $last->{start} ]) };
+    }
+
+    for my $date (@keys) {
         my $timeslot_date = $dates->{$date};
+        next if $taken{"$timeslot_date->{studio_id} $timeslot_date->{start} $timeslot_date->{end}"};
         my $entry = {
             project_id  => $timeslot_date->{project_id},
             studio_id   => $timeslot_date->{studio_id},
@@ -448,3 +461,5 @@ sub getMergedDays {
 
 #do not delete last line!
 1;
+
+

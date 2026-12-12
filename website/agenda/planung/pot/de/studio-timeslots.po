@@ -2,7 +2,7 @@ msgid "region"
 msgstr "de"
 
 msgid "title"
-msgstr "Studio Sendezeiten"
+msgstr "Studiozeiten"
 
 msgid "tab_schedule"
 msgstr "Planung"
@@ -65,10 +65,10 @@ msgid "every_month"
 msgstr "monatlich"
 
 msgid "schedule_start"
-msgstr "Start"
+msgstr "Beginn"
 
 msgid "schedule_end"
-msgstr "wiederholt bis"
+msgstr "wiederholen bis"
 
 msgid "duration"
 msgstr "Dauer"
@@ -217,3 +217,59 @@ msgstr "Samstag"
 msgid "sunday"
 msgstr "Sonntag"
 
+
+
+
+msgid "button_add_schedule"
+msgstr "Hinzufügen"
+
+msgid "label_add_schedule"
+msgstr "Studiozeit hinzufügen"
+
+msgid "button_save_schedule"
+msgstr "Speichern"
+
+msgid "button_delete_schedule"
+msgstr "Löschen"
+
+msgid "label_no_schedule"
+msgstr "Noch keine Studiozeit."
+
+msgid "label_no_dates"
+msgstr "Keine Termine in diesem Jahr."
+
+msgid "label_starting"
+msgstr "ab {0}"
+
+msgid "label_until"
+msgstr "bis {0}"
+
+msgid "label_no_end"
+msgstr "ohne Ende"
+
+msgid "label_new_schedule"
+msgstr "neue Studiozeit"
+
+msgid "label_missing_start"
+msgstr "Bitte einen Beginn angeben."
+
+msgid "label_schedule_saved"
+msgstr "Studiozeit gespeichert"
+
+msgid "label_schedule_deleted"
+msgstr "Studiozeit gelöscht"
+
+msgid "label_remove_schedule"
+msgstr "Ausnahme hinzufügen"
+
+msgid "label_end_time"
+msgstr "Ende"
+
+msgid "hint_end_time"
+msgstr "Uhrzeit; nicht nach dem Beginn = am nächsten Tag"
+
+msgid "label_next_day"
+msgstr "nächster Tag"
+
+msgid "label_not_in_project"
+msgstr "gehört nicht zum Projekt"

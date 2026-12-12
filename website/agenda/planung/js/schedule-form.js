@@ -1,16 +1,23 @@
 if (window.namespace_schedule_form_js) throw "stop"; window.namespace_schedule_form_js = true;
 "use strict";
 
-/* Formular für einen Plan mit Wiederholung (Sendepläne der Sendereihen, Arbeitszeiten).
+/* Formular für einen Plan mit Wiederholung (Sendepläne der Sendereihen, Arbeitszeiten, Studiozeiten).
    Markup: <form class="schedule-form" data-schedule-id="…"> mit .cell.<feld>, .schedule-summary,
    select.free-select + input.free-value (Auswahl mit "frei wählen"), select[data-value] (Vorauswahl),
    button.save-schedule / button.add-schedule / button.delete-schedule.
+   Optional: input[name=exclude] (Ausnahme), select[data-summary] (Auswahl steht vorn in der Zusammenfassung),
+   input[name=end_time] (Endzeit statt Dauer; nicht nach dem Beginn = nächster Tag).
 
    initScheduleForm(form, {
        endpoint: 'series.cgi',          // POST action=save_schedule|delete_schedule (JSON)
        reload:   form => …,             // nach Speichern/Löschen (Termine werden neu berechnet)
        onDirty:  (key, dirty) => …,     // optional: ungespeicherte Änderungen melden
-   }) */
+       selectToEdit: true,              // optional: Speichern/Löschen erst am ausgewählten Plan zeigen
+   })
+
+   selectToEdit: Klick oder Fokus (Tastatur) wählt einen Plan aus (.selected), Klick neben die Pläne hebt die
+   Auswahl auf. Geänderte Pläne (.dirty) behalten ihre Knöpfe, damit nichts ungespeichert verloren geht.
+   Die Knöpfe bleiben unsichtbar an ihrem Platz (visibility), die Zeile springt also nicht. */
 
 // welche Felder je Art des Plans
 var SCHEDULE_FIELDS = {
@@ -29,7 +36,7 @@ function updateScheduleFields(form) {
             const cell = f.querySelector(`.cell.${cls}`);
             if (cell) cell.hidden = !visible.includes(cls);
         });
-        f.classList.toggle('is-exclude', f.elements.exclude.checked);
+        f.classList.toggle('is-exclude', !!f.elements.exclude?.checked);
         updateScheduleSummary(f);
     });
 }
@@ -75,6 +82,7 @@ function updateScheduleSummary(f) {
     const type = v('period_type');
     const start = v('start'), end = v('end');
     const parts = [];
+    f.querySelectorAll('select[data-summary]').forEach(s => parts.push(selectedText(s)));
     if (f.elements.title?.value) parts.push(f.elements.title.value);
     if (type === 'single') {
         if (start) parts.push(DTF.datetime(start));
@@ -91,8 +99,13 @@ function updateScheduleSummary(f) {
     if (type !== 'single') parts.push(end ? tr('label_until', DTF.date(end)) : tr('label_no_end'));
     const duration = freeText(f, 'duration', 'minutes');
     if (duration) parts.push(duration);
+    const endTime = v('end_time');
+    if (endTime && start) {
+        const from = start.slice(11, 16);
+        parts.push(`${from}–${endTime}` + (endTime <= from ? ` (${tr('label_next_day')})` : ''));
+    }
 
-    box.innerHTML = (f.elements.exclude.checked ? `<span class="badge badge-warn">${escapeHtml(tr('exception'))}</span> ` : '')
+    box.innerHTML = (f.elements.exclude?.checked ? `<span class="badge badge-warn">${escapeHtml(tr('exception'))}</span> ` : '')
         + escapeHtml(parts.filter(Boolean).join(' · ') || tr('label_new_schedule'));
 }
 
@@ -121,6 +134,23 @@ function deleteScheduleForm(form, options) {
     });
 }
 
+// Plan auswählen (selectToEdit); ohne Argument: Auswahl aufheben
+function selectScheduleForm(f = null) {
+    document.querySelectorAll('form.schedule-form.selected').forEach(o => { if (o !== f) o.classList.remove('selected'); });
+    f?.classList.add('selected');
+}
+
+// Klick außerhalb der Pläne hebt die Auswahl auf; Kalender der Datumsfelder und Dialoge zählen nicht als "außerhalb"
+var _scheduleSelectionInit = false;
+function initScheduleSelection() {
+    if (_scheduleSelectionInit) return;
+    _scheduleSelectionInit = true;
+    document.addEventListener('pointerdown', e => {
+        if (e.target.closest('form.schedule-form, .flatpickr-calendar, #dialog, dialog')) return;
+        selectScheduleForm();
+    });
+}
+
 function initScheduleForm(f, options = {}) {
     if (f.dataset.scheduleInit) return;
     f.dataset.scheduleInit = '1';
@@ -133,10 +163,17 @@ function initScheduleForm(f, options = {}) {
     const key = 'schedule_' + (f.dataset.scheduleId || 'new');
     const saveButton = f.querySelector('button.save-schedule');
     const addLabel = f.querySelector('button.add-schedule .label');
+    if (options.selectToEdit && !f.classList.contains('new')) {
+        f.classList.add('select-to-edit');
+        f.addEventListener('pointerdown', () => selectScheduleForm(f));
+        f.addEventListener('focusin', () => selectScheduleForm(f));
+        initScheduleSelection();
+    }
     const changed = () => {
+        if (saveButton) f.classList.add('dirty');
         updateScheduleFields(f);
         if (saveButton) { saveButton.disabled = false; options.onDirty?.(key, true); }
-        if (addLabel) addLabel.textContent = tr(f.elements.exclude.checked ? 'label_remove_schedule' : 'button_add_schedule');
+        if (addLabel) addLabel.textContent = tr(f.elements.exclude?.checked ? 'label_remove_schedule' : 'button_add_schedule');
     };
     f.addEventListener('input', changed);
     f.addEventListener('change', changed);

@@ -1,21 +1,10 @@
-main#content {
-    padding: 1rem;
-    max-width: fit-content;
-    min-height: 100%;
-}
-
-#content .editor .cell {
-    display: table-cell;
-    vertical-align: baseline;
-    text-align: left;
-}
-
-#content div.show_schedule tr.exclude td {
-    text-decoration: line-through;
-}
-
-body main#content {
-    max-width: none !important;
-}
-
-#editor div p a img { float: right; }
+/* Studiozeiten (studio-timeslots.cgi): Plan-Formulare, Seitenleiste und Tabellen kommen aus default.css.
+   Hier nur die Breiten, damit ein Plan in eine Zeile passt. */
+#content .schedule-group h3 { display: flex; align-items: center; gap: var(--space-sm); margin: var(--space-md) 0 var(--space-sm); }
+#content .schedule-group:first-child h3 { margin-top: 0; }
+form.timeslot-form .cell.studio select { width: 14ch; }
+form.timeslot-form .cell.start input { width: 17ch; }
+form.timeslot-form .cell.end input { width: 12ch; }
+form.timeslot-form .cell.buttons { flex-wrap: nowrap; }
+form.timeslot-form .cell.buttons button { white-space: nowrap; }
+#content #tabs-events .year-select { display: inline-flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm); }

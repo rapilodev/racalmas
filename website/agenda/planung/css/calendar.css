@@ -21,6 +21,7 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
     & .cal-dayhead:hover { background: var(--c-accent-soft); }
     & .cal-dayhead.today { color: var(--c-accent-text); background: var(--c-accent); }
     & .cal-dayhead.next { background: none; color: inherit; box-shadow: inset 0 -3px 0 var(--c-accent); }
+    & .cal-dayhead .doy { font-size: var(--fs-xs, .7rem); opacity: .75; font-variant-numeric: tabular-nums; }   /* Tag im Jahr (Einstellung) */
     & .cal-gap { background: var(--c-bg); }
     & .cal-times span { position: absolute; right: .4rem; transform: translateY(-50%); font-size: .75rem; opacity: .7; }
     & .cal-times span:first-child { transform: none; }

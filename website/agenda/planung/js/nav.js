@@ -4,7 +4,8 @@ window.Nav = (function () {
   // controller (file name) -> data-nav key of the menu entry
   const MAP = {
     'calendar':'calendar','calendar-content':'calendar',
-    'series':'series','list-events':'series','broadcast':'series','event-history':'series',
+    'series':'series','series-schedule':'series','series-members':'series',
+    'list-events':'series','broadcast':'series','event-history':'series',
     'audio-recordings':'series','assign-series':'series',
     'comment':'comment','create-events':'create-events','notify-events':'notify',
     'studio-timeslots':'timeslots','work-time':'worktime',

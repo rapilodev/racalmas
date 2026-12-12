@@ -46,21 +46,17 @@ function showDatePicker(selector, options){
     return $(selector).flatpickr(defaults);
 }
 
-function showYearPicker(selector, options){
-    $(selector).each( function(){
-        var year=new Date().getFullYear();
-        var html='<select>';
-        for (var i=year-10; i<year+10; i++){
-            var selected='';
-            if (i==year) selected=' selected="selected"';
-            html+='<option value="'+i+'"'+selected+'>'+i+'</option>';
-        }
-        html+='</select>';
-        $(selector).html(html);
-        if (options && options.onSelect != null){
-            $(selector+' select').on('change', options.onSelect);
-        };
-    })
+// nur Uhrzeit (HH:MM), gleiche Bedienung wie die Datumsfelder
+function showTimePicker(selector, options){
+    const defaults = applyPickerOptions({
+        locale: getPickerLocale(),
+        enableTime: true,
+        noCalendar: true,
+        time_24hr: true,
+        dateFormat: "H:i",
+        allowInput: true
+    }, options);
+    return $(selector).flatpickr(defaults);
 }
 
 /* ============ Parsen ============ */

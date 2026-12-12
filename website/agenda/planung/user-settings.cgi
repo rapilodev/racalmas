@@ -17,6 +17,7 @@ use auth();
 use uac();
 use params();
 use user_settings();
+use JSON();
 use password_requests();
 use email_changes();
 use localization();
@@ -37,6 +38,8 @@ print uac::init($r, \&check_params, \&main, {context => 'strict'});
 # POST user-settings.cgi json=1 action=email_cancel
 # POST user-settings.cgi json=1 action=language  language=de|en
 # POST user-settings.cgi json=1 action=password  current_password, user_password, user_password2
+# GET  user-settings.cgi?json=1&action=get_pref&name=event_list        Ansichtseinstellung (JSON-Objekt, sonst {})
+# POST user-settings.cgi json=1 action=set_pref name=event_list value={...}   speichern (user_settings.pm: erlaubte Namen)
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
@@ -50,6 +53,8 @@ sub main {
             email_cancel => \&cancel_email,
             language     => \&save_language,
             password     => \&change_password,
+            get_pref     => \&get_pref,
+            set_pref     => \&set_pref,
         }, $config));
     }
 
@@ -64,6 +69,24 @@ sub main {
     return $out . template::process($config, $params->{template}, $params);
 }
 
+
+# Ansichtseinstellungen, die in jedem Browser gelten (user_settings.pm, Spalte prefs); nur für den angemeldeten Nutzer
+sub get_pref {
+    my ($config, $request) = @_;
+    my $params = $request->{params}->{checked};
+    ParamError->throw(error => 'unknown name') unless $params->{name};
+    return { name => $params->{name}, value => user_settings::get_pref($config, $request->{user}, $params->{name}) };
+}
+
+sub set_pref {
+    my ($config, $request) = @_;
+    my $params = $request->{params}->{checked};
+    ParamError->throw(error => 'unknown name') unless $params->{name};
+    my $value = eval { JSON->new->decode($params->{value} // q{}) };
+    ParamError->throw(error => 'value must be a JSON object') unless ref $value eq 'HASH';
+    user_settings::set_pref($config, $request->{user}, $params->{name}, $value);
+    return { status => 'saved', name => $params->{name} };
+}
 
 # Texte dieser Seite (user-settings.po + all.po)
 sub get_loc { return localization::for_request($_[0], $_[1], 'user-settings.po') }
@@ -163,7 +186,10 @@ sub check_params {
     my $checked = {};
     $checked->{template} = template::check($config, $params->{template}, 'user-settings');
     $checked->{action}   = entry::element_of($params->{action},
-        ['get', 'profile', 'email', 'email_cancel', 'confirm_email', 'language', 'password']);
+        ['get', 'profile', 'email', 'email_cancel', 'confirm_email', 'language', 'password', 'get_pref', 'set_pref']);
+    $checked->{name}  = entry::element_of($params->{name}, [ sort keys %user_settings::PREFS ]);
+    # JSON-Text; geprüft und begrenzt in set_pref / user_settings::set_pref
+    $checked->{value} = $params->{value} if defined $params->{value} && length $params->{value} <= $user_settings::MAX_PREFS_LENGTH;
     entry::set_strings($checked, $params, ['full_name', 'email']);
     $checked->{token} = $1 if ($params->{token} // '') =~ /^([A-Za-z0-9]{10,100})$/;
     $checked->{language} = entry::element_of($params->{language}, \@user_settings::LANGUAGES);

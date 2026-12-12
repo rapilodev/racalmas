@@ -22,10 +22,8 @@ use project();
 use studios();
 use events();
 use series();
-use series_dates();
 use markup();
 use localization();
-use series_schedule();
 use series_events();
 use user_stats();
 use event_history();
@@ -35,14 +33,16 @@ binmode STDOUT, ":utf8";
 my $r = shift;
 print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
-# Sendereihen eines Studios: Liste, Ansicht/Bearbeitung, Sendeplaene, Mitglieder, Sendungen zuordnen.
+# Sendereihen eines Studios: Liste, Vorlage (Ansicht/Bearbeitung), Sendungen zuordnen.
+# Weitere Seiten einer Sendereihe (Navigation: templates/series-nav.html):
+#   Planung: series-schedule.cgi   Sendungen: list-events.cgi?series_id=..
+#   Redaktion (Mitglieder): series-members.cgi
 #
 # Rechte:
 #   read_series             Liste, Ansicht, Vorschau der Folgennummern
 #   create_series           anlegen        update_series_template  Vorlage (Titel, Texte, Bild ...) speichern
 #   delete_series           loeschen       update_series           Folgennummern neu vergeben
-#   update_schedule / delete_schedule      Sendeplaene
-#   assign_series_member / remove_series_member                    Mitglieder
+#   update_schedule         Sendepläne verlängern (Liste der Sendereihen, extend-schedules.cgi)
 #   assign_series_events    Sendungen zuordnen, entfernen, umhaengen
 
 sub main {
@@ -66,10 +66,6 @@ sub main {
     my %actions = (
         show_series => \&show_series,
         list_series => \&list_series,
-        save_schedule => \&save_schedule,
-        delete_schedule => \&delete_schedule,
-        list_members => \&list_members,
-        set_members => \&set_members,
         save_series => \&save_series,
         create_series => \&save_series,
         delete_series => \&delete_series,
@@ -80,123 +76,6 @@ sub main {
         set_rebuild_episodes => \&set_rebuild_episodes,
     );
     return $out . uac::dispatch($request, \%actions, $config);
-}
-
-#insert or update a schedule and update all schedule dates
-sub save_schedule {
-    my ($config, $request) = @_;
-
-    my $params = $request->{params}->{checked};
-
-    uac::require_permission($request, 'update_schedule');
-
-    ParamError->throw(error => "missing $_") for
-        uac::missing($params, 'project_id', 'studio_id', 'series_id', 'start');
-
-    my $entry = {map {$_ => $params->{$_}} grep {defined $params->{$_}} (
-        'project_id', 'studio_id', 'series_id',     'start',
-        'duration',   'exclude',   'period_type',   'end',
-        'frequency',  'weekday',   'week_of_month', 'month',
-        'nextDay'
-    )};
-
-    AssignError->throw(error => 'series is not assigned to project!')
-        unless project::is_series_assigned($config, $entry) == 1;
-
-    ParamError->throw(error => 'no period type selected!')
-        unless $entry->{period_type} =~ m/^(single|days|week_of_month)$/;
-
-    $entry->{exclude} = (($entry->{exclude} // '') eq '1') ? 1 : 0;
-    $entry->{nextDay} = (($entry->{nextDay} // '') eq '1') ? 1 : 0;
-
-    # Dauer in Minuten: hoechstens ein Tag
-    ParamError->throw(error => 'duration must be between 1 and 1440 minutes')
-        if defined $entry->{duration} && ($entry->{duration} < 1 || $entry->{duration} > 1440);
-    DateTimeError->throw(error => 'start date should be before end date!')
-        if ($entry->{end} // '') ne '' && $entry->{end} le $entry->{start};
-    # wiederholte Termine brauchen ihre Angaben
-    if ($entry->{period_type} ne 'single') {
-        ParamError->throw(error => 'missing frequency (days)')
-            if $entry->{period_type} eq 'days' && !($entry->{frequency} // 0);
-        ParamError->throw(error => 'missing weekday or week of month')
-            if $entry->{period_type} eq 'week_of_month' && (!defined $entry->{weekday} || !defined $entry->{week_of_month});
-    }
-
-    #TODO: check if schedule is in studio_timeslots
-
-    #on adding a single exclude schedule, remove any existing single schedules with same date
-    if (($entry->{period_type} eq 'single') && ($entry->{exclude} eq '1')) {
-        uac::require_permission($request, 'delete_schedule');
-
-        #get single schedules
-        my $schedules = series_schedule::get($config, {
-            uac::set($entry, 'project_id', 'studio_id', 'series_id', 'start'),
-            period_type => 'single',
-            exclude     => 0
-        });
-        if (scalar(@$schedules) > 0) {
-            local $config->{access}->{write} = 1;
-            for my $schedule (@$schedules) {
-                series_schedule::delete($config, $schedule);
-            }
-            my $updates = series_dates::update($config, $entry);
-            return uac::json({
-                "entry" => {uac::set($params, 'project_id', 'studio_id', 'series_id'),},
-                "status" => "schedule deleted"
-            });
-        }
-    }
-
-    local $config->{access}->{write} = 1;
-    if (defined $params->{schedule_id}) {
-        $entry->{schedule_id} = $params->{schedule_id};
-        series_schedule::update($config, $entry);
-
-        #timeslots are checked inside
-        my $updates = series_dates::update($config, $entry);
-
-        return uac::json({
-            "entry" => {uac::set($params, 'project_id', 'studio_id', 'series_id'),},
-            "status" => "schedule saved"
-        });
-    } else {
-        series_schedule::insert($config, $entry);
-
-        #timeslots are checked inside
-        my $updates = series_dates::update($config, $entry);
-
-        return uac::json({
-            "entry" => {uac::set($params, 'project_id', 'studio_id', 'series_id'),},
-            "status" => "schedule added"
-        });
-    }
-}
-
-sub delete_schedule {
-    my ($config, $request) = @_;
-
-    my $params      = $request->{params}->{checked};
-    uac::require_permission($request, 'delete_schedule');
-
-    my $entry = {};
-    for my $attr ('project_id', 'studio_id', 'series_id', 'schedule_id') {
-        ParamError->throw(error => "missing $attr")
-            unless defined $params->{$attr};
-        $entry->{$attr} = $params->{$attr};
-    }
-
-    AssignError->throw(error => 'series is not assigned to project!')
-        unless project::is_series_assigned($config, $entry) == 1;
-
-    local $config->{access}->{write} = 1;
-    $entry->{schedule_id} = $params->{schedule_id};
-    series_schedule::delete($config, $entry);
-    series_dates::update($config, $entry);
-
-    return uac::json({
-        "entry" =>{ uac::set($params, 'project_id', 'studio_id', 'series_id'), },
-        "status" => "schedule deleted"
-    });
 }
 
 #todo: check if assigned to studio
@@ -241,6 +120,9 @@ sub save_series {
         for uac::missing($params, 'project_id', 'studio_id');
     ParamError->throw(error => "please set at least series name!")
         if ($params->{title} // '') eq '' && ($params->{series_name} // '') eq '';
+    # eine Sendung dauert höchstens 24 Stunden (wie die Sendepläne, save_schedule)
+    ParamError->throw(error => 'default duration must be between 1 and 1440 minutes')
+        if ($params->{default_duration} // '') ne '' && ($params->{default_duration} < 1 || $params->{default_duration} > 1440);
 
     # fill series entry
     my $entry = {map {$_ => $params->{$_}||''} grep {exists $columns->{$_}} keys %$params };
@@ -545,73 +427,6 @@ sub reassign_event {
 
 # ---- Mitglieder einer Sendereihe (gleiches Verfahren wie Rollen eines Nutzers, Studios eines Projekts)
 
-# Kandidaten: Nutzer mit Rechten in diesem Studio, dazu die aktuellen Mitglieder (auch ohne Rechte, damit man sie entfernen kann)
-sub series_member_data {
-    my ($config, $params) = @_;
-    my %ids = map { $_ => $params->{$_} } qw(project_id studio_id series_id);
-    my $members = series::get_users($config, \%ids);
-    my $studio  = uac::get_users_by_studio($config, { project_id => $ids{project_id}, studio_id => $ids{studio_id} }) // [];
-    my %member = map { (0 + $_->{id}) => 1 } @$members;
-    my %in_studio = map { (0 + $_->{id}) => 1 } @$studio;
-    my %user = map { (0 + $_->{id}) => $_ } @$studio, @$members;
-    return (\%user, \%member, \%in_studio);
-}
-
-sub check_series_members_request {
-    my ($config, $request) = @_;
-    my $params = $request->{params}->{checked};
-    ParamError->throw(error => "missing $_") for uac::missing($params, 'project_id', 'studio_id', 'series_id');
-    AssignError->throw(error => 'series is not assigned to project!')
-        unless project::is_series_assigned($config, $params) == 1;
-}
-
-sub list_members {
-    my ($config, $request) = @_;
-    uac::require_permission($request, 'read_series');
-    check_series_members_request($config, $request);
-
-    my ($user, $member, $in_studio) = series_member_data($config, $request->{params}->{checked});
-    my @users = map { +{
-            id        => 0 + $_,
-            name      => $user->{$_}->{name} // '',
-            full_name => $user->{$_}->{full_name} // '',
-            member    => $member->{$_} ? 1 : 0,
-            in_studio => $in_studio->{$_} ? 1 : 0,
-        } }
-        sort { lc($user->{$a}->{full_name} || $user->{$a}->{name} // '') cmp lc($user->{$b}->{full_name} || $user->{$b}->{name} // '') }
-        keys %$user;
-    return uac::json({
-        users => \@users,
-        can   => {
-            add    => uac::allowed($request, 'assign_series_member'),
-            remove => uac::allowed($request, 'remove_series_member'),
-        },
-    });
-}
-
-# setzt die Mitglieder (user_ids=1,2,3); Hinzufuegen braucht assign_series_member, Entfernen remove_series_member
-sub set_members {
-    my ($config, $request) = @_;
-    my $params      = $request->{params}->{checked};
-    check_series_members_request($config, $request);
-    ParamError->throw(error => 'missing user_ids') unless defined $params->{user_ids};
-
-    my ($user, $member, $in_studio) = series_member_data($config, $params);
-    my ($add, $remove) = entry::diff_ids([ keys %$member ], $params->{user_ids});
-
-    uac::require_permission($request, 'assign_series_member') if @$add;
-    uac::require_permission($request, 'remove_series_member') if @$remove;
-    for my $id (@$add) {
-        AssignError->throw(error => 'user is not a member of this studio') unless $in_studio->{$id};
-    }
-
-    local $config->{access}->{write} = 1;
-    my %ids = map { $_ => $params->{$_} } qw(project_id studio_id series_id);
-    series::remove_user($config, { %ids, user_id => $_ }) for @$remove;
-    series::add_user($config, { %ids, user_id => $_, user => $request->{user} }) for @$add;
-    return uac::json({ status => 'members saved', added => scalar @$add, removed => scalar @$remove });
-}
-
 sub list_series {
     my ($config, $request) = @_;
 
@@ -653,8 +468,10 @@ sub list_series {
     $params->{image} = project::getImageById($config, { project_id => $params->{project_id} })
       if ((!defined $params->{image}) || ($params->{image} eq ''));
 
+    # Seitenleiste: Sendepläne dieses Studios verlängern (schedule-tools.html)
+    $params->{extend_kind} = uac::allowed($request, 'update_schedule') ? 'series' : '';
     $params->{loc} = localization::get($config,
-        { user => $params->{presets}->{user}, file => 'all,series.po' });
+        { user => $params->{presets}->{user}, file => 'all,series.po,extend-schedules.po' });
     return template::process($config, $params->{template}, $params);
 }
 
@@ -707,22 +524,9 @@ sub show_series {
         )
     ) if ($serie->{predecessor_id} // '') eq $serie->{series_id};
 
-    # Nutzer dieses Studios
-    my $studio_users = [ sort { lc($a->{full_name} || $a->{name} // '') cmp lc($b->{full_name} || $b->{name} // '') }
-        map { +{ %$_, user_id => $_->{id} } }
-        @{ uac::get_users_by_studio($config, { uac::set($params, 'project_id', 'studio_id') }) // [] } ];
-    # Mitglieder bearbeiten: wer hinzufuegen oder entfernen darf
-    $params->{allow}->{edit_members} = 1 if uac::allowed($request, 'assign_series_member') || uac::allowed($request, 'remove_series_member');
-
-    # Sendungen: letzte 3 Monate bis 6 Monate voraus (vollstaendige Liste: list-events.cgi)
-    my $now  = DateTime->now(time_zone => $config->{date}->{time_zone});
-    my $from = $now->clone->subtract(months => 3)->datetime();
-    my $till = $now->clone->add(months => 6)->datetime();
-
     #add name of current studio
     my $studio = $studio_by_id->{ $serie->{studio_id} };
     $serie->{studio} = $studio->{name};
-    my $location = $studio->{location};
 
     # eigenes Bild der Reihe (Formularwert); angezeigt wird ersatzweise das Bild von Studio/Projekt
     $serie->{own_image} = $serie->{image} // '';
@@ -735,125 +539,12 @@ sub show_series {
             { project_id => $params->{project_id} })
         if (!defined $serie->{image}) || ($serie->{image} eq '');
 
-    #add users
-    $serie->{series_users} = series::get_users($config, {
-        uac::set($serie, 'project_id', 'studio_id', 'series_id')
-    });
-    $serie->{show_hint_to_add_users} = 1 if @{ $serie->{series_users} } == 0;
-
-    #add events
-    $serie->{events} = series::get_events(
-        $config, {
-            uac::set($serie, 'project_id', 'studio_id', 'series_id'),
-            from_date => $from,
-            till_date => $till,
-            location  => $location,
-            limit     => 100,
-            phase     => 'all',
-            published => 'all'
-        }
-    );
-    @{ $serie->{events} } = reverse @{ $serie->{events} };
-    # vergangen / naechste Sendung markieren
-    my $now_str = $now->strftime('%Y-%m-%d %H:%M:%S');
-    my $next_found = 0;
-    for my $event (@{ $serie->{events} }) {
-        if (($event->{end} // $event->{start} // '') lt $now_str) {
-            $event->{is_past} = 1;
-        } elsif (!$next_found++) {
-            $event->{is_next} = 1;
-        }
-    }
-    # Reihenfolge: kommende zuerst (aufsteigend), danach vergangene (neueste zuerst)
-    my @coming = grep { !$_->{is_past} } @{ $serie->{events} };
-    my @past   = reverse grep { $_->{is_past} } @{ $serie->{events} };
-    $past[0]->{first_past} = 1 if @past && @coming;
-    $serie->{events} = [ @coming, @past ];
-    $serie->{count_events} = scalar @{ $serie->{events} };
-    $serie->{events_from}  = substr($from, 0, 10);
-    $serie->{events_till}  = substr($till, 0, 10);
-
-    $params->{allow}->{update_event} = 1;
-    try {
-        series_events::check_permission(
-            $request, {
-                permission => 'update_event_of_series,update_event_of_others',
-                check_for => [ 'studio', 'user', 'series' ],
-                uac::set($serie, 'project_id', 'studio_id', 'series_id')
-            }
-        );
-    } catch {
-        $params->{allow}->{update_event} = 0;
-    };
-
-    $serie->{studio_users} = $studio_users;
-
     if (($serie->{content_format} // '') eq 'markdown') {
         $serie->{html_content} = markup::markdown_to_html($serie->{content});
     } else {
         $serie->{html_content} = markup::creole_to_html($serie->{content});
         $serie->{html_content} =~ s/([^\>])\n+([^\<])/$1<br\/><br\/>$2/g;
     }
-
-    for my $user (@{ $serie->{series_users} }) {
-        $user->{user_id} = $user->{id};
-    }
-
-    #add schedules
-    my $schedules = series_schedule::get($config, {
-        uac::set($serie, 'project_id', 'studio_id', 'series_id')
-    });
-
-    #remove seconds from dates
-    for my $schedule (@$schedules) {
-        $schedule->{start} = time::strip_seconds($schedule->{start});
-        $schedule->{end} = time::strip_seconds($schedule->{end});
-
-        #detect schedule type
-        if (($schedule->{period_type} // '') eq '') {
-            $schedule->{period_type} = 'week_of_month';
-            $schedule->{period_type} = 'days' unless ($schedule->{week_of_month} // '') =~ /\d/;
-            $schedule->{period_type} = 'single' unless ($schedule->{end} // '') =~ /\d/;
-        }
-        $schedule->{ 'period_type_' . $schedule->{period_type} } = 1;
-    }
-
-    $serie->{schedule}  = $schedules;
-    $serie->{start}     = $params->{start};
-    $serie->{end}       = $params->{end};
-    $serie->{frequency} = $params->{frequency};
-    $serie->{duration}  = $serie->{default_duration};
-    my $duration = $params->{duration} || '';
-    $serie->{duration} = $params->{duration} if $duration ne '';
-
-    $serie->{start} = time::strip_seconds($serie->{start});
-    $serie->{end} = time::strip_seconds($serie->{end});
-
-    #add series dates
-    my $series_dates = series_dates::get($config, {
-        uac::set($serie, 'project_id', 'studio_id', 'series_id')
-    });
-
-    #remove seconds from dates
-    for my $date (@$series_dates) {
-        $date->{start} = time::strip_seconds($date->{start});
-        $date->{end} = time::strip_seconds($date->{end});
-    }
-    $serie->{series_dates} = $series_dates;
-
-    $serie->{count_series_dates} = scalar @$series_dates;
-    $serie->{show_hint_to_add_schedule} = $params->{show_hint_to_add_schedule};
-
-    # Vorlage fuer "Sendeplan hinzufuegen" (gleiches Formular wie bestehende Plaene)
-    $serie->{new_schedule} = {
-        is_new   => 1,
-        start    => $serie->{start},
-        end      => $serie->{end},
-        frequency => $serie->{frequency},
-        duration => $serie->{duration},
-        period_type_single => 1,
-        show_hint_to_add_schedule => $serie->{show_hint_to_add_schedule},
-    };
 
     # Vorgaenger: Auswahl aus den Reihen dieses Studios (statt ID eintippen)
     $serie->{predecessor_options} = [
@@ -882,6 +573,7 @@ sub show_series {
         $params->{"content_format_$value"}=1 if ($params->{content_format}//'') eq $value;
     }
 
+    $params->{series_page_template} = 1;    # Navigation (series-nav.html)
     $params->{loc} = localization::get($config, {
         user => $params->{presets}->{user},
         file => 'all,series.po'
@@ -1000,8 +692,6 @@ sub check_params {
         $params->{action},
         [ qw(show_series list_series
             create_series delete_series save_series
-            save_schedule delete_schedule
-            list_members set_members
             assign_event unassign_event reassign_event
             preview_rebuild_episodes
             set_rebuild_episodes
@@ -1014,7 +704,7 @@ sub check_params {
         'studio_id',     'default_studio_id',
         'user_id',       'new_series_id',
         'series_id',     'schedule_id',
-        'exclude',       'show_hint_to_add_schedule',
+        'exclude',
         'event_id',      'weekday',
         'week_of_month', 'month',
         'nextDay',       'predecessor_id'
@@ -1025,16 +715,6 @@ sub check_params {
     } else {
         $checked->{template} = template::check($config, $params->{template}, 'list-series');
     }
-
-    if ((defined $checked->{action}) && ($checked->{action} eq 'save_schedule')) {
-
-        #set defaults
-        $checked->{create_events}  = 0;
-        $checked->{publish_events} = 0;
-    }
-
-    # Mitglieder: user_ids=1,2,3 (leer = alle entfernen)
-    $checked->{user_ids} = entry::id_set($params->{user_ids});
 
     entry::set_numbers($checked, $params, [
         'frequency',      'duration', 'default_duration', 'create_events',

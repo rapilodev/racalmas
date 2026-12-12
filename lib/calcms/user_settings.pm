@@ -4,14 +4,58 @@ use strict;
 use warnings;
 no warnings 'redefine';
 
+use JSON();
+use db();
 
-# Persoenliche Einstellungen eines Nutzers.
+
+# Persoenliche Einstellungen eines Nutzers, eine Zeile je Nutzer.
 # table:   calcms_user_settings
-# columns: id, user, language
+# columns: id, user, language, prefs
+#   prefs: Ansichtseinstellungen als JSON-Objekt { name => {...} }, gelten in jedem Browser
+#          (erlaubte Namen: %PREFS, z. B. Spalten und Filter der Sendungsliste)
 # Farben gelten global (css/default.css), Kalenderzeitraum und Projekt/Studio merkt sich der Browser.
-our @EXPORT_OK = qw(get insert update delete get_columns get_language set_language);
+our @EXPORT_OK = qw(get insert update delete get_columns get_language set_language get_pref set_pref);
 
 our @LANGUAGES = ('de', 'en');
+
+# Ansichtseinstellungen: Name => wofür
+our %PREFS = (
+    event_list => 'Sendungsliste: Spalten und Filter (js/list-events.js); Spalte "Tag im Jahr" auch im Kalender',
+);
+our $MAX_PREFS_LENGTH = 8000;    # Zeichen für alle Ansichtseinstellungen eines Nutzers zusammen
+
+sub _all_prefs($$) {
+    my ($config, $user) = @_;
+    my $settings = get($config, { user => $user }) // {};
+    my $prefs = eval { JSON->new->decode($settings->{prefs} // '{}') };
+    return ref $prefs eq 'HASH' ? $prefs : {};
+}
+
+# eine Ansichtseinstellung als Hash, ohne Eintrag {}
+sub get_pref($$$) {
+    my ($config, $user, $name) = @_;
+    return {} unless $user && $PREFS{ $name // '' };
+    my $value = _all_prefs($config, $user)->{$name};
+    return ref $value eq 'HASH' ? $value : {};
+}
+
+# eine Ansichtseinstellung ersetzen (die übrigen bleiben)
+sub set_pref($$$$) {
+    my ($config, $user, $name, $value) = @_;
+    ParamError->throw(error => 'user_settings: unknown pref') unless $PREFS{ $name // '' };
+    ParamError->throw(error => 'user_settings: pref must be an object') unless ref $value eq 'HASH';
+    my $prefs = _all_prefs($config, $user);
+    $prefs->{$name} = $value;
+    my $json = JSON->new->canonical->encode($prefs);
+    ParamError->throw(error => 'user_settings: prefs too long') if length $json > $MAX_PREFS_LENGTH;
+
+    local $config->{access}->{write} = 1;
+    my $entry = { user => $user, prefs => $json };
+    return $value if defined get($config, { user => $user }) && update($config, $entry);
+    # noch keine Zeile: Sprache wie bisher angezeigt übernehmen (sonst griffe der Spaltenstandard)
+    insert($config, { %$entry, language => get_language($config, $user) });
+    return $value;
+}
 
 # Sprache des Nutzers, sonst Englisch
 sub get_language($$) {
@@ -115,5 +159,7 @@ sub delete ($$) {
 
 #do not delete last line!
 1;
+
+
 
 

@@ -3,24 +3,6 @@
     title="<TMPL_VAR .loc.title>"
     data-region="<TMPL_VAR loc.region escape=js>"
 >
-<div class="sidebar nav">
-    <TMPL_IF .allow.create_series>
-    <button id="add-series" type="button" data-image="<TMPL_VAR .image>">
-        <sprite-icon name="create"></sprite-icon><TMPL_VAR .loc.button_add_series>
-    </button>
-    </TMPL_IF>
-    <search-input id="search" placeholder="<TMPL_VAR .loc.label_search>" label="<TMPL_VAR .loc.label_search>"></search-input>
-
-    <label class="sort-series">
-        <span class="field-label"><TMPL_VAR .loc.label_sort></span>
-        <select id="sort-series">
-            <option value="name"><TMPL_VAR .loc.label_sort_name></option>
-            <option value="next"><TMPL_VAR .loc.label_sort_next></option>
-            <option value="last"><TMPL_VAR .loc.label_sort_last></option>
-        </select>
-    </label>
-
-</div>
 
 <div id="container" class="scrollable"
     <TMPL_IF .getBack>data-get-back="true"</TMPL_IF>
@@ -55,6 +37,29 @@
 
     <p id="no-results" class="empty" hidden><TMPL_VAR .loc.label_no_results></p>
 </div>
+<!-- Aktionen und Filter: Sendereihe anlegen (Dialog, js/list-series.js), Sendeplaene dieses Studios
+     verlaengern (schedule-tools.html, js/schedule-tools.js), Suche und Sortierung -->
+<div class="sidebar action">
+    <TMPL_IF .allow.create_series>
+    <button id="add-series" type="button" class="primary" data-image="<TMPL_VAR .image>">
+        <sprite-icon name="add"></sprite-icon><TMPL_VAR .loc.button_add_series>
+    </button>
+    </TMPL_IF>
+    <TMPL_INCLUDE schedule-tools.html>
+
+    <search-input id="search" placeholder="<TMPL_VAR .loc.label_search>" label="<TMPL_VAR .loc.label_search>"></search-input>
+
+    <label class="sort-series">
+        <span class="field-label"><TMPL_VAR .loc.label_sort></span>
+        <select id="sort-series">
+            <option value="name"><TMPL_VAR .loc.label_sort_name></option>
+            <option value="next"><TMPL_VAR .loc.label_sort_next></option>
+            <option value="last"><TMPL_VAR .loc.label_sort_last></option>
+        </select>
+    </label>
+</div>
 </main>
 </body>
 </html>
+
+

@@ -543,3 +543,7 @@ CREATE TABLE IF NOT EXISTS calcms_event_notifications (
     PRIMARY KEY (id),
     KEY event (project_id, studio_id, event_id)
 );
+
+-- 2026-12-12 Ansichtseinstellungen je Nutzer als JSON, gelten in jedem Browser (lib/calcms/user_settings.pm,
+-- z. B. Spalten und Filter der Sendungsliste)
+ALTER TABLE calcms_user_settings ADD COLUMN prefs text NULL AFTER language;

@@ -1,0 +1,72 @@
+<!-- Planung einer Sendereihe (series-schedule.cgi): Sendeplaene und Plantermine.
+     Formulare: edit-series-schedule.html, js/schedule-form.js; Seite: js/series-schedule.js -->
+<TMPL_IF .allow.read_series>
+<main id="content"
+    data-js-init="calcms.init_series_schedule"
+    title="<TMPL_VAR .loc.tab_schedule>: <TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name><TMPL_IF title> - <TMPL_VAR title></TMPL_IF></TMPL_IF>"
+    data-region="<TMPL_VAR loc.region escape=js>"
+    <TMPL_IF open_add>data-open-add="1"</TMPL_IF>
+>
+<!-- Seiten der Sendereihe -->
+<div class="sidebar nav">
+    <TMPL_INCLUDE series-nav.html>
+</div>
+
+<!-- Aktionen, Sortierung und Filter -->
+<div class="sidebar action">
+    <TMPL_IF .allow.update_schedule>
+    <button id="add-schedule" type="button" class="primary">
+        <sprite-icon name="add"></sprite-icon><TMPL_VAR .loc.label_add_schedule>
+    </button>
+    </TMPL_IF>
+    <TMPL_INCLUDE schedule-tools.html>
+</div>
+
+<tab-group id="tabs" class="panel container">
+    <div class="tabs">
+        <a class="tab" href="#tabs-schedule"><TMPL_VAR .loc.tab_schedule> <span class="count"><TMPL_VAR count_schedule></span></a>
+        <a class="tab" href="#tabs-dates"><TMPL_VAR .loc.label_schedule_dates> <span class="count"><TMPL_VAR count_series_dates></span></a>
+    </div>
+
+    <!-- Sendeplaene -->
+    <div id="tabs-schedule" class="scrollable">
+        <div id="schedules" class="editor">
+            <TMPL_LOOP schedule><TMPL_INCLUDE edit-series-schedule.html></TMPL_LOOP>
+            <TMPL_UNLESS schedule><p class="empty"><TMPL_VAR .loc.label_no_schedule></p></TMPL_UNLESS>
+        </div>
+    </div>
+
+    <!-- Plantermine (aus den Sendeplaenen berechnet, nur innerhalb der Studiozeiten) -->
+    <div id="tabs-dates" class="scrollable">
+        <TMPL_UNLESS series_dates><p class="empty"><TMPL_VAR .loc.label_no_schedule_dates></p></TMPL_UNLESS>
+        <TMPL_IF series_dates>
+        <table id="schedule_table" class="list">
+            <thead>
+            <tr>
+                <th><TMPL_VAR .loc.from></th>
+                <th><TMPL_VAR .loc.till></th>
+            </tr>
+            </thead>
+            <tbody>
+            <TMPL_LOOP series_dates>
+            <tr<TMPL_IF exclude> class="exclude"</TMPL_IF>>
+                <td class="date fmt-datetime"><TMPL_VAR start></td>
+                <td class="date fmt-datetime"><TMPL_VAR end></td>
+            </tr>
+            </TMPL_LOOP>
+            </tbody>
+        </table>
+        </TMPL_IF>
+    </div>
+</tab-group>
+
+<!-- Formular fuer den Dialog "Sendeplan hinzufuegen" (vorausgefuellt aus Kalender oder Sendung) -->
+<TMPL_IF .allow.update_schedule>
+<template id="new-schedule-template">
+    <div class="editor"><TMPL_WITH new_schedule><TMPL_INCLUDE edit-series-schedule.html></TMPL_WITH></div>
+</template>
+</TMPL_IF>
+</main>
+</body>
+</html>
+</TMPL_IF>

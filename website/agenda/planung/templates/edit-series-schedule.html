@@ -1,6 +1,8 @@
-<!-- ein Sendeplan (bestehend oder neu); Kontext: Eintrag aus "schedule" bzw. "new_schedule" -->
+<!-- ein Sendeplan (bestehend oder neu, der neue im Dialog "Sendeplan hinzufuegen"); Kontext: Eintrag aus
+     "schedule" bzw. "new_schedule" (series-schedule.cgi); Logik: js/schedule-form.js, js/series-schedule.js -->
 <form class="schedule-form<TMPL_IF is_new> new</TMPL_IF><TMPL_IF exclude> is-exclude</TMPL_IF>"
-    <TMPL_IF schedule_id>id="schedule_<TMPL_VAR schedule_id>" data-schedule-id="<TMPL_VAR schedule_id>"<TMPL_ELSE>id="schedule_add"</TMPL_IF>
+    <TMPL_IF schedule_id>id="schedule_<TMPL_VAR schedule_id>" data-schedule-id="<TMPL_VAR schedule_id>"
+        data-start="<TMPL_VAR start>" data-end="<TMPL_VAR filter_end>"<TMPL_UNLESS period_type_single> data-recurring="1"</TMPL_UNLESS><TMPL_ELSE>id="schedule_add"</TMPL_IF>
     autocomplete="off"
 >
     <input type="hidden" name="project_id" value="<TMPL_VAR .project_id>">
@@ -8,7 +10,6 @@
     <input type="hidden" name="series_id"  value="<TMPL_VAR .series_id>">
     <TMPL_IF schedule_id><input type="hidden" name="schedule_id" value="<TMPL_VAR schedule_id>"></TMPL_IF>
 
-    <TMPL_IF is_new><h4><TMPL_VAR .loc.label_add_schedule></h4></TMPL_IF>
     <div class="schedule-summary"></div>
 
     <fieldset class="row schedule" <TMPL_UNLESS .allow.update_schedule>disabled</TMPL_UNLESS>>
@@ -104,14 +105,8 @@
             <input name="nextDay" value="1" type="checkbox" class="nextDay"<TMPL_IF nextDay> checked</TMPL_IF>>
         </div>
 
-        <TMPL_IF .allow.update_schedule>
+        <TMPL_IF .allow.update_schedule><TMPL_UNLESS is_new>
         <div class="cell buttons">
-            <TMPL_IF is_new>
-                <button type="submit" class="primary add-schedule">
-                    <sprite-icon name="add"></sprite-icon>
-                    <span class="label"><TMPL_VAR .loc.button_add_schedule></span>
-                </button>
-            <TMPL_ELSE>
                 <button type="submit" class="primary save-schedule" disabled>
                     <sprite-icon name="save"></sprite-icon>
                     <TMPL_VAR .loc.button_save_schedule>
@@ -122,9 +117,10 @@
                     <TMPL_VAR .loc.button_delete_schedule>
                 </button>
                 </TMPL_IF>
-            </TMPL_IF>
         </div>
-        </TMPL_IF>
+        </TMPL_UNLESS></TMPL_IF>
     </fieldset>
     <TMPL_IF show_hint_to_add_schedule><p class="hint-warn"><TMPL_VAR .loc.label_hint_to_add_schedule></p></TMPL_IF>
 </form>
+
+

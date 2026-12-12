@@ -278,7 +278,10 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         sc.style.setProperty('--hh', hh + 'px');
 
         const wd = d => fmt({ weekday: 'short' }).format(new Date(d * 864e5)), dm = d => fmt({ day: '2-digit', month: '2-digit' }).format(new Date(d * 864e5));
-        const dayHead = (d, i) => `<div class="cal-dayhead${d === tn ? ' today' : i === next ? ' today next' : ''}" data-date="${ymd(d)}" title="${esc(fmt({ dateStyle: 'full' }).format(new Date(d * 864e5)))}"><b>${wd(d)}</b><span>${dm(d)}</span></div>`;
+        // Tag im Jahr über dem Datum nur, wenn in der Sendungsliste als Spalte gewählt (Einstellung event_list)
+        const doy = d => { const y = new Date(d * 864e5).getUTCFullYear(); return d - Date.UTC(y, 0, 0) / 864e5; };
+        const doyHtml = d => S.showDoy ? `<small class="doy" title="${esc(L('label_day_of_year'))}">${doy(d)}</small>` : '';
+        const dayHead = (d, i) => `<div class="cal-dayhead${d === tn ? ' today' : i === next ? ' today next' : ''}" data-date="${ymd(d)}" title="${esc(fmt({ dateStyle: 'full' }).format(new Date(d * 864e5)))}">${doyHtml(d)}<b>${wd(d)}</b><span>${dm(d)}</span></div>`;
         const colHtml = c => {
             const seg = s => {
                 const it = s.it, y = (s.from - c.cs - top * 60) * hh / 60, h = Math.max((s.to - s.from) * hh / 60, 12);
@@ -498,6 +501,9 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     window.calcms.init_calendar = async function () {
         await loadLocalization('calendar');
         await Context.permissions();
+        // Ansichtseinstellungen des Nutzers (user_settings.pm): Spalte "Tag im Jahr" der Sendungsliste gilt auch hier
+        const pref = await getJson('user-settings.cgi', { json: 1, action: 'get_pref', name: 'event_list', ...contextIds() }, { showErrors: false });
+        S.showDoy = (pref?.value?.columns ?? []).includes('day_of_year');
         document.getElementById('content').classList.add('conflicts');   // aktiviert die Konfliktfarben aus den Benutzereinstellungen
         readUrl();
         initSidebar();

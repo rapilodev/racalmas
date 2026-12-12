@@ -1548,6 +1548,7 @@ CREATE TABLE `calcms_user_settings` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `user` varchar(100) NOT NULL,
   `language` varchar(3) DEFAULT 'de',
+  `prefs` text DEFAULT NULL,
   PRIMARY KEY (`id`,`user`) USING BTREE,
   KEY `user` (`user`)
 ) ENGINE=MyISAM AUTO_INCREMENT=49 DEFAULT CHARSET=utf8mb3;
@@ -1860,3 +1861,5 @@ CREATE TABLE IF NOT EXISTS `calcms_event_notifications` (
     PRIMARY KEY (id),
     KEY event (project_id, studio_id, event_id)
 );
+
+

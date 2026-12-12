@@ -1,0 +1,109 @@
+# extend, sort and filter schedules (templates/schedule-tools.html, js/schedule-tools.js, extend-schedules.cgi)
+
+msgid "extend_button_extend_timeslots"
+msgstr "Extend studio timeslots"
+
+msgid "extend_button_extend_series"
+msgstr "Extend schedules"
+
+msgid "extend_button_extend"
+msgstr "Extend"
+
+msgid "extend_hint_extend_timeslots"
+msgstr "All studio timeslots ending on the selected day get a new end date - in all studios of the project you may edit. Dates are created as on save, series dates in these studios are recalculated as well."
+
+msgid "extend_hint_extend_series"
+msgstr "All schedules of this studio ending on the selected day get a new end date. Series dates are created as on save, but only within studio timeslots."
+
+msgid "extend_label_end"
+msgstr "Current end date"
+
+msgid "extend_label_new_end"
+msgstr "New end date"
+
+msgid "extend_label_count_timeslots"
+msgstr "{0} timeslots"
+
+msgid "extend_label_count_series"
+msgstr "{0} schedules"
+
+msgid "extend_label_no_end_dates"
+msgstr "no schedules with an end date"
+
+msgid "extend_label_nothing_to_extend"
+msgstr "No schedules with this end date."
+
+msgid "extend_label_select_all"
+msgstr "select all"
+
+msgid "extend_label_studio"
+msgstr "Studio"
+
+msgid "extend_label_series"
+msgstr "Series"
+
+msgid "extend_label_schedule"
+msgstr "Schedule"
+
+msgid "extend_label_exception"
+msgstr "Exception"
+
+msgid "extend_label_daily"
+msgstr "daily"
+
+msgid "extend_label_weekly"
+msgstr "weekly"
+
+msgid "extend_label_every_weeks"
+msgstr "every {0} weeks"
+
+msgid "extend_label_every_days"
+msgstr "every {0} days"
+
+msgid "extend_label_every_nth_month"
+msgstr "every {0}. month"
+
+msgid "extend_label_timeslots_until"
+msgstr "The studio timeslots of this studio only last until {0}. Later series dates are created once the studio timeslots are extended - this happens automatically."
+
+msgid "extend_label_no_timeslots"
+msgstr "This studio has no timeslots. Series dates will not be created - please add studio timeslots first."
+
+msgid "extend_label_extended_timeslots"
+msgstr "Extended {0} timeslots until {1}, created {2} dates; recalculated {3} dates of {4} series."
+
+msgid "extend_label_extended_series"
+msgstr "Extended {0} schedules ({1} series) until {2}, created {3} dates."
+
+msgid "extend_label_dates_outside"
+msgstr "{0} dates are outside of the studio timeslots and were not created."
+
+msgid "extend_label_sort"
+msgstr "Sort"
+
+msgid "extend_label_sort_end"
+msgstr "by end date"
+
+msgid "extend_label_sort_start"
+msgstr "by start"
+
+msgid "extend_label_hide_past"
+msgstr "Hide past"
+
+msgid "extend_label_hidden_count"
+msgstr "{0} hidden"
+
+msgid "extend_error_end"
+msgstr "Please select the current end date."
+
+msgid "extend_error_new_end"
+msgstr "Please enter a new end date."
+
+msgid "extend_error_new_end_before"
+msgstr "The new end date must be after the current one."
+
+msgid "extend_error_new_end_too_far"
+msgstr "The new end date may be at most {0} years after the current one."
+
+msgid "extend_error_nothing_selected"
+msgstr "Please select at least one schedule."

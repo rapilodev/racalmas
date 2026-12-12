@@ -214,3 +214,50 @@ msgstr "Last checked"
 
 msgid "audio_modified_at"
 msgstr "Last changed"
+
+
+
+msgid "label_columns"
+msgstr "Columns"
+
+msgid "hint_columns"
+msgstr "Columns shown in the event list. The selection applies to you in every browser."
+
+msgid "error_no_columns"
+msgstr "Please select at least one column."
+
+msgid "label_show_past"
+msgstr "Show past"
+
+msgid "label_only_planned"
+msgstr "Only to be created"
+
+msgid "label_only_no_playout"
+msgstr "Only without playout"
+
+msgid "label_upcoming_events"
+msgstr "Upcoming events"
+
+msgid "label_planned"
+msgstr "planned"
+
+msgid "hint_planned"
+msgstr "Date from the schedule without an event yet: click to create"
+
+msgid "label_no_series"
+msgstr "no series"
+
+msgid "label_playout_ok"
+msgstr "Playout"
+
+msgid "label_playout_missing"
+msgstr "Playout missing"
+
+msgid "label_uploaded"
+msgstr "uploaded"
+
+msgid "label_upload_processing"
+msgstr "processing"
+
+msgid "label_event_error"
+msgstr "error"

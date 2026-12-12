@@ -10,30 +10,14 @@
     <TMPL_ELSE><TMPL_IF series_name><TMPL_VAR series_name></TMPL_IF><TMPL_IF title> - <TMPL_VAR title></TMPL_IF></TMPL_IF>"
     data-region="<TMPL_VAR loc.region escape=js>"
 >
+<!-- Seiten der Sendereihe -->
 <div class="sidebar nav">
-    <TMPL_IF .allow.read_event>
-        <a class="button" href="list-events.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>">
-            <sprite-icon name="documents"></sprite-icon>
-            <TMPL_VAR .loc.button_event_list>
-        </a>
-    </TMPL_IF>
+    <TMPL_INCLUDE series-nav.html>
 </div>
 
-<tab-group id="tabs" class="panel container">
-<div class="tabs">
-    <TMPL_IF .allow.update_series_template>
-        <a class="tab" href="#tabs-template"><TMPL_VAR .loc.tab_template></a>
-    </TMPL_IF>
-        <a class="tab" href="#tabs-schedule"><TMPL_VAR .loc.tab_schedule></a>
-        <a class="tab" href="#tabs-events"><TMPL_VAR .loc.tab_current_events></a>
-    <TMPL_UNLESS has_single_events>
-        <a class="tab" href="#tabs-members"><TMPL_VAR .loc.tab_members></a>
-    </TMPL_UNLESS>
-</div>
-
-<!-- edit template-->
+<!-- Vorlage der Sendereihe; ohne Recht zum Bearbeiten nur lesen -->
 <TMPL_IF .allow.update_series_template>
-<div id="tabs-template" class="scrollable">
+<div id="series-template" class="panel container scrollable">
 <form id="edit_series" autocomplete="off">
 <div id="edit_<TMPL_VAR .series_id>" class="editor">
     <input type="hidden" name="project_id" value="<TMPL_VAR .project_id>">
@@ -136,122 +120,13 @@
 </div>
 </form>
 </div>
+<TMPL_ELSE>
+<div id="series-template" class="panel container scrollable">
+    <h2><TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF><TMPL_IF title> - <TMPL_VAR title></TMPL_IF></h2>
+    <TMPL_IF excerpt><p class="excerpt"><TMPL_VAR excerpt></p></TMPL_IF>
+    <div class="content"><TMPL_VAR html_content escape=none></div>
+</div>
 </TMPL_IF>
-
-<!-- schedule -->
-<div id="tabs-schedule" class="scrollable">
-    <div id="schedules" class="editor">
-        <TMPL_LOOP schedule><TMPL_INCLUDE edit-series-schedule.html></TMPL_LOOP>
-        <TMPL_UNLESS schedule><p class="empty"><TMPL_VAR .loc.label_no_schedule></p></TMPL_UNLESS>
-        <TMPL_IF .allow.update_schedule>
-        <TMPL_WITH new_schedule><TMPL_INCLUDE edit-series-schedule.html></TMPL_WITH>
-        </TMPL_IF>
-    </div>
-
-    <!-- show schedule -->
-    <div id="show_schedule_<TMPL_VAR series_id>" class="show_schedule">
-        <h4><TMPL_VAR .loc.label_schedule_dates> <span class="count"><TMPL_VAR count_series_dates></span></h4>
-        <TMPL_UNLESS series_dates><p class="empty"><TMPL_VAR .loc.label_no_schedule_dates></p></TMPL_UNLESS>
-        <TMPL_IF series_dates>
-        <table id="schedule_table" class="table">
-            <thead>
-            <tr>
-                <th><TMPL_VAR .loc.from></th>
-                <th><TMPL_VAR .loc.till></th>
-            </tr>
-            </thead>
-            <tbody>
-            <TMPL_LOOP series_dates>
-            <tr <TMPL_IF exclude>class="exclude"</TMPL_IF> >
-                <td class="date fmt-datetime"><TMPL_VAR start></td>
-                <td class="date fmt-datetime"><TMPL_VAR end></td>
-            </tr>
-            </TMPL_LOOP>
-            </tbody>
-        </table>
-        </TMPL_IF>
-    </div>
-</div>
-
-<!-- series events -->
-<div id="tabs-events" class="scrollable">
-    <p class="hint">
-        <TMPL_VAR .loc.label_events_range> <span class="fmt-date"><TMPL_VAR events_from></span> &ndash; <span class="fmt-date"><TMPL_VAR events_till></span>
-        (<TMPL_VAR count_events>)
-        <TMPL_IF .allow.read_event>
-        &middot; <a href="list-events.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&series_id=<TMPL_VAR .series_id>"><TMPL_VAR .loc.label_all_events></a>
-        </TMPL_IF>
-    </p>
-    <TMPL_IF events>
-    <table class="list events">
-        <thead><tr>
-            <TMPL_IF .allow.read_image><th class="sorter-false"></th></TMPL_IF>
-            <th><TMPL_VAR .loc.label_date></th>
-            <th class="sorter-false"><TMPL_VAR .loc.label_time></th>
-            <th class="sorter-digit"><TMPL_VAR .loc.label_episode></th>
-            <th><TMPL_VAR .loc.template_title></th>
-            <th class="sorter-false"><TMPL_VAR .loc.label_status></th>
-        </tr></thead>
-        <tbody>
-    <TMPL_LOOP events>
-        <TMPL_IF first_past>
-        </tbody>
-        <!-- eigene tbody: tablesorter sortiert kommende und vergangene Sendungen jeweils für sich -->
-        <tbody class="tablesorter-infoOnly"><tr class="group-row"><th colspan="6"><TMPL_VAR .loc.label_past_events></th></tr></tbody>
-        <tbody>
-        </TMPL_IF>
-        <tr id="event_<TMPL_VAR event_id>" class="<TMPL_IF is_past>past</TMPL_IF><TMPL_IF is_next> next</TMPL_IF>"
-            data-event-id="<TMPL_VAR event_id>"
-            <TMPL_IF .allow.update_event>data-href="broadcast.cgi?action=edit&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>&event_id=<TMPL_VAR event_id escape=url>&hide_series=1"</TMPL_IF>
-        >
-            <TMPL_IF .allow.read_image>
-            <td class="logo"><img width="33" height="33" class="cover-art" alt="" loading="lazy"
-                src="show-image.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&type=icon&filename=<TMPL_VAR image escape=url>"
-            ></td>
-            </TMPL_IF>
-            <td class="date fmt-date" data-text="<TMPL_VAR start>"><TMPL_VAR start></td>
-            <td class="time"><span class="fmt-time"><TMPL_VAR start></span>&ndash;<span class="fmt-time"><TMPL_VAR end></span></td>
-            <td class="episode"><TMPL_VAR episode></td>
-            <td class="title"><TMPL_VAR full_title></td>
-            <td class="status"><span class="badges">
-                <TMPL_IF is_next><span class="badge badge-accent"><TMPL_VAR .loc.label_next_event></span></TMPL_IF>
-                <TMPL_IF draft><span class="badge badge-warn"><TMPL_VAR .loc.label_draft></span></TMPL_IF>
-                <TMPL_IF live><span class="badge"><TMPL_VAR .loc.label_live></span></TMPL_IF>
-                <TMPL_IF rerun><span class="badge"><TMPL_VAR .loc.label_rerun></span></TMPL_IF>
-                <TMPL_IF published><span class="badge"><TMPL_VAR .loc.label_published></span></TMPL_IF>
-                <TMPL_IF path><span class="badge"><TMPL_VAR .loc.label_recorded></span></TMPL_IF>
-            </span></td>
-        </tr>
-    </TMPL_LOOP>
-        </tbody>
-    </table>
-    <TMPL_ELSE>
-    <p class="empty"><TMPL_VAR .loc.label_no_events_in_range></p>
-    </TMPL_IF>
-</div>
-
-<TMPL_UNLESS has_single_events>
-<!-- series members: Liste; bearbeitet wird im Dialog (js/edit-series.js, Zuordnung wie Rollen/Studios) -->
-<div id="tabs-members" class="scrollable">
-    <TMPL_IF .allow.edit_members>
-    <button id="edit_members"
-        data-project_id="<TMPL_VAR .project_id>" data-studio_id="<TMPL_VAR .studio_id>" data-series_id="<TMPL_VAR .series_id>">
-        <sprite-icon name="person-edit"></sprite-icon>
-        <TMPL_VAR .loc.button_edit_member>
-    </button>
-    </TMPL_IF>
-    <table class="list members">
-    <TMPL_LOOP series_users>
-    <tr>
-        <td><sprite-icon name="person"></sprite-icon> <TMPL_IF full_name><TMPL_VAR full_name><TMPL_ELSE><TMPL_VAR name></TMPL_IF></td>
-        <td class="hint"><TMPL_VAR .loc.added> <span class="fmt-datetime"><TMPL_VAR modified_at></span> <TMPL_VAR .loc.by> <TMPL_VAR modified_by></td>
-    </tr>
-    </TMPL_LOOP>
-    </table>
-    <TMPL_UNLESS series_users><div class="empty"><TMPL_VAR .loc.label_no_members></div></TMPL_UNLESS>
-</div><!-- end series members -->
-</TMPL_UNLESS> <!-- end has single events-->
-</tab-group>
 
 <div class="sidebar action">
     <TMPL_IF .allow.update_series_template>

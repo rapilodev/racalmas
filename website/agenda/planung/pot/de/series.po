@@ -111,13 +111,13 @@ msgid "button_add_schedule"
 msgstr "Hinzufügen"
 
 msgid "label_add_schedule"
-msgstr "Plantermin hinzufügen"
+msgstr "Sendeplan hinzufügen"
 
 msgid "label_remove_schedule"
 msgstr "Ausnahme hinzufügen"
 
 msgid "label_hint_to_add_schedule"
-msgstr ""
+msgstr "Aus Kalender bzw. Sendung übernommen: bitte prüfen und hinzufügen."
 
 msgid "tab_current_events"
 msgstr "Aktuelle Sendungen"
@@ -507,3 +507,12 @@ msgstr "Bitte einen Beginn angeben."
 
 msgid "label_past_events"
 msgstr "Vergangene Sendungen"
+
+msgid "button_series_schedule"
+msgstr "Planung"
+
+msgid "button_back_to_series"
+msgstr "Zur Sendereihe"
+
+msgid "button_studio_timeslots"
+msgstr "Studiozeiten"

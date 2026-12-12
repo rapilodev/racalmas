@@ -83,8 +83,9 @@ window.calcms ??= {};
 window.calcms.init_list_series = async function($el) {
     // initComponents übergibt ein jQuery-Objekt
     const el = $el?.jquery ? $el.get(0) : $el;
-    await loadLocalization();
+    await loadLocalization('extend-schedules');
     const state = seriesListState();
+    initScheduleTools(null);   // Seitenleiste: "Sendepläne verlängern"
     document.getElementById('add-series')?.addEventListener('click', addSeries);
 
     // Initialen für Karten ohne (oder mit kaputtem) Bild

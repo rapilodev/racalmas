@@ -33,7 +33,11 @@ use localization();
 use user_settings();
 use user_day_start();
 use events();
+use series();
 use series_dates();
+use user_settings();
+use project();
+use studios();
 
 binmode STDOUT, ":utf8";
 
@@ -138,7 +142,8 @@ sub get_search_events {
 # Liste der Sendungen (Serie oder Suche) plus Planungstermine der Serie.
 # GET list-events.cgi?json=1&project_id&studio_id&series_id=..   (Serie)
 # GET list-events.cgi?json=1&project_id&studio_id&search=..      (Suche)
-# ohne json=1: nur die Seite; die Tabelle wird im Browser aus dem JSON aufgebaut (js/list-events.js)
+# ohne json=1: nur die Seite; die Tabelle wird im Browser aus dem JSON aufgebaut (js/list-events.js).
+#   Mit series_id gehört die Seite zur Sendereihe (Navigation templates/series-nav.html).
 sub list_events {
     my ($config, $request, $session) = @_;
 
@@ -147,15 +152,19 @@ sub list_events {
 
     return get_items_json($config, $request, $params) if $params->{json};
 
-    my $out = uac::page_header($config, $session, $request, { loc => 'menu.po,calendar.po' }, 'list-events.html');
-    # Farben gelten global (css/default.css)
+    # Sendungen einer Sendereihe: Navigation der Sendereihe (series-nav.html) und Titel
+    if ($params->{series_id}) {
+        my $serie = series::get($config, { uac::set($params, 'project_id', 'studio_id', 'series_id') })->[0];
+        if ($serie) {
+            $params->{$_} = $serie->{$_} for qw(series_name title has_single_events);
+            $params->{series_page_events} = 1;
+        }
+    }
+    # Spalten und Filter des Nutzers (gelten in jedem Browser, user_settings.pm)
+    $params->{event_list_prefs} = JSON->new->canonical->encode(user_settings::get_pref($config, $request->{user}, 'event_list'));
 
-    $params->{loc} = localization::get($config,
-        {user => $params->{presets}->{user}, file => 'menu.po,all.po,calendar.po'});
-    $out .= localization::getJavascript($params->{loc});
-    $out .= qq{<div id="event_list" class="table-scroll scrollable"></div>};
-    $out .= qq{</main></body></html>};
-    return $out;
+    # Seite; die Tabelle baut js/list-events.js aus dem JSON (list-events.cgi?json=1)
+    return uac::page_header($config, $session, $request, { loc => 'menu.po,calendar.po,series.po,list-events.po' }, 'list-events.html');
 }
 
 sub get_items_json {

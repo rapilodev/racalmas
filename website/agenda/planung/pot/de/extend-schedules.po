@@ -1,0 +1,110 @@
+# Plaene verlaengern, sortieren und Filter "vergangene ausblenden"
+# (templates/schedule-tools.html, js/schedule-tools.js, extend-schedules.cgi)
+
+msgid "extend_button_extend_timeslots"
+msgstr "Studiozeiten verlängern"
+
+msgid "extend_button_extend_series"
+msgstr "Sendepläne verlängern"
+
+msgid "extend_button_extend"
+msgstr "Verlängern"
+
+msgid "extend_hint_extend_timeslots"
+msgstr "Alle Studiozeiten, die am gewählten Tag enden, bekommen ein neues Enddatum - in allen Studios des Projekts, die du bearbeiten darfst. Die Termine werden wie beim Speichern angelegt, die Sendetermine der Sendereihen in diesen Studios werden mit neu berechnet."
+
+msgid "extend_hint_extend_series"
+msgstr "Alle Sendepläne dieses Studios, die am gewählten Tag enden, bekommen ein neues Enddatum. Die Sendetermine werden wie beim Speichern neu angelegt, aber nur innerhalb der Studiozeiten."
+
+msgid "extend_label_end"
+msgstr "Bisheriges Enddatum"
+
+msgid "extend_label_new_end"
+msgstr "Neues Enddatum"
+
+msgid "extend_label_count_timeslots"
+msgstr "{0} Studiozeiten"
+
+msgid "extend_label_count_series"
+msgstr "{0} Sendepläne"
+
+msgid "extend_label_no_end_dates"
+msgstr "keine Pläne mit Enddatum"
+
+msgid "extend_label_nothing_to_extend"
+msgstr "Keine Pläne mit diesem Enddatum."
+
+msgid "extend_label_select_all"
+msgstr "alle auswählen"
+
+msgid "extend_label_studio"
+msgstr "Studio"
+
+msgid "extend_label_series"
+msgstr "Sendereihe"
+
+msgid "extend_label_schedule"
+msgstr "Plan"
+
+msgid "extend_label_exception"
+msgstr "Ausnahme"
+
+msgid "extend_label_daily"
+msgstr "täglich"
+
+msgid "extend_label_weekly"
+msgstr "wöchentlich"
+
+msgid "extend_label_every_weeks"
+msgstr "alle {0} Wochen"
+
+msgid "extend_label_every_days"
+msgstr "alle {0} Tage"
+
+msgid "extend_label_every_nth_month"
+msgstr "jeden {0}. Monat"
+
+msgid "extend_label_timeslots_until"
+msgstr "Die Studiozeiten dieses Studios reichen nur bis {0}. Sendetermine danach werden erst angelegt, wenn die Studiozeiten verlängert sind - das geschieht dann automatisch."
+
+msgid "extend_label_no_timeslots"
+msgstr "Dieses Studio hat keine Studiozeiten. Sendetermine werden nicht angelegt - bitte zuerst Studiozeiten anlegen."
+
+msgid "extend_label_extended_timeslots"
+msgstr "{0} Studiozeiten bis {1} verlängert, {2} Termine angelegt; {3} Sendetermine in {4} Sendereihen neu berechnet."
+
+msgid "extend_label_extended_series"
+msgstr "{0} Sendepläne ({1} Sendereihen) bis {2} verlängert, {3} Sendetermine angelegt."
+
+msgid "extend_label_dates_outside"
+msgstr "{0} Sendetermine liegen außerhalb der Studiozeiten und wurden nicht angelegt."
+
+msgid "extend_label_sort"
+msgstr "Sortierung"
+
+msgid "extend_label_sort_end"
+msgstr "nach Enddatum"
+
+msgid "extend_label_sort_start"
+msgstr "nach Beginn"
+
+msgid "extend_label_hide_past"
+msgstr "Vergangene ausblenden"
+
+msgid "extend_label_hidden_count"
+msgstr "{0} ausgeblendet"
+
+msgid "extend_error_end"
+msgstr "Bitte das bisherige Enddatum wählen."
+
+msgid "extend_error_new_end"
+msgstr "Bitte ein neues Enddatum angeben."
+
+msgid "extend_error_new_end_before"
+msgstr "Das neue Enddatum muss nach dem bisherigen liegen."
+
+msgid "extend_error_new_end_too_far"
+msgstr "Das neue Enddatum darf höchstens {0} Jahre nach dem bisherigen liegen."
+
+msgid "extend_error_nothing_selected"
+msgstr "Bitte mindestens einen Plan auswählen."

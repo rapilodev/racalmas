@@ -1,21 +1,50 @@
 <TMPL_INCLUDE default.html>
 <link href="css/calendar-list.css" rel="preload" as="style" onload="this.rel='stylesheet'">
+<TMPL_IF series_id><link href="css/series.css" rel="preload" as="style" onload="this.rel='stylesheet'"></TMPL_IF>
 <script src="js/calendar-tools.js" type="text/javascript" defer></script>
 <script src="js/list-events.js" type="text/javascript" defer></script>
 
+<!-- Sendungen einer Sendereihe oder Suchergebnis (list-events.cgi). Die Tabelle baut js/list-events.js aus dem JSON;
+     data-prefs: Spalten und Filter des Nutzers (user_settings.pm, gelten in jedem Browser) -->
 <main id="content" class="cal-colors"
     data-js-init="calcms.init_list_events"
-    title="<TMPL_VAR .loc.title>"
+    title="<TMPL_IF series_id><TMPL_VAR .loc.button_event_list>: <TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name><TMPL_IF title> - <TMPL_VAR title></TMPL_IF></TMPL_IF><TMPL_ELSE><TMPL_VAR .loc.title></TMPL_IF>"
+    data-prefs="<TMPL_VAR event_list_prefs>"
+    <TMPL_IF .allow.create_event_from_schedule>data-can-create="1"</TMPL_IF>
 >
+<!-- Seiten der Sendereihe -->
+<TMPL_IF series_id>
 <div class="sidebar nav">
-    <TMPL_IF series_id>
-    <a class="button" href="series.cgi?action=show_series&project_id=<TMPL_VAR project_id escape=url>&studio_id=<TMPL_VAR studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>">
-        <sprite-icon name="documents"></sprite-icon>
-        <TMPL_VAR .loc.label_show_series>
-    </a>
-    </TMPL_IF>
+    <TMPL_INCLUDE series-nav.html>
+</div>
+</TMPL_IF>
 
-    <search-input id="search" placeholder="<TMPL_VAR loc.button_search>"></search-input>
+<!-- Aktionen und Filter -->
+<div class="sidebar action">
+    <TMPL_IF series_id><TMPL_IF .allow.create_event>
+    <a class="button primary" href="broadcast.cgi?action=show_new_event&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>">
+        <sprite-icon name="add"></sprite-icon>
+        <TMPL_VAR .loc.button_create_event>
+    </a>
+    </TMPL_IF></TMPL_IF>
+
+    <search-input id="search" placeholder="<TMPL_VAR .loc.button_search>" label="<TMPL_VAR .loc.button_search>"></search-input>
+
+    <button id="choose-columns" type="button">
+        <sprite-icon name="settings"></sprite-icon>
+        <TMPL_VAR .loc.label_columns>
+    </button>
+
+    <div class="filters">
+        <label class="filter"><input type="checkbox" id="filter-past"><span><TMPL_VAR .loc.label_show_past></span></label>
+        <label class="filter"><input type="checkbox" id="filter-planned"><span><TMPL_VAR .loc.label_only_planned></span>
+            <span class="count" id="count-planned" hidden></span></label>
+        <label class="filter"><input type="checkbox" id="filter-no-playout"><span><TMPL_VAR .loc.label_only_no_playout></span>
+            <span class="count" id="count-no-playout" hidden></span></label>
+    </div>
 </div>
 
-<!-- kein </main>: list-events.cgi haengt #event_list danach an, das gehoert noch in main#content -->
+<div id="event_list" class="table-scroll scrollable" aria-live="polite"></div>
+</main>
+</body>
+</html>

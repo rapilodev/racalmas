@@ -1,0 +1,41 @@
+<!-- Redaktion einer Sendereihe (series-members.cgi): Mitglieder; bearbeitet wird im Dialog (js/series-members.js) -->
+<TMPL_IF .allow.read_series>
+<main id="content"
+    data-js-init="calcms.init_series_members"
+    title="<TMPL_VAR .loc.tab_members>: <TMPL_VAR series_name><TMPL_IF title> - <TMPL_VAR title></TMPL_IF>"
+    data-region="<TMPL_VAR loc.region escape=js>"
+>
+<!-- Seiten der Sendereihe -->
+<div class="sidebar nav">
+    <TMPL_INCLUDE series-nav.html>
+</div>
+
+<div class="sidebar action">
+    <TMPL_IF .allow.edit_members>
+    <button id="edit_members" type="button" class="primary"
+        data-project_id="<TMPL_VAR .project_id>" data-studio_id="<TMPL_VAR .studio_id>" data-series_id="<TMPL_VAR .series_id>">
+        <sprite-icon name="person-edit"></sprite-icon>
+        <TMPL_VAR .loc.button_edit_member>
+    </button>
+    </TMPL_IF>
+</div>
+
+<div id="series-members" class="panel container scrollable">
+    <h3><TMPL_VAR .loc.tab_members> <span class="count"><TMPL_VAR count_members></span></h3>
+    <TMPL_IF series_users>
+    <table class="list members">
+    <TMPL_LOOP series_users>
+    <tr>
+        <td><sprite-icon name="person"></sprite-icon> <TMPL_IF full_name><TMPL_VAR full_name><TMPL_ELSE><TMPL_VAR name></TMPL_IF></td>
+        <td class="hint"><TMPL_VAR .loc.added> <span class="fmt-datetime"><TMPL_VAR modified_at></span> <TMPL_VAR .loc.by> <TMPL_VAR modified_by></td>
+    </tr>
+    </TMPL_LOOP>
+    </table>
+    <TMPL_ELSE>
+    <p class="empty"><TMPL_VAR .loc.label_no_members></p>
+    </TMPL_IF>
+</div>
+</main>
+</body>
+</html>
+</TMPL_IF>
