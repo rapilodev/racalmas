@@ -53,7 +53,7 @@ msgid "label_created_by"
 msgstr "erstellt von"
 
 msgid "button_show_active_users"
-msgstr "aktive Nutzer"
+msgstr "Aktive Nutzer"
 
 msgid "button_show_user_stats"
 msgstr "Nutzerstatistik"
@@ -93,3 +93,5 @@ msgstr "Gesperrte Nutzer anzeigen"
 
 msgid "button_search"
 msgstr "Suchen"
+
+

@@ -53,7 +53,7 @@ msgid "label_created_by"
 msgstr "created by"
 
 msgid "button_show_active_users"
-msgstr "active users"
+msgstr "Active users"
 
 msgid "button_show_user_stats"
 msgstr "user stats"
@@ -93,3 +93,5 @@ msgstr "Show disabled users"
 
 msgid "button_search"
 msgstr "Search"
+
+

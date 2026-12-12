@@ -4,7 +4,7 @@
 <main id="content"
     data-js-init="calcms.init_user_stats"
     data-view="<TMPL_VAR view>"
-    title="<TMPL_VAR .loc.title>"
+    title="<TMPL_IF is_active><TMPL_VAR .loc.button_show_active_users><TMPL_ELSE><TMPL_VAR .loc.button_show_user_stats></TMPL_IF>"
 >
 <div class="sidebar nav">
     <TMPL_INCLUDE users-nav.html>
