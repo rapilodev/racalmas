@@ -1,0 +1,206 @@
+= Overview
+
+The planning tool is used to create events, describe them, upload pre-productions and, if needed, plan recurring dates in advance.
+
+== Project and studio
+
+Everything you see and may edit belongs to the selected project and studio. A project (e.g. a station) can have several independent studios.
+
+Select project and studio at the top of the menu. Your browser remembers the last selection.
+
+== Page layout
+
+* **Main menu** (left): //Program// with calendar, series, create events and reminders; //Admin// with timeslots, schedule (work time), projects, studios, users, roles and help texts; below that your account with settings, help and logout. You only see the entries you have rights for.
+* **Submenu**: pages that belong together (e.g. the pages of a series) are shown as a submenu below the menu entry. The current page is highlighted.
+* **Actions** (right): buttons, search and filters of the page. In a narrow window they move into the submenu on the left.
+* New entries are created in a **dialog**. **Deleting** always asks for confirmation in a dialog; it cannot be undone.
+
+== Rights and roles
+
+What you may do depends on your roles in the selected studio (e.g. guest, editor, program planning, studio manager). Each studio decides on its own who has which role.
+
+Members of a series can edit its events. Users who only get the rights they need see a simpler interface and cannot change anything by accident.
+
+= From schedule to event
+
+The usual workflow:
+
+# Define **timeslots**: when the studio is on air (Admin → Timeslots). Events can only be created within these times.
+# Create a **series** (Series → "add series") and fill in its template.
+# **Create events**, directly or from a schedule (see below).
+# **Edit the event**: description, image, status.
+# **Upload a pre-production** if the event is not live.
+# If needed, send editors a **reminder** about their next events.
+
+== Two ways to an event
+
+* **Create directly**: click a free slot in the calendar and choose "Create show", or use "create event" in the event list of a series. Without another choice it becomes a **single event**; later it can be moved to a series in the editor with "move to other series".
+* **From a schedule**: a schedule defines a recurring pattern in advance (e.g. every second Monday at 8 pm). Its dates appear in the calendar and in the event list; clicking a date turns it into an event. Use "Create Events" to create many dates at once.
+
+A schedule is only needed if you want to plan a pattern in advance and fill it step by step.
+
+= Calendar
+
+The calendar shows the events, the scheduled dates and the timeslots of the selected studio.
+
+== Period and view
+
+* At the top you choose the period (day, weeks, month), page forward and back and jump to the current day with "today". Clicking a day header shows that day.
+* "Start of broadcast day" sets the hour a day starts with (e.g. 6 am).
+* On the right you show or hide events, scheduled dates, playout and work time.
+
+== Free slot
+
+Timeslots without an event are marked with a dashed border. Clicking one opens the dialog "Free slot":
+
+* **Series**: "Single Events" is preselected.
+* **Start** is the clicked time, **end** one hour later, at most until the end of the timeslot. An end before the start means the next day.
+* **Create show** opens the editor with these values. The event is saved there; afterwards you return to the calendar.
+* **Create schedule** opens the schedule of the selected series.
+
+== Scheduled dates
+
+* Click on a scheduled date: the event is prepared in the editor and saved with "create".
+* Right-click on a scheduled date: the schedule of the series opens with a prepared exception for this date. After saving, the date is cancelled.
+
+== Status and conflicts
+
+* Icons on an event show whether it is live, pre-produced or a rerun.
+* With playout shown, the calendar indicates whether an audio file exists and whether its length matches the event. Clicking the playout entry shows the details.
+* Overlapping events or scheduled dates are highlighted as conflicts. Drafts are not counted.
+
+= Series
+
+A series groups events and has four pages in the submenu: **Events**, **Schedule**, **Members** and **Template**.
+
+== Overview
+
+"Series" shows all series of the studio as cards. Clicking a card opens its event list.
+
+* Series without events and series that have not been on air for a while are shown in separate groups.
+* On the right you can search, sort (name, last or next event), add a series and extend schedules.
+* Single events belong to the series "Single Events" that every studio has automatically.
+
+== Events
+
+The event list shows the upcoming events of the series, optionally also the past ones.
+
+* Scheduled dates without an event are marked; clicking one creates the event.
+* Filters: only dates to be created, only events without playout.
+* "Columns" selects which columns the list shows.
+* "create event" opens the editor. After creating you return to the list.
+
+== Schedule
+
+This page lists the schedules of the series and below them the scheduled dates. "Add schedule" opens the dialog for a new schedule. Scheduled dates must be within the timeslots.
+
+=== Types of schedules
+
+* **no recurrence**: a single date with start and end.
+* **regular recurrence**: from the start every x days or weeks, until the end date.
+* **week of month**: e.g. every first Monday of the month; "how often" sets every time, every second time and so on.
+
+=== Exceptions
+
+To cancel a scheduled date, add a schedule with the "exception" checkbox. Exceptions do not appear in the calendar and are struck through in the list of dates. Exceptions can recur as well (e.g. every three weeks).
+
+=== Extend schedules
+
+"Extend schedules" gives all schedules ending on the selected day a new end date. Dates are only created within the timeslots.
+
+Events that have already been created remain when you change or delete a schedule later.
+
+== Members
+
+Members can edit all events of the series. You can choose from the users with rights in the studio.
+
+== Template
+
+The template contains title, description, image and defaults. It is copied into every new event. The series can also be deleted here: schedules and members are removed, the events remain but no longer belong to a series.
+
+= Events
+
+== Create
+
+When an event is created, the template of the series is copied into it. For numbered series the episode is counted up automatically. If the event has the same title as an earlier one, it is marked as a rerun.
+
+If the event was created from the calendar or the event list, you return there afterwards.
+
+== Edit
+
+The editor contains title, excerpt, current topics, description and image. Title and excerpt have separate fields for the editors in case they may not change the main fields.
+
+=== Status
+
+* **live**: the event is not a pre-production.
+* **published**: the event is shown on the website.
+* **playout**: the pre-production is registered in the playout system.
+* **rerun**: the event repeats an earlier one.
+* **archived**: the recording has been archived.
+* **draft**: the event is not fully planned yet; it may be outside the timeslots.
+* **no Google import**: an import does not overwrite the content.
+
+=== Actions in the editor
+
+* **save**.
+* **rerun**: a dialog copies the description of an earlier event of this series or of any other event.
+* **move to other series**: a dialog assigns the event to another series.
+* **upload audio**: see below.
+* **download**: after broadcast, as soon as a recording exists.
+* **comments**, **changes** (history), **show event** and **copy to clipboard**.
+* **delete**: after confirmation; afterwards you return to the previous page.
+
+== Upload a pre-production
+
+In the editor, "upload audio" opens the list of audio files of this event. There you upload a file, listen to it or delete it. Among other things, length, loudness and who uploaded the file and when are shown. If the file is clearly shorter or longer than the event, the calendar points this out with the playout.
+
+== Requirements
+
+* The event is within the timeslots (except drafts).
+* You are a member of the series or may edit events of others.
+
+= Create events and reminders
+
+== Create events
+
+Creates all scheduled dates of a period as events at once. Choose period and series, check the preview and select the dates you want. Dates that could not be created stay marked in the list.
+
+== Reminders
+
+Reminds editors by e-mail of their next events. The members of the series are preselected; other users of the studio can be added. The suggested text can be changed before sending. Events that have already been reminded are marked.
+
+= Admin
+
+== Timeslots
+
+Timeslots define when a studio can be on air. They consist of start, end (time of day, at most 24 hours; before the start = next day), recurrence and end date. Complex times are built from several entries; exceptions remove single dates. "Extend studio timeslots" gives all entries with the same end date a new one.
+
+== Schedule (work time)
+
+Plans the studio duties. They appear in the calendar when "work time" is shown.
+
+== Projects and studios
+
+Projects and studios are created, edited and deleted here. A studio that belongs to several projects is only removed from the current project.
+
+== Users and roles
+
+* **Users**: create accounts, change e-mail addresses, disable or delete users and assign roles in the studio.
+* **User statistics**: how many events and series someone created, edited or deleted.
+* **Active users** (global admins only): last login and number of logins.
+* **Roles**: define roles and their rights. Custom roles are possible.
+
+== Edit help
+
+Here you maintain the short help texts shown as tooltips at the fields in the event and series editors. They apply to all projects and studios in the respective language (global admins only).
+
+= Settings
+
+* Display name and e-mail address (a new address is only used after confirming the link).
+* Language of the interface.
+* Change password.
+* Theme (light, dark or like the system).
+
+Your browser remembers theme, calendar period, filters and the last selected project and studio.
+
+Please do not share personal logins and log out at the end of a session.

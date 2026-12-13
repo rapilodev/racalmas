@@ -27,20 +27,24 @@ sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
 
-    #process header
     my $out = uac::page_header($config, $session, $request);
     my $loc = $params->{loc};      # menu.po (page_header)
+    my $title = markup::escapeHtml($loc->{help} // 'Help');
 
-    return $out . qq{
-    <link rel="stylesheet" href="../css/help.css" type="text/css" />
-    <script src="../js/help.js" type="text/javascript"></script>
-    <div id="toc" class="sidebar nav scrollable"><h1 class="hide"></div>
-    <div
-        data-js-init="calcms.init_help"
-        title="$loc->{title}"
-        data-region="<TMPL_VAR loc.region escape=js>"
-        class="panel scrollable"
-    >} . markup::creole_to_html(getHelp($config, $loc->{region})). q{</div>};
+    # Kapitel als Untermenue (#help-toc) und Markierung beim Scrollen: js/help.js
+    return $out . qq{<link href="css/help.css" rel="preload" as="style" onload="this.rel='stylesheet'">
+<script src="js/help.js" type="text/javascript" defer></script>
+
+<main id="content"
+    data-js-init="calcms.init_help"
+    title="$title"
+>
+<div id="help-toc" class="sidebar nav"></div>
+<article id="help" class="panel">
+} . markup::creole_to_html(getHelp($config, $loc->{region} // 'en')) . qq{
+</article>
+</main>
+};
 }
 
 sub getHelp {
@@ -59,5 +63,7 @@ sub check_params {
 
     return $checked;
 }
+
+
 
 
