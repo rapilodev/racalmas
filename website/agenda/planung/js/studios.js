@@ -146,7 +146,3 @@ window.calcms ??= {};
         await load();
     };
 })();
-
-
-
-

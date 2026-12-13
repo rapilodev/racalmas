@@ -93,5 +93,3 @@ msgstr "Show disabled users"
 
 msgid "button_search"
 msgstr "Search"
-
-

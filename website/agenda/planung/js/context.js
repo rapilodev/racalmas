@@ -5,10 +5,12 @@ if (window.Context) throw "stop";
     const KEY = 'calcms.context';
     const _fetch = window.fetch.bind(window);
     const str = v => String(v ?? '');
-    const de = (navigator.language || '').startsWith('de');
-    const T = de
-        ? { title: 'Projekt und Studio wählen', project: 'Projekt', studio: 'Studio', ok: 'Weiter', all: '-alle-', none: 'Dem Konto ist kein Projekt zugewiesen.' }
-        : { title: 'Select project and studio', project: 'Project', studio: 'Studio', ok: 'Continue', all: '-all-', none: 'No project assigned to this account.' };
+    const TEXTS = {
+        de: { title: 'Projekt und Studio wählen', project: 'Projekt', studio: 'Studio', ok: 'Weiter', all: '-alle-', none: 'Dem Konto ist kein Projekt zugewiesen.' },
+        en: { title: 'Select project and studio', project: 'Project', studio: 'Studio', ok: 'Continue', all: '-all-', none: 'No project assigned to this account.' },
+        fr: { title: 'Choisir le projet et le studio', project: 'Projet', studio: 'Studio', ok: 'Continuer', all: '-tous-', none: 'Aucun projet n’est attribué à ce compte.' },
+    };
+    const T = TEXTS[(document.documentElement.lang || navigator.language || '').slice(0, 2)] ?? TEXTS.en;
 
     let ctxPromise = null;
     let dialog = null;
@@ -250,6 +252,3 @@ if (window.Context) throw "stop";
 
     window.Context = Context;
 })();
-
-
-

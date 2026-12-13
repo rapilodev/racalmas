@@ -147,7 +147,7 @@ sub modify_results($$$) {
     my $params = $request->{params}->{checked};
     my $time_zone = $config->{date}->{time_zone};
     my $language = $config->{date}->{language} || 'en';
-    my $locale = $language eq 'de' ? 'de_DE' : 'en_US';
+    my $locale = time::get_locale($language);
 
     for my $result (@$results) {
         $result->{allow}->{new_comments} = 1 if ($params->{allow}->{new_comments});
@@ -178,7 +178,7 @@ sub render($$$) {
 
     my $time_zone = $config->{date}->{time_zone};
     my $language = $config->{date}->{language} || 'en';
-    my $locale = $language eq 'de' ? 'de_DE' : 'en_US';
+    my $locale = time::get_locale($language);
 
     my $params = $request->{params}->{checked};
     my %template_parameters = %$params;
@@ -590,4 +590,3 @@ sub check_params ($$) {
 
 #do not delete last line!
 1;
-

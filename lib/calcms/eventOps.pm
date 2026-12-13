@@ -298,5 +298,3 @@ sub createEvent($$$) {
 }
 
 return 1;
-
-

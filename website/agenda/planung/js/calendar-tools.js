@@ -190,7 +190,3 @@ async function show_free_slot_dialog(project_id, studio_id, start, slotEnd, canE
         },
     });
 }
-
-
-
-

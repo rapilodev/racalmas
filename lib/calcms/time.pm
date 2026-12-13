@@ -48,7 +48,20 @@ my $NAMES = {
         weekdays      => [ 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' ],
         weekdays_abbr => [ 'Mo',     'Tu',      'We',        'Th',       'Fr',     'Sa',       'Su' ],
     },
+    'fr' => {
+        months =>
+          [ 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre' ],
+        months_abbr   => [ 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.' ],
+        weekdays      => [ 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche' ],
+        weekdays_abbr => [ 'lu',    'ma',    'me',       'je',    've',       'sa',     'di' ],
+    },
 };
+
+# Sprache (de, en, fr) -> Locale fuer DateTime
+sub get_locale($) {
+    my ($language) = @_;
+    return { de => 'de_DE', fr => 'fr_FR' }->{ $language // '' } // 'en_US';
+}
 
 
 # map starting with monday=0
@@ -640,5 +653,3 @@ sub get_nth_weekday_in_month(;$$$$) {
 
 #do not delete last line!
 1;
-
-

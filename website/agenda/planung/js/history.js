@@ -87,6 +87,3 @@ if (!window._backLinks) {
 window.calcms ??= {};
 window.calcms.init_history = function(el){
 }
-
-
-

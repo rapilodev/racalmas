@@ -216,7 +216,3 @@ window.calcms ??= {};
         await load();
     };
 })();
-
-
-
-

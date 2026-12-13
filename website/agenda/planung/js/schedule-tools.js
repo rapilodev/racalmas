@@ -125,7 +125,7 @@ function addYearToDate(date) {
     return `${+m[1] + 1}-${m[2]}-${day}`;
 }
 
-var _weekdayNames = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+var _weekdayNames = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { weekday: 'short' });
 function weekdayName(n) {   // 1 = Montag
     return _weekdayNames.format(new Date(2024, 0, n));   // 01.01.2024 war ein Montag
 }

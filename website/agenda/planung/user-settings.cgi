@@ -100,7 +100,7 @@ sub get_settings {
         email         => $user->{email} // '',
         pending_email => $pending ? $pending->{email} : '',
         language  => user_settings::get_language($config, $request->{user}),
-        languages => [ { code => 'de', label => 'Deutsch' }, { code => 'en', label => 'English' } ],
+        languages => [ { code => 'de', label => 'Deutsch' }, { code => 'en', label => 'English' }, { code => 'fr', label => 'Français' } ],
     };
 }
 
@@ -203,5 +203,3 @@ sub check_params {
 
 #do not delete last line!
 1;
-
-

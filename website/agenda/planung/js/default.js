@@ -7,6 +7,17 @@ if (window.namespace_default_js) throw "stop"; window.namespace_default_js = tru
    CSS-Variablen wirken auch im Shadow DOM, daher keine festen Farben in den Elementen.
    ========================================================================== */
 
+/* Texte der eigenen Elemente (search-input, search-select) in der Sprache der Oberfläche (html lang) */
+var UI_TEXTS = {
+    de: { clear: 'Eingabe löschen', search: 'Suche', start_search: 'Suche starten', filter: 'Suchen…', filter_label: 'Einträge filtern', select: 'Auswählen…' },
+    en: { clear: 'Clear', search: 'Search', start_search: 'Search', filter: 'Search…', filter_label: 'Filter entries', select: 'Select…' },
+    fr: { clear: 'Effacer', search: 'Recherche', start_search: 'Lancer la recherche', filter: 'Rechercher…', filter_label: 'Filtrer les entrées', select: 'Choisir…' },
+};
+function uiText(key) {
+    const lang = (document.documentElement.lang || 'de').slice(0, 2);
+    return (UI_TEXTS[lang] ?? UI_TEXTS.en)[key];
+}
+
 /* <tool-tip text="…"><button …></button></tool-tip>
    Kurzer Hinweis am ersten Kindelement; bei Maus und Tastaturfokus, Esc schließt.
    Hat das Element keinen sichtbaren Text, wird der Hinweis sein Name (aria-labelledby). */
@@ -102,12 +113,11 @@ if (!customElements.get('search-input')) {
         this.#i   = this.shadowRoot.querySelector('input');
         this.#clr = this.shadowRoot.querySelector('.clr');
         this.#btn = this.shadowRoot.querySelector('.btn');
-        const de = (document.documentElement.lang || 'de').startsWith('de');
-        this.#clr.setAttribute('aria-label', de ? 'Eingabe löschen' : 'Clear');
-        this.#btn.setAttribute('aria-label', de ? 'Suche starten' : 'Search');
-        this.#i.placeholder = this.getAttribute('placeholder') ?? (de ? 'Suche' : 'Search');
+        this.#clr.setAttribute('aria-label', uiText('clear'));
+        this.#btn.setAttribute('aria-label', uiText('start_search'));
+        this.#i.placeholder = this.getAttribute('placeholder') ?? uiText('search');
         this.#i.value       = this.getAttribute('value') ?? '';
-        this.#i.setAttribute('aria-label', this.getAttribute('label') || this.getAttribute('placeholder') || (de ? 'Suche' : 'Search'));
+        this.#i.setAttribute('aria-label', this.getAttribute('label') || this.getAttribute('placeholder') || uiText('search'));
         this.#i.addEventListener('input',   () => { this.#syncClr(); this.#emit('input') });
         this.#i.addEventListener('keydown', e => {
           if (e.key === 'Enter') this.#emit('search');
@@ -173,7 +183,6 @@ if (!customElements.get('search-select')) {
         this._realSelect.tabIndex = -1;
         this._realSelect.append(...options.map(o => o.cloneNode(true)));
 
-        const de = (document.documentElement.lang || 'de').startsWith('de');
         this.replaceChildren();
         const wrap = Object.assign(document.createElement('div'), { className: 'ss-wrap' });
         const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'ss-button' });
@@ -186,8 +195,8 @@ if (!customElements.get('search-select')) {
         btn.append(this._btnText, Object.assign(document.createElement('span'), { className: 'ss-arrow', ariaHidden: 'true', textContent: '▾' }));
 
         const drop = Object.assign(document.createElement('div'), { className: 'ss-drop', hidden: true });
-        const search = Object.assign(document.createElement('input'), { type: 'search', className: 'ss-search', placeholder: de ? 'Suchen…' : 'Search…' });
-        search.setAttribute('aria-label', de ? 'Einträge filtern' : 'Filter entries');
+        const search = Object.assign(document.createElement('input'), { type: 'search', className: 'ss-search', placeholder: uiText('filter') });
+        search.setAttribute('aria-label', uiText('filter_label'));
         search.setAttribute('aria-controls', `${uid}-list`);
         const list = Object.assign(document.createElement('div'), { id: `${uid}-list`, className: 'ss-list' });
         list.setAttribute('role', 'listbox');
@@ -213,7 +222,7 @@ if (!customElements.get('search-select')) {
         };
         const updateUI = () => {
           const opt = this._realSelect.options[this._realSelect.selectedIndex];
-          this._btnText.textContent = opt ? opt.text : (de ? 'Auswählen…' : 'Select…');
+          this._btnText.textContent = opt ? opt.text : uiText('select');
           items.forEach(i => i.setAttribute('aria-selected', String(i.dataset.val === this._realSelect.value)));
         };
         const open = () => {
@@ -1266,12 +1275,3 @@ document.addEventListener("DOMContentLoaded",async function() {
 
     Nav.init();
 });
-
-
-
-
-
-
-
-
-

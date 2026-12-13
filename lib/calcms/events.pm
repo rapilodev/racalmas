@@ -378,7 +378,7 @@ sub add_recurrence_dates {
         next if $result->{recurrence} == 0;
         my $rdate = $recurrence_dates->{ $result->{recurrence} };
         my $time_zone = $config->{date}->{time_zone};
-        my $locale = ($config->{date}->{language} || 'en') eq 'de' ? 'de_DE' : 'en_US';
+        my $locale = time::get_locale($config->{date}->{language} || 'en');
         $result->{time_zone} = $time_zone;
         if ($rdate) {
             my $dt = Datetime::Hash::format_datetime_cached($rdate, $time_zone, $locale);
@@ -396,7 +396,7 @@ sub calc_dates {
 
     $params ||= {};
     my $time_zone = $config->{date}->{time_zone};
-    my $locale = ($config->{date}->{language} || 'en') eq 'de' ? 'de_DE' : 'en_US';
+    my $locale = time::get_locale($config->{date}->{language} || 'en');
     $result->{time_zone} = $time_zone;
     my $start = Datetime::Hash::format_datetime_cached($result->{start}, $time_zone, $locale);
     $result->{start_datetime} = $start->{datetime};

@@ -19,6 +19,7 @@ use uac();
 use studios();
 use markup();
 use localization();
+use user_settings();
 
 my $r = shift;
 print uac::init($r, \&check_params, \&main, {context => 'strict'});
@@ -47,10 +48,11 @@ sub main {
 };
 }
 
+# templates/help-<Sprache>.html, sonst Englisch
 sub getHelp {
     my ($config, $region) = @_;
-    return template::process( $config, template::check( $config, 'help-de.html' ), {} ) if $region eq 'de';
-    return template::process( $config, template::check( $config, 'help-en.html' ), {} );
+    my $language = (grep { $_ eq ($region // '') } @user_settings::LANGUAGES) ? $region : 'en';
+    return template::process( $config, template::check( $config, "help-$language.html" ), {} );
 }
 
 sub check_params {
@@ -63,7 +65,3 @@ sub check_params {
 
     return $checked;
 }
-
-
-
-

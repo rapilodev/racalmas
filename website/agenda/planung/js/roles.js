@@ -363,7 +363,3 @@ window.calcms ??= {};
         await load();
     };
 })();
-
-
-
-

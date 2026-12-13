@@ -16,7 +16,7 @@ use db();
 # Farben gelten global (css/default.css), Kalenderzeitraum und Projekt/Studio merkt sich der Browser.
 our @EXPORT_OK = qw(get insert update delete get_columns get_language set_language get_pref set_pref);
 
-our @LANGUAGES = ('de', 'en');
+our @LANGUAGES = ('de', 'en', 'fr');
 
 # Ansichtseinstellungen: Name => wofür
 our %PREFS = (
@@ -159,7 +159,3 @@ sub delete ($$) {
 
 #do not delete last line!
 1;
-
-
-
-

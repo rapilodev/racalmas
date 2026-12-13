@@ -1188,10 +1188,3 @@ search-select .opt[aria-selected="true"] { font-weight: 600; }
 #dialog .free-slot .row > .field { flex: 1 1 10rem; }
 #dialog .free-slot select, #dialog .free-slot input { width: 100%; }
 #dialog .free-slot .field { display: flex; flex-direction: column; gap: var(--space-xs); }
-
-
-
-
-
-
-

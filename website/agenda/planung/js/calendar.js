@@ -15,7 +15,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     const hm = min => iso(min).slice(11, 16);
     const dt = min => iso(min).slice(0, 16).replace('T', ' ') + ':00';
     const nowMin = () => { const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes()) / 60000; };
-    const fmt = o => { try { return new Intl.DateTimeFormat(window.region, { timeZone: 'UTC', ...o }); } catch { return new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', ...o }); } };
+    const fmt = o => { try { return new Intl.DateTimeFormat(window.region || document.documentElement.lang || undefined, { timeZone: 'UTC', ...o }); } catch { return new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', ...o }); } };
     const ids = contextIds;
 
     const S = { date: '', range: '28', dayStart: 6, gen: 0, cache: new Map(), data: {}, first: true, view: null, pointAt: null, byId: new Map(), q: '' };
@@ -521,10 +521,3 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         }
     };
 })();
-
-
-
-
-
-
-

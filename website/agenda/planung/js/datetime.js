@@ -7,7 +7,7 @@ if (window.namespace_datetime_js) throw "stop"; window.namespace_datetime_js = t
 /* ============ Picker ============ */
 
 function getPickerLocale() {
-    const userLang = navigator.language.split('-')[0] || "default";
+    const userLang = (document.documentElement.lang || navigator.language).split('-')[0] || "default";
     return (window.flatpickr && flatpickr.l10ns && flatpickr.l10ns[userLang])
         ? flatpickr.l10ns[userLang]
         : "default";
@@ -119,10 +119,11 @@ if (!window.DTF) {
         constructor() {
             const b = { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' };
             const t = { hour: '2-digit', minute: '2-digit', hour12: false };
+            const lang = document.documentElement.lang || undefined;    // Sprache der Oberflaeche
             this.f = {
-                dt: new Intl.DateTimeFormat(undefined, { ...b, ...t }),
-                d:  new Intl.DateTimeFormat(undefined, b),
-                t:  new Intl.DateTimeFormat(undefined, t)
+                dt: new Intl.DateTimeFormat(lang, { ...b, ...t }),
+                d:  new Intl.DateTimeFormat(lang, b),
+                t:  new Intl.DateTimeFormat(lang, t)
             };
         }
 
@@ -209,6 +210,3 @@ function diffMinutes(from, till){
     if (!a || !b) return null;
     return Math.round((b - a) / 60000);
 }
-
-
-

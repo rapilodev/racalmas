@@ -38,7 +38,7 @@ sub get($$) {
         $language = $user_settings->{language};
     }
     $language = 'en' unless defined $language;
-    $language = 'en' unless $language eq 'de';
+    $language = 'en' unless grep { $_ eq $language } @user_settings::LANGUAGES;
 
     my $loc = {};
     $loc = $options->{loc} if defined $options->{loc};
@@ -108,5 +108,3 @@ sub getJavascript ($){
 }
 
 1;
-
-

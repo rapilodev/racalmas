@@ -181,5 +181,3 @@ function initScheduleForm(f, options = {}) {
     f.querySelector('button.delete-schedule')?.addEventListener('click', () => deleteScheduleForm(f, options));
     updateScheduleFields(f);
 }
-
-

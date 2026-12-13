@@ -434,8 +434,3 @@ function registerImageHandler() {
 
 window.calcms = window.calcms || {};
 window.calcms.init_image = async function(el) { await loadLocalization("image"); registerImageHandler(); };
-
-
-
-
-

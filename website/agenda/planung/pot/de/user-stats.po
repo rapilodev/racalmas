@@ -93,5 +93,3 @@ msgstr "Gesperrte Nutzer anzeigen"
 
 msgid "button_search"
 msgstr "Suchen"
-
-

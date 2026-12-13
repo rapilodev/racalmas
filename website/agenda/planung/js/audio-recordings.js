@@ -164,7 +164,3 @@ window.calcms.init_audio_recordings = async function(el){
     var number = 1 + Math.floor(11 * Math.random());
     $('#progress img').attr("src", "/agenda/planung/image/upload/bird" + number + ".gif");
 };
-
-
-
-

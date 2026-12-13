@@ -192,7 +192,3 @@ window.calcms.init_edit_series = async function($el) {
         }
     });
 };
-
-
-
-

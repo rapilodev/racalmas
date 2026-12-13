@@ -432,10 +432,3 @@ window.calcms.init_edit_event = async function(el) {
     });
     set_breadcrumb(getEventTitle());
 }
-
-
-
-
-
-
-
