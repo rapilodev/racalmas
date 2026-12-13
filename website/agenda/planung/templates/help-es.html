@@ -110,6 +110,19 @@ Para cancelar una fecha planificada, añade un plan con la casilla «Excepción�
 
 Los programas ya creados se conservan si cambias o eliminas un plan más tarde.
 
+=== Retransmisiones y reposiciones diferidas
+
+Un plan de emisión puede retransmitir programas de un **origen**: otra serie, también de otro estudio o proyecto, o esta misma serie (p. ej. los martes a las 8 h el último programa del jueves).
+
+* En el plan, elige el origen en «Retransmisión de» e indica cuántos días atrás puede estar como máximo.
+* Cada fecha retransmite la **última primera emisión del origen** anterior, con texto, imagen y audio. El estado de playout no se retransmite.
+* «Sincronizar retransmisiones» muestra para un periodo qué se creará o actualizará y lo ejecuta. La sincronización se puede repetir tantas veces como haga falta sin crear programas duplicados.
+* Si más tarde se sube audio al origen, las retransmisiones lo reciben enseguida.
+* Cambiar y guardar una retransmisión en el editor termina la sincronización automática de ese programa. En la sincronización se puede volver a retransmitir con «sobrescribir también los programas cambiados …».
+* Necesitas los permisos necesarios en ambas series (leer en el origen; crear, editar y audio en el destino).
+
+Al añadir una serie nueva se puede crear directamente **como retransmisión** de otra: se copia la plantilla y los nuevos planes retransmiten por defecto de ese origen.
+
 == Redacción
 
 Los miembros de la redacción pueden editar todos los programas de la serie. Se puede elegir entre los usuarios con permisos en el estudio.

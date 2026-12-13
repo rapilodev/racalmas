@@ -662,6 +662,9 @@ CREATE TABLE `calcms_series` (
   `count_episodes` tinyint unsigned DEFAULT '1',
   `has_single_events` tinyint unsigned DEFAULT '0',
   `predecessor_id` int DEFAULT NULL,
+  `source_project_id` int unsigned DEFAULT NULL,
+  `source_studio_id` int unsigned DEFAULT NULL,
+  `source_series_id` int unsigned DEFAULT NULL,
   `content_format` varchar(45) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `location` (`location`)
@@ -824,12 +827,17 @@ CREATE TABLE `calcms_series_schedule` (
   `month` int unsigned NOT NULL DEFAULT '0',
   `start_offset` int DEFAULT '0',
   `nextDay` int DEFAULT '0',
+  `source_project_id` int unsigned DEFAULT NULL,
+  `source_studio_id` int unsigned DEFAULT NULL,
+  `source_series_id` int unsigned DEFAULT NULL,
+  `source_max_days` int unsigned NOT NULL DEFAULT '14',
   PRIMARY KEY (`id`),
   KEY `project_id` (`project_id`),
   KEY `studio_id` (`studio_id`),
   KEY `series_id` (`series_id`),
   KEY `start` (`start`) USING BTREE,
-  KEY `end` (`end`) USING BTREE
+  KEY `end` (`end`) USING BTREE,
+  KEY `source_series_id` (`source_series_id`)
 ) ENGINE=MyISAM AUTO_INCREMENT=9730 DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1862,4 +1870,22 @@ CREATE TABLE IF NOT EXISTS `calcms_event_notifications` (
     KEY event (project_id, studio_id, event_id)
 );
 
-
+-- Uebernahmen (lib/calcms/takeovers.pm): je uebernommener Sendung die Quelle
+CREATE TABLE IF NOT EXISTS `calcms_event_takeovers` (
+    id                 int unsigned NOT NULL AUTO_INCREMENT,
+    project_id         int unsigned NOT NULL,
+    studio_id          int unsigned NOT NULL,
+    series_id          int unsigned NOT NULL,
+    event_id           int unsigned NOT NULL,
+    schedule_id        int unsigned NOT NULL,
+    source_event_id    int unsigned NOT NULL,
+    source_modified_at datetime NULL,
+    audio_path         varchar(300) NULL,
+    locked             tinyint unsigned NOT NULL DEFAULT 0,
+    synced_at          datetime NOT NULL,
+    synced_by          varchar(100) NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY event_id (event_id),
+    KEY source_event_id (source_event_id),
+    KEY schedule_id (schedule_id)
+);

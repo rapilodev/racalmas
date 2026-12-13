@@ -206,3 +206,12 @@ msgstr "Émission créée"
 
 msgid "button_upload"
 msgstr "Téléverser l’audio"
+
+msgid "label_takeover_of"
+msgstr "Reprise de"
+
+msgid "label_takeover_locked"
+msgstr "Modifiée à la main : la synchronisation n’écrase plus le texte."
+
+msgid "label_takeover_unlocked"
+msgstr "Le texte et l’audio viennent de la source lors de la synchronisation ; après un enregistrement ici, plus maintenant."

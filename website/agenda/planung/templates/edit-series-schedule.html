@@ -105,6 +105,24 @@
             <input name="nextDay" value="1" type="checkbox" class="nextDay"<TMPL_IF nextDay> checked</TMPL_IF>>
         </div>
 
+        <!-- Uebernahme: Quelle waehlen im Dialog (js/series-schedule.js chooseTakeoverSource) -->
+        <div class="cell takeover">
+            <label><TMPL_VAR .loc.label_takeover_source></label>
+            <input type="hidden" name="source_project_id" value="<TMPL_VAR source_project_id>">
+            <input type="hidden" name="source_studio_id"  value="<TMPL_VAR source_studio_id>">
+            <input type="hidden" name="source_series_id"  value="<TMPL_VAR source_series_id>">
+            <span class="takeover-source"><TMPL_IF source_series_id><TMPL_VAR source_label><TMPL_ELSE><TMPL_VAR .loc.label_takeover_none></TMPL_IF></span>
+            <TMPL_IF .allow.update_schedule>
+            <button type="button" class="text choose-source"><sprite-icon name="edit"></sprite-icon><TMPL_VAR .loc.button_choose_source></button>
+            <button type="button" class="text clear-source"<TMPL_UNLESS source_series_id> hidden</TMPL_UNLESS>><sprite-icon name="cancel"></sprite-icon><TMPL_VAR .loc.button_clear_source></button>
+            </TMPL_IF>
+        </div>
+        <div class="cell source_max_days"<TMPL_UNLESS source_series_id> hidden</TMPL_UNLESS>>
+            <label><TMPL_VAR .loc.label_takeover_max_days></label>
+            <input name="source_max_days" value="<TMPL_VAR source_max_days>" type="number" min="1" max="365"
+                title="<TMPL_VAR .loc.hint_takeover_max_days>" placeholder="14">
+        </div>
+
         <TMPL_IF .allow.update_schedule><TMPL_UNLESS is_new>
         <div class="cell buttons">
                 <button type="submit" class="primary save-schedule" disabled>
@@ -122,5 +140,3 @@
     </fieldset>
     <TMPL_IF show_hint_to_add_schedule><p class="hint-warn"><TMPL_VAR .loc.label_hint_to_add_schedule></p></TMPL_IF>
 </form>
-
-

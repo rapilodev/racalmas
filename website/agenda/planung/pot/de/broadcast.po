@@ -203,3 +203,12 @@ msgstr "Bitte eine Sendereihe auswählen."
 
 msgid "label_event_created"
 msgstr "Sendung angelegt"
+
+msgid "label_takeover_of"
+msgstr "Übernahme von"
+
+msgid "label_takeover_locked"
+msgstr "Von Hand geändert: Der Abgleich überschreibt den Text nicht mehr."
+
+msgid "label_takeover_unlocked"
+msgstr "Text und Audio kommen beim Abgleich von der Quelle; nach dem Speichern hier nicht mehr."

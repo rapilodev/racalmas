@@ -547,3 +547,35 @@ CREATE TABLE IF NOT EXISTS calcms_event_notifications (
 -- 2026-12-12 Ansichtseinstellungen je Nutzer als JSON, gelten in jedem Browser (lib/calcms/user_settings.pm,
 -- z. B. Spalten und Filter der Sendungsliste)
 ALTER TABLE calcms_user_settings ADD COLUMN prefs text NULL AFTER language;
+
+-- 2026-12-13 Uebernahmen: Sendeplan mit Quelle (andere Sendereihe/Studio/Projekt oder dieselbe Sendereihe
+-- zeitversetzt), voreingestellte Quelle je Sendereihe und Protokoll der uebernommenen Sendungen
+-- (lib/calcms/takeovers.pm)
+ALTER TABLE calcms_series_schedule
+    ADD COLUMN source_project_id int unsigned NULL,
+    ADD COLUMN source_studio_id  int unsigned NULL,
+    ADD COLUMN source_series_id  int unsigned NULL,
+    ADD COLUMN source_max_days   int unsigned NOT NULL DEFAULT 14,
+    ADD KEY source_series_id (source_series_id);
+ALTER TABLE calcms_series
+    ADD COLUMN source_project_id int unsigned NULL,
+    ADD COLUMN source_studio_id  int unsigned NULL,
+    ADD COLUMN source_series_id  int unsigned NULL;
+CREATE TABLE IF NOT EXISTS calcms_event_takeovers (
+    id                 int unsigned NOT NULL AUTO_INCREMENT,
+    project_id         int unsigned NOT NULL,
+    studio_id          int unsigned NOT NULL,
+    series_id          int unsigned NOT NULL,
+    event_id           int unsigned NOT NULL,
+    schedule_id        int unsigned NOT NULL,
+    source_event_id    int unsigned NOT NULL,
+    source_modified_at datetime NULL,
+    audio_path         varchar(300) NULL,
+    locked             tinyint unsigned NOT NULL DEFAULT 0,
+    synced_at          datetime NOT NULL,
+    synced_by          varchar(100) NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY event_id (event_id),
+    KEY source_event_id (source_event_id),
+    KEY schedule_id (schedule_id)
+);

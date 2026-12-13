@@ -847,6 +847,7 @@ var DIALOG_ICONS = [
     [/^button_save/, 'save'],
     [/^button_assign/, 'assign'],
     [/^button_apply$/, 'rerun'],
+    [/^button_(apply|sync)_takeovers$/, 'rerun'],
 ];
 // po-Schlüssel zum Knopftext (window.loc) -> Symbolname bzw. null
 function dialogButtonIcon(label) {

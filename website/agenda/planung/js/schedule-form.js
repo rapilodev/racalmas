@@ -105,7 +105,10 @@ function updateScheduleSummary(f) {
         parts.push(`${from}–${endTime}` + (endTime <= from ? ` (${tr('label_next_day')})` : ''));
     }
 
+    // Übernahme (nur Sendepläne der Sendereihen): Quelle steht vorn
+    const source = f.elements.source_series_id?.value ? f.querySelector('.takeover-source')?.textContent.trim() : '';
     box.innerHTML = (f.elements.exclude?.checked ? `<span class="badge badge-warn">${escapeHtml(tr('exception'))}</span> ` : '')
+        + (source && !f.elements.exclude?.checked ? `<span class="badge" title="${escapeHtml(source)}">${escapeHtml(tr('label_takeover'))}</span> ` : '')
         + escapeHtml(parts.filter(Boolean).join(' · ') || tr('label_new_schedule'));
 }
 

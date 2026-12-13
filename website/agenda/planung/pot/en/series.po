@@ -512,3 +512,101 @@ msgstr "Add schedule"
 
 msgid "label_hint_to_add_schedule"
 msgstr "Taken from calendar or event: please check and add."
+
+
+
+msgid "label_takeover_source"
+msgstr "Takeover from"
+
+msgid "label_takeover_none"
+msgstr "none (own events)"
+
+msgid "button_choose_source"
+msgstr "Choose source"
+
+msgid "button_clear_source"
+msgstr "no takeover"
+
+msgid "label_takeover_max_days"
+msgstr "at most days back"
+
+msgid "hint_takeover_max_days"
+msgstr "The event taken over may be at most this many days before the date."
+
+msgid "label_takeover"
+msgstr "Takeover"
+
+msgid "button_sync_takeovers"
+msgstr "Sync takeovers"
+
+msgid "title_choose_source"
+msgstr "Source of the takeover"
+
+msgid "button_this_series"
+msgstr "this series"
+
+msgid "label_takeover_days"
+msgstr "Period"
+
+msgid "label_takeover_next_days"
+msgstr "next {0} days"
+
+msgid "label_takeover_force"
+msgstr "also overwrite events changed or created by hand"
+
+msgid "label_takeover_missing_permissions"
+msgstr "You are missing permissions for the takeover: {0}"
+
+msgid "label_takeover_action_create"
+msgstr "will be created"
+
+msgid "label_takeover_action_update"
+msgstr "will be synced"
+
+msgid "label_takeover_action_audio"
+msgstr "audio will be added"
+
+msgid "label_takeover_action_ok"
+msgstr "up to date"
+
+msgid "label_takeover_action_locked"
+msgstr "changed by hand"
+
+msgid "label_takeover_action_manual"
+msgstr "event without takeover"
+
+msgid "label_takeover_action_no_source"
+msgstr "no matching event of the source"
+
+msgid "label_takeover_audio"
+msgstr "with audio"
+
+msgid "label_takeover_result"
+msgstr "{0} created, {1} synced, {2}× audio taken over"
+
+msgid "label_takeover_failed"
+msgstr "Not taken over: {0}"
+
+msgid "label_takeover_empty"
+msgstr "No takeover dates in this period."
+
+msgid "label_takeover_hint"
+msgstr "Each date takes over the latest first broadcast of the source with text and audio, but without playout status. The source can also be this series (delayed rerun). The sync can be repeated any number of times."
+
+msgid "label_takeover_date"
+msgstr "Date"
+
+msgid "label_takeover_source_event"
+msgstr "Source"
+
+msgid "label_takeover_action"
+msgstr "Action"
+
+msgid "button_apply_takeovers"
+msgstr "Sync"
+
+msgid "label_no_series_selected"
+msgstr "Please select a series."
+
+msgid "label_create_as_takeover"
+msgstr "create as takeover of another series (template is copied)"

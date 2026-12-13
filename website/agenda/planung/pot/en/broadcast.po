@@ -197,3 +197,12 @@ msgstr "Please select a series."
 
 msgid "label_event_created"
 msgstr "Show created"
+
+msgid "label_takeover_of"
+msgstr "Takeover of"
+
+msgid "label_takeover_locked"
+msgstr "Changed by hand: the sync no longer overwrites the text."
+
+msgid "label_takeover_unlocked"
+msgstr "Text and audio come from the source when syncing; after saving here, no longer."

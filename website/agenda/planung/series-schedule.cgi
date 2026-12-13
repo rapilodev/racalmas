@@ -16,6 +16,7 @@ use studios();
 use series();
 use series_dates();
 use series_schedule();
+use takeovers();
 use localization();
 binmode STDOUT, ":utf8";
 
@@ -31,8 +32,14 @@ print uac::init($r, \&check_params, \&main, {context => 'strict'});
 # POST series-schedule.cgi action=save_schedule          schedule_id (leer: neuer Plan), start, duration, period_type,
 #                                                        frequency | weekday, week_of_month, month, nextDay, end, exclude
 # POST series-schedule.cgi action=delete_schedule        schedule_id
+# POST series-schedule.cgi action=plan_takeovers         days: Vorschau des Abgleichs der Übernahmen (lib/calcms/takeovers.pm)
+# POST series-schedule.cgi action=apply_takeovers        days, keys (Termine "schedule@start"), force
 #
-# Rechte: read_series (Seite), update_schedule (speichern), delete_schedule (löschen, Ausnahmen für Einzeltermine)
+# Übernahme: ein Sendeplan mit source_project_id/_studio_id/_series_id (und source_max_days) übernimmt zu
+# jedem Termin die letzte Erstsendung der Quelle (Inhalt, Audio; kein Playout-Status).
+#
+# Rechte: read_series (Seite), update_schedule (speichern), delete_schedule (löschen, Ausnahmen für Einzeltermine),
+#         Übernahmen zusätzlich die Rechte aus takeovers.pm in Quelle und Ziel
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
@@ -41,6 +48,8 @@ sub main {
     return uac::json(uac::dispatch($request, {
         save_schedule   => \&save_schedule,
         delete_schedule => \&delete_schedule,
+        plan_takeovers  => \&plan_takeovers,
+        apply_takeovers => \&apply_takeovers,
     }, $config)) if $action ne 'show';
 
     return uac::page_header($config, $session, $request, 'series-header.html', 'series-schedule-header.html')
@@ -79,6 +88,17 @@ sub save_schedule {
 
     $entry->{exclude} = (($entry->{exclude} // '') eq '1') ? 1 : 0;
     $entry->{nextDay} = (($entry->{nextDay} // '') eq '1') ? 1 : 0;
+
+    # Übernahme: Quelle prüfen (Zuordnung, Rechte in Quelle und Ziel); Ausnahmen haben keine Quelle
+    if (!$entry->{exclude} && ($params->{source_series_id} // '') ne '') {
+        $entry->{$_} = $params->{$_} for qw(source_project_id source_studio_id source_series_id);
+        $entry->{source_max_days} = $params->{source_max_days} || 14;
+        ParamError->throw(error => 'source_max_days must be between 1 and 365')
+            if $entry->{source_max_days} < 1 || $entry->{source_max_days} > 365;
+        takeovers::check_source($config, $request->{user}, $entry);
+    } else {
+        $entry->{$_} = undef for qw(source_project_id source_studio_id source_series_id);
+    }
 
     # eine Sendung dauert höchstens einen Tag
     ParamError->throw(error => 'duration must be between 1 and 1440 minutes')
@@ -148,8 +168,15 @@ sub show_schedule {
     my $serie = series_entry($config, $params);
     $params->{$_} = $serie->{$_} for qw(series_name title has_single_events default_duration);
 
+    $params->{loc} = localization::get($config,
+        { user => $params->{presets}->{user}, file => 'all,series.po,extend-schedules.po' });
+
     my $schedules = series_schedule::get($config, { uac::set($params, 'project_id', 'studio_id', 'series_id') });
     for my $schedule (@$schedules) {
+        if ($schedule->{source_series_id}) {
+            $schedule->{source_label} = takeovers::source_label($config, $schedule, $params->{loc}->{single_events});
+            $params->{has_takeovers} = 1;
+        }
         $schedule->{start} = time::strip_seconds($schedule->{start});
         $schedule->{end}   = time::strip_seconds($schedule->{end});
         # alte Einträge ohne Art: aus den Angaben ableiten
@@ -177,6 +204,10 @@ sub show_schedule {
     # Vorlage für den Dialog "Sendeplan hinzufügen"; vorausgefüllt aus Kalender oder Sendung
     $params->{new_schedule} = {
         is_new             => 1,
+        # Sendereihe als Übernahme angelegt: neue Pläne übernehmen voreingestellt von deren Quelle
+        (map { $_ => $serie->{$_} } qw(source_project_id source_studio_id source_series_id)),
+        source_max_days    => 14,
+        source_label       => takeovers::source_label($config, $serie, $params->{loc}->{single_events}),
         start              => time::strip_seconds($params->{start}),
         end                => $params->{end},
         frequency          => $params->{frequency},
@@ -192,22 +223,66 @@ sub show_schedule {
     $params->{schedule_list} = 1;
     $params->{series_page_schedule} = 1;    # Navigation (series-nav.html)
 
-    $params->{loc} = localization::get($config,
-        { user => $params->{presets}->{user}, file => 'all,series.po,extend-schedules.po' });
     return template::process($config, $params->{template}, $params);
+}
+
+# Übernahmen der Sendereihe: Zeitraum ab jetzt, days Tage voraus
+sub takeover_context {
+    my ($config, $request) = @_;
+    my $params = $request->{params}->{checked};
+    ParamError->throw(error => "missing $_") for uac::missing($params, 'project_id', 'studio_id', 'series_id');
+    series_entry($config, $params);
+    my $days = $params->{days} || 14;
+    ParamError->throw(error => 'days must be between 1 and 92') if $days < 1 || $days > 92;
+    my $now = time::time_to_datetime();
+    return {
+        uac::set($params, 'project_id', 'studio_id', 'series_id'),
+        from => $now,
+        till => time::add_days_to_datetime($now, $days),
+    };
+}
+
+# Vorschau: je Termin Quelle, Aktion, Audio; fehlende Rechte des Nutzers je Quelle
+sub plan_takeovers {
+    my ($config, $request) = @_;
+    uac::require_permission($request, 'read_series');
+    my $c = takeover_context($config, $request);
+    my $items = takeovers::plan($config, $c);
+    my %missing;
+    for my $date (@{ takeovers::get_dates($config, $c) }) {
+        my $key = "$date->{source_project_id}_$date->{source_studio_id}";
+        $missing{$key} //= [ takeovers::missing_permissions($config, $request->{user}, $c,
+            { project_id => $date->{source_project_id}, studio_id => $date->{source_studio_id} }) ];
+    }
+    return { items => $items, missing_permissions => [ map { @$_ } values %missing ] };
+}
+
+sub apply_takeovers {
+    my ($config, $request) = @_;
+    my $params = $request->{params}->{checked};
+    uac::require_permission($request, @takeovers::TARGET_PERMISSIONS);
+    my $c = takeover_context($config, $request);
+    $c->{keys}  = [ grep { length } split /,/, $params->{keys} // '' ];
+    $c->{force} = $params->{force} ? 1 : 0;
+    local $config->{access}->{write} = 1;
+    return takeovers::apply($config, $request, $c);
 }
 
 sub check_params {
     my ($config, $params) = @_;
     my $checked = {};
     $checked->{template} = template::check($config, $params->{template}, 'series-schedule');
-    $checked->{action}   = entry::element_of($params->{action}, [ 'show', 'save_schedule', 'delete_schedule' ]);
+    $checked->{action}   = entry::element_of($params->{action},
+        [ 'show', 'save_schedule', 'delete_schedule', 'plan_takeovers', 'apply_takeovers' ]);
     $checked->{exclude}  = 0;
     entry::set_numbers($checked, $params, [
         'project_id', 'studio_id', 'default_studio_id', 'series_id', 'schedule_id',
         'exclude', 'show_hint_to_add_schedule', 'weekday', 'week_of_month', 'month', 'nextDay',
-        'frequency', 'duration'
+        'frequency', 'duration',
+        'source_project_id', 'source_studio_id', 'source_series_id', 'source_max_days', 'days', 'force'
     ]);
+    # Auswahl im Abgleich: "schedule_id@YYYY-MM-DD HH:MM:SS", durch Komma getrennt
+    $checked->{keys} = join ',', grep { /^\d+\@\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/ } split /,/, $params->{keys} // '';
     $checked->{period_type} = entry::element_of($params->{period_type}, [ 'single', 'days', 'week_of_month' ]);
     if (($params->{start} // '') =~ /(\d\d\d\d\-\d\d\-\d\d[ T]\d\d\:\d\d)/) {
         ($checked->{start} = "$1:00") =~ s/T/ /;

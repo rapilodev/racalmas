@@ -33,6 +33,7 @@ use user_stats();
 use localization();
 use eventOps();
 use images();
+use takeovers();
 
 binmode STDOUT, ":encoding(UTF-8)";
 my $r = shift;
@@ -207,6 +208,14 @@ sub show_event {
     $params->{loc} =
         localization::get($config,
         { user => $params->{presets}->{user}, file => 'broadcast.po,image.po' });
+
+    # Übernahme (lib/calcms/takeovers.pm): Hinweis auf die Quelle; Speichern beendet den automatischen Abgleich
+    if (my $takeover = takeovers::get($config, { event_id => $params->{event_id} })->[0]) {
+        my $source = eval { series::get_event($config, { allow_any => 1, event_id => $takeover->{source_event_id} }) } // {};
+        $params->{takeover_source_start} = $source->{start};
+        $params->{takeover_source_title} = $source->{title};
+        $params->{takeover_locked}       = $takeover->{locked};
+    }
     return template::process($config, template::check($config, 'edit-event'),
         $params);
 }
@@ -541,6 +550,7 @@ sub save_event {
     #update content
     if ($found > 0) {
         $entry = series_events::save_content($config, $entry);
+        takeovers::lock_event($config, $params->{event_id});     # von Hand geändert: kein automatischer Abgleich mehr
         for my $key (keys %$entry) {
             $event->{$key} = $entry->{$key};
         }

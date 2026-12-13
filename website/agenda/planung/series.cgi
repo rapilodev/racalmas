@@ -27,6 +27,7 @@ use localization();
 use series_events();
 use user_stats();
 use event_history();
+use takeovers();
 use DateTime();
 binmode STDOUT, ":utf8";
 
@@ -68,6 +69,7 @@ sub main {
         list_series => \&list_series,
         save_series => \&save_series,
         create_series => \&save_series,
+        create_takeover_series => \&create_takeover_series,
         delete_series => \&delete_series,
         assign_event => \&assign_event,
         unassign_event => \&unassign_event,
@@ -684,6 +686,58 @@ sub preview_rebuild_episodes {
     };
 }
 
+# POST series.cgi action=create_takeover_series  source_project_id, source_studio_id, source_series_id
+#      [series_name, title]
+# Neue Sendereihe im aktuellen Studio als Übernahme einer anderen: die Vorlage der Quelle wird einmalig kopiert,
+# danach pflegt jedes Studio seine Sendereihe selbst. Die Quelle bleibt gespeichert; neue Sendepläne der
+# Sendereihe übernehmen voreingestellt von ihr (series-schedule.cgi, lib/calcms/takeovers.pm).
+# Rechte: create_series und die Übernahme-Rechte in Quelle und Ziel.
+sub create_takeover_series {
+    my ($config, $request) = @_;
+    my $params = $request->{params}->{checked};
+    uac::require_permission($request, 'create_series');
+    ParamError->throw(error => "missing $_") for
+        uac::missing($params, 'project_id', 'studio_id', 'source_project_id', 'source_studio_id', 'source_series_id');
+
+    my $entry = { uac::set($params, 'project_id', 'studio_id', 'source_project_id', 'source_studio_id', 'source_series_id') };
+    takeovers::check_source($config, $request->{user}, $entry);
+    my ($source) = @{ series::get($config, {
+        project_id => $entry->{source_project_id},
+        studio_id  => $entry->{source_studio_id},
+        series_id  => $entry->{source_series_id},
+    }) };
+    ExistError->throw(error => 'source series not found') unless $source;
+    ParamError->throw(error => 'single events cannot be taken over as a series') if $source->{has_single_events};
+
+    # Vorlage der Quelle (nicht: Zuordnung, Vorgänger, Einzelsendungen, Zeitstempel)
+    for my $attr (qw(series_name title excerpt content html_content topic program image category
+                     default_duration live archive_url podcast_url count_episodes content_format)) {
+        $entry->{$attr} = $source->{$attr} if defined $source->{$attr};
+    }
+    for my $attr ('series_name', 'title') {
+        $entry->{$attr} = $params->{$attr} if ($params->{$attr} // '') ne '';
+    }
+    ParamError->throw(error => 'missing series_name') unless ($entry->{series_name} // '') ne '';
+    $entry->{modified_by} = $request->{user};
+
+    InsertError->throw(error => 'insert, entry already exists')
+        if @{ series::get($config, { uac::set($entry, 'project_id', 'studio_id', 'series_name', 'title') }) };
+
+    local $config->{access}->{write} = 1;
+    my $series_id = series::insert($config, $entry);
+    InsertError->throw(error => 'could not insert series') unless defined $series_id;
+    $entry->{series_id} = $series_id;
+
+    user_stats::increase($config, 'create_series', {
+        uac::set($entry, 'project_id', 'studio_id', 'series_id'),
+        user => $request->{user}
+    });
+    return uac::json({
+        entry  => { uac::set($entry, 'project_id', 'studio_id', 'series_id') },
+        status => 'series created',
+    });
+}
+
 sub check_params {
     my ($config, $params) = @_;
     my $checked = {};
@@ -691,7 +745,7 @@ sub check_params {
     $checked->{action} = entry::element_of(
         $params->{action},
         [ qw(show_series list_series
-            create_series delete_series save_series
+            create_series create_takeover_series delete_series save_series
             assign_event unassign_event reassign_event
             preview_rebuild_episodes
             set_rebuild_episodes
@@ -707,7 +761,8 @@ sub check_params {
         'exclude',
         'event_id',      'weekday',
         'week_of_month', 'month',
-        'nextDay',       'predecessor_id'
+        'nextDay',       'predecessor_id',
+        'source_project_id', 'source_studio_id', 'source_series_id'
     ]);
 
     if (defined $checked->{series_id}) {
@@ -749,9 +804,3 @@ sub check_params {
     }
     return $checked;
 }
-
-
-
-
-
-

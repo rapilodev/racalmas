@@ -19,6 +19,11 @@
         <sprite-icon name="add"></sprite-icon><TMPL_VAR .loc.label_add_schedule>
     </button>
     </TMPL_IF>
+    <TMPL_IF has_takeovers><TMPL_IF .allow.create_event>
+    <button id="sync-takeovers" type="button">
+        <sprite-icon name="rerun"></sprite-icon><TMPL_VAR .loc.button_sync_takeovers>
+    </button>
+    </TMPL_IF></TMPL_IF>
     <TMPL_INCLUDE schedule-tools.html>
 </div>
 

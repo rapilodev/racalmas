@@ -17,6 +17,139 @@ function initSeriesScheduleForm(form) {
     showDateTimePicker(form.querySelector('input.datetimepicker.start'));
     showDatePicker(form.querySelector('input.datetimepicker.end'));
     initScheduleForm(form, SERIES_SCHEDULE_OPTIONS);
+    form.querySelector('button.choose-source')?.addEventListener('click', () => chooseTakeoverSource(form));
+    form.querySelector('button.clear-source')?.addEventListener('click', () => setTakeoverSource(form, null));
+}
+
+/* Übernahme (lib/calcms/takeovers.pm): Quelle eines Sendeplans. Jeder Termin übernimmt die letzte
+   Erstsendung der Quelle (Text, Audio; kein Playout-Status). Quelle kann auch diese Sendereihe sein
+   (zeitversetzte Wiederholung). */
+function setTakeoverSource(form, source) {
+    const el = form.elements;
+    el.source_project_id.value = source?.project_id ?? '';
+    el.source_studio_id.value  = source?.studio_id ?? '';
+    el.source_series_id.value  = source?.series_id ?? '';
+    form.querySelector('.takeover-source').textContent = source?.label ?? tr('label_takeover_none');
+    form.querySelector('button.clear-source').hidden = !source;
+    form.querySelector('.cell.source_max_days').hidden = !source;
+    if (source && !el.source_max_days.value) el.source_max_days.value = 14;
+    form.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+// Dialog mit Projekt/Studio- und Sendereihen-Auswahl (select-series.cgi)
+async function chooseTakeoverSource(form) {
+    const el = form.elements;
+    const optionText = (id, value) => document.querySelector(`#dialog #${id} option[value="${CSS.escape(String(value))}"]`)?.textContent.trim() ?? '';
+    const apply = () => {
+        const project_id = $('#dialog #selectSeries #projectId').val();
+        const studio_id  = $('#dialog #selectSeries #studioId').val();
+        const series_id  = $('#dialog #takeoverSeriesId').val();
+        if (!(series_id > 0)) return showError(tr('label_no_series_selected'));
+        const label = [optionText('selectProjectStudio', `${project_id}_${studio_id}`), optionText('selectSeriesId', series_id)]
+            .filter(Boolean).join(' / ');
+        closeDialog();
+        setTakeoverSource(form, { project_id, studio_id, series_id, label });
+    };
+    const here = () => {
+        closeDialog();
+        const title = document.getElementById('content')?.title ?? '';
+        setTakeoverSource(form, { project_id: el.project_id.value, studio_id: el.studio_id.value,
+            series_id: el.series_id.value, label: tr('button_this_series') + (title ? ` (${title.replace(/^[^:]*:\s*/, '')})` : '') });
+    };
+    const dlg = showDialog({
+        title: escapeHtml(tr('title_choose_source')),
+        width: 'min(40rem, 94vw)',
+        content: `<p class="hint">${escapeHtml(tr('label_takeover_hint'))}</p><div id="takeover-source"></div>`
+            + `<input type="hidden" id="takeoverSeriesId" value="${escapeHtml(el.source_series_id.value || '-1')}">`,
+        buttons: {
+            [tr('button_choose_source')]: apply,
+            [tr('button_this_series')]: here,
+            [tr('button_cancel')]: closeDialog,
+        },
+    });
+    dlg.find('#buttons button').first().addClass('primary');
+    await loadHtmlFragment({
+        url: 'select-series.cgi?' + new URLSearchParams({
+            project_id: getProjectId(), studio_id: getStudioId(),
+            p_id: el.source_project_id.value || getProjectId(),
+            s_id: el.source_studio_id.value || getStudioId(),
+            series_id: el.source_series_id.value || '',
+            resultElemId: 'takeoverSeriesId', selectProjectStudio: 1, selectSeries: 1,
+        }).toString(),
+        target: '#dialog #takeover-source',
+    });
+    $('#dialog #selectSeries').removeClass('panel');
+}
+
+// Dialog "Übernahmen abgleichen": Vorschau je Termin, Auswahl, beliebig oft wiederholbar
+var TAKEOVER_ACTIONS = ['create', 'update', 'audio'];
+async function syncTakeovers() {
+    const ids = () => ({ project_id: getProjectId(), studio_id: getStudioId(), series_id: getUrlParameter('series_id') });
+    const days = [7, 14, 28, 56];
+    const dlg = showDialog({
+        title: escapeHtml(tr('button_sync_takeovers')),
+        width: 'min(60rem, 96vw)',
+        content: `<p class="hint">${escapeHtml(tr('label_takeover_hint'))}</p>
+            <div class="takeover-options">
+              <label>${escapeHtml(tr('label_takeover_days'))}
+                <select id="takeover-days">${days.map(d => `<option value="${d}"${d === 14 ? ' selected' : ''}>${escapeHtml(tr('label_takeover_next_days', d))}</option>`).join('')}</select>
+              </label>
+              <label><input type="checkbox" id="takeover-force"> ${escapeHtml(tr('label_takeover_force'))}</label>
+            </div>
+            <div id="takeover-plan"></div>`,
+        buttons: {
+            [tr('button_apply_takeovers')]: () => apply(),
+            [tr('button_close')]: closeDialog,
+        },
+    });
+    const applyButton = dlg.find('#buttons button').get(0);
+    applyButton.classList.add('primary');
+    const q = sel => document.querySelector('#dialog ' + sel);
+
+    const actionOf = (item, force) => force && item.source && ['locked', 'ok', 'manual', 'audio'].includes(item.action) ? 'update' : item.action;
+    let items = [];
+    const render = () => {
+        const force = q('#takeover-force').checked;
+        const rows = items.map(item => {
+            const action = actionOf(item, force);
+            const can = TAKEOVER_ACTIONS.includes(action);
+            const src = item.source ? `${DTF.datetime(item.source.start)} · ${escapeHtml(item.source.title ?? '')}` : '–';
+            return `<tr class="takeover-${action}">
+                <td><input type="checkbox" value="${escapeHtml(item.key)}"${can ? ' checked' : ' disabled'}></td>
+                <td>${DTF.datetime(item.start)}</td>
+                <td>${src}</td>
+                <td>${escapeHtml(tr('label_takeover_action_' + action))}${item.audio && can ? ` <span class="badge">${escapeHtml(tr('label_takeover_audio'))}</span>` : ''}</td>
+            </tr>`;
+        }).join('');
+        q('#takeover-plan').innerHTML = items.length ? `<table class="list">
+            <thead><tr><th></th><th>${escapeHtml(tr('label_takeover_date'))}</th><th>${escapeHtml(tr('label_takeover_source_event'))}</th><th>${escapeHtml(tr('label_takeover_action'))}</th></tr></thead>
+            <tbody>${rows}</tbody></table>` : `<p class="empty">${escapeHtml(tr('label_takeover_empty'))}</p>`;
+        applyButton.disabled = !items.some(i => TAKEOVER_ACTIONS.includes(actionOf(i, force)));
+    };
+    const load = async () => {
+        const json = await postJson('series-schedule.cgi', { action: 'plan_takeovers', ...ids(), days: q('#takeover-days').value });
+        if (!json) return;
+        items = json.items ?? [];
+        render();
+        if (json.missing_permissions?.length) {
+            q('#takeover-plan').insertAdjacentHTML('afterbegin',
+                `<p class="hint-warn">${escapeHtml(tr('label_takeover_missing_permissions', json.missing_permissions.join(', ')))}</p>`);
+            applyButton.disabled = true;
+        }
+    };
+    const apply = async () => {
+        const keys = [...document.querySelectorAll('#dialog #takeover-plan input:checked')].map(c => c.value);
+        if (!keys.length) return;
+        const json = await postJson('series-schedule.cgi', { action: 'apply_takeovers', ...ids(),
+            days: q('#takeover-days').value, keys: keys.join(','), force: q('#takeover-force').checked ? 1 : 0 });
+        if (!json) return;
+        showInfo(tr('label_takeover_result', json.created, json.updated, json.audio));
+        if (json.failed?.length) showWarn(tr('label_takeover_failed', json.failed.map(f => `${DTF.datetime(f.start)}: ${f.error}`).join('; ')));
+        await load();
+    };
+    q('#takeover-days').addEventListener('change', load);
+    q('#takeover-force').addEventListener('change', render);
+    await load();
 }
 
 // Dialog "Sendeplan hinzufügen" mit dem Formular aus <template id="new-schedule-template">
@@ -51,6 +184,7 @@ window.calcms.init_series_schedule = async function(el) {
     if (schedules) applyHelpTexts('calcms_series_schedule', schedules);   // Hilfetexte als Tooltip
     initScheduleTools(document.getElementById('schedules'));
     document.getElementById('add-schedule')?.addEventListener('click', addSeriesSchedule);
+    document.getElementById('sync-takeovers')?.addEventListener('click', syncTakeovers);
 
     formatDates(document.getElementById('tabs-dates'));
     if (document.querySelector('table#schedule_table tbody tr')) {

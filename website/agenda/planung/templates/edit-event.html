@@ -48,6 +48,14 @@ document.addEventListener("DOMContentLoaded",
 <div class="msg warn" role="status"><TMPL_VAR loc.label_edit_lock></div>
 </TMPL_IF>
 
+<!-- Uebernahme (lib/calcms/takeovers.pm): Quelle; nach dem Speichern kein automatischer Abgleich mehr -->
+<TMPL_IF takeover_source_start>
+<div class="msg info" role="status">
+    <TMPL_VAR loc.label_takeover_of> <span class="fmt-datetime"><TMPL_VAR takeover_source_start></span> <TMPL_VAR takeover_source_title>.
+    <TMPL_IF takeover_locked><TMPL_VAR loc.label_takeover_locked><TMPL_ELSE><TMPL_VAR loc.label_takeover_unlocked></TMPL_IF>
+</div>
+</TMPL_IF>
+
 <!-- sidebar -->
 <div class="sidebar nav">
     <TMPL_IF series_id>

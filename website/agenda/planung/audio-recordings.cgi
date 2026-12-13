@@ -27,6 +27,7 @@ use audio_recordings();
 use series_events();
 use events();
 use audio();
+use takeovers();
 
 binmode STDOUT, ":utf8";
 
@@ -106,6 +107,10 @@ sub upload_recording {
             event_id => $params->{event_id},
             upload_status => 'uploaded'
         });
+        # Übernahmen dieser Sendung bekommen die Datei gleich mit (Rechte des Nutzers im Ziel-Studio);
+        # ein Fehler darf den Upload nicht scheitern lassen
+        eval { takeovers::sync_audio_from_source($config, $user, $params->{event_id}); 1 }
+            or print STDERR "takeover audio sync failed: $@\n";
     }
 
     if ($params->{error} ne '') {
@@ -174,9 +179,13 @@ sub delete_recording {
     ConfigError->throw(error => "audio dir '$targetDir' does not exist")
         unless -d $targetDir;
     my $file = $targetDir . '/' . $params->{path};
-    ConfigError->throw(error => "Cannot delete audio file '$file', file does not exist\n")
-        unless -e $file;
-    delete_file($file);
+
+    # Die Datei kann von Uebernahmen/Wiederholungen mitgenutzt werden (gleicher Pfad, andere Sendung):
+    # dann nur den Eintrag dieser Sendung entfernen, die Datei bleibt fuer die anderen.
+    my $users = audio_recordings::get($config, { path => $params->{path} }) // [];
+    my $shared = grep { $_->{event_id} != $params->{event_id} } @$users;
+    delete_file($file) if !$shared && -e $file;
+
     local $config->{access}->{write} = 1;
     $audioRecordings = audio_recordings::delete($config, {
         project_id => $params->{project_id},
@@ -455,5 +464,3 @@ sub check_params {
     $checked->{upload} = $params->{upload};
     return $checked;
 }
-
-

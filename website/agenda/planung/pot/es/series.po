@@ -516,3 +516,99 @@ msgstr "Volver a la serie"
 
 msgid "button_studio_timeslots"
 msgstr "Franjas del estudio"
+
+msgid "label_takeover_source"
+msgstr "Retransmisión de"
+
+msgid "label_takeover_none"
+msgstr "ninguna (programas propios)"
+
+msgid "button_choose_source"
+msgstr "Elegir origen"
+
+msgid "button_clear_source"
+msgstr "sin retransmisión"
+
+msgid "label_takeover_max_days"
+msgstr "días atrás como máximo"
+
+msgid "hint_takeover_max_days"
+msgstr "El programa retransmitido puede estar como máximo tantos días antes de la fecha."
+
+msgid "label_takeover"
+msgstr "Retransmisión"
+
+msgid "button_sync_takeovers"
+msgstr "Sincronizar retransmisiones"
+
+msgid "title_choose_source"
+msgstr "Origen de la retransmisión"
+
+msgid "button_this_series"
+msgstr "esta serie"
+
+msgid "label_takeover_days"
+msgstr "Periodo"
+
+msgid "label_takeover_next_days"
+msgstr "próximos {0} días"
+
+msgid "label_takeover_force"
+msgstr "sobrescribir también los programas cambiados o creados a mano"
+
+msgid "label_takeover_missing_permissions"
+msgstr "Te faltan permisos para la retransmisión: {0}"
+
+msgid "label_takeover_action_create"
+msgstr "se creará"
+
+msgid "label_takeover_action_update"
+msgstr "se sincronizará"
+
+msgid "label_takeover_action_audio"
+msgstr "se añadirá el audio"
+
+msgid "label_takeover_action_ok"
+msgstr "actualizado"
+
+msgid "label_takeover_action_locked"
+msgstr "cambiado a mano"
+
+msgid "label_takeover_action_manual"
+msgstr "programa sin retransmisión"
+
+msgid "label_takeover_action_no_source"
+msgstr "ningún programa adecuado del origen"
+
+msgid "label_takeover_audio"
+msgstr "con audio"
+
+msgid "label_takeover_result"
+msgstr "{0} creados, {1} sincronizados, {2}× audio retransmitido"
+
+msgid "label_takeover_failed"
+msgstr "No retransmitido: {0}"
+
+msgid "label_takeover_empty"
+msgstr "No hay fechas de retransmisión en este periodo."
+
+msgid "label_takeover_hint"
+msgstr "Cada fecha retransmite la última primera emisión del origen con texto y audio, pero sin estado de playout. El origen también puede ser esta serie (reposición diferida). La sincronización se puede repetir tantas veces como haga falta."
+
+msgid "label_takeover_date"
+msgstr "Fecha"
+
+msgid "label_takeover_source_event"
+msgstr "Origen"
+
+msgid "label_takeover_action"
+msgstr "Acción"
+
+msgid "button_apply_takeovers"
+msgstr "Sincronizar"
+
+msgid "label_no_series_selected"
+msgstr "Selecciona una serie."
+
+msgid "label_create_as_takeover"
+msgstr "crear como retransmisión de otra serie (se copia la plantilla)"

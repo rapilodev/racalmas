@@ -516,3 +516,99 @@ msgstr "Retour à la série"
 
 msgid "button_studio_timeslots"
 msgstr "Créneaux du studio"
+
+msgid "label_takeover_source"
+msgstr "Reprise de"
+
+msgid "label_takeover_none"
+msgstr "aucune (émissions propres)"
+
+msgid "button_choose_source"
+msgstr "Choisir la source"
+
+msgid "button_clear_source"
+msgstr "pas de reprise"
+
+msgid "label_takeover_max_days"
+msgstr "jours en arrière au plus"
+
+msgid "hint_takeover_max_days"
+msgstr "L’émission reprise peut se trouver au plus ce nombre de jours avant la date."
+
+msgid "label_takeover"
+msgstr "Reprise"
+
+msgid "button_sync_takeovers"
+msgstr "Synchroniser les reprises"
+
+msgid "title_choose_source"
+msgstr "Source de la reprise"
+
+msgid "button_this_series"
+msgstr "cette série"
+
+msgid "label_takeover_days"
+msgstr "Période"
+
+msgid "label_takeover_next_days"
+msgstr "{0} prochains jours"
+
+msgid "label_takeover_force"
+msgstr "écraser aussi les émissions modifiées ou créées à la main"
+
+msgid "label_takeover_missing_permissions"
+msgstr "Il te manque des droits pour la reprise : {0}"
+
+msgid "label_takeover_action_create"
+msgstr "sera créée"
+
+msgid "label_takeover_action_update"
+msgstr "sera synchronisée"
+
+msgid "label_takeover_action_audio"
+msgstr "l’audio sera ajouté"
+
+msgid "label_takeover_action_ok"
+msgstr "à jour"
+
+msgid "label_takeover_action_locked"
+msgstr "modifiée à la main"
+
+msgid "label_takeover_action_manual"
+msgstr "émission sans reprise"
+
+msgid "label_takeover_action_no_source"
+msgstr "aucune émission correspondante de la source"
+
+msgid "label_takeover_audio"
+msgstr "avec audio"
+
+msgid "label_takeover_result"
+msgstr "{0} créées, {1} synchronisées, {2}× audio repris"
+
+msgid "label_takeover_failed"
+msgstr "Non repris : {0}"
+
+msgid "label_takeover_empty"
+msgstr "Aucune date de reprise dans cette période."
+
+msgid "label_takeover_hint"
+msgstr "Chaque date reprend la dernière première diffusion de la source avec texte et audio, mais sans statut de playout. La source peut aussi être cette série (rediffusion décalée). La synchronisation peut être répétée autant de fois que nécessaire."
+
+msgid "label_takeover_date"
+msgstr "Date"
+
+msgid "label_takeover_source_event"
+msgstr "Source"
+
+msgid "label_takeover_action"
+msgstr "Action"
+
+msgid "button_apply_takeovers"
+msgstr "Synchroniser"
+
+msgid "label_no_series_selected"
+msgstr "Veuillez sélectionner une série."
+
+msgid "label_create_as_takeover"
+msgstr "créer comme reprise d’une autre série (le modèle est copié)"

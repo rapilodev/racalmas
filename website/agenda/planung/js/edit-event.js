@@ -408,6 +408,7 @@ function loadHelpTexts () {
 window.calcms??={};
 window.calcms.init_edit_event = async function(el) {
     await loadLocalization();
+    document.querySelectorAll('.msg .fmt-datetime').forEach(e => formatDates(e.parentElement));   // Hinweis Übernahme
     showDateTimePicker('#start_date');
     onDateModified();
     $('input[type="checkbox"]').click( function() {

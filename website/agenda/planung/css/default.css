@@ -932,6 +932,15 @@ form.schedule-form.select-to-edit.selected { cursor: auto; }
 #content form.schedule-form.is-past { opacity: .7; }
 .sidebar #hidden-count[hidden], .msg[hidden] { display: none; }
 #dialog form.schedule-form { margin: 0; text-align: left; }   /* "Studiozeit hinzufügen" */
+/* Übernahme (Sendepläne der Sendereihen, js/series-schedule.js) */
+form.schedule-form .cell.takeover { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); }
+form.schedule-form .cell.takeover label { flex-basis: 100%; }
+form.schedule-form .cell.source_max_days input { width: 6rem; }
+form.schedule-form.is-exclude .cell.takeover, form.schedule-form.is-exclude .cell.source_max_days { display: none; }
+#dialog .takeover-option { margin: var(--space-sm) 0; }
+#dialog .takeover-options { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); margin-bottom: var(--space-md); }
+#dialog #takeover-plan tr.takeover-ok, #dialog #takeover-plan tr.takeover-locked,
+#dialog #takeover-plan tr.takeover-manual, #dialog #takeover-plan tr.takeover-no_source { color: var(--c-text-muted); }
 /* Sendungs-Editor, Dialog "Wiederholung uebernehmen": Quelle waehlen (js/edit-event.js) */
 #dialog fieldset.rerun-source { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-lg); border: 0; padding: 0; margin: 0 0 var(--space-md); }
 #dialog fieldset.rerun-source label { display: inline-flex; align-items: center; gap: var(--space-xs); cursor: pointer; }

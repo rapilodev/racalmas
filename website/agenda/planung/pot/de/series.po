@@ -516,3 +516,101 @@ msgstr "Zur Sendereihe"
 
 msgid "button_studio_timeslots"
 msgstr "Studiozeiten"
+
+
+
+msgid "label_takeover_source"
+msgstr "Übernahme von"
+
+msgid "label_takeover_none"
+msgstr "keine (eigene Sendungen)"
+
+msgid "button_choose_source"
+msgstr "Quelle wählen"
+
+msgid "button_clear_source"
+msgstr "keine Übernahme"
+
+msgid "label_takeover_max_days"
+msgstr "höchstens Tage zurück"
+
+msgid "hint_takeover_max_days"
+msgstr "Die übernommene Sendung darf höchstens so viele Tage vor dem Termin liegen."
+
+msgid "label_takeover"
+msgstr "Übernahme"
+
+msgid "button_sync_takeovers"
+msgstr "Übernahmen abgleichen"
+
+msgid "title_choose_source"
+msgstr "Quelle der Übernahme"
+
+msgid "button_this_series"
+msgstr "diese Sendereihe"
+
+msgid "label_takeover_days"
+msgstr "Zeitraum"
+
+msgid "label_takeover_next_days"
+msgstr "nächste {0} Tage"
+
+msgid "label_takeover_force"
+msgstr "auch von Hand geänderte oder angelegte Sendungen überschreiben"
+
+msgid "label_takeover_missing_permissions"
+msgstr "Dir fehlen Rechte für die Übernahme: {0}"
+
+msgid "label_takeover_action_create"
+msgstr "wird angelegt"
+
+msgid "label_takeover_action_update"
+msgstr "wird abgeglichen"
+
+msgid "label_takeover_action_audio"
+msgstr "Audio wird ergänzt"
+
+msgid "label_takeover_action_ok"
+msgstr "aktuell"
+
+msgid "label_takeover_action_locked"
+msgstr "von Hand geändert"
+
+msgid "label_takeover_action_manual"
+msgstr "Sendung ohne Übernahme"
+
+msgid "label_takeover_action_no_source"
+msgstr "keine passende Sendung der Quelle"
+
+msgid "label_takeover_audio"
+msgstr "mit Audio"
+
+msgid "label_takeover_result"
+msgstr "{0} angelegt, {1} abgeglichen, {2}× Audio übernommen"
+
+msgid "label_takeover_failed"
+msgstr "Nicht übernommen: {0}"
+
+msgid "label_takeover_empty"
+msgstr "Keine Termine mit Übernahme in diesem Zeitraum."
+
+msgid "label_takeover_hint"
+msgstr "Jeder Termin übernimmt die letzte Erstsendung der Quelle mit Text und Audio, aber ohne Playout-Status. Die Quelle kann auch diese Sendereihe sein (zeitversetzte Wiederholung). Der Abgleich lässt sich beliebig oft wiederholen."
+
+msgid "label_takeover_date"
+msgstr "Termin"
+
+msgid "label_takeover_source_event"
+msgstr "Quelle"
+
+msgid "label_takeover_action"
+msgstr "Aktion"
+
+msgid "button_apply_takeovers"
+msgstr "Abgleichen"
+
+msgid "label_no_series_selected"
+msgstr "Bitte eine Sendereihe auswählen."
+
+msgid "label_create_as_takeover"
+msgstr "als Übernahme einer anderen Sendereihe anlegen (Vorlage wird kopiert)"

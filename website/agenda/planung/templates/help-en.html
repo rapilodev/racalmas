@@ -110,6 +110,19 @@ To cancel a scheduled date, add a schedule with the "exception" checkbox. Except
 
 Events that have already been created remain when you change or delete a schedule later.
 
+=== Takeovers and delayed reruns
+
+A schedule can take over events from a **source**: another series, also from another studio or project, or this series itself (e.g. on Tuesdays at 8 am the latest show from Thursday).
+
+* In the schedule, choose the source under "Takeover from" and set how many days back it may be at most.
+* Each date takes over the **latest first broadcast of the source** before it, with text, image and audio. The playout status is not taken over.
+* "Sync takeovers" shows for a period what will be created or updated and carries it out. The sync can be repeated any number of times without creating events twice.
+* If audio is uploaded to the source later, the takeovers get it right away.
+* Changing and saving a takeover in the editor ends the automatic sync for this event. In the sync it can be taken over again with "also overwrite events changed …".
+* You need the required permissions in both series (read in the source; create, edit and audio in the target).
+
+When adding a new series it can be created directly **as a takeover** of another one: the template is copied, and new schedules take over from this source by default.
+
 == Members
 
 Members can edit all events of the series. You can choose from the users with rights in the studio.
