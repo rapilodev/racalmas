@@ -1,0 +1,234 @@
+msgid "region"
+msgstr "fr"
+
+msgid "title"
+msgstr "Planning du personnel"
+
+msgid "button_create"
+msgstr "Créer"
+
+msgid "button_edit"
+msgstr "Modifier"
+
+msgid "button_cancel"
+msgstr "Annuler"
+
+msgid "button_save_schedule"
+msgstr "Enregistrer"
+
+msgid "button_delete_schedule"
+msgstr "Supprimer"
+
+msgid "button_add_schedule"
+msgstr "Ajouter"
+
+msgid "schedule_start"
+msgstr "Début"
+
+msgid "schedule_end"
+msgstr "répéter jusqu’au"
+
+msgid "duration"
+msgstr "Durée"
+
+msgid "duration_in_minutes"
+msgstr "Durée en minutes"
+
+msgid "schedule_title"
+msgstr "Qui"
+
+msgid "schedule_type"
+msgstr "Fonction"
+
+msgid "frequency"
+msgstr "fréquence"
+
+msgid "frequency_days"
+msgstr "tous les x jours"
+
+msgid "exception"
+msgstr "Exception"
+
+msgid "week_of_month"
+msgstr "Semaine"
+
+msgid "weekday"
+msgstr "Jour de la semaine"
+
+msgid "period_type"
+msgstr "Répétition"
+
+msgid "period_type_single"
+msgstr "aucune"
+
+msgid "period_type_days"
+msgstr "intervalle fixe"
+
+msgid "period_type_week_of_month"
+msgstr "semaine du mois"
+
+msgid "schedule"
+msgstr "Plan"
+
+msgid "minutes"
+msgstr "minutes"
+
+msgid "hour"
+msgstr "heure"
+
+msgid "hours"
+msgstr "heures"
+
+msgid "day"
+msgstr "Jour"
+
+msgid "days"
+msgstr "jours"
+
+msgid "week"
+msgstr "semaine"
+
+msgid "weeks"
+msgstr "semaines"
+
+msgid "weekly"
+msgstr "hebdomadaire"
+
+msgid "month"
+msgstr "Mois"
+
+msgid "months"
+msgstr "mensuel"
+
+msgid "from"
+msgstr "de"
+
+msgid "till"
+msgstr "à"
+
+msgid "modified"
+msgstr "modifié"
+
+msgid "added"
+msgstr "ajouté"
+
+msgid "at"
+msgstr "le"
+
+msgid "by"
+msgstr "par"
+
+msgid "unit"
+msgstr "en"
+
+msgid "choose_free"
+msgstr "au choix"
+
+msgid "every"
+msgstr "tous les"
+
+msgid "every_month"
+msgstr "fréquence"
+
+msgid "every_time"
+msgstr "chaque fois"
+
+msgid "every_2nd_time"
+msgstr "une fois sur 2"
+
+msgid "every_3rd_time"
+msgstr "une fois sur 3"
+
+msgid "every_4th_time"
+msgstr "une fois sur 4"
+
+msgid "week_1st"
+msgstr "premier"
+
+msgid "week_2nd"
+msgstr "deuxième"
+
+msgid "week_3rd"
+msgstr "troisième"
+
+msgid "week_4th"
+msgstr "quatrième"
+
+msgid "week_5th"
+msgstr "cinquième"
+
+msgid "monday"
+msgstr "lundi"
+
+msgid "tuesday"
+msgstr "mardi"
+
+msgid "wednesday"
+msgstr "mercredi"
+
+msgid "thursday"
+msgstr "jeudi"
+
+msgid "friday"
+msgstr "vendredi"
+
+msgid "saturday"
+msgstr "samedi"
+
+msgid "sunday"
+msgstr "dimanche"
+
+
+
+
+
+msgid "label_calendar"
+msgstr "Calendrier"
+
+msgid "hint_worktime"
+msgstr "Les horaires de travail (p. ex. technique, permanences) sont planifiés comme les plans de diffusion et affichés dans le calendrier."
+
+msgid "label_schedules"
+msgstr "Plans"
+
+msgid "label_no_schedule"
+msgstr "Pas encore de plan."
+
+msgid "label_work_dates"
+msgstr "Dates à venir"
+
+msgid "label_no_work_dates"
+msgstr "Aucune date à venir."
+
+msgid "label_date"
+msgstr "Date"
+
+msgid "label_time"
+msgstr "Heure"
+
+msgid "label_starting"
+msgstr "à partir du {0}"
+
+msgid "label_until"
+msgstr "jusqu’au {0}"
+
+msgid "label_no_end"
+msgstr "sans fin"
+
+msgid "label_new_schedule"
+msgstr "nouveau plan"
+
+msgid "label_missing_start"
+msgstr "Veuillez indiquer un début."
+
+msgid "nextDay"
+msgstr "jour suivant"
+
+msgid "label_schedule_saved"
+msgstr "Plan enregistré"
+
+msgid "label_schedule_deleted"
+msgstr "Plan supprimé"
+
+msgid "label_remove_schedule"
+msgstr "Ajouter une exception"

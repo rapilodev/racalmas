@@ -1,0 +1,35 @@
+msgid "label_events"
+msgstr "Émissions"
+
+msgid "label_comments"
+msgstr "Commentaires"
+
+msgid "label_no_comments_found"
+msgstr "aucun commentaire trouvé"
+
+msgid "label_depth"
+msgstr "Profondeur"
+
+msgid "label_date"
+msgstr "Date"
+
+msgid "label_time"
+msgstr "Heure"
+
+msgid "label_author"
+msgstr "Auteur"
+
+msgid "label_content"
+msgstr "Contenu"
+
+msgid "label_status_show"
+msgstr "publier"
+
+msgid "label_status_hide"
+msgstr "dépublier"
+
+msgid "label_status_read"
+msgstr "marquer comme lu"
+
+msgid "label_status_unread"
+msgstr "marquer comme non lu"

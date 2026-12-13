@@ -1,0 +1,518 @@
+msgid "region"
+msgstr "fr"
+
+msgid "title"
+msgstr "Rôles"
+
+msgid "button_cancel"
+msgstr "Annuler"
+
+msgid "button_delete"
+msgstr "Supprimer"
+
+msgid "button_save"
+msgstr "Enregistrer"
+
+msgid "label_name"
+msgstr "Nom"
+
+msgid "label_level"
+msgstr "Rang"
+
+msgid "label_role"
+msgstr "Rôle"
+
+msgid "label_create_download"
+msgstr "Créer des liens vers les enregistrements"
+
+msgid "label_read_event"
+msgstr "Afficher les émissions"
+
+msgid "label_create_event"
+msgstr "Créer des émissions"
+
+msgid "label_create_event_of_series"
+msgstr "Créer des émissions pour les séries dont on est membre"
+
+msgid "label_delete_event"
+msgstr "Supprimer des émissions"
+
+msgid "label_update_event_field_content"
+msgstr "Modifier des émissions"
+
+msgid "label_update_event_field_description"
+msgstr "Modifier la description de l’émission"
+
+msgid "label_update_event_field_episode"
+msgstr "Modifier l’épisode"
+
+msgid "label_update_event_field_excerpt"
+msgstr "Modifier l’extrait"
+
+msgid "label_update_event_field_excerpt_extension"
+msgstr "Compléter l’extrait"
+
+msgid "label_update_event_field_image"
+msgstr "Modifier l’image de l’émission"
+
+msgid "label_update_event_field_title"
+msgstr "Modifier le titre de l’émission"
+
+msgid "label_update_event_field_title_extension"
+msgstr "Compléter le titre de l’émission"
+
+msgid "label_update_event_field_topic"
+msgstr "Modifier les sujets actuels"
+
+msgid "label_update_event_field_podcast_url"
+msgstr "Modifier l’URL du podcast"
+
+msgid "label_update_event_field_archive_url"
+msgstr "Modifier l’URL d’archive"
+
+msgid "label_update_event_field_content_format"
+msgstr "Définir le format wiki"
+
+msgid "label_create_event_from_schedule"
+msgstr "Créer des émissions à partir du plan"
+
+msgid "label_update_event_of_others"
+msgstr "Modifier toutes les émissions"
+
+msgid "label_update_event_of_series"
+msgstr "Modifier les émissions des séries dont on est membre"
+
+msgid "label_update_event_status_archived"
+msgstr "Modifier le statut archivé"
+
+msgid "label_update_event_status_live"
+msgstr "Modifier le statut en direct"
+
+msgid "label_update_event_status_playout"
+msgstr "Modifier le statut playout"
+
+msgid "label_update_event_status_published"
+msgstr "Publier des émissions"
+
+msgid "label_update_event_status_rerun"
+msgstr "Modifier le statut rediffusion"
+
+msgid "label_update_event_status_draft"
+msgstr "Modifier le statut brouillon"
+
+msgid "label_update_event_status_disable_event_sync"
+msgstr "Bloquer l’import Google"
+
+msgid "label_update_event_time"
+msgstr "Modifier la date et l’heure des émissions"
+
+msgid "label_read_image"
+msgstr "Afficher les images"
+
+msgid "label_create_image"
+msgstr "Téléverser des images"
+
+msgid "label_update_image_others"
+msgstr "Modifier les images des autres"
+
+msgid "label_delete_image_others"
+msgstr "Supprimer les images des autres"
+
+msgid "label_update_image_own"
+msgstr "Modifier ses images"
+
+msgid "label_delete_image_own"
+msgstr "Supprimer ses images"
+
+msgid "label_read_role"
+msgstr "Afficher les rôles"
+
+msgid "label_update_role"
+msgstr "Définir les rôles"
+
+msgid "label_read_schedule"
+msgstr "Afficher la planification"
+
+msgid "label_update_schedule"
+msgstr "Planifier des émissions"
+
+msgid "label_delete_schedule"
+msgstr "Supprimer la planification"
+
+msgid "label_read_series"
+msgstr "Afficher les séries"
+
+msgid "label_update_series"
+msgstr "Modifier les séries"
+
+msgid "label_create_series"
+msgstr "Créer une série"
+
+msgid "label_delete_series"
+msgstr "Supprimer une série"
+
+msgid "label_scan_series_events"
+msgstr "Importer une série"
+
+msgid "label_assign_series_member"
+msgstr "Ajouter des utilisateurs à une série"
+
+msgid "label_assign_series_events"
+msgstr "Attribuer une émission à une série"
+
+msgid "label_remove_series_member"
+msgstr "Retirer des utilisateurs d’une série"
+
+msgid "label_update_series_template"
+msgstr "Modifier le modèle d’une série"
+
+msgid "label_read_studio"
+msgstr "Afficher le studio"
+
+msgid "label_update_studio"
+msgstr "Modifier le studio"
+
+msgid "label_create_studio"
+msgstr "Créer un studio"
+
+msgid "label_delete_studio"
+msgstr "Supprimer un studio"
+
+msgid "label_read_studio_timeslot_schedule"
+msgstr "Afficher les créneaux du studio"
+
+msgid "label_update_studio_timeslot_schedule"
+msgstr "Modifier les créneaux du studio"
+
+msgid "label_read_project"
+msgstr "Afficher le projet"
+
+msgid "label_update_project"
+msgstr "Modifier le projet"
+
+msgid "label_create_project"
+msgstr "Créer un projet"
+
+msgid "label_delete_project"
+msgstr "Supprimer un projet"
+
+msgid "label_assign_project_studio"
+msgstr "Ajouter un studio au projet"
+
+msgid "label_read_user"
+msgstr "Afficher les utilisateurs"
+
+msgid "label_update_user"
+msgstr "Modifier les utilisateurs"
+
+msgid "label_disable_user"
+msgstr "Désactiver des utilisateurs"
+
+msgid "label_create_user"
+msgstr "Créer des utilisateurs"
+
+msgid "label_delete_user"
+msgstr "Supprimer des utilisateurs"
+
+msgid "label_read_user_role"
+msgstr "Afficher les droits des utilisateurs"
+
+msgid "label_update_user_role"
+msgstr "Modifier les droits des utilisateurs"
+
+msgid "label_read_changes"
+msgstr "Afficher les modifications"
+
+msgid "label_undo_changes"
+msgstr "Annuler des modifications"
+
+msgid "label_read_user_stats"
+msgstr "Afficher les statistiques des utilisateurs"
+
+msgid "label_update_event_after_day"
+msgstr "Modifier une émission passée après plus d’un jour"
+
+msgid "label_update_event_after_week"
+msgstr "Modifier une émission passée après plus d’une semaine"
+
+msgid "label_read_comment"
+msgstr "Lire les commentaires"
+
+msgid "label_update_comment_status_lock"
+msgstr "Bloquer les commentaires"
+
+msgid "label_update_comment_status_read"
+msgstr "Marquer les commentaires comme lus"
+
+msgid "label_upload_audio_recordings"
+msgstr "Téléverser une préproduction"
+
+msgid "label_delete_audio_recordings"
+msgstr "Supprimer une préproduction"
+
+msgid "label_read_playout"
+msgstr "Afficher le playout"
+
+msgid "label_edit_help_texts"
+msgstr "Modifier les textes d’aide"
+
+msgid "button_add_role"
+msgstr "Créer un rôle"
+
+msgid "title_new_role"
+msgstr "Nouveau rôle"
+
+msgid "title_edit_role"
+msgstr "Modifier le rôle : {0}"
+
+msgid "title_view_role"
+msgstr "Rôle : {0}"
+
+msgid "label_admin"
+msgstr "Admin du studio"
+
+msgid "label_admin_flag"
+msgstr "Admin du studio (a tous les droits dans ce studio)"
+
+msgid "hint_admin"
+msgstr "Les admins du studio ont toujours tous les droits ; la sélection ci-dessous ne s’applique que sans l’indicateur admin."
+
+msgid "label_users_count"
+msgstr "{0} utilisateurs"
+
+msgid "label_roles_count"
+msgstr "{0} rôles"
+
+msgid "label_no_roles"
+msgstr "Il n’y a pas encore de rôle pour ce studio."
+
+msgid "label_copy_from"
+msgstr "Reprendre les droits de …"
+
+msgid "label_copied"
+msgstr "Droits repris de «{0}» – marqués dans le tableau, pas encore enregistrés."
+
+msgid "hint_global_only"
+msgstr "Effectif uniquement pour les admins globaux ; non attribué par les rôles."
+
+msgid "hint_not_grantable"
+msgstr "Tu n’as pas toi-même ce droit et ne peux donc pas l’attribuer."
+
+msgid "label_role_created"
+msgstr "Rôle créé"
+
+msgid "label_role_deleted"
+msgstr "Rôle supprimé"
+
+msgid "ask_delete_role"
+msgstr "Supprimer le rôle «{0}»"
+
+msgid "error_not_allowed"
+msgstr "Seuls les admins gèrent les rôles."
+
+msgid "error_role_not_found"
+msgstr "Rôle introuvable."
+
+msgid "error_role_level"
+msgstr "Tu ne peux pas attribuer ou modifier des rôles de ton niveau ou au-dessus."
+
+msgid "error_name_missing"
+msgstr "Veuillez indiquer un nom."
+
+msgid "error_name_exists"
+msgstr "Un rôle «{0}» existe déjà dans ce studio."
+
+msgid "error_too_long"
+msgstr "{0} peut contenir au plus {1} caractères."
+
+msgid "error_level_invalid"
+msgstr "Le niveau doit être un nombre de 0 à 99."
+
+msgid "error_permission_unknown"
+msgstr "Droit inconnu : {0}"
+
+msgid "error_role_in_use"
+msgstr "Le rôle «{0}» est encore attribué à {1} utilisateurs et ne peut pas être supprimé."
+
+msgid "group_event"
+msgstr "Émissions"
+
+msgid "group_event_status"
+msgstr "Publication"
+
+msgid "group_series"
+msgstr "Séries"
+
+msgid "group_comment"
+msgstr "Commentaires"
+
+msgid "group_image"
+msgstr "Images"
+
+msgid "group_audio"
+msgstr "Audio et playout"
+
+msgid "group_user"
+msgstr "Utilisateurs"
+
+msgid "group_role"
+msgstr "Rôles et droits"
+
+msgid "group_other"
+msgstr "Autres"
+
+msgid "group_event_hint"
+msgstr "Voir, créer, déplacer et supprimer des émissions"
+
+msgid "group_event_content"
+msgstr "Contenu des émissions"
+
+msgid "group_event_content_hint"
+msgstr "Quels champs d’une émission peuvent être modifiés"
+
+msgid "group_event_status_hint"
+msgstr "Statut d’une émission : brouillon, publiée, en direct, rediffusion …"
+
+msgid "group_series_hint"
+msgstr "Gérer les séries et leurs modèles"
+
+msgid "group_series_team"
+msgstr "Équipe de rédaction"
+
+msgid "group_series_team_hint"
+msgstr "Qui est attribué à une série comme membre"
+
+msgid "group_planning"
+msgstr "Planification"
+
+msgid "group_planning_hint"
+msgstr "Plan de diffusion, créneaux des studios, attribution des émissions aux séries"
+
+msgid "group_image_hint"
+msgstr "Téléverser et modifier des images – les siennes et celles des autres"
+
+msgid "group_audio_hint"
+msgstr "Préproductions, enregistrements et playout"
+
+msgid "group_comment_hint"
+msgstr "Lire et modérer les commentaires des auditeurs"
+
+msgid "group_user_hint"
+msgstr "Créer, modifier et désactiver des comptes, voir les statistiques"
+
+msgid "group_role_hint"
+msgstr "Modifier les rôles et les attribuer aux utilisateurs"
+
+msgid "group_structure"
+msgstr "Projet et studio"
+
+msgid "group_structure_hint"
+msgstr "lire les données de base ; seuls les admins globaux les modifient"
+
+msgid "group_other_hint"
+msgstr "Historique des modifications et textes d’aide"
+
+msgid "label_only_diff"
+msgstr "Afficher seulement les différences"
+
+msgid "button_save_changes"
+msgstr "Enregistrer les modifications"
+
+msgid "button_discard"
+msgstr "Annuler"
+
+msgid "label_changed_roles"
+msgstr "{0} rôles modifiés"
+
+msgid "label_no_changes"
+msgstr "Aucune modification non enregistrée"
+
+msgid "hint_matrix"
+msgstr "Les rôles sont gérés uniquement par les admins. La case d’une ligne de domaine définit tous les droits du domaine. Glisser les en-têtes de colonne pour changer l’ordre : à gauche est plus élevé. Qui gère les membres n’attribue que des rôles à droite de son rôle de gestion."
+
+msgid "label_no_match"
+msgstr "Aucun droit ne correspond à la recherche."
+
+msgid "label_no_diff"
+msgstr "Tous les rôles ont ici les mêmes droits."
+
+msgid "label_saved_roles"
+msgstr "{0} rôles enregistrés"
+
+msgid "ask_discard"
+msgstr "Annuler les modifications non enregistrées ?"
+
+msgid "label_changed_role"
+msgstr "1 rôle modifié"
+
+msgid "label_saved_role"
+msgstr "1 rôle enregistré"
+
+msgid "hint_admin_roles"
+msgstr "Les admins du studio ont toujours tous les droits et ne figurent donc pas dans le tableau :"
+
+
+
+
+
+
+
+
+
+
+
+msgid "hint_drag_role"
+msgstr "Glisser pour changer l’ordre (le rang)"
+
+msgid "button_move_up"
+msgstr "vers la gauche (plus élevé)"
+
+msgid "button_move_down"
+msgstr "vers la droite (plus bas)"
+
+msgid "hint_expand"
+msgstr "Déplier ou replier le domaine"
+
+msgid "button_create_defaults"
+msgstr "Créer les rôles par défaut"
+
+msgid "hint_create_defaults"
+msgstr "Crée Administration, Programmation et Rédaction avec des niveaux par défaut. À adapter ensuite."
+
+msgid "label_defaults_created"
+msgstr "Rôles par défaut créés"
+
+msgid "hint_new_role_position"
+msgstr "Les nouveaux rôles commencent tout à droite (rang le plus bas)."
+
+msgid "error_too_many_roles"
+msgstr "Un studio peut avoir au plus 99 rôles."
+
+msgid "error_order_invalid"
+msgstr "Ordre invalide. Veuillez recharger la page."
+
+msgid "error_has_roles"
+msgstr "Le studio a déjà des rôles."
+
+msgid "group_members"
+msgstr "Membres"
+
+msgid "group_members_hint"
+msgstr "voir ou gérer (créer, attribuer des rôles)"
+
+msgid "label_read_members"
+msgstr "Voir les membres"
+
+msgid "label_manage_members"
+msgstr "Gérer les membres (créer, modifier, désactiver des utilisateurs, attribuer des rôles inférieurs à ce rôle)"
+
+
+
+msgid "label_notify_events"
+msgstr "Rappeler aux rédactions (e-mail aux membres d’une série)"
+
+msgid "role"
+msgstr "Rôle"
+
+msgid "level"
+msgstr "Niveau"

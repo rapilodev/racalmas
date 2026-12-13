@@ -1,0 +1,77 @@
+msgid "save_button"
+msgstr "enregistrer"
+
+msgid "delete_button"
+msgstr "supprimer"
+
+msgid "table"
+msgstr "Table"
+
+msgid "column"
+msgstr "colonne"
+
+
+
+
+msgid "title"
+msgstr "Textes d’aide"
+
+msgid "button_search"
+msgstr "Rechercher"
+
+msgid "label_only_empty"
+msgstr "seulement les champs sans texte"
+
+msgid "hint_page"
+msgstr "Les textes d’aide apparaissent comme info-bulle sur les champs des éditeurs d’émissions et de séries. Ils s’appliquent à tous les projets et studios dans la langue «{0}». Un texte vide supprime le texte d’aide."
+
+msgid "label_changed"
+msgstr "{0} champ(s) modifié(s)"
+
+msgid "label_no_changes"
+msgstr "aucune modification"
+
+msgid "button_save_changes"
+msgstr "Enregistrer les modifications"
+
+msgid "button_discard"
+msgstr "annuler"
+
+msgid "ask_discard"
+msgstr "Annuler toutes les modifications non enregistrées ?"
+
+msgid "label_saved"
+msgstr "{0} texte(s) d’aide enregistré(s)"
+
+msgid "label_fallback"
+msgstr "Texte d’une autre langue : {0}"
+
+msgid "label_empty"
+msgstr "aucun texte d’aide"
+
+msgid "label_no_match"
+msgstr "Aucun champ correspondant."
+
+msgid "error_not_allowed"
+msgstr "Seuls les administrateurs globaux modifient les textes d’aide."
+
+msgid "error_field_unknown"
+msgstr "Champ inconnu."
+
+msgid "error_too_long"
+msgstr "Le texte est trop long (au plus {0} caractères)."
+
+msgid "section_calcms_events"
+msgstr "Émissions"
+
+msgid "section_calcms_series"
+msgstr "Séries"
+
+msgid "section_calcms_series_schedule"
+msgstr "Plan de diffusion d’une série"
+
+msgid "label_image"
+msgstr "Image"
+
+msgid "label_unsaved"
+msgstr "modifications non enregistrées"

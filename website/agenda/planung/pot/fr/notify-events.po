@@ -1,0 +1,122 @@
+msgid "title"
+msgstr "Rappeler aux rédactions leurs émissions"
+
+msgid "button_send"
+msgstr "Envoyer le rappel"
+
+msgid "button_send_again"
+msgstr "renvoyer"
+
+msgid "button_prepare"
+msgstr "préparer"
+
+msgid "button_close"
+msgstr "fermer"
+
+msgid "subject"
+msgstr "Objet"
+
+msgid "to"
+msgstr "Destinataires"
+
+msgid "from"
+msgstr "Expéditeur"
+
+msgid "body"
+msgstr "Texte"
+
+msgid "label_days"
+msgstr "Période"
+
+msgid "label_day"
+msgstr "jour suivant"
+
+msgid "label_days_n"
+msgstr "{0} prochains jours"
+
+msgid "label_only_open"
+msgstr "seulement non encore rappelées"
+
+msgid "hint_page"
+msgstr "Émissions à partir d’aujourd’hui. Les membres de la série sont présélectionnés ; «+ Destinataire» ajoute d’autres utilisateurs de ce studio. Le texte proposé est envoyé ; «Modifier le texte» permet de le changer avant."
+
+msgid "label_not_sent"
+msgstr "pas encore rappelée"
+
+msgid "label_sent"
+msgstr "rappelée le {0} par {1}"
+
+msgid "label_times"
+msgstr "{0}×"
+
+msgid "label_live"
+msgstr "en direct"
+
+msgid "label_preproduced"
+msgstr "préproduit"
+
+msgid "label_playout"
+msgstr "en playout"
+
+msgid "label_no_recipient"
+msgstr "La série n’a aucun membre avec adresse e-mail."
+
+msgid "label_no_email"
+msgstr "Sans adresse e-mail, ne reçoivent pas de rappel : {0}"
+
+msgid "label_copy_sender"
+msgstr "reçoit une copie, les réponses y sont envoyées"
+
+msgid "label_copy_me"
+msgstr "Copie pour moi ({0})"
+
+msgid "label_sent_ok"
+msgstr "Rappel envoyé"
+
+msgid "ask_send_again"
+msgstr "Un rappel a déjà été envoyé pour cette émission le {0}. Renvoyer quand même ?"
+
+msgid "label_no_events"
+msgstr "Aucune émission dans cette période."
+
+msgid "error_not_allowed"
+msgstr "L’envoi de rappels nécessite le droit «Rappeler aux rédactions»."
+
+msgid "error_event_not_found"
+msgstr "L’émission est introuvable."
+
+msgid "error_recipient"
+msgstr "Veuillez choisir au moins un destinataire."
+
+msgid "error_subject"
+msgstr "Veuillez indiquer un objet de 200 caractères au plus."
+
+msgid "error_content"
+msgstr "Veuillez indiquer un texte (10000 caractères au plus)."
+
+msgid "error_no_sender"
+msgstr "event_sender_email manque dans la configuration."
+
+msgid "mail_greeting"
+msgstr "Bonjour {0},"
+
+msgid "mail_and"
+msgstr "et"
+
+msgid "mail_all"
+msgstr "à tous"
+
+msgid "mail_reminder"
+msgstr "petit rappel : le {0}, {1} à {2}, la prochaine émission de «{3}» est diffusée."
+
+msgid "mail_regards"
+msgstr "Cordialement"
+
+msgid "button_edit_text"
+msgstr "Modifier le texte"
+
+msgid "label_add_recipient"
+msgstr "+ Destinataire"
+
+msgid "error_recipient_invalid"
+msgstr "Les destinataires doivent être membres de la série ou utilisateurs de ce studio avec une adresse e-mail."

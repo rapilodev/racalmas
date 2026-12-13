@@ -1,0 +1,110 @@
+# Plaene verlaengern, sortieren und Filter "vergangene ausblenden"
+# (templates/schedule-tools.html, js/schedule-tools.js, extend-schedules.cgi)
+
+msgid "extend_button_extend_timeslots"
+msgstr "Prolonger les créneaux du studio"
+
+msgid "extend_button_extend_series"
+msgstr "Prolonger les plans de diffusion"
+
+msgid "extend_button_extend"
+msgstr "Prolonger"
+
+msgid "extend_hint_extend_timeslots"
+msgstr "Tous les créneaux de studio qui se terminent le jour choisi reçoivent une nouvelle date de fin – dans tous les studios du projet que tu peux modifier. Les dates sont créées comme lors de l’enregistrement, les dates de diffusion des séries de ces studios sont recalculées."
+
+msgid "extend_hint_extend_series"
+msgstr "Tous les plans de diffusion de ce studio qui se terminent le jour choisi reçoivent une nouvelle date de fin. Les dates de diffusion sont recréées comme lors de l’enregistrement, mais uniquement dans les créneaux du studio."
+
+msgid "extend_label_end"
+msgstr "Date de fin actuelle"
+
+msgid "extend_label_new_end"
+msgstr "Nouvelle date de fin"
+
+msgid "extend_label_count_timeslots"
+msgstr "{0} créneaux de studio"
+
+msgid "extend_label_count_series"
+msgstr "{0} plans de diffusion"
+
+msgid "extend_label_no_end_dates"
+msgstr "aucun plan avec date de fin"
+
+msgid "extend_label_nothing_to_extend"
+msgstr "Aucun plan avec cette date de fin."
+
+msgid "extend_label_select_all"
+msgstr "tout sélectionner"
+
+msgid "extend_label_studio"
+msgstr "Studio"
+
+msgid "extend_label_series"
+msgstr "Série"
+
+msgid "extend_label_schedule"
+msgstr "Plan"
+
+msgid "extend_label_exception"
+msgstr "Exception"
+
+msgid "extend_label_daily"
+msgstr "quotidien"
+
+msgid "extend_label_weekly"
+msgstr "hebdomadaire"
+
+msgid "extend_label_every_weeks"
+msgstr "toutes les {0} semaines"
+
+msgid "extend_label_every_days"
+msgstr "tous les {0} jours"
+
+msgid "extend_label_every_nth_month"
+msgstr "chaque {0}e mois"
+
+msgid "extend_label_timeslots_until"
+msgstr "Les créneaux de ce studio ne vont que jusqu’au {0}. Les dates de diffusion ultérieures seront créées dès que les créneaux du studio seront prolongés – cela se fait automatiquement."
+
+msgid "extend_label_no_timeslots"
+msgstr "Ce studio n’a pas de créneaux. Les dates de diffusion ne seront pas créées – veuillez d’abord créer des créneaux de studio."
+
+msgid "extend_label_extended_timeslots"
+msgstr "{0} créneaux prolongés jusqu’au {1}, {2} dates créées ; {3} dates de diffusion recalculées dans {4} séries."
+
+msgid "extend_label_extended_series"
+msgstr "{0} plans de diffusion ({1} séries) prolongés jusqu’au {2}, {3} dates de diffusion créées."
+
+msgid "extend_label_dates_outside"
+msgstr "{0} dates de diffusion sont en dehors des créneaux du studio et n’ont pas été créées."
+
+msgid "extend_label_sort"
+msgstr "Tri"
+
+msgid "extend_label_sort_end"
+msgstr "par date de fin"
+
+msgid "extend_label_sort_start"
+msgstr "par début"
+
+msgid "extend_label_hide_past"
+msgstr "Masquer le passé"
+
+msgid "extend_label_hidden_count"
+msgstr "{0} masqués"
+
+msgid "extend_error_end"
+msgstr "Veuillez choisir la date de fin actuelle."
+
+msgid "extend_error_new_end"
+msgstr "Veuillez indiquer une nouvelle date de fin."
+
+msgid "extend_error_new_end_before"
+msgstr "La nouvelle date de fin doit être postérieure à l’actuelle."
+
+msgid "extend_error_new_end_too_far"
+msgstr "La nouvelle date de fin peut être au plus {0} ans après l’actuelle."
+
+msgid "extend_error_nothing_selected"
+msgstr "Veuillez sélectionner au moins un plan."

@@ -1,0 +1,149 @@
+msgid "region"
+msgstr "fr"
+
+msgid "title"
+msgstr "Projets"
+
+msgid "button_cancel"
+msgstr "Annuler"
+
+msgid "button_add_project"
+msgstr "Créer un projet"
+
+msgid "button_create"
+msgstr "Créer"
+
+msgid "button_save"
+msgstr "Enregistrer"
+
+msgid "button_delete"
+msgstr "Supprimer"
+
+msgid "label_name"
+msgstr "Identifiant"
+
+msgid "label_title"
+msgstr "Titre"
+
+msgid "label_subtitle"
+msgstr "Sous-titre"
+
+msgid "label_start_date"
+msgstr "Début"
+
+msgid "label_end_date"
+msgstr "Fin"
+
+msgid "label_image"
+msgstr "Logo"
+
+msgid "label_email"
+msgstr "E-mail"
+
+msgid "label_studios"
+msgstr "Studios"
+
+msgid "label_tab_project"
+msgstr "Projet"
+
+msgid "title_new_project"
+msgstr "Nouveau projet"
+
+msgid "title_edit_project"
+msgstr "Modifier le projet : {0}"
+
+msgid "title_view_project"
+msgstr "Projet : {0}"
+
+msgid "label_current_project"
+msgstr "projet actuel"
+
+msgid "label_status_planned"
+msgstr "planifié"
+
+msgid "label_status_active"
+msgstr "actif"
+
+msgid "label_status_ended"
+msgstr "terminé"
+
+msgid "label_no_studios"
+msgstr "aucun studio"
+
+msgid "label_no_projects"
+msgstr "Il n’y a pas encore de projet."
+
+msgid "label_no_match"
+msgstr "Aucun projet ne correspond à la recherche."
+
+msgid "label_projects_count"
+msgstr "{0} projets"
+
+msgid "label_projects_hidden"
+msgstr "{0} terminés masqués"
+
+msgid "label_show_past"
+msgstr "Afficher les projets terminés"
+
+msgid "label_series_count"
+msgstr "{0} séries"
+
+msgid "hint_studios"
+msgstr "Studios qui appartiennent à ce projet."
+
+msgid "hint_studio_locked"
+msgstr "A des séries ou des émissions dans ce projet et ne peut pas être retiré."
+
+msgid "label_project_created"
+msgstr "Projet créé"
+
+msgid "label_project_deleted"
+msgstr "Projet supprimé"
+
+msgid "ask_delete_project"
+msgstr "Supprimer le projet «{0}»"
+
+msgid "error_not_allowed"
+msgstr "Tu n’as pas le droit de faire cela."
+
+msgid "error_project_not_found"
+msgstr "Projet introuvable."
+
+msgid "error_name_missing"
+msgstr "Veuillez indiquer un identifiant."
+
+msgid "error_title_missing"
+msgstr "Veuillez indiquer un titre."
+
+msgid "error_name_exists"
+msgstr "Un projet avec l’identifiant «{0}» existe déjà."
+
+msgid "error_too_long"
+msgstr "{0} peut contenir au plus {1} caractères."
+
+msgid "error_email_invalid"
+msgstr "L’adresse e-mail n’est pas valide."
+
+msgid "error_date_invalid"
+msgstr "{0} : veuillez indiquer une date valide."
+
+msgid "error_dates_missing"
+msgstr "Veuillez indiquer le début et la fin."
+
+msgid "error_date_order"
+msgstr "La fin ne doit pas être avant le début."
+
+msgid "error_studio_unknown"
+msgstr "Studio inconnu."
+
+msgid "error_delete_current"
+msgstr "Le projet actuellement choisi ne peut pas être supprimé."
+
+msgid "error_project_has_studios"
+msgstr "Des studios sont encore attribués à ce projet. Veuillez d’abord les retirer."
+
+msgid "label_events_count"
+msgstr "{0} émissions"
+
+msgid "error_studio_in_use"
+msgstr "Le studio «{0}» ne peut pas être retiré : {1} séries et {2} émissions de ce projet en dépendent."

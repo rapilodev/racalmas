@@ -1,0 +1,201 @@
+msgid "region"
+msgstr "fr"
+
+msgid "title"
+msgstr "Utilisateurs"
+
+msgid "button_cancel"
+msgstr "Annuler"
+
+msgid "button_add_user"
+msgstr "Ajouter un utilisateur"
+
+msgid "label_name"
+msgstr "Login"
+
+msgid "label_full_name"
+msgstr "Nom complet"
+
+msgid "label_email"
+msgstr "E-mail"
+
+msgid "label_password"
+msgstr "Mot de passe"
+
+msgid "label_password2"
+msgstr "Confirmer le mot de passe"
+
+msgid "button_create_user"
+msgstr "Créer"
+
+msgid "label_disabled"
+msgstr "désactivé"
+
+msgid "button_edit_user"
+msgstr "Modifier"
+
+msgid "button_edit_roles"
+msgstr "Droits"
+
+msgid "button_delete_user"
+msgstr "Supprimer"
+
+msgid "button_save_user"
+msgstr "Enregistrer"
+
+msgid "button_assign_role"
+msgstr "Enregistrer les droits"
+
+msgid "button_search"
+msgstr "Rechercher"
+
+msgid "label_show_disabled"
+msgstr "Afficher les utilisateurs désactivés"
+
+msgid "label_roles"
+msgstr "Droits"
+
+msgid "label_no_roles"
+msgstr "Aucun droit dans ce studio"
+
+msgid "label_no_users"
+msgstr "Aucun utilisateur trouvé"
+
+msgid "label_users_count"
+msgstr "{0} utilisateurs"
+
+msgid "label_users_hidden"
+msgstr "{0} désactivés et masqués"
+
+msgid "title_edit_user"
+msgstr "Modifier l’utilisateur : {0}"
+
+msgid "title_new_user"
+msgstr "Créer un utilisateur"
+
+msgid "title_edit_roles"
+msgstr "Droits de {0}"
+
+msgid "hint_roles_scope"
+msgstr "Les rôles ne s’appliquent que dans ce studio."
+
+msgid "hint_role_locked"
+msgstr "n’est pas sous ton rôle de gestion"
+
+msgid "label_level"
+msgstr "Niveau"
+
+msgid "label_user_created"
+msgstr "L’utilisateur a été créé"
+
+msgid "label_user_deleted"
+msgstr "L’utilisateur a été supprimé"
+
+msgid "error_not_allowed"
+msgstr "Tu n’as pas le droit de faire cela."
+
+msgid "error_user_not_found"
+msgstr "Cet utilisateur n’est pas disponible ici."
+
+msgid "error_role_unknown"
+msgstr "Ce rôle n’appartient pas à ce studio."
+
+msgid "error_role_level"
+msgstr "Le rôle «{0}» ou l’utilisateur n’est pas sous ton rôle de gestion."
+
+msgid "error_name_invalid"
+msgstr "Le login ne peut contenir que des lettres, chiffres et . _ @ - (2 à 30 caractères)."
+
+msgid "error_name_exists"
+msgstr "Ce login est déjà pris."
+
+msgid "error_email_invalid"
+msgstr "Veuillez saisir une adresse e-mail valide."
+
+msgid "error_email_exists"
+msgstr "Cette adresse e-mail est déjà utilisée."
+
+msgid "error_full_name_invalid"
+msgstr "Le nom complet peut contenir au plus 30 caractères."
+
+msgid "error_password_invalid"
+msgstr "Le mot de passe n’est pas assez sûr : {0}"
+
+msgid "error_password_mismatch"
+msgstr "Les mots de passe ne correspondent pas."
+
+msgid "error_self_action"
+msgstr "Ce n’est pas possible avec ton propre compte."
+
+msgid "label_show_others"
+msgstr "Afficher d’autres utilisateurs (sans droits dans ce studio)"
+
+msgid "label_admin_global"
+msgstr "Admin global"
+
+msgid "label_admin_project"
+msgstr "Admin du projet"
+
+msgid "label_tab_account"
+msgstr "Compte"
+
+msgid "label_series"
+msgstr "Séries"
+
+msgid "label_single_events"
+msgstr "Émissions uniques"
+
+msgid "hint_admin_global"
+msgstr "Admin global (défini dans config.cgi) : a tous les droits partout."
+
+msgid "hint_admin_project"
+msgstr "Admin de ce projet : a tous les droits dans tous les studios du projet."
+
+msgid "title_view_user"
+msgstr "Utilisateur : {0}"
+
+msgid "button_close"
+msgstr "Fermer"
+
+msgid "button_show_user_stats"
+msgstr "Statistiques des utilisateurs"
+
+msgid "button_show_active_users"
+msgstr "Utilisateurs actifs"
+
+
+
+msgid "label_admin_studio"
+msgstr "Admin du studio"
+
+msgid "hint_admin_studio"
+msgstr "Admin de ce studio : a tous les droits ici et n’a pas besoin de rôles."
+
+msgid "label_studio_admin"
+msgstr "Admin de ce studio"
+
+msgid "label_project_admin"
+msgstr "Admin de ce projet"
+
+msgid "hint_admin_switches"
+msgstr "Les admins ont tous les droits dans leur périmètre et n’ont pas besoin de rôles."
+
+msgid "hint_lock_own"
+msgstr "On ne peut pas modifier ses propres rôles."
+
+msgid "hint_lock_rank"
+msgstr "Cet utilisateur est au même niveau ou au-dessus de ton rôle de gestion."
+
+msgid "hint_lock_global"
+msgstr "Les admins globaux sont définis uniquement dans la configuration."
+
+msgid "error_own_roles"
+msgstr "On ne peut pas modifier ses propres rôles."
+
+msgid "error_name_reserved"
+msgstr "Ce nom est réservé aux admins globaux."
+
+
+
+msgid "button_show_users"
+msgstr "Utilisateurs"

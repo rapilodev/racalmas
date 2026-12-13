@@ -1,0 +1,5 @@
+msgid "region"
+msgstr "fr"
+
+msgid "toc"
+msgstr "Sommaire"

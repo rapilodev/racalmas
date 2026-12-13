@@ -1,0 +1,103 @@
+msgid "region"
+msgstr "fr"
+
+msgid "title"
+msgstr "Studios"
+
+msgid "button_cancel"
+msgstr "Annuler"
+
+msgid "button_add_studio"
+msgstr "Ajouter un studio"
+
+msgid "button_create"
+msgstr "Créer"
+
+msgid "button_save"
+msgstr "Enregistrer"
+
+msgid "button_delete"
+msgstr "Supprimer"
+
+msgid "label_name"
+msgstr "Nom"
+
+msgid "label_description"
+msgstr "Description"
+
+msgid "label_location"
+msgstr "ID"
+
+msgid "label_image"
+msgstr "Logo"
+
+msgid "label_stream"
+msgstr "URL du flux"
+
+msgid "title_new_studio"
+msgstr "Nouveau studio"
+
+msgid "title_edit_studio"
+msgstr "Modifier le studio : {0}"
+
+msgid "title_view_studio"
+msgstr "Studio : {0}"
+
+msgid "label_current_studio"
+msgstr "studio actuel"
+
+msgid "label_other_projects"
+msgstr "aussi dans {0} autres projets"
+
+msgid "label_no_description"
+msgstr "Pas de description"
+
+msgid "label_no_studios"
+msgstr "Aucun studio n’est encore attribué à ce projet."
+
+msgid "label_no_match"
+msgstr "Aucun studio ne correspond à la recherche."
+
+msgid "label_studios_count"
+msgstr "{0} studios"
+
+msgid "label_saved"
+msgstr "Enregistré"
+
+msgid "label_studio_created"
+msgstr "Studio créé"
+
+msgid "label_studio_deleted"
+msgstr "Studio supprimé"
+
+msgid "label_studio_unassigned"
+msgstr "Studio retiré du projet (toujours présent dans d’autres projets)"
+
+msgid "ask_delete_studio"
+msgstr "Supprimer le studio «{0}»"
+
+msgid "ask_unassign_studio"
+msgstr "Retirer le studio «{0}» de ce projet (conservé dans {1} autres projets)"
+
+msgid "error_not_allowed"
+msgstr "Tu n’as pas le droit de faire cela."
+
+msgid "error_studio_not_found"
+msgstr "Le studio n’appartient pas à ce projet."
+
+msgid "error_name_missing"
+msgstr "Veuillez indiquer un nom."
+
+msgid "error_name_exists"
+msgstr "Un studio nommé «{0}» existe déjà."
+
+msgid "error_too_long"
+msgstr "{0} peut contenir au plus {1} caractères."
+
+msgid "error_stream_invalid"
+msgstr "L’URL du flux doit commencer par http:// ou https://."
+
+
+
+msgid "button_unassign"
+msgstr "Retirer"

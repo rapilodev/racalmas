@@ -1,0 +1,2 @@
+# Planung einer Sendereihe (series-schedule.cgi): die Texte stehen in series.po und extend-schedules.po;
+# diese Datei laedt die Seite ueber ihren Namen (loadLocalization) mit.

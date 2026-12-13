@@ -1,0 +1,74 @@
+msgid "title"
+msgstr "Créer les émissions planifiées"
+
+msgid "create_till"
+msgstr "Période"
+
+msgid "show_button"
+msgstr "Aperçu"
+
+msgid "create_button"
+msgstr "Créer"
+
+msgid "today"
+msgstr "Aujourd’hui"
+
+msgid "1week"
+msgstr "1 semaine"
+
+msgid "2week"
+msgstr "2 semaines"
+
+msgid "3week"
+msgstr "3 semaines"
+
+msgid "4week"
+msgstr "4 semaines"
+
+msgid "8week"
+msgstr "8 semaines"
+
+
+
+
+msgid "13week"
+msgstr "13 semaines"
+
+msgid "label_series"
+msgstr "Série"
+
+msgid "label_all_series"
+msgstr "toutes les séries"
+
+msgid "label_no_dates"
+msgstr "Aucune date ouverte dans cette période."
+
+msgid "label_select_all"
+msgstr "tout sélectionner"
+
+msgid "label_date"
+msgstr "Date"
+
+msgid "label_time"
+msgstr "Heure"
+
+msgid "label_failed"
+msgstr "Non créée"
+
+msgid "label_single_event"
+msgstr "Émission unique"
+
+msgid "label_stats"
+msgstr "{0} dates ouvertes du {1} au {2}"
+
+msgid "button_create_n"
+msgstr "Créer {0} émissions"
+
+msgid "ask_create"
+msgstr "Créer {0} émissions ?"
+
+msgid "label_created"
+msgstr "{0} émissions créées"
+
+msgid "label_created_failed"
+msgstr "{0} émissions créées, {1} non (voir la liste)"

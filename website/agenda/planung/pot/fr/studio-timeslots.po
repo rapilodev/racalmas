@@ -1,0 +1,275 @@
+msgid "region"
+msgstr "fr"
+
+msgid "title"
+msgstr "Créneaux du studio"
+
+msgid "tab_schedule"
+msgstr "Planification"
+
+msgid "tab_events"
+msgstr "Dates"
+
+msgid "button_create"
+msgstr "Créer"
+
+msgid "button_save"
+msgstr "Enregistrer"
+
+msgid "button_delete"
+msgstr "Supprimer"
+
+msgid "label_name"
+msgstr "Nom"
+
+msgid "label_start"
+msgstr "Heure de début"
+
+msgid "label_end"
+msgstr "Heure de fin"
+
+msgid "label_frequency"
+msgstr "Fréquence"
+
+msgid "label_update_until"
+msgstr "Valable jusqu’au"
+
+msgid "label_studio"
+msgstr "Studio"
+
+msgid "label_from"
+msgstr "de"
+
+msgid "label_till"
+msgstr "à"
+
+msgid "label_select_range"
+msgstr "Choisir la période"
+
+msgid "label_show_schedule"
+msgstr "Dates planifiées"
+
+msgid "daily"
+msgstr "quotidien"
+
+msgid "weekly"
+msgstr "hebdomadaire"
+
+msgid "every_two_weeks"
+msgstr "tous les 14 jours"
+
+msgid "every_four_weeks"
+msgstr "tous les 28 jours"
+
+msgid "every_month"
+msgstr "mensuel"
+
+msgid "schedule_start"
+msgstr "Début"
+
+msgid "schedule_end"
+msgstr "répéter jusqu’au"
+
+msgid "duration"
+msgstr "Durée"
+
+msgid "duration_in_minutes"
+msgstr "Durée en minutes"
+
+msgid "frequency"
+msgstr "fréquence"
+
+msgid "frequency_days"
+msgstr "tous les x jours"
+
+msgid "exception"
+msgstr "Exception"
+
+msgid "week_of_month"
+msgstr "Semaine"
+
+msgid "weekday"
+msgstr "Jour de la semaine"
+
+msgid "period_type"
+msgstr "Répétition"
+
+msgid "period_type_single"
+msgstr "aucune"
+
+msgid "period_type_days"
+msgstr "intervalle fixe"
+
+msgid "period_type_week_of_month"
+msgstr "semaine du mois"
+
+msgid "nextDay"
+msgstr "Nuit"
+
+msgid "minutes"
+msgstr "minutes"
+
+msgid "hour"
+msgstr "heure"
+
+msgid "hours"
+msgstr "heures"
+
+msgid "day"
+msgstr "Jour"
+
+msgid "days"
+msgstr "jours"
+
+msgid "daily"
+msgstr "quotidien"
+
+msgid "week"
+msgstr "semaine"
+
+msgid "weeks"
+msgstr "semaines"
+
+msgid "weekly"
+msgstr "hebdomadaire"
+
+msgid "month"
+msgstr "Mois"
+
+msgid "months"
+msgstr "mois"
+
+msgid "from"
+msgstr "de"
+
+msgid "till"
+msgstr "à"
+
+msgid "modified"
+msgstr "modifié"
+
+msgid "added"
+msgstr "ajouté"
+
+msgid "at"
+msgstr "le"
+
+msgid "by"
+msgstr "par"
+
+msgid "unit"
+msgstr "en"
+
+msgid "choose_free"
+msgstr "au choix"
+
+msgid "every"
+msgstr "tous les"
+
+msgid "every_month"
+msgstr "fréquence"
+
+msgid "every_time"
+msgstr "chaque fois"
+
+msgid "every_2nd_time"
+msgstr "une fois sur 2"
+
+msgid "every_3rd_time"
+msgstr "une fois sur 3"
+
+msgid "every_4th_time"
+msgstr "une fois sur 4"
+
+msgid "week_1st"
+msgstr "premier"
+
+msgid "week_2nd"
+msgstr "deuxième"
+
+msgid "week_3rd"
+msgstr "troisième"
+
+msgid "week_4th"
+msgstr "quatrième"
+
+msgid "week_5th"
+msgstr "cinquième"
+
+msgid "monday"
+msgstr "lundi"
+
+msgid "tuesday"
+msgstr "mardi"
+
+msgid "wednesday"
+msgstr "mercredi"
+
+msgid "thursday"
+msgstr "jeudi"
+
+msgid "friday"
+msgstr "vendredi"
+
+msgid "saturday"
+msgstr "samedi"
+
+msgid "sunday"
+msgstr "dimanche"
+
+
+
+
+msgid "button_add_schedule"
+msgstr "Ajouter"
+
+msgid "label_add_schedule"
+msgstr "Ajouter un créneau"
+
+msgid "button_save_schedule"
+msgstr "Enregistrer"
+
+msgid "button_delete_schedule"
+msgstr "Supprimer"
+
+msgid "label_no_schedule"
+msgstr "Pas encore de créneau."
+
+msgid "label_no_dates"
+msgstr "Aucune date cette année."
+
+msgid "label_starting"
+msgstr "à partir du {0}"
+
+msgid "label_until"
+msgstr "jusqu’au {0}"
+
+msgid "label_no_end"
+msgstr "sans fin"
+
+msgid "label_new_schedule"
+msgstr "nouveau créneau"
+
+msgid "label_missing_start"
+msgstr "Veuillez indiquer un début."
+
+msgid "label_schedule_saved"
+msgstr "Créneau enregistré"
+
+msgid "label_schedule_deleted"
+msgstr "Créneau supprimé"
+
+msgid "label_remove_schedule"
+msgstr "Ajouter une exception"
+
+msgid "label_end_time"
+msgstr "Fin"
+
+msgid "hint_end_time"
+msgstr "Heure ; pas après le début = le jour suivant"
+
+msgid "label_next_day"
+msgstr "jour suivant"
+
+msgid "label_not_in_project"
+msgstr "n’appartient pas au projet"

@@ -1,0 +1,20 @@
+msgid "login"
+msgstr "Connexion"
+
+msgid "logout"
+msgstr "Déconnexion"
+
+msgid "please_login"
+msgstr "Veuillez vous connecter"
+
+msgid "user"
+msgstr "Utilisateur"
+
+msgid "password"
+msgstr "Mot de passe"
+
+msgid "password_lost"
+msgstr "Mot de passe oublié ?"
+
+msgid "authentication_failed"
+msgstr "Échec de la connexion"

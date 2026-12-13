@@ -1,0 +1,241 @@
+msgid "region"
+msgstr "fr"
+
+msgid "selected_language"
+msgstr "fr"
+
+msgid "button_today"
+msgstr "Aujourd’hui"
+
+msgid "button_search"
+msgstr "🔍 Recherche"
+
+msgid "label_pin"
+msgstr "Épingler"
+
+msgid "label_month"
+msgstr "Mois"
+
+msgid "label_4_weeks"
+msgstr "4 semaines"
+
+msgid "label_2_weeks"
+msgstr "2 semaines"
+
+msgid "label_1_week"
+msgstr "1 semaine"
+
+msgid "label_day"
+msgstr "Jour"
+
+msgid "label_events"
+msgstr "Émissions"
+
+msgid "label_schedule"
+msgstr "Planification"
+
+msgid "label_worktime"
+msgstr "Service studio"
+
+msgid "label_descriptions"
+msgstr "Descriptions"
+
+msgid "label_playout"
+msgstr "Playout"
+
+msgid "label_no_markup"
+msgstr "aucun filtre"
+
+msgid "label_conflicts"
+msgstr "Conflits"
+
+msgid "label_rerun"
+msgstr "rediffusion"
+
+msgid "label_archived"
+msgstr "archivé"
+
+msgid "label_playout"
+msgstr "Playout"
+
+msgid "label_published"
+msgstr "publié"
+
+msgid "label_live"
+msgstr "Direct"
+
+msgid "label_disable_event_sync"
+msgstr "pas d’import Google"
+
+msgid "label_date"
+msgstr "Date"
+
+msgid "label_duration"
+msgstr "Durée"
+
+msgid "label_series"
+msgstr "Série"
+
+msgid "label_show_series"
+msgstr "Afficher la série"
+
+msgid "label_assign_event_series"
+msgstr "Attribuer l’émission à une série"
+
+msgid "button_assign_event_series"
+msgstr "Ajouter"
+
+msgid "button_edit_series"
+msgstr "Modifier la série"
+
+msgid "label_create_series"
+msgstr "Créer une série"
+
+msgid "button_create_series"
+msgstr "Créer"
+
+msgid "label_no_studio_selected"
+msgstr "Veuillez choisir un studio et réessayer"
+
+msgid "label_event_not_assigned_to_series"
+msgstr "Cette émission n’appartient encore à aucune série"
+
+msgid "label_schedule_series"
+msgstr "Inscrire la série au plan de diffusion"
+
+msgid "label_name"
+msgstr "Série"
+
+msgid "label_title"
+msgstr "Titre"
+
+msgid "label_subtitle"
+msgstr "Sous-titre"
+
+msgid "label_episode"
+msgstr "Épisode"
+
+msgid "label_rerun"
+msgstr "rediffusion"
+
+msgid "label_draft"
+msgstr "brouillon"
+
+msgid "button_cancel"
+msgstr "Annuler"
+
+msgid "single_events"
+msgstr "Émissions uniques"
+
+msgid "single_event"
+msgstr "Émission unique"
+
+msgid "label_start"
+msgstr "Début"
+
+msgid "label_end"
+msgstr "Fin"
+
+msgid "label_weekday"
+msgstr "JS"
+
+msgid "label_day_of_year"
+msgstr "JdA"
+
+msgid "id"
+msgstr "N°"
+
+msgid "label_edit_show"
+msgstr "Modifier l’émission"
+
+msgid "label_create_show"
+msgstr "Nouvelle émission"
+
+msgid "label_create_schedule"
+msgstr "Nouveau créneau"
+
+msgid "label_cal_nav_next"
+msgstr "suivant"
+
+msgid "label_cal_nav_prev"
+msgstr "précédent"
+
+msgid "label_no_events"
+msgstr "Aucune émission"
+
+msgid "label_day_start"
+msgstr "Début de la journée de diffusion"
+
+msgid "label_preproduced"
+msgstr "Préproduit"
+
+msgid "audio_too_long"
+msgstr "Audio trop long : {0} min au lieu de {1} min"
+
+msgid "audio_too_short"
+msgstr "Audio trop court : {0} min au lieu de {1} min"
+
+msgid "audio_no_file"
+msgstr "Aucun fichier audio"
+
+msgid "audio_wrong_file"
+msgstr "Mauvais fichier audio : {0}"
+
+msgid "audio_errors"
+msgstr "Problèmes"
+
+msgid "audio_replay_gain"
+msgstr "Normalisation du volume (Replay Gain)"
+
+msgid "audio_size"
+msgstr "Taille du fichier"
+
+msgid "audio_format"
+msgstr "Format du fichier"
+
+msgid "audio_library"
+msgstr "Archive audio"
+
+msgid "audio_path"
+msgstr "Emplacement"
+
+msgid "audio_updated_at"
+msgstr "Dernière vérification"
+
+msgid "audio_modified_at"
+msgstr "Dernière modification"
+
+msgid "label_select_studio"
+msgstr "Veuillez d’abord choisir un studio"
+
+msgid "label_period"
+msgstr "Période"
+
+msgid "label_comments"
+msgstr "Commentaires"
+
+msgid "button_assign"
+msgstr "Attribuer"
+
+msgid "button_close"
+msgstr "Fermer"
+
+msgid "button_delete"
+msgstr "Supprimer"
+
+
+
+msgid "label_free_slot"
+msgstr "Créneau libre"
+
+msgid "hint_free_slot"
+msgstr "Une émission unique peut être attribuée plus tard à une série dans l’éditeur d’émission via «Déplacer vers une autre série». Un plan de diffusion n’est nécessaire que pour planifier un schéma à l’avance."
+
+msgid "button_create_event"
+msgstr "Créer l’émission"
+
+msgid "button_create_schedule"
+msgstr "Créer un plan de diffusion"
+
+msgid "label_id"
+msgstr "N°"

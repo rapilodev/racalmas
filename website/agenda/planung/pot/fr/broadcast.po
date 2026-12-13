@@ -1,0 +1,208 @@
+
+msgid "region"
+msgstr "fr"
+
+msgid "title"
+msgstr "Modifier l’émission"
+
+msgid "button_edit_series"
+msgstr "Modifier la série"
+
+msgid "button_download"
+msgstr "Télécharger l’enregistrement"
+
+msgid "button_upload_audio"
+msgstr "Téléverser une préproduction"
+
+msgid "button_create"
+msgstr "Créer l’émission"
+
+msgid "button_save"
+msgstr "Enregistrer l’émission"
+
+msgid "button_delete"
+msgstr "Supprimer l’émission"
+
+msgid "button_apply"
+msgstr "Appliquer"
+
+msgid "button_unassign_event"
+msgstr "Retirer de la série"
+
+msgid "button_show_event"
+msgstr "Vue programme"
+
+msgid "button_show_changes"
+msgstr "Modifications"
+
+msgid "button_reminder"
+msgstr "Rappel"
+
+msgid "button_assign_series"
+msgstr "Déplacer vers une autre série"
+
+msgid "button_assign"
+msgstr "Attribuer"
+
+msgid "button_cancel"
+msgstr "Annuler"
+
+msgid "label_series"
+msgstr "Série"
+
+msgid "label_delete"
+msgstr "Supprimer l’émission"
+
+msgid "label_when"
+msgstr "Quand"
+
+msgid "label_status"
+msgstr "Statut"
+
+msgid "label_title"
+msgstr "Titre"
+
+msgid "label_title_extension"
+msgstr "Titre (rédaction)"
+
+msgid "label_excerpt"
+msgstr "Extrait"
+
+msgid "label_excerpt_extension"
+msgstr "Extrait (rédaction)"
+
+msgid "label_topics"
+msgstr "Sujets actuels"
+
+msgid "label_description"
+msgstr "Description"
+
+msgid "label_image"
+msgstr "Image"
+
+msgid "label_podcast_url"
+msgstr "URL du podcast"
+
+msgid "label_archive_url"
+msgstr "URL d’archive"
+
+msgid "label_start"
+msgstr "Début"
+
+msgid "label_duration"
+msgstr "Durée"
+
+msgid "label_end"
+msgstr "Fin"
+
+msgid "label_episode"
+msgstr "Épisode"
+
+msgid "label_live"
+msgstr "en direct"
+
+msgid "label_draft"
+msgstr "brouillon"
+
+msgid "label_published"
+msgstr "publié"
+
+msgid "label_playout"
+msgstr "en diffusion (playout)"
+
+msgid "label_archived"
+msgstr "archivé"
+
+msgid "label_rerun"
+msgstr "rediffusion"
+
+msgid "label_no_sync"
+msgstr "pas d’import Google"
+
+msgid "label_modified_at"
+msgstr "modifié le"
+
+msgid "label_modified_by"
+msgstr "par"
+
+msgid "label_content_format"
+msgstr "Langage wiki"
+
+msgid "label_content_format_markdown"
+msgstr "Markdown"
+
+msgid "label_content_format_creole"
+msgstr "Creole"
+
+msgid "button_event_list"
+msgstr "Afficher les émissions"
+
+msgid "button_copy_existing_event"
+msgstr "Remplacer par une ancienne émission"
+
+msgid "button_rerun"
+msgstr "Rediffusion de …"
+
+msgid "label_rerun"
+msgstr "rediffusion"
+
+msgid "label_rerun_select_old"
+msgstr "une ancienne émission de la même série"
+
+msgid "label_rerun_select_other"
+msgstr "une autre émission (sélection étendue)"
+
+msgid "label_select_event"
+msgstr "émission actuelle avec"
+
+msgid "label_overwrite_event"
+msgstr "Remplacer l’émission par"
+
+msgid "button_copy_event"
+msgstr "remplacer"
+
+msgid "button_delete_from_schedule"
+msgstr "Supprimer la date planifiée"
+
+msgid "single_events"
+msgstr "Dates uniques"
+
+msgid "single_event"
+msgstr "Date unique"
+
+msgid "label_edit_lock"
+msgstr "L’émission ne peut plus être modifiée, car elle a été diffusée il y a plus de deux semaines."
+
+msgid "label_events"
+msgstr "Émissions"
+
+msgid "label_comments"
+msgstr "Commentaires"
+
+msgid "label_excerpt_too_long"
+msgstr "L’extrait est trop long. Pour un texte plus long, veuillez utiliser le champ «Sujets actuels»."
+
+msgid "label_excerpt_extension_too_long"
+msgstr "L’extrait est trop long. Pour un texte plus long, veuillez utiliser le champ «Sujets actuels»."
+
+msgid "button_copy_to_clipboard"
+msgstr "Copier dans le presse-papiers"
+
+
+
+msgid "label_copied"
+msgstr "Copié dans le presse-papiers"
+
+
+
+msgid "label_no_event_selected"
+msgstr "Veuillez sélectionner une émission."
+
+msgid "label_no_series_selected"
+msgstr "Veuillez sélectionner une série."
+
+msgid "label_event_created"
+msgstr "Émission créée"
+
+msgid "button_upload"
+msgstr "Téléverser l’audio"

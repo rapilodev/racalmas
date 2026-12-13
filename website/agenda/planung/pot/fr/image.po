@@ -1,0 +1,125 @@
+msgid "region"
+msgstr "fr"
+
+msgid "tab_select"
+msgstr "Choisir"
+
+msgid "tab_edit"
+msgstr "Modifier"
+
+msgid "tab_upload"
+msgstr "Nouvelle image"
+
+msgid "button_upload_image"
+msgstr "Téléverser une image"
+
+msgid "button_search_image"
+msgstr "Rechercher une image"
+
+msgid "button_save_image"
+msgstr "Enregistrer l’image"
+
+msgid "button_delete_image"
+msgstr "Supprimer l’image"
+
+msgid "button_properties"
+msgstr "Propriétés"
+
+msgid "button_publish_image"
+msgstr "Publier l’image"
+
+msgid "button_depublish_image"
+msgstr "Dépublier l’image"
+
+msgid "label_warn_unknown_licence"
+msgstr "Indiquer la licence permet de publier l’image."
+
+msgid "label_name"
+msgstr "Nom"
+
+msgid "label_description"
+msgstr "Description"
+
+msgid "label_created_at"
+msgstr "créé le"
+
+msgid "label_created_by"
+msgstr "par"
+
+msgid "label_modified_at"
+msgstr "modifié le"
+
+msgid "label_modified_by"
+msgstr "par"
+
+msgid "label_link"
+msgstr "Lien éditeur"
+
+msgid "label_search_hits"
+msgstr "Résultats"
+
+msgid "label_author"
+msgstr "Auteur"
+
+msgid "label_licence"
+msgstr "Licence"
+
+msgid "label_public"
+msgstr "publié"
+
+msgid "label_file"
+msgstr "Fichier"
+
+msgid "label_name_required"
+msgstr "Veuillez remplir ce champ"
+
+msgid "label_licence_required"
+msgstr "L’image ne peut pas être publiée sans auteur ni licence"
+
+msgid "label_mandatory_field"
+msgstr "veuillez remplir ce champ"
+
+msgid "label_mandatory_field_licence"
+msgstr "Indiquer la licence permet de publier l’image"
+
+msgid "label_assign_to_event"
+msgstr "Utiliser cette image pour l’émission"
+
+msgid "label_assign_to_broadcast"
+msgstr "Utiliser cette image pour l’émission"
+
+msgid "label_assign_to_series"
+msgstr "Utiliser cette image pour la série"
+
+msgid "label_assign_to_studio"
+msgstr "Utiliser cette image pour le studio"
+
+msgid "label_assign_to_project"
+msgstr "Utiliser cette image pour le projet"
+
+msgid "label_assign_to_projects"
+msgstr "Utiliser cette image pour le projet"
+
+msgid "label_filter_studio"
+msgstr "Studio"
+
+msgid "label_filter_mine"
+msgstr "Mes images"
+
+msgid "label_warn_not_public_broadcast"
+msgstr "L’image doit être publiée pour être utilisée dans la description de l’émission."
+
+msgid "label_warn_not_public_event"
+msgstr "L’image doit être publiée pour être utilisée dans la description de l’émission."
+
+msgid "label_warn_not_public_series"
+msgstr "L’image doit être publiée pour être utilisée dans la description de la série."
+
+msgid "label_warn_not_public_studio"
+msgstr "L’image doit être publiée pour être utilisée pour le studio."
+
+msgid "label_warn_not_public_project"
+msgstr "L’image doit être publiée pour être utilisée dans le projet."
+
+msgid "tab_upload_image"
+msgstr "Téléverser une image"

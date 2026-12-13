@@ -1,0 +1,44 @@
+msgid "region"
+msgstr "fr"
+
+msgid "title"
+msgstr "Modifications"
+
+msgid "label_event"
+msgstr "Émission"
+
+msgid "label_start"
+msgstr "Début"
+
+msgid "label_live"
+msgstr "Émission en direct"
+
+msgid "label_published"
+msgstr "publié"
+
+msgid "label_playout"
+msgstr "en diffusion (playout)"
+
+msgid "label_archived"
+msgstr "archivé"
+
+msgid "label_rerun"
+msgstr "rediffusion"
+
+msgid "label_no_sync"
+msgstr "pas d’import Google"
+
+msgid "label_deleted"
+msgstr "supprimé"
+
+msgid "label_modified_at"
+msgstr "modifié le"
+
+msgid "label_modified_by"
+msgstr "par"
+
+msgid "label_diff"
+msgstr "Différences"
+
+msgid "button_show_diff"
+msgstr "Afficher les différences"

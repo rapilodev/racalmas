@@ -1,0 +1,126 @@
+msgid "region"
+msgstr "fr"
+
+msgid "title"
+msgstr "Paramètres"
+
+msgid "label_account"
+msgstr "Compte"
+
+msgid "label_user"
+msgstr "Nom d’utilisateur"
+
+msgid "label_full_name"
+msgstr "Nom affiché"
+
+msgid "label_email"
+msgstr "E-mail"
+
+
+msgid "label_language"
+msgstr "Langue"
+
+msgid "hint_language"
+msgstr "S’applique aux menus, textes et textes d’aide. La page est rechargée après l’enregistrement."
+
+msgid "button_save_language"
+msgstr "Enregistrer la langue"
+
+msgid "label_change_password"
+msgstr "Changer le mot de passe"
+
+msgid "label_current_password"
+msgstr "Mot de passe actuel"
+
+msgid "label_password"
+msgstr "Nouveau mot de passe"
+
+msgid "label_password2"
+msgstr "Nouveau mot de passe (répéter)"
+
+msgid "password_hint"
+msgstr "Au moins 8 caractères avec minuscules, majuscules et un chiffre."
+
+msgid "button_change_password"
+msgstr "Changer le mot de passe"
+
+msgid "label_show_password"
+msgstr "Afficher les mots de passe"
+
+msgid "label_password_changed"
+msgstr "Le mot de passe a été changé."
+
+msgid "label_language_saved"
+msgstr "Langue enregistrée"
+
+msgid "error_current_password"
+msgstr "Le mot de passe actuel n’est pas correct."
+
+msgid "error_password_same"
+msgstr "Le nouveau mot de passe doit être différent de l’actuel."
+
+msgid "error_password_mismatch"
+msgstr "Les nouveaux mots de passe ne correspondent pas."
+
+msgid "error_language"
+msgstr "Cette langue n’est pas prise en charge."
+
+msgid "hint_browser"
+msgstr "L’apparence, la période du calendrier, les filtres ainsi que le dernier projet et studio choisis sont mémorisés par ce navigateur."
+
+msgid "button_save_name"
+msgstr "Enregistrer le nom affiché"
+
+msgid "label_name_saved"
+msgstr "Nom affiché enregistré"
+
+msgid "hint_email"
+msgstr "La nouvelle adresse n’est valable qu’après confirmation du lien envoyé à cette adresse. L’ancienne adresse en est ensuite informée."
+
+msgid "button_change_email"
+msgstr "Changer l’e-mail"
+
+msgid "label_email_sent"
+msgstr "Lien de confirmation envoyé à la nouvelle adresse."
+
+msgid "label_email_pending"
+msgstr "En attente de confirmation : {0}"
+
+msgid "button_email_cancel"
+msgstr "retirer"
+
+msgid "label_email_confirmed"
+msgstr "La nouvelle adresse e-mail est confirmée et enregistrée."
+
+msgid "error_email_token"
+msgstr "Le lien de confirmation n’est pas valide ou a expiré."
+
+msgid "error_email_invalid"
+msgstr "Veuillez saisir une adresse e-mail valide."
+
+msgid "error_email_same"
+msgstr "C’est déjà ton adresse e-mail."
+
+msgid "error_email_exists"
+msgstr "Cette adresse e-mail appartient à un autre compte."
+
+msgid "error_email_too_soon"
+msgstr "Veuillez attendre une minute avant de demander un nouveau lien."
+
+msgid "error_full_name"
+msgstr "Le nom affiché peut contenir au plus 30 caractères."
+
+msgid "label_theme"
+msgstr "Apparence"
+
+msgid "label_theme_system"
+msgstr "comme le système"
+
+msgid "label_theme_light"
+msgstr "clair"
+
+msgid "label_theme_dark"
+msgstr "sombre"
+
+msgid "hint_theme"
+msgstr "S’applique à ce navigateur et prend effet immédiatement."

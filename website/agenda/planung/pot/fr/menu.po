@@ -1,0 +1,86 @@
+msgid "region"
+msgstr "fr"
+
+msgid "button_back"
+msgstr "retour"
+
+msgid "button_close"
+msgstr "Fermer"
+
+msgid "calendar"
+msgstr "Calendrier"
+
+msgid "series"
+msgstr "Séries"
+
+msgid "users"
+msgstr "Utilisateurs"
+
+msgid "roles"
+msgstr "Rôles"
+
+msgid "studios"
+msgstr "Studios"
+
+msgid "timeslots"
+msgstr "Créneaux du studio"
+
+msgid "projects"
+msgstr "Projets"
+
+msgid "profile"
+msgstr "Paramètres"
+
+msgid "errors"
+msgstr "Erreurs"
+
+msgid "logout"
+msgstr "déconnexion"
+
+msgid "studio"
+msgstr "Studio"
+
+msgid "project"
+msgstr "Projet"
+
+msgid "playout"
+msgstr "Playout"
+
+msgid "import"
+msgstr "Import"
+
+msgid "help"
+msgstr "Aide"
+
+msgid "images"
+msgstr "Images"
+
+msgid "schedule"
+msgstr "Planning du personnel"
+
+msgid "preview"
+msgstr "Aperçu"
+
+msgid "user-stats"
+msgstr "Activité des utilisateurs"
+
+msgid "create-events"
+msgstr "Créer des émissions"
+
+msgid "edit-help-texts"
+msgstr "Modifier l’aide"
+
+msgid "notify-events"
+msgstr "Envoyer des rappels"
+
+msgid "nav_program"
+msgstr "Programme"
+
+msgid "nav_operation"
+msgstr "Exploitation"
+
+msgid "nav_admin"
+msgstr "Administration"
+
+msgid "comments"
+msgstr "Commentaires"

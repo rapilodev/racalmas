@@ -1,0 +1,71 @@
+msgid "region"
+msgstr "fr"
+
+msgid "title"
+msgstr "Préproductions audio"
+
+msgid "button_delete"
+msgstr "Supprimer"
+
+msgid "button_save"
+msgstr "Enregistrer"
+
+msgid "button_upload"
+msgstr "Téléverser une préproduction"
+
+msgid "play"
+msgstr "Écouter"
+
+msgid "upload"
+msgstr "Téléverser l’émission"
+
+msgid "file"
+msgstr "Choisir un fichier"
+
+msgid "upload_start"
+msgstr "Le fichier est en cours de téléversement…"
+
+msgid "upload_message"
+msgstr "Veuillez patienter pendant le téléversement de votre fichier audio."
+
+msgid "action"
+msgstr "Action"
+
+msgid "filename"
+msgstr "Nom du fichier"
+
+msgid "uploaded_by"
+msgstr "Téléversé par"
+
+msgid "uploaded_at"
+msgstr "Téléversé le"
+
+msgid "size_in_bytes"
+msgstr "Taille en octets"
+
+msgid "event_duration"
+msgstr "Durée de l’émission"
+
+msgid "audio_duration"
+msgstr "Durée du fichier"
+
+msgid "RMS_L"
+msgstr "RMS gauche"
+
+msgid "RMS_R"
+msgstr "RMS droite"
+
+msgid "processed"
+msgstr "traité"
+
+msgid "mastered"
+msgstr "masterisé"
+
+msgid "modified_at"
+msgstr "Dernière modification"
+
+
+
+
+msgid "label_file_deleted"
+msgstr "Fichier supprimé"

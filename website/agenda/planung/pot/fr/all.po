@@ -1,0 +1,85 @@
+msgid "locale"
+msgstr "fr-FR"
+
+msgid "button_back"
+msgstr "retour"
+
+msgid "button_cancel"
+msgstr "Annuler"
+
+msgid "weekday_Mo"
+msgstr "Lu"
+
+msgid "weekday_Tu"
+msgstr "Ma"
+
+msgid "weekday_We"
+msgstr "Me"
+
+msgid "weekday_Th"
+msgstr "Je"
+
+msgid "weekday_Fr"
+msgstr "Ve"
+
+msgid "weekday_Sa"
+msgstr "Sa"
+
+msgid "weekday_Su"
+msgstr "Di"
+
+msgid "label_search"
+msgstr "🔍 Rechercher"
+
+msgid "label_saved"
+msgstr "Modifications enregistrées"
+
+msgid "label_error"
+msgstr "L’action a échoué"
+
+msgid "label_login_required"
+msgstr "Veuillez vous reconnecter"
+
+msgid "label_ask_for_commit"
+msgstr "Êtes-vous sûr ?"
+
+msgid "button_ok"
+msgstr "OK"
+
+msgid "button_schedule"
+msgstr "Ajouter"
+
+msgid "label_event_deleted"
+msgstr "L’émission a été supprimée"
+
+msgid "button_select_image"
+msgstr "Choisir un logo"
+
+msgid "button_remove_image"
+msgstr "Retirer le logo"
+
+msgid "button_close"
+msgstr "Fermer"
+
+msgid "button_search"
+msgstr "Rechercher"
+
+msgid "button_save"
+msgstr "Enregistrer"
+
+msgid "button_delete"
+msgstr "Supprimer"
+
+msgid "button_create"
+msgstr "Créer"
+
+msgid "button_select_all"
+msgstr "Tous"
+
+msgid "button_select_none"
+msgstr "Aucun"
+
+
+
+msgid "label_ask_for_delete"
+msgstr "Cette action est irréversible."
