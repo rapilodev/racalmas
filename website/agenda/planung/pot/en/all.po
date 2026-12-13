@@ -83,3 +83,6 @@ msgstr "None"
 
 msgid "label_ask_for_delete"
 msgstr "This cannot be undone."
+
+msgid "label_session_expires_soon"
+msgstr "Your session expires in {0} min. Please save your changes."

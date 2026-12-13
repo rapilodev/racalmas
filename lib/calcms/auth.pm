@@ -9,6 +9,7 @@ use CGI::Cookie();
 use Authen::Passphrase::BlowfishCrypt();
 use user_sessions();
 use localization();
+use user_settings();
 
 my $defaultExpiration = 60;
 
@@ -57,20 +58,25 @@ sub login($$$) {
 sub logout($) {
     my ($config) = @_;
     my $session_id = eval { read_cookie() };      # ohne Cookie: trotzdem sauber umleiten
+    my $user = $session_id ? eval { read_session($config, $session_id)->{user} } : undef;
+    my $lang = $user ? eval { user_settings::get_language($config, $user) } : undef;
     delete_session($config, $session_id) if defined $session_id;
     my $uri = params::get_uri() || '';
     $uri =~ s/\?.*//;
     $uri ||= './';
+    # Anmeldeformular zeigt "abgemeldet" in der Sprache des Nutzers
+    $uri .= '?login_message=logged_out' . ($lang ? "&login_lang=$lang" : '');
     return CGI::Simple->new()->redirect(-uri => $uri, -cookie => delete_cookie());
 }
 
 #read and write data from browser, http://perldoc.perl.org/CGI/Cookie.html
+# Sitzungs-Cookie ohne Ablaufdatum: Die Sitzung endet serverseitig (user_sessions, wird bei jeder
+# Anfrage verlaengert). Ein festes Ablaufdatum wuerde auch aktive Nutzer nach $timeout abmelden.
 sub create_cookie($$) {
     my ($session_id, $timeout) = @_;
     my $cookie = CGI::Cookie->new(
         -name    => 'sessionID',
         -value   => $session_id,
-        -expires => $timeout,
         -secure  => 1,
         -samesite => "Lax"
    );
@@ -114,7 +120,8 @@ sub read_session($$) {
     my $session = user_sessions::check($config, { session_id => $session_id });
     return {
         user    => $session->{user},
-        expires => $session->{expires_at}
+        expires => $session->{expires_at},
+        timeout => $session->{timeout},       # Sekunden; jede Anfrage verlaengert die Sitzung um so viel
     };
 }
 
@@ -152,11 +159,25 @@ sub authenticate($$$) {
     return $timeout;
 }
 
+# Hinweise ueber dem Formular: Abmeldung bzw. abgelaufene Sitzung kommen als URL-Parameter
+# login_message (auth::logout, js/default.js Session), sonst die Meldung des Fehlers.
+my %LOGIN_MESSAGES = (logged_out => 'info', session_expired => 'warn');
+
 sub show_login_form ($$$) {
     my ($config, $user, $message) = @_;
-    my $loc = localization::get($config, { user => $user, file => 'login.po' });
     my $uri = params::get_uri() // '';
+    my ($lang) = $uri =~ /[?&]login_lang=(\w+)/;      # gueltige Sprachen prueft localization::get
+    my $loc = localization::get($config, { user => $user, file => 'login.po', $lang ? (language => $lang) : () });
+    my ($hint) = $uri =~ /[?&]login_message=(\w+)/;
+    $message = $hint if defined $hint && $LOGIN_MESSAGES{$hint} && ($message // 'please_login') eq 'please_login';
+    my $message_class = $LOGIN_MESSAGES{$message // ''} // '';
     $uri =~ s/_=\d+//;
+    $uri =~ s/[?&]login_(?:message|lang)=\w+//g;
+    $uri =~ s/^([^?]*)&/$1?/;          # entfernter erster Parameter
+    $uri =~ s/\?$//;
+    my $esc = sub { my $v = shift // ''; $v =~ s/&/&amp;/g; $v =~ s/</&lt;/g; $v =~ s/>/&gt;/g; $v =~ s/"/&quot;/g; $v };
+    $uri  = $esc->($uri);
+    $user = $esc->($user);
     my $requestReset = '';
     if ($user && $message) {
         $requestReset = qq{
@@ -235,6 +256,8 @@ Content-type:text/html
         float:left;
     }
 
+    #login_form .message.info{ background:#2e7d32; }
+    #login_form .message.warn{ background:#b26a00; }
     #login_form .message{
         border-top-left-radius:1rem;
         border-top-right-radius:1rem;
@@ -283,7 +306,7 @@ Content-type:text/html
 
 <div class="container">
     <div id="login_form">
-        <div class="message">}.($loc->{$message}//$message).qq{</div><br/>
+        <div class="message $message_class">}.($loc->{$message}//$message).qq{</div><br/>
         <form method="post">
             <div class="row">
                 <div class="field">$loc->{user}</div>
@@ -309,5 +332,3 @@ Content-type:text/html
 
 #do not delete last line!
 1;
-
-

@@ -887,6 +887,8 @@ sub page_header($$$@) {
     @templates = ('default.html') unless @templates;
     my $params = $request->{params}->{checked} //= {};
     my $header_params = set_template_permissions($request->{permissions}, $params);
+    # Sitzungsdauer fuer js/default.js (Session): Hinweis vor Ablauf, danach zum Anmelden
+    $header_params->{session_timeout} = $session->{timeout} // '';
     $header_params->{loc} = localization::get($config, {
         user => $session->{user} // $request->{user},
         file => $options->{loc} // 'menu.po'
@@ -974,11 +976,14 @@ sub init{
                 # Redirect wurde bereits ausgegeben (auth::logout) - keine zweite Antwort anhängen,
                 # sonst landet das Anmeldeformular samt Kopfzeilen als Text im Body
                 $error = ' ';
-            } elsif (blessed $_ and $_->isa('AuthError')) {
-                if(params::is_json){
-                    $error = "json login error";
+            } elsif (blessed $_ and ($_->isa('AuthError') or $_->isa('SessionError'))) {
+                # kein Cookie (please_login) oder Sitzung serverseitig abgelaufen (SessionError).
+                # JSON: 401, die Seite leitet dann einmalig zum Anmelden um (js/context.js, Session).
+                if (params::is_json) {
+                    $error = "Status: 401\n" . uac::json({ error => 'login_required' });
                 } else {
-                    $error = auth::show_login_form($config, '', $_->message // $_->error);
+                    my $message = $_->isa('SessionError') ? 'session_expired' : ($_->message // $_->error);
+                    $error = auth::show_login_form($config, '', $message);
                 }
             } else {
                 $error = blessed $_ ? ($_->message // $_->error) : "$_";
@@ -1037,9 +1042,3 @@ sub missing {
 
 #do not delete last line!
 1;
-
-
-
-
-
-

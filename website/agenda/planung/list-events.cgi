@@ -47,7 +47,6 @@ print uac::init($r, \&check_params, \&main, {context => 'strict'});
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
-    $params->{expires} = $session->{expires};
     return list_events($config, $request, $session);
 }
 
@@ -223,9 +222,3 @@ sub check_params {
 
     return $checked;
 }
-
-
-
-
-
-

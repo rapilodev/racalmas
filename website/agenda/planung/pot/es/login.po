@@ -18,3 +18,9 @@ msgstr "¿Has olvidado la contraseña?"
 
 msgid "authentication_failed"
 msgstr "Error al iniciar sesión"
+
+msgid "session_expired"
+msgstr "Tu sesión ha caducado. Vuelve a iniciar sesión."
+
+msgid "logged_out"
+msgstr "Has cerrado la sesión correctamente."

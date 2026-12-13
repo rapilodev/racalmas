@@ -83,3 +83,6 @@ msgstr "Keine"
 
 msgid "label_ask_for_delete"
 msgstr "Das lässt sich nicht rückgängig machen."
+
+msgid "label_session_expires_soon"
+msgstr "Deine Sitzung läuft in {0} Min. ab. Bitte speichere deine Änderungen."

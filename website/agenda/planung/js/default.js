@@ -520,10 +520,7 @@ async function loadHtmlFragment ({url, selector = null, target = null } = {}) {
     try {
         const response = await fetch(url);
         if (!response.ok) {
-            if (response.status == 401) {
-                showWarn("Session expired");
-                window.location.reload();
-            }
+            if (response.status == 401) Session.expired();     // einmalig zum Anmelden
             throw new Error(`HTTP Error: ${response.status} ${response.statusText}`);
         }
         console.log(response);
@@ -707,6 +704,7 @@ async function fetchJson(url, options = {}) {
         return json;
 
     } catch (error) {
+        if (error.type === 'UNAUTHORIZED') { Session.expired(); return null; }   // kein Fehlertext, nur Anmelden
         if (showErrors) {
             showError(error.message);
         }
@@ -964,32 +962,50 @@ function getUrlParameter(name) {
     return params.get(name);
 }
 
-function checkSession() {
-    var datetime = $('#logout').attr('expires');
-    if (datetime == '') return;
+/* Sitzung: Jede Anfrage verlaengert sie serverseitig um data-session-timeout Sekunden (#logout).
+   - kurz vor Ablauf genau ein Hinweis (Toast, bleibt stehen),
+   - bei Ablauf (Timer, Rueckkehr nach Ruhezustand oder 401 einer Anfrage) genau eine Umleitung zum
+     Anmelden; das Anmeldeformular zeigt dann "Sitzung abgelaufen" (auth::show_login_form).
+   Anfragen melden sich ueber Session.touch() / Session.expired() (js/context.js). */
+var Session = {
+    timeout: 0, deadline: 0, warned: false, ended: false, timer: null,
 
-    var date1 = parseDateTime(datetime);
-    if (date1 == null) return;
-    if (date1.getTime() < 0) return;
+    init() {
+        this.timeout = Number(document.getElementById('logout')?.dataset.sessionTimeout) * 1000 || 0;
+        if (!this.timeout) return;
+        this.touch();
+        this.timer = setInterval(() => this.check(), 15000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) this.check(); });
+    },
 
-    var intervalID = setInterval(
-        function() {
-            var now = new Date().getTime();
+    // erfolgreiche Anfrage: Sitzung wurde verlaengert
+    touch() {
+        if (!this.timeout || this.ended) return;
+        this.deadline = Date.now() + this.timeout;
+        if (this.warned) { this.warned = false; document.getElementById('toast')?.remove(); }
+    },
 
-            var expiry = Math.floor((date1.getTime() - now) / 1000);
-            $('#logout').attr('title', "session expires in " + expiry + " seconds");
+    check() {
+        if (!this.deadline || this.ended) return;
+        const left = this.deadline - Date.now();
+        if (left <= 0) return this.expired();
+        if (left < 120000 && !this.warned) {
+            this.warned = true;
+            showToast(tr('label_session_expires_soon', Math.max(1, Math.round(left / 60000))), { type: 'warn', duration: 0 });
+        }
+    },
 
-            if (expiry < 120) {
-                alert("session expires soon!");
-            }
-
-            if (expiry < 0) {
-                alert("session expired!");
-                clearInterval(intervalID);
-            }
-        }, 5000
-    );
-}
+    expired() {
+        if (this.ended) return;
+        this.ended = true;
+        clearInterval(this.timer);
+        if (typeof leavePage === 'function') leavePage();     // keine Rueckfrage "ungespeicherte Aenderungen"
+        const url = new URL(window.location.href);
+        url.searchParams.set('login_message', 'session_expired');
+        if (document.documentElement.lang) url.searchParams.set('login_lang', document.documentElement.lang);
+        window.location.replace(url.toString());
+    },
+};
 
 function checkLabel(element) {
     var value = element.val();
@@ -1233,7 +1249,7 @@ async function initComponents(container){
 
 async function setupComponents(container) {
     $('body').css("visibility", "hidden");
-    checkSession();
+    Session.init();
 
     appendHistory();
     initLabels();

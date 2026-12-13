@@ -18,3 +18,9 @@ msgstr "Mot de passe oublié ?"
 
 msgid "authentication_failed"
 msgstr "Échec de la connexion"
+
+msgid "session_expired"
+msgstr "Ta session a expiré. Merci de te reconnecter."
+
+msgid "logged_out"
+msgstr "Tu as été déconnecté avec succès."

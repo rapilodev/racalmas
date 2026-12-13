@@ -52,14 +52,8 @@
     <div class="nav-title"><TMPL_VAR .loc.nav_account></div>
     <a data-nav="settings" href="user-settings.cgi?" title="<TMPL_VAR .loc.profile>"><sprite-icon name="settings"></sprite-icon><span class="label"><TMPL_VAR .loc.profile></span></a>
     <a data-nav="help" href="help.cgi?" title="<TMPL_VAR .loc.help>"><sprite-icon name="help"></sprite-icon><span class="label"><TMPL_VAR .loc.help></span></a>
-    <a id="logout" title="<TMPL_VAR .presets.user>" href="<TMPL_VAR .presets.logout_url>?authAction=logout" expires="<TMPL_VAR .expires>"><sprite-icon name="logout"></sprite-icon><span class="label"><TMPL_VAR .loc.logout></span></a>
+    <a id="logout" title="<TMPL_VAR .presets.user>" href="<TMPL_VAR .presets.logout_url>?authAction=logout" data-session-timeout="<TMPL_VAR .session_timeout>"><sprite-icon name="logout"></sprite-icon><span class="label"><TMPL_VAR .loc.logout></span></a>
   </div>
 
 </nav>
 <div id="nav-resizer" role="separator" aria-orientation="vertical" tabindex="0"></div>
-
-
-
-
-
-

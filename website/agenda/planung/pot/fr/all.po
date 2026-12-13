@@ -83,3 +83,6 @@ msgstr "Aucun"
 
 msgid "label_ask_for_delete"
 msgstr "Cette action est irréversible."
+
+msgid "label_session_expires_soon"
+msgstr "Ta session expire dans {0} min. Pense à enregistrer tes modifications."

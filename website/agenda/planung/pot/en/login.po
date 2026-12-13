@@ -18,3 +18,10 @@ msgstr "Password lost?"
 
 msgid "authentication_failed"
 msgstr "Authentication failed"
+
+
+msgid "session_expired"
+msgstr "Your session has expired. Please log in again."
+
+msgid "logged_out"
+msgstr "You have been logged out successfully."

@@ -83,3 +83,6 @@ msgstr "Ninguno"
 
 msgid "label_ask_for_delete"
 msgstr "Esta acción no se puede deshacer."
+
+msgid "label_session_expires_soon"
+msgstr "Tu sesión caduca en {0} min. Guarda tus cambios."

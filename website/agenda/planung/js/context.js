@@ -239,15 +239,27 @@ if (window.Context) throw "stop";
             if (this.studioId !== '0') this.fixLinks(ctx);        },
     };
 
-    // our server answers 409 only for an invalid project/studio context
+    // our server answers 409 only for an invalid project/studio context,
+    // 401 for an expired session (Session in js/default.js: one redirect to the login form)
+    const sameOrigin = arg => { try { return new URL(arg?.url ?? arg, location.href).origin === location.origin; } catch { return false; } };
     window.fetch = async (...args) => {
         const res = await _fetch(...args);
         if (res.status === 409) Context.select();
+        if (sameOrigin(args[0])) {
+            if (res.status === 401) window.Session?.expired();
+            else if (res.ok) window.Session?.touch();
+        }
         return res;
     };
 
     document.addEventListener('DOMContentLoaded', () => {
-        if (window.jQuery) jQuery(document).ajaxError((e, xhr) => { if (xhr.status === 409) Context.select(); });
+        if (window.jQuery) {
+            jQuery(document).ajaxError((e, xhr) => {
+                if (xhr.status === 409) Context.select();
+                if (xhr.status === 401) window.Session?.expired();
+            });
+            jQuery(document).ajaxSuccess(() => window.Session?.touch());
+        }
         Context.init();
     });
 

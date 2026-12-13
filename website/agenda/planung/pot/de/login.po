@@ -5,16 +5,23 @@ msgid "logout"
 msgstr "Abmelden"
 
 msgid "please_login"
-msgstr "Bitte Anmelden"
+msgstr "Bitte anmelden"
 
 msgid "user"
 msgstr "Nutzer"
 
 msgid "password"
-msgstr "Password"
+msgstr "Passwort"
 
 msgid "password_lost"
 msgstr "Passwort vergessen?"
 
 msgid "authentication_failed"
 msgstr "Anmeldung fehlgeschlagen"
+
+
+msgid "session_expired"
+msgstr "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an."
+
+msgid "logged_out"
+msgstr "Du wurdest erfolgreich abgemeldet."
