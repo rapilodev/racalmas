@@ -48,6 +48,13 @@ my $NAMES = {
         weekdays      => [ 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' ],
         weekdays_abbr => [ 'Mo',     'Tu',      'We',        'Th',       'Fr',     'Sa',       'Su' ],
     },
+    'es' => {
+        months =>
+          [ 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre' ],
+        months_abbr   => [ 'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic' ],
+        weekdays      => [ 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo' ],
+        weekdays_abbr => [ 'lu',    'ma',     'mi',        'ju',     'vi',      'sá',     'do' ],
+    },
     'fr' => {
         months =>
           [ 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre' ],
@@ -57,10 +64,10 @@ my $NAMES = {
     },
 };
 
-# Sprache (de, en, fr) -> Locale fuer DateTime
+# Sprache (de, en, es, fr) -> Locale fuer DateTime
 sub get_locale($) {
     my ($language) = @_;
-    return { de => 'de_DE', fr => 'fr_FR' }->{ $language // '' } // 'en_US';
+    return { de => 'de_DE', es => 'es_ES', fr => 'fr_FR' }->{ $language // '' } // 'en_US';
 }
 
 
