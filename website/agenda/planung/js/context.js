@@ -8,6 +8,7 @@ if (window.Context) throw "stop";
     const TEXTS = {
         de: { title: 'Projekt und Studio wählen', project: 'Projekt', studio: 'Studio', ok: 'Weiter', all: '-alle-', none: 'Dem Konto ist kein Projekt zugewiesen.' },
         en: { title: 'Select project and studio', project: 'Project', studio: 'Studio', ok: 'Continue', all: '-all-', none: 'No project assigned to this account.' },
+        es: { title: 'Elegir proyecto y estudio', project: 'Proyecto', studio: 'Estudio', ok: 'Continuar', all: '-todos-', none: 'No hay ningún proyecto asignado a esta cuenta.' },
         fr: { title: 'Choisir le projet et le studio', project: 'Projet', studio: 'Studio', ok: 'Continuer', all: '-tous-', none: 'Aucun projet n’est attribué à ce compte.' },
     };
     const T = TEXTS[(document.documentElement.lang || navigator.language || '').slice(0, 2)] ?? TEXTS.en;

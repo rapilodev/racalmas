@@ -1,0 +1,86 @@
+msgid "region"
+msgstr "es"
+
+msgid "button_back"
+msgstr "volver"
+
+msgid "button_close"
+msgstr "Cerrar"
+
+msgid "calendar"
+msgstr "Calendario"
+
+msgid "series"
+msgstr "Series"
+
+msgid "users"
+msgstr "Usuarios"
+
+msgid "roles"
+msgstr "Roles"
+
+msgid "studios"
+msgstr "Estudios"
+
+msgid "timeslots"
+msgstr "Franjas del estudio"
+
+msgid "projects"
+msgstr "Proyectos"
+
+msgid "profile"
+msgstr "Ajustes"
+
+msgid "errors"
+msgstr "Errores"
+
+msgid "logout"
+msgstr "cerrar sesión"
+
+msgid "studio"
+msgstr "Estudio"
+
+msgid "project"
+msgstr "Proyecto"
+
+msgid "playout"
+msgstr "Playout"
+
+msgid "import"
+msgstr "Importar"
+
+msgid "help"
+msgstr "Ayuda"
+
+msgid "images"
+msgstr "Imágenes"
+
+msgid "schedule"
+msgstr "Turnos del personal"
+
+msgid "preview"
+msgstr "Vista previa"
+
+msgid "user-stats"
+msgstr "Actividad de usuarios"
+
+msgid "create-events"
+msgstr "Crear programas"
+
+msgid "edit-help-texts"
+msgstr "Editar ayuda"
+
+msgid "notify-events"
+msgstr "Enviar recordatorios"
+
+msgid "nav_program"
+msgstr "Programación"
+
+msgid "nav_operation"
+msgstr "Emisión"
+
+msgid "nav_admin"
+msgstr "Administración"
+
+msgid "comments"
+msgstr "Comentarios"

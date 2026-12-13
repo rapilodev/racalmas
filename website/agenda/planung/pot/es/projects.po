@@ -1,0 +1,149 @@
+msgid "region"
+msgstr "es"
+
+msgid "title"
+msgstr "Proyectos"
+
+msgid "button_cancel"
+msgstr "Cancelar"
+
+msgid "button_add_project"
+msgstr "Crear proyecto"
+
+msgid "button_create"
+msgstr "Crear"
+
+msgid "button_save"
+msgstr "Guardar"
+
+msgid "button_delete"
+msgstr "Eliminar"
+
+msgid "label_name"
+msgstr "Identificador"
+
+msgid "label_title"
+msgstr "Título"
+
+msgid "label_subtitle"
+msgstr "Subtítulo"
+
+msgid "label_start_date"
+msgstr "Inicio"
+
+msgid "label_end_date"
+msgstr "Fin"
+
+msgid "label_image"
+msgstr "Logotipo"
+
+msgid "label_email"
+msgstr "Correo electrónico"
+
+msgid "label_studios"
+msgstr "Estudios"
+
+msgid "label_tab_project"
+msgstr "Proyecto"
+
+msgid "title_new_project"
+msgstr "Nuevo proyecto"
+
+msgid "title_edit_project"
+msgstr "Editar proyecto: {0}"
+
+msgid "title_view_project"
+msgstr "Proyecto: {0}"
+
+msgid "label_current_project"
+msgstr "proyecto actual"
+
+msgid "label_status_planned"
+msgstr "planificado"
+
+msgid "label_status_active"
+msgstr "activo"
+
+msgid "label_status_ended"
+msgstr "finalizado"
+
+msgid "label_no_studios"
+msgstr "sin estudios"
+
+msgid "label_no_projects"
+msgstr "Todavía no hay proyectos."
+
+msgid "label_no_match"
+msgstr "Ningún proyecto coincide con la búsqueda."
+
+msgid "label_projects_count"
+msgstr "{0} proyectos"
+
+msgid "label_projects_hidden"
+msgstr "{0} finalizados ocultos"
+
+msgid "label_show_past"
+msgstr "Mostrar proyectos finalizados"
+
+msgid "label_series_count"
+msgstr "{0} series"
+
+msgid "hint_studios"
+msgstr "Estudios que pertenecen a este proyecto."
+
+msgid "hint_studio_locked"
+msgstr "Tiene series o programas en este proyecto y no se puede quitar."
+
+msgid "label_project_created"
+msgstr "Proyecto creado"
+
+msgid "label_project_deleted"
+msgstr "Proyecto eliminado"
+
+msgid "ask_delete_project"
+msgstr "Eliminar el proyecto «{0}»"
+
+msgid "error_not_allowed"
+msgstr "No tienes permiso para hacer esto."
+
+msgid "error_project_not_found"
+msgstr "Proyecto no encontrado."
+
+msgid "error_name_missing"
+msgstr "Indica un identificador."
+
+msgid "error_title_missing"
+msgstr "Indica un título."
+
+msgid "error_name_exists"
+msgstr "Ya existe un proyecto con el identificador «{0}»."
+
+msgid "error_too_long"
+msgstr "{0} puede tener como máximo {1} caracteres."
+
+msgid "error_email_invalid"
+msgstr "La dirección de correo no es válida."
+
+msgid "error_date_invalid"
+msgstr "{0}: indica una fecha válida."
+
+msgid "error_dates_missing"
+msgstr "Indica el inicio y el fin."
+
+msgid "error_date_order"
+msgstr "El fin no puede ser anterior al inicio."
+
+msgid "error_studio_unknown"
+msgstr "Estudio desconocido."
+
+msgid "error_delete_current"
+msgstr "El proyecto seleccionado actualmente no se puede eliminar."
+
+msgid "error_project_has_studios"
+msgstr "Todavía hay estudios asignados a este proyecto. Quítalos primero."
+
+msgid "label_events_count"
+msgstr "{0} programas"
+
+msgid "error_studio_in_use"
+msgstr "El estudio «{0}» no se puede quitar: {1} series y {2} programas de este proyecto dependen de él."

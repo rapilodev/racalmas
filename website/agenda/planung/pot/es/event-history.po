@@ -1,0 +1,44 @@
+msgid "region"
+msgstr "es"
+
+msgid "title"
+msgstr "Cambios"
+
+msgid "label_event"
+msgstr "Programa"
+
+msgid "label_start"
+msgstr "Inicio"
+
+msgid "label_live"
+msgstr "Programa en directo"
+
+msgid "label_published"
+msgstr "publicado"
+
+msgid "label_playout"
+msgstr "en emisión (playout)"
+
+msgid "label_archived"
+msgstr "archivado"
+
+msgid "label_rerun"
+msgstr "reposición"
+
+msgid "label_no_sync"
+msgstr "sin importación de Google"
+
+msgid "label_deleted"
+msgstr "eliminado"
+
+msgid "label_modified_at"
+msgstr "modificado el"
+
+msgid "label_modified_by"
+msgstr "por"
+
+msgid "label_diff"
+msgstr "Diferencias"
+
+msgid "button_show_diff"
+msgstr "Mostrar diferencias"

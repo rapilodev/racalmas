@@ -1,0 +1,518 @@
+msgid "region"
+msgstr "es"
+
+msgid "title"
+msgstr "Roles"
+
+msgid "button_cancel"
+msgstr "Cancelar"
+
+msgid "button_delete"
+msgstr "Eliminar"
+
+msgid "button_save"
+msgstr "Guardar"
+
+msgid "label_name"
+msgstr "Nombre"
+
+msgid "label_level"
+msgstr "Rango"
+
+msgid "label_role"
+msgstr "Rol"
+
+msgid "label_create_download"
+msgstr "Crear enlaces a grabaciones"
+
+msgid "label_read_event"
+msgstr "Mostrar programas"
+
+msgid "label_create_event"
+msgstr "Crear programas"
+
+msgid "label_create_event_of_series"
+msgstr "Crear programas para las series de las que se es miembro"
+
+msgid "label_delete_event"
+msgstr "Eliminar programas"
+
+msgid "label_update_event_field_content"
+msgstr "Editar programas"
+
+msgid "label_update_event_field_description"
+msgstr "Editar la descripción del programa"
+
+msgid "label_update_event_field_episode"
+msgstr "Editar el episodio"
+
+msgid "label_update_event_field_excerpt"
+msgstr "Editar el extracto"
+
+msgid "label_update_event_field_excerpt_extension"
+msgstr "Completar el extracto"
+
+msgid "label_update_event_field_image"
+msgstr "Editar la imagen del programa"
+
+msgid "label_update_event_field_title"
+msgstr "Editar el título del programa"
+
+msgid "label_update_event_field_title_extension"
+msgstr "Completar el título del programa"
+
+msgid "label_update_event_field_topic"
+msgstr "Editar los temas actuales"
+
+msgid "label_update_event_field_podcast_url"
+msgstr "Editar la URL del podcast"
+
+msgid "label_update_event_field_archive_url"
+msgstr "Editar la URL del archivo"
+
+msgid "label_update_event_field_content_format"
+msgstr "Definir el formato wiki"
+
+msgid "label_create_event_from_schedule"
+msgstr "Crear programas a partir del plan"
+
+msgid "label_update_event_of_others"
+msgstr "Editar todos los programas"
+
+msgid "label_update_event_of_series"
+msgstr "Editar los programas de las series de las que se es miembro"
+
+msgid "label_update_event_status_archived"
+msgstr "Cambiar el estado archivado"
+
+msgid "label_update_event_status_live"
+msgstr "Cambiar el estado en directo"
+
+msgid "label_update_event_status_playout"
+msgstr "Cambiar el estado playout"
+
+msgid "label_update_event_status_published"
+msgstr "Publicar programas"
+
+msgid "label_update_event_status_rerun"
+msgstr "Cambiar el estado reposición"
+
+msgid "label_update_event_status_draft"
+msgstr "Cambiar el estado borrador"
+
+msgid "label_update_event_status_disable_event_sync"
+msgstr "Bloquear la importación de Google"
+
+msgid "label_update_event_time"
+msgstr "Cambiar fecha y hora de los programas"
+
+msgid "label_read_image"
+msgstr "Mostrar imágenes"
+
+msgid "label_create_image"
+msgstr "Subir imágenes"
+
+msgid "label_update_image_others"
+msgstr "Editar imágenes de otros"
+
+msgid "label_delete_image_others"
+msgstr "Eliminar imágenes de otros"
+
+msgid "label_update_image_own"
+msgstr "Editar imágenes propias"
+
+msgid "label_delete_image_own"
+msgstr "Eliminar imágenes propias"
+
+msgid "label_read_role"
+msgstr "Mostrar roles"
+
+msgid "label_update_role"
+msgstr "Definir roles"
+
+msgid "label_read_schedule"
+msgstr "Mostrar la planificación"
+
+msgid "label_update_schedule"
+msgstr "Planificar programas"
+
+msgid "label_delete_schedule"
+msgstr "Eliminar la planificación"
+
+msgid "label_read_series"
+msgstr "Mostrar series"
+
+msgid "label_update_series"
+msgstr "Editar series"
+
+msgid "label_create_series"
+msgstr "Crear serie"
+
+msgid "label_delete_series"
+msgstr "Eliminar serie"
+
+msgid "label_scan_series_events"
+msgstr "Importar serie"
+
+msgid "label_assign_series_member"
+msgstr "Añadir usuarios a una serie"
+
+msgid "label_assign_series_events"
+msgstr "Asignar un programa a una serie"
+
+msgid "label_remove_series_member"
+msgstr "Quitar usuarios de una serie"
+
+msgid "label_update_series_template"
+msgstr "Editar la plantilla de una serie"
+
+msgid "label_read_studio"
+msgstr "Mostrar estudio"
+
+msgid "label_update_studio"
+msgstr "Editar estudio"
+
+msgid "label_create_studio"
+msgstr "Crear estudio"
+
+msgid "label_delete_studio"
+msgstr "Eliminar estudio"
+
+msgid "label_read_studio_timeslot_schedule"
+msgstr "Mostrar las franjas del estudio"
+
+msgid "label_update_studio_timeslot_schedule"
+msgstr "Editar las franjas del estudio"
+
+msgid "label_read_project"
+msgstr "Mostrar proyecto"
+
+msgid "label_update_project"
+msgstr "Editar proyecto"
+
+msgid "label_create_project"
+msgstr "Crear proyecto"
+
+msgid "label_delete_project"
+msgstr "Eliminar proyecto"
+
+msgid "label_assign_project_studio"
+msgstr "Añadir un estudio al proyecto"
+
+msgid "label_read_user"
+msgstr "Mostrar usuarios"
+
+msgid "label_update_user"
+msgstr "Editar usuarios"
+
+msgid "label_disable_user"
+msgstr "Desactivar usuarios"
+
+msgid "label_create_user"
+msgstr "Crear usuarios"
+
+msgid "label_delete_user"
+msgstr "Eliminar usuarios"
+
+msgid "label_read_user_role"
+msgstr "Mostrar los permisos de los usuarios"
+
+msgid "label_update_user_role"
+msgstr "Cambiar los permisos de los usuarios"
+
+msgid "label_read_changes"
+msgstr "Mostrar cambios"
+
+msgid "label_undo_changes"
+msgstr "Deshacer cambios"
+
+msgid "label_read_user_stats"
+msgstr "Mostrar estadísticas de usuarios"
+
+msgid "label_update_event_after_day"
+msgstr "Editar un programa pasado después de más de un día"
+
+msgid "label_update_event_after_week"
+msgstr "Editar un programa pasado después de más de una semana"
+
+msgid "label_read_comment"
+msgstr "Leer comentarios"
+
+msgid "label_update_comment_status_lock"
+msgstr "Bloquear comentarios"
+
+msgid "label_update_comment_status_read"
+msgstr "Marcar comentarios como leídos"
+
+msgid "label_upload_audio_recordings"
+msgstr "Subir preproducción"
+
+msgid "label_delete_audio_recordings"
+msgstr "Eliminar preproducción"
+
+msgid "label_read_playout"
+msgstr "Mostrar playout"
+
+msgid "label_edit_help_texts"
+msgstr "Editar textos de ayuda"
+
+msgid "button_add_role"
+msgstr "Crear rol"
+
+msgid "title_new_role"
+msgstr "Nuevo rol"
+
+msgid "title_edit_role"
+msgstr "Editar rol: {0}"
+
+msgid "title_view_role"
+msgstr "Rol: {0}"
+
+msgid "label_admin"
+msgstr "Administrador del estudio"
+
+msgid "label_admin_flag"
+msgstr "Administrador del estudio (tiene todos los permisos en este estudio)"
+
+msgid "hint_admin"
+msgstr "Los administradores del estudio siempre tienen todos los permisos; la selección de abajo solo se aplica sin la marca de administrador."
+
+msgid "label_users_count"
+msgstr "{0} usuarios"
+
+msgid "label_roles_count"
+msgstr "{0} roles"
+
+msgid "label_no_roles"
+msgstr "Todavía no hay roles para este estudio."
+
+msgid "label_copy_from"
+msgstr "Copiar permisos de …"
+
+msgid "label_copied"
+msgstr "Permisos copiados de «{0}»: marcados en la tabla, aún sin guardar."
+
+msgid "hint_global_only"
+msgstr "Solo efectivo para administradores globales; no se asigna mediante roles."
+
+msgid "hint_not_grantable"
+msgstr "No tienes este permiso y por eso no puedes asignarlo."
+
+msgid "label_role_created"
+msgstr "Rol creado"
+
+msgid "label_role_deleted"
+msgstr "Rol eliminado"
+
+msgid "ask_delete_role"
+msgstr "Eliminar el rol «{0}»"
+
+msgid "error_not_allowed"
+msgstr "Solo los administradores gestionan los roles."
+
+msgid "error_role_not_found"
+msgstr "Rol no encontrado."
+
+msgid "error_role_level"
+msgstr "No puedes asignar ni cambiar roles de tu nivel o superiores."
+
+msgid "error_name_missing"
+msgstr "Indica un nombre."
+
+msgid "error_name_exists"
+msgstr "Ya existe un rol «{0}» en este estudio."
+
+msgid "error_too_long"
+msgstr "{0} puede tener como máximo {1} caracteres."
+
+msgid "error_level_invalid"
+msgstr "El nivel debe ser un número de 0 a 99."
+
+msgid "error_permission_unknown"
+msgstr "Permiso desconocido: {0}"
+
+msgid "error_role_in_use"
+msgstr "El rol «{0}» todavía está asignado a {1} usuarios y no se puede eliminar."
+
+msgid "group_event"
+msgstr "Programas"
+
+msgid "group_event_status"
+msgstr "Publicación"
+
+msgid "group_series"
+msgstr "Series"
+
+msgid "group_comment"
+msgstr "Comentarios"
+
+msgid "group_image"
+msgstr "Imágenes"
+
+msgid "group_audio"
+msgstr "Audio y playout"
+
+msgid "group_user"
+msgstr "Usuarios"
+
+msgid "group_role"
+msgstr "Roles y permisos"
+
+msgid "group_other"
+msgstr "Otros"
+
+msgid "group_event_hint"
+msgstr "Ver, crear, mover y eliminar programas"
+
+msgid "group_event_content"
+msgstr "Contenido de los programas"
+
+msgid "group_event_content_hint"
+msgstr "Qué campos de un programa se pueden editar"
+
+msgid "group_event_status_hint"
+msgstr "Estado de un programa: borrador, publicado, en directo, reposición …"
+
+msgid "group_series_hint"
+msgstr "Gestionar las series y sus plantillas"
+
+msgid "group_series_team"
+msgstr "Equipo de redacción"
+
+msgid "group_series_team_hint"
+msgstr "Quién está asignado a una serie como miembro"
+
+msgid "group_planning"
+msgstr "Planificación"
+
+msgid "group_planning_hint"
+msgstr "Plan de emisión, franjas de los estudios, asignación de programas a series"
+
+msgid "group_image_hint"
+msgstr "Subir y editar imágenes, propias y de otros"
+
+msgid "group_audio_hint"
+msgstr "Preproducciones, grabaciones y playout"
+
+msgid "group_comment_hint"
+msgstr "Leer y moderar los comentarios de los oyentes"
+
+msgid "group_user_hint"
+msgstr "Crear, cambiar y desactivar cuentas, ver estadísticas"
+
+msgid "group_role_hint"
+msgstr "Editar roles y asignarlos a usuarios"
+
+msgid "group_structure"
+msgstr "Proyecto y estudio"
+
+msgid "group_structure_hint"
+msgstr "leer los datos maestros; solo los administradores globales los cambian"
+
+msgid "group_other_hint"
+msgstr "Historial de cambios y textos de ayuda"
+
+msgid "label_only_diff"
+msgstr "Mostrar solo las diferencias"
+
+msgid "button_save_changes"
+msgstr "Guardar cambios"
+
+msgid "button_discard"
+msgstr "Descartar"
+
+msgid "label_changed_roles"
+msgstr "{0} roles modificados"
+
+msgid "label_no_changes"
+msgstr "No hay cambios sin guardar"
+
+msgid "hint_matrix"
+msgstr "Los roles los gestionan solo los administradores. La casilla de una fila de área establece todos los permisos del área. Arrastra los encabezados de columna para cambiar el orden: a la izquierda es más alto. Quien gestiona miembros solo asigna roles a la derecha de su rol de gestión."
+
+msgid "label_no_match"
+msgstr "Ningún permiso coincide con la búsqueda."
+
+msgid "label_no_diff"
+msgstr "Todos los roles tienen aquí los mismos permisos."
+
+msgid "label_saved_roles"
+msgstr "{0} roles guardados"
+
+msgid "ask_discard"
+msgstr "¿Descartar los cambios no guardados?"
+
+msgid "label_changed_role"
+msgstr "1 rol modificado"
+
+msgid "label_saved_role"
+msgstr "1 rol guardado"
+
+msgid "hint_admin_roles"
+msgstr "Los administradores del estudio siempre tienen todos los permisos y por eso no aparecen en la tabla:"
+
+
+
+
+
+
+
+
+
+
+
+msgid "hint_drag_role"
+msgstr "Arrastra para cambiar el orden (el rango)"
+
+msgid "button_move_up"
+msgstr "a la izquierda (más alto)"
+
+msgid "button_move_down"
+msgstr "a la derecha (más bajo)"
+
+msgid "hint_expand"
+msgstr "Desplegar o plegar el área"
+
+msgid "button_create_defaults"
+msgstr "Crear roles predeterminados"
+
+msgid "hint_create_defaults"
+msgstr "Crea Administración, Programación y Redacción con niveles predeterminados. Ajústalos después."
+
+msgid "label_defaults_created"
+msgstr "Roles predeterminados creados"
+
+msgid "hint_new_role_position"
+msgstr "Los roles nuevos empiezan a la derecha del todo (rango más bajo)."
+
+msgid "error_too_many_roles"
+msgstr "Un estudio puede tener como máximo 99 roles."
+
+msgid "error_order_invalid"
+msgstr "Orden no válido. Vuelve a cargar la página."
+
+msgid "error_has_roles"
+msgstr "El estudio ya tiene roles."
+
+msgid "group_members"
+msgstr "Miembros"
+
+msgid "group_members_hint"
+msgstr "ver o gestionar (crear, asignar roles)"
+
+msgid "label_read_members"
+msgstr "Ver miembros"
+
+msgid "label_manage_members"
+msgstr "Gestionar miembros (crear, cambiar, desactivar usuarios, asignar roles por debajo de este rol)"
+
+
+
+msgid "label_notify_events"
+msgstr "Recordar a las redacciones (correo a los miembros de una serie)"
+
+msgid "role"
+msgstr "Rol"
+
+msgid "level"
+msgstr "Nivel"

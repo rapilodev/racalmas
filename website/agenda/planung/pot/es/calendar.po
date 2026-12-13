@@ -1,0 +1,241 @@
+msgid "region"
+msgstr "es"
+
+msgid "selected_language"
+msgstr "es"
+
+msgid "button_today"
+msgstr "Hoy"
+
+msgid "button_search"
+msgstr "🔍 Búsqueda"
+
+msgid "label_pin"
+msgstr "Fijar"
+
+msgid "label_month"
+msgstr "Mes"
+
+msgid "label_4_weeks"
+msgstr "4 semanas"
+
+msgid "label_2_weeks"
+msgstr "2 semanas"
+
+msgid "label_1_week"
+msgstr "1 semana"
+
+msgid "label_day"
+msgstr "Día"
+
+msgid "label_events"
+msgstr "Programas"
+
+msgid "label_schedule"
+msgstr "Planificación"
+
+msgid "label_worktime"
+msgstr "Turno de estudio"
+
+msgid "label_descriptions"
+msgstr "Descripciones"
+
+msgid "label_playout"
+msgstr "Playout"
+
+msgid "label_no_markup"
+msgstr "sin filtro"
+
+msgid "label_conflicts"
+msgstr "Conflictos"
+
+msgid "label_rerun"
+msgstr "reposición"
+
+msgid "label_archived"
+msgstr "archivado"
+
+msgid "label_playout"
+msgstr "Playout"
+
+msgid "label_published"
+msgstr "publicado"
+
+msgid "label_live"
+msgstr "Directo"
+
+msgid "label_disable_event_sync"
+msgstr "sin importación de Google"
+
+msgid "label_date"
+msgstr "Fecha"
+
+msgid "label_duration"
+msgstr "Duración"
+
+msgid "label_series"
+msgstr "Serie"
+
+msgid "label_show_series"
+msgstr "Mostrar serie"
+
+msgid "label_assign_event_series"
+msgstr "Asignar el programa a una serie"
+
+msgid "button_assign_event_series"
+msgstr "Añadir"
+
+msgid "button_edit_series"
+msgstr "Editar serie"
+
+msgid "label_create_series"
+msgstr "Crear serie"
+
+msgid "button_create_series"
+msgstr "Crear"
+
+msgid "label_no_studio_selected"
+msgstr "Elige un estudio y vuelve a intentarlo"
+
+msgid "label_event_not_assigned_to_series"
+msgstr "Este programa aún no pertenece a ninguna serie"
+
+msgid "label_schedule_series"
+msgstr "Añadir la serie al plan de emisión"
+
+msgid "label_name"
+msgstr "Serie"
+
+msgid "label_title"
+msgstr "Título"
+
+msgid "label_subtitle"
+msgstr "Subtítulo"
+
+msgid "label_episode"
+msgstr "Episodio"
+
+msgid "label_rerun"
+msgstr "reposición"
+
+msgid "label_draft"
+msgstr "borrador"
+
+msgid "button_cancel"
+msgstr "Cancelar"
+
+msgid "single_events"
+msgstr "Programas únicos"
+
+msgid "single_event"
+msgstr "Programa único"
+
+msgid "label_start"
+msgstr "Inicio"
+
+msgid "label_end"
+msgstr "Fin"
+
+msgid "label_weekday"
+msgstr "DS"
+
+msgid "label_day_of_year"
+msgstr "DdA"
+
+msgid "id"
+msgstr "N.º"
+
+msgid "label_edit_show"
+msgstr "Editar programa"
+
+msgid "label_create_show"
+msgstr "Nuevo programa"
+
+msgid "label_create_schedule"
+msgstr "Nueva franja"
+
+msgid "label_cal_nav_next"
+msgstr "siguiente"
+
+msgid "label_cal_nav_prev"
+msgstr "anterior"
+
+msgid "label_no_events"
+msgstr "Ningún programa"
+
+msgid "label_day_start"
+msgstr "Inicio del día de emisión"
+
+msgid "label_preproduced"
+msgstr "Preproducido"
+
+msgid "audio_too_long"
+msgstr "Audio demasiado largo: {0} min en lugar de {1} min"
+
+msgid "audio_too_short"
+msgstr "Audio demasiado corto: {0} min en lugar de {1} min"
+
+msgid "audio_no_file"
+msgstr "No hay archivo de audio"
+
+msgid "audio_wrong_file"
+msgstr "Archivo de audio incorrecto: {0}"
+
+msgid "audio_errors"
+msgstr "Problemas"
+
+msgid "audio_replay_gain"
+msgstr "Normalización del volumen (Replay Gain)"
+
+msgid "audio_size"
+msgstr "Tamaño del archivo"
+
+msgid "audio_format"
+msgstr "Formato del archivo"
+
+msgid "audio_library"
+msgstr "Archivo de audio"
+
+msgid "audio_path"
+msgstr "Ubicación"
+
+msgid "audio_updated_at"
+msgstr "Última comprobación"
+
+msgid "audio_modified_at"
+msgstr "Última modificación"
+
+msgid "label_select_studio"
+msgstr "Elige primero un estudio"
+
+msgid "label_period"
+msgstr "Periodo"
+
+msgid "label_comments"
+msgstr "Comentarios"
+
+msgid "button_assign"
+msgstr "Asignar"
+
+msgid "button_close"
+msgstr "Cerrar"
+
+msgid "button_delete"
+msgstr "Eliminar"
+
+
+
+msgid "label_free_slot"
+msgstr "Franja libre"
+
+msgid "hint_free_slot"
+msgstr "Un programa único se puede asignar más tarde a una serie en el editor de programas mediante «Mover a otra serie». Un plan de emisión solo es necesario para planificar un esquema con antelación."
+
+msgid "button_create_event"
+msgstr "Crear programa"
+
+msgid "button_create_schedule"
+msgstr "Crear plan de emisión"
+
+msgid "label_id"
+msgstr "N.º"

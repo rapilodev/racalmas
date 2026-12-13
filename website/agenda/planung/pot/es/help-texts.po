@@ -1,0 +1,77 @@
+msgid "save_button"
+msgstr "guardar"
+
+msgid "delete_button"
+msgstr "eliminar"
+
+msgid "table"
+msgstr "Tabla"
+
+msgid "column"
+msgstr "columna"
+
+
+
+
+msgid "title"
+msgstr "Textos de ayuda"
+
+msgid "button_search"
+msgstr "Buscar"
+
+msgid "label_only_empty"
+msgstr "solo campos sin texto"
+
+msgid "hint_page"
+msgstr "Los textos de ayuda aparecen como información emergente en los campos de los editores de programas y series. Se aplican a todos los proyectos y estudios en el idioma «{0}». Un texto vacío elimina el texto de ayuda."
+
+msgid "label_changed"
+msgstr "{0} campo(s) modificado(s)"
+
+msgid "label_no_changes"
+msgstr "sin cambios"
+
+msgid "button_save_changes"
+msgstr "Guardar cambios"
+
+msgid "button_discard"
+msgstr "descartar"
+
+msgid "ask_discard"
+msgstr "¿Descartar todos los cambios no guardados?"
+
+msgid "label_saved"
+msgstr "{0} texto(s) de ayuda guardado(s)"
+
+msgid "label_fallback"
+msgstr "Texto de otro idioma: {0}"
+
+msgid "label_empty"
+msgstr "sin texto de ayuda"
+
+msgid "label_no_match"
+msgstr "No hay campos coincidentes."
+
+msgid "error_not_allowed"
+msgstr "Solo los administradores globales editan los textos de ayuda."
+
+msgid "error_field_unknown"
+msgstr "Campo desconocido."
+
+msgid "error_too_long"
+msgstr "El texto es demasiado largo (como máximo {0} caracteres)."
+
+msgid "section_calcms_events"
+msgstr "Programas"
+
+msgid "section_calcms_series"
+msgstr "Series"
+
+msgid "section_calcms_series_schedule"
+msgstr "Plan de emisión de una serie"
+
+msgid "label_image"
+msgstr "Imagen"
+
+msgid "label_unsaved"
+msgstr "cambios no guardados"

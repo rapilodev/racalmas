@@ -1,0 +1,125 @@
+msgid "region"
+msgstr "es"
+
+msgid "tab_select"
+msgstr "Elegir"
+
+msgid "tab_edit"
+msgstr "Editar"
+
+msgid "tab_upload"
+msgstr "Nueva imagen"
+
+msgid "button_upload_image"
+msgstr "Subir imagen"
+
+msgid "button_search_image"
+msgstr "Buscar imagen"
+
+msgid "button_save_image"
+msgstr "Guardar imagen"
+
+msgid "button_delete_image"
+msgstr "Eliminar imagen"
+
+msgid "button_properties"
+msgstr "Propiedades"
+
+msgid "button_publish_image"
+msgstr "Publicar imagen"
+
+msgid "button_depublish_image"
+msgstr "Despublicar imagen"
+
+msgid "label_warn_unknown_licence"
+msgstr "Indicar la licencia permite publicar la imagen."
+
+msgid "label_name"
+msgstr "Nombre"
+
+msgid "label_description"
+msgstr "Descripción"
+
+msgid "label_created_at"
+msgstr "creado el"
+
+msgid "label_created_by"
+msgstr "por"
+
+msgid "label_modified_at"
+msgstr "modificado el"
+
+msgid "label_modified_by"
+msgstr "por"
+
+msgid "label_link"
+msgstr "Enlace del editor"
+
+msgid "label_search_hits"
+msgstr "Resultados"
+
+msgid "label_author"
+msgstr "Autor"
+
+msgid "label_licence"
+msgstr "Licencia"
+
+msgid "label_public"
+msgstr "publicado"
+
+msgid "label_file"
+msgstr "Archivo"
+
+msgid "label_name_required"
+msgstr "Rellena este campo"
+
+msgid "label_licence_required"
+msgstr "La imagen no se puede publicar sin autor ni licencia"
+
+msgid "label_mandatory_field"
+msgstr "rellena este campo"
+
+msgid "label_mandatory_field_licence"
+msgstr "Indicar la licencia permite publicar la imagen"
+
+msgid "label_assign_to_event"
+msgstr "Usar esta imagen para el programa"
+
+msgid "label_assign_to_broadcast"
+msgstr "Usar esta imagen para el programa"
+
+msgid "label_assign_to_series"
+msgstr "Usar esta imagen para la serie"
+
+msgid "label_assign_to_studio"
+msgstr "Usar esta imagen para el estudio"
+
+msgid "label_assign_to_project"
+msgstr "Usar esta imagen para el proyecto"
+
+msgid "label_assign_to_projects"
+msgstr "Usar esta imagen para el proyecto"
+
+msgid "label_filter_studio"
+msgstr "Estudio"
+
+msgid "label_filter_mine"
+msgstr "Mis imágenes"
+
+msgid "label_warn_not_public_broadcast"
+msgstr "La imagen debe estar publicada para usarla en la descripción del programa."
+
+msgid "label_warn_not_public_event"
+msgstr "La imagen debe estar publicada para usarla en la descripción del programa."
+
+msgid "label_warn_not_public_series"
+msgstr "La imagen debe estar publicada para usarla en la descripción de la serie."
+
+msgid "label_warn_not_public_studio"
+msgstr "La imagen debe estar publicada para usarla en el estudio."
+
+msgid "label_warn_not_public_project"
+msgstr "La imagen debe estar publicada para usarla en el proyecto."
+
+msgid "tab_upload_image"
+msgstr "Subir imagen"

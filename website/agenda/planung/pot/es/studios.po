@@ -1,0 +1,103 @@
+msgid "region"
+msgstr "es"
+
+msgid "title"
+msgstr "Estudios"
+
+msgid "button_cancel"
+msgstr "Cancelar"
+
+msgid "button_add_studio"
+msgstr "Añadir estudio"
+
+msgid "button_create"
+msgstr "Crear"
+
+msgid "button_save"
+msgstr "Guardar"
+
+msgid "button_delete"
+msgstr "Eliminar"
+
+msgid "label_name"
+msgstr "Nombre"
+
+msgid "label_description"
+msgstr "Descripción"
+
+msgid "label_location"
+msgstr "ID"
+
+msgid "label_image"
+msgstr "Logotipo"
+
+msgid "label_stream"
+msgstr "URL del stream"
+
+msgid "title_new_studio"
+msgstr "Nuevo estudio"
+
+msgid "title_edit_studio"
+msgstr "Editar estudio: {0}"
+
+msgid "title_view_studio"
+msgstr "Estudio: {0}"
+
+msgid "label_current_studio"
+msgstr "estudio actual"
+
+msgid "label_other_projects"
+msgstr "también en {0} proyectos más"
+
+msgid "label_no_description"
+msgstr "Sin descripción"
+
+msgid "label_no_studios"
+msgstr "Todavía no hay ningún estudio asignado a este proyecto."
+
+msgid "label_no_match"
+msgstr "Ningún estudio coincide con la búsqueda."
+
+msgid "label_studios_count"
+msgstr "{0} estudios"
+
+msgid "label_saved"
+msgstr "Guardado"
+
+msgid "label_studio_created"
+msgstr "Estudio creado"
+
+msgid "label_studio_deleted"
+msgstr "Estudio eliminado"
+
+msgid "label_studio_unassigned"
+msgstr "Estudio quitado del proyecto (sigue en otros proyectos)"
+
+msgid "ask_delete_studio"
+msgstr "Eliminar el estudio «{0}»"
+
+msgid "ask_unassign_studio"
+msgstr "Quitar el estudio «{0}» de este proyecto (se conserva en {1} proyectos más)"
+
+msgid "error_not_allowed"
+msgstr "No tienes permiso para hacer esto."
+
+msgid "error_studio_not_found"
+msgstr "El estudio no pertenece a este proyecto."
+
+msgid "error_name_missing"
+msgstr "Indica un nombre."
+
+msgid "error_name_exists"
+msgstr "Ya existe un estudio llamado «{0}»."
+
+msgid "error_too_long"
+msgstr "{0} puede tener como máximo {1} caracteres."
+
+msgid "error_stream_invalid"
+msgstr "La URL del stream debe empezar por http:// o https://."
+
+
+
+msgid "button_unassign"
+msgstr "Quitar"

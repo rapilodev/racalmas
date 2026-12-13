@@ -1,0 +1,32 @@
+msgid "region"
+msgstr "es"
+
+msgid "title"
+msgstr "Elegir programas"
+
+msgid "label_project"
+msgstr "Proyecto"
+
+msgid "label_studio"
+msgstr "Estudio"
+
+msgid "label_series"
+msgstr "Serie"
+
+msgid "label_event"
+msgstr "Programa"
+
+msgid "label_filter"
+msgstr "Filtro"
+
+msgid "label_year"
+msgstr "Año"
+
+msgid "label_select"
+msgstr "elige..."
+
+msgid "label_all"
+msgstr "todos"
+
+msgid "button_cancel"
+msgstr "Cancelar"

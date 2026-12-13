@@ -1,0 +1,208 @@
+
+msgid "region"
+msgstr "es"
+
+msgid "title"
+msgstr "Editar programa"
+
+msgid "button_edit_series"
+msgstr "Editar serie"
+
+msgid "button_download"
+msgstr "Descargar grabación"
+
+msgid "button_upload_audio"
+msgstr "Subir preproducción"
+
+msgid "button_create"
+msgstr "Crear programa"
+
+msgid "button_save"
+msgstr "Guardar programa"
+
+msgid "button_delete"
+msgstr "Eliminar programa"
+
+msgid "button_apply"
+msgstr "Aplicar"
+
+msgid "button_unassign_event"
+msgstr "Quitar de la serie"
+
+msgid "button_show_event"
+msgstr "Vista de programación"
+
+msgid "button_show_changes"
+msgstr "Cambios"
+
+msgid "button_reminder"
+msgstr "Recordatorio"
+
+msgid "button_assign_series"
+msgstr "Mover a otra serie"
+
+msgid "button_assign"
+msgstr "Asignar"
+
+msgid "button_cancel"
+msgstr "Cancelar"
+
+msgid "label_series"
+msgstr "Serie"
+
+msgid "label_delete"
+msgstr "Eliminar programa"
+
+msgid "label_when"
+msgstr "Cuándo"
+
+msgid "label_status"
+msgstr "Estado"
+
+msgid "label_title"
+msgstr "Título"
+
+msgid "label_title_extension"
+msgstr "Título (redacción)"
+
+msgid "label_excerpt"
+msgstr "Extracto"
+
+msgid "label_excerpt_extension"
+msgstr "Extracto (redacción)"
+
+msgid "label_topics"
+msgstr "Temas actuales"
+
+msgid "label_description"
+msgstr "Descripción"
+
+msgid "label_image"
+msgstr "Imagen"
+
+msgid "label_podcast_url"
+msgstr "URL del podcast"
+
+msgid "label_archive_url"
+msgstr "URL del archivo"
+
+msgid "label_start"
+msgstr "Inicio"
+
+msgid "label_duration"
+msgstr "Duración"
+
+msgid "label_end"
+msgstr "Fin"
+
+msgid "label_episode"
+msgstr "Episodio"
+
+msgid "label_live"
+msgstr "en directo"
+
+msgid "label_draft"
+msgstr "borrador"
+
+msgid "label_published"
+msgstr "publicado"
+
+msgid "label_playout"
+msgstr "en emisión (playout)"
+
+msgid "label_archived"
+msgstr "archivado"
+
+msgid "label_rerun"
+msgstr "reposición"
+
+msgid "label_no_sync"
+msgstr "sin importación de Google"
+
+msgid "label_modified_at"
+msgstr "modificado el"
+
+msgid "label_modified_by"
+msgstr "por"
+
+msgid "label_content_format"
+msgstr "Lenguaje wiki"
+
+msgid "label_content_format_markdown"
+msgstr "Markdown"
+
+msgid "label_content_format_creole"
+msgstr "Creole"
+
+msgid "button_event_list"
+msgstr "Mostrar programas"
+
+msgid "button_copy_existing_event"
+msgstr "Sobrescribir con un programa anterior"
+
+msgid "button_rerun"
+msgstr "Reposición de …"
+
+msgid "label_rerun"
+msgstr "reposición"
+
+msgid "label_rerun_select_old"
+msgstr "un programa anterior de la misma serie"
+
+msgid "label_rerun_select_other"
+msgstr "otro programa (selección ampliada)"
+
+msgid "label_select_event"
+msgstr "programa actual con"
+
+msgid "label_overwrite_event"
+msgstr "Sobrescribir el programa con"
+
+msgid "button_copy_event"
+msgstr "sobrescribir"
+
+msgid "button_delete_from_schedule"
+msgstr "Eliminar fecha planificada"
+
+msgid "single_events"
+msgstr "Fechas únicas"
+
+msgid "single_event"
+msgstr "Fecha única"
+
+msgid "label_edit_lock"
+msgstr "El programa ya no se puede editar porque se emitió hace más de dos semanas."
+
+msgid "label_events"
+msgstr "Programas"
+
+msgid "label_comments"
+msgstr "Comentarios"
+
+msgid "label_excerpt_too_long"
+msgstr "El extracto es demasiado largo. Para un texto más largo, usa el campo «Temas actuales»."
+
+msgid "label_excerpt_extension_too_long"
+msgstr "El extracto es demasiado largo. Para un texto más largo, usa el campo «Temas actuales»."
+
+msgid "button_copy_to_clipboard"
+msgstr "Copiar al portapapeles"
+
+
+
+msgid "label_copied"
+msgstr "Copiado al portapapeles"
+
+
+
+msgid "label_no_event_selected"
+msgstr "Selecciona un programa."
+
+msgid "label_no_series_selected"
+msgstr "Selecciona una serie."
+
+msgid "label_event_created"
+msgstr "Programa creado"
+
+msgid "button_upload"
+msgstr "Subir audio"

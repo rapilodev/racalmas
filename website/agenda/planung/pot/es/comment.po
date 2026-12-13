@@ -1,0 +1,35 @@
+msgid "label_events"
+msgstr "Programas"
+
+msgid "label_comments"
+msgstr "Comentarios"
+
+msgid "label_no_comments_found"
+msgstr "no se encontraron comentarios"
+
+msgid "label_depth"
+msgstr "Profundidad"
+
+msgid "label_date"
+msgstr "Fecha"
+
+msgid "label_time"
+msgstr "Hora"
+
+msgid "label_author"
+msgstr "Autor"
+
+msgid "label_content"
+msgstr "Contenido"
+
+msgid "label_status_show"
+msgstr "publicar"
+
+msgid "label_status_hide"
+msgstr "despublicar"
+
+msgid "label_status_read"
+msgstr "marcar como leído"
+
+msgid "label_status_unread"
+msgstr "marcar como no leído"

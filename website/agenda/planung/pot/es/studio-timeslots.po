@@ -1,0 +1,275 @@
+msgid "region"
+msgstr "es"
+
+msgid "title"
+msgstr "Franjas del estudio"
+
+msgid "tab_schedule"
+msgstr "Planificación"
+
+msgid "tab_events"
+msgstr "Fechas"
+
+msgid "button_create"
+msgstr "Crear"
+
+msgid "button_save"
+msgstr "Guardar"
+
+msgid "button_delete"
+msgstr "Eliminar"
+
+msgid "label_name"
+msgstr "Nombre"
+
+msgid "label_start"
+msgstr "Hora de inicio"
+
+msgid "label_end"
+msgstr "Hora de fin"
+
+msgid "label_frequency"
+msgstr "Frecuencia"
+
+msgid "label_update_until"
+msgstr "Válido hasta"
+
+msgid "label_studio"
+msgstr "Estudio"
+
+msgid "label_from"
+msgstr "de"
+
+msgid "label_till"
+msgstr "a"
+
+msgid "label_select_range"
+msgstr "Elegir periodo"
+
+msgid "label_show_schedule"
+msgstr "Fechas planificadas"
+
+msgid "daily"
+msgstr "diario"
+
+msgid "weekly"
+msgstr "semanal"
+
+msgid "every_two_weeks"
+msgstr "cada 14 días"
+
+msgid "every_four_weeks"
+msgstr "cada 28 días"
+
+msgid "every_month"
+msgstr "mensual"
+
+msgid "schedule_start"
+msgstr "Inicio"
+
+msgid "schedule_end"
+msgstr "repetir hasta"
+
+msgid "duration"
+msgstr "Duración"
+
+msgid "duration_in_minutes"
+msgstr "Duración en minutos"
+
+msgid "frequency"
+msgstr "frecuencia"
+
+msgid "frequency_days"
+msgstr "cada x días"
+
+msgid "exception"
+msgstr "Excepción"
+
+msgid "week_of_month"
+msgstr "Semana"
+
+msgid "weekday"
+msgstr "Día de la semana"
+
+msgid "period_type"
+msgstr "Repetición"
+
+msgid "period_type_single"
+msgstr "ninguna"
+
+msgid "period_type_days"
+msgstr "intervalo fijo"
+
+msgid "period_type_week_of_month"
+msgstr "semana del mes"
+
+msgid "nextDay"
+msgstr "Noche"
+
+msgid "minutes"
+msgstr "minutos"
+
+msgid "hour"
+msgstr "hora"
+
+msgid "hours"
+msgstr "horas"
+
+msgid "day"
+msgstr "Día"
+
+msgid "days"
+msgstr "días"
+
+msgid "daily"
+msgstr "diario"
+
+msgid "week"
+msgstr "semana"
+
+msgid "weeks"
+msgstr "semanas"
+
+msgid "weekly"
+msgstr "semanal"
+
+msgid "month"
+msgstr "Mes"
+
+msgid "months"
+msgstr "meses"
+
+msgid "from"
+msgstr "de"
+
+msgid "till"
+msgstr "a"
+
+msgid "modified"
+msgstr "modificado"
+
+msgid "added"
+msgstr "añadido"
+
+msgid "at"
+msgstr "el"
+
+msgid "by"
+msgstr "por"
+
+msgid "unit"
+msgstr "en"
+
+msgid "choose_free"
+msgstr "libre"
+
+msgid "every"
+msgstr "cada"
+
+msgid "every_month"
+msgstr "frecuencia"
+
+msgid "every_time"
+msgstr "cada vez"
+
+msgid "every_2nd_time"
+msgstr "una de cada 2 veces"
+
+msgid "every_3rd_time"
+msgstr "una de cada 3 veces"
+
+msgid "every_4th_time"
+msgstr "una de cada 4 veces"
+
+msgid "week_1st"
+msgstr "primer"
+
+msgid "week_2nd"
+msgstr "segundo"
+
+msgid "week_3rd"
+msgstr "tercer"
+
+msgid "week_4th"
+msgstr "cuarto"
+
+msgid "week_5th"
+msgstr "quinto"
+
+msgid "monday"
+msgstr "lunes"
+
+msgid "tuesday"
+msgstr "martes"
+
+msgid "wednesday"
+msgstr "miércoles"
+
+msgid "thursday"
+msgstr "jueves"
+
+msgid "friday"
+msgstr "viernes"
+
+msgid "saturday"
+msgstr "sábado"
+
+msgid "sunday"
+msgstr "domingo"
+
+
+
+
+msgid "button_add_schedule"
+msgstr "Añadir"
+
+msgid "label_add_schedule"
+msgstr "Añadir franja"
+
+msgid "button_save_schedule"
+msgstr "Guardar"
+
+msgid "button_delete_schedule"
+msgstr "Eliminar"
+
+msgid "label_no_schedule"
+msgstr "Todavía no hay franjas."
+
+msgid "label_no_dates"
+msgstr "No hay fechas este año."
+
+msgid "label_starting"
+msgstr "desde el {0}"
+
+msgid "label_until"
+msgstr "hasta el {0}"
+
+msgid "label_no_end"
+msgstr "sin fin"
+
+msgid "label_new_schedule"
+msgstr "nueva franja"
+
+msgid "label_missing_start"
+msgstr "Indica un inicio."
+
+msgid "label_schedule_saved"
+msgstr "Franja guardada"
+
+msgid "label_schedule_deleted"
+msgstr "Franja eliminada"
+
+msgid "label_remove_schedule"
+msgstr "Añadir excepción"
+
+msgid "label_end_time"
+msgstr "Fin"
+
+msgid "hint_end_time"
+msgstr "Hora; no posterior al inicio = día siguiente"
+
+msgid "label_next_day"
+msgstr "día siguiente"
+
+msgid "label_not_in_project"
+msgstr "no pertenece al proyecto"

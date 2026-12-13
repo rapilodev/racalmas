@@ -1,0 +1,122 @@
+msgid "title"
+msgstr "Recordar a las redacciones sus programas"
+
+msgid "button_send"
+msgstr "Enviar recordatorio"
+
+msgid "button_send_again"
+msgstr "reenviar"
+
+msgid "button_prepare"
+msgstr "preparar"
+
+msgid "button_close"
+msgstr "cerrar"
+
+msgid "subject"
+msgstr "Asunto"
+
+msgid "to"
+msgstr "Destinatarios"
+
+msgid "from"
+msgstr "Remitente"
+
+msgid "body"
+msgstr "Texto"
+
+msgid "label_days"
+msgstr "Periodo"
+
+msgid "label_day"
+msgstr "día siguiente"
+
+msgid "label_days_n"
+msgstr "próximos {0} días"
+
+msgid "label_only_open"
+msgstr "solo los aún no recordados"
+
+msgid "hint_page"
+msgstr "Programas a partir de hoy. Los miembros de la serie están preseleccionados; «+ Destinatario» añade otros usuarios de este estudio. Se envía el texto propuesto; «Editar texto» permite cambiarlo antes."
+
+msgid "label_not_sent"
+msgstr "aún no recordado"
+
+msgid "label_sent"
+msgstr "recordado el {0} por {1}"
+
+msgid "label_times"
+msgstr "{0}×"
+
+msgid "label_live"
+msgstr "en directo"
+
+msgid "label_preproduced"
+msgstr "preproducido"
+
+msgid "label_playout"
+msgstr "en playout"
+
+msgid "label_no_recipient"
+msgstr "La serie no tiene miembros con dirección de correo."
+
+msgid "label_no_email"
+msgstr "Sin dirección de correo, no reciben recordatorio: {0}"
+
+msgid "label_copy_sender"
+msgstr "recibe una copia, las respuestas van allí"
+
+msgid "label_copy_me"
+msgstr "Copia para mí ({0})"
+
+msgid "label_sent_ok"
+msgstr "Recordatorio enviado"
+
+msgid "ask_send_again"
+msgstr "Ya se envió un recordatorio para este programa el {0}. ¿Reenviar de todos modos?"
+
+msgid "label_no_events"
+msgstr "No hay programas en este periodo."
+
+msgid "error_not_allowed"
+msgstr "Enviar recordatorios requiere el permiso «Recordar a las redacciones»."
+
+msgid "error_event_not_found"
+msgstr "No se encontró el programa."
+
+msgid "error_recipient"
+msgstr "Elige al menos un destinatario."
+
+msgid "error_subject"
+msgstr "Indica un asunto de 200 caracteres como máximo."
+
+msgid "error_content"
+msgstr "Indica un texto (10000 caracteres como máximo)."
+
+msgid "error_no_sender"
+msgstr "Falta event_sender_email en la configuración."
+
+msgid "mail_greeting"
+msgstr "Hola {0}:"
+
+msgid "mail_and"
+msgstr "y"
+
+msgid "mail_all"
+msgstr "a todos"
+
+msgid "mail_reminder"
+msgstr "solo como recordatorio: el {0}, {1} a las {2} se emite el próximo programa de «{3}»."
+
+msgid "mail_regards"
+msgstr "Saludos cordiales"
+
+msgid "button_edit_text"
+msgstr "Editar texto"
+
+msgid "label_add_recipient"
+msgstr "+ Destinatario"
+
+msgid "error_recipient_invalid"
+msgstr "Los destinatarios deben ser miembros de la serie o usuarios de este estudio con dirección de correo."

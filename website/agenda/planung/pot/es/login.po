@@ -1,0 +1,20 @@
+msgid "login"
+msgstr "Iniciar sesión"
+
+msgid "logout"
+msgstr "Cerrar sesión"
+
+msgid "please_login"
+msgstr "Inicia sesión"
+
+msgid "user"
+msgstr "Usuario"
+
+msgid "password"
+msgstr "Contraseña"
+
+msgid "password_lost"
+msgstr "¿Has olvidado la contraseña?"
+
+msgid "authentication_failed"
+msgstr "Error al iniciar sesión"

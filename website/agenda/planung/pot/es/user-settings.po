@@ -1,0 +1,126 @@
+msgid "region"
+msgstr "es"
+
+msgid "title"
+msgstr "Ajustes"
+
+msgid "label_account"
+msgstr "Cuenta"
+
+msgid "label_user"
+msgstr "Nombre de usuario"
+
+msgid "label_full_name"
+msgstr "Nombre visible"
+
+msgid "label_email"
+msgstr "Correo electrónico"
+
+
+msgid "label_language"
+msgstr "Idioma"
+
+msgid "hint_language"
+msgstr "Se aplica a menús, textos y textos de ayuda. La página se recarga después de guardar."
+
+msgid "button_save_language"
+msgstr "Guardar idioma"
+
+msgid "label_change_password"
+msgstr "Cambiar contraseña"
+
+msgid "label_current_password"
+msgstr "Contraseña actual"
+
+msgid "label_password"
+msgstr "Nueva contraseña"
+
+msgid "label_password2"
+msgstr "Nueva contraseña (repetir)"
+
+msgid "password_hint"
+msgstr "Al menos 8 caracteres con minúsculas, mayúsculas y un número."
+
+msgid "button_change_password"
+msgstr "Cambiar contraseña"
+
+msgid "label_show_password"
+msgstr "Mostrar contraseñas"
+
+msgid "label_password_changed"
+msgstr "La contraseña se ha cambiado."
+
+msgid "label_language_saved"
+msgstr "Idioma guardado"
+
+msgid "error_current_password"
+msgstr "La contraseña actual no es correcta."
+
+msgid "error_password_same"
+msgstr "La nueva contraseña debe ser distinta de la actual."
+
+msgid "error_password_mismatch"
+msgstr "Las nuevas contraseñas no coinciden."
+
+msgid "error_language"
+msgstr "Este idioma no está disponible."
+
+msgid "hint_browser"
+msgstr "Este navegador recuerda la apariencia, el periodo del calendario, los filtros y el último proyecto y estudio elegidos."
+
+msgid "button_save_name"
+msgstr "Guardar nombre visible"
+
+msgid "label_name_saved"
+msgstr "Nombre visible guardado"
+
+msgid "hint_email"
+msgstr "La nueva dirección solo es válida cuando confirmas el enlace enviado a ella. Después se informa a la dirección anterior."
+
+msgid "button_change_email"
+msgstr "Cambiar correo"
+
+msgid "label_email_sent"
+msgstr "Enlace de confirmación enviado a la nueva dirección."
+
+msgid "label_email_pending"
+msgstr "Pendiente de confirmación: {0}"
+
+msgid "button_email_cancel"
+msgstr "retirar"
+
+msgid "label_email_confirmed"
+msgstr "La nueva dirección de correo está confirmada y guardada."
+
+msgid "error_email_token"
+msgstr "El enlace de confirmación no es válido o ha caducado."
+
+msgid "error_email_invalid"
+msgstr "Introduce una dirección de correo válida."
+
+msgid "error_email_same"
+msgstr "Esta ya es tu dirección de correo."
+
+msgid "error_email_exists"
+msgstr "Esta dirección de correo pertenece a otra cuenta."
+
+msgid "error_email_too_soon"
+msgstr "Espera un minuto antes de solicitar un nuevo enlace."
+
+msgid "error_full_name"
+msgstr "El nombre visible puede tener como máximo 30 caracteres."
+
+msgid "label_theme"
+msgstr "Apariencia"
+
+msgid "label_theme_system"
+msgstr "como el sistema"
+
+msgid "label_theme_light"
+msgstr "clara"
+
+msgid "label_theme_dark"
+msgstr "oscura"
+
+msgid "hint_theme"
+msgstr "Se aplica a este navegador y tiene efecto inmediato."

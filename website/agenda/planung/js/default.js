@@ -11,6 +11,7 @@ if (window.namespace_default_js) throw "stop"; window.namespace_default_js = tru
 var UI_TEXTS = {
     de: { clear: 'Eingabe löschen', search: 'Suche', start_search: 'Suche starten', filter: 'Suchen…', filter_label: 'Einträge filtern', select: 'Auswählen…' },
     en: { clear: 'Clear', search: 'Search', start_search: 'Search', filter: 'Search…', filter_label: 'Filter entries', select: 'Select…' },
+    es: { clear: 'Borrar', search: 'Búsqueda', start_search: 'Iniciar búsqueda', filter: 'Buscar…', filter_label: 'Filtrar entradas', select: 'Elegir…' },
     fr: { clear: 'Effacer', search: 'Recherche', start_search: 'Lancer la recherche', filter: 'Rechercher…', filter_label: 'Filtrer les entrées', select: 'Choisir…' },
 };
 function uiText(key) {

@@ -1,0 +1,201 @@
+msgid "region"
+msgstr "es"
+
+msgid "title"
+msgstr "Usuarios"
+
+msgid "button_cancel"
+msgstr "Cancelar"
+
+msgid "button_add_user"
+msgstr "Añadir usuario"
+
+msgid "label_name"
+msgstr "Login"
+
+msgid "label_full_name"
+msgstr "Nombre completo"
+
+msgid "label_email"
+msgstr "Correo electrónico"
+
+msgid "label_password"
+msgstr "Contraseña"
+
+msgid "label_password2"
+msgstr "Confirmar contraseña"
+
+msgid "button_create_user"
+msgstr "Crear"
+
+msgid "label_disabled"
+msgstr "desactivado"
+
+msgid "button_edit_user"
+msgstr "Editar"
+
+msgid "button_edit_roles"
+msgstr "Permisos"
+
+msgid "button_delete_user"
+msgstr "Eliminar"
+
+msgid "button_save_user"
+msgstr "Guardar"
+
+msgid "button_assign_role"
+msgstr "Guardar permisos"
+
+msgid "button_search"
+msgstr "Buscar"
+
+msgid "label_show_disabled"
+msgstr "Mostrar usuarios desactivados"
+
+msgid "label_roles"
+msgstr "Permisos"
+
+msgid "label_no_roles"
+msgstr "Sin permisos en este estudio"
+
+msgid "label_no_users"
+msgstr "No se encontraron usuarios"
+
+msgid "label_users_count"
+msgstr "{0} usuarios"
+
+msgid "label_users_hidden"
+msgstr "{0} desactivados y ocultos"
+
+msgid "title_edit_user"
+msgstr "Editar usuario: {0}"
+
+msgid "title_new_user"
+msgstr "Crear usuario"
+
+msgid "title_edit_roles"
+msgstr "Permisos de {0}"
+
+msgid "hint_roles_scope"
+msgstr "Los roles solo se aplican en este estudio."
+
+msgid "hint_role_locked"
+msgstr "no está por debajo de tu rol de gestión"
+
+msgid "label_level"
+msgstr "Nivel"
+
+msgid "label_user_created"
+msgstr "El usuario ha sido creado"
+
+msgid "label_user_deleted"
+msgstr "El usuario ha sido eliminado"
+
+msgid "error_not_allowed"
+msgstr "No tienes permiso para hacer esto."
+
+msgid "error_user_not_found"
+msgstr "Este usuario no está disponible aquí."
+
+msgid "error_role_unknown"
+msgstr "Este rol no pertenece a este estudio."
+
+msgid "error_role_level"
+msgstr "El rol «{0}» o el usuario no está por debajo de tu rol de gestión."
+
+msgid "error_name_invalid"
+msgstr "El login solo puede contener letras, números y . _ @ - (de 2 a 30 caracteres)."
+
+msgid "error_name_exists"
+msgstr "Este login ya está en uso."
+
+msgid "error_email_invalid"
+msgstr "Introduce una dirección de correo válida."
+
+msgid "error_email_exists"
+msgstr "Esta dirección de correo ya está en uso."
+
+msgid "error_full_name_invalid"
+msgstr "El nombre completo puede tener como máximo 30 caracteres."
+
+msgid "error_password_invalid"
+msgstr "La contraseña no es lo bastante segura: {0}"
+
+msgid "error_password_mismatch"
+msgstr "Las contraseñas no coinciden."
+
+msgid "error_self_action"
+msgstr "Esto no es posible con tu propia cuenta."
+
+msgid "label_show_others"
+msgstr "Mostrar otros usuarios (sin permisos en este estudio)"
+
+msgid "label_admin_global"
+msgstr "Administrador global"
+
+msgid "label_admin_project"
+msgstr "Administrador del proyecto"
+
+msgid "label_tab_account"
+msgstr "Cuenta"
+
+msgid "label_series"
+msgstr "Series"
+
+msgid "label_single_events"
+msgstr "Programas únicos"
+
+msgid "hint_admin_global"
+msgstr "Administrador global (definido en config.cgi): tiene todos los permisos en todas partes."
+
+msgid "hint_admin_project"
+msgstr "Administrador de este proyecto: tiene todos los permisos en todos los estudios del proyecto."
+
+msgid "title_view_user"
+msgstr "Usuario: {0}"
+
+msgid "button_close"
+msgstr "Cerrar"
+
+msgid "button_show_user_stats"
+msgstr "Estadísticas de usuarios"
+
+msgid "button_show_active_users"
+msgstr "Usuarios activos"
+
+
+
+msgid "label_admin_studio"
+msgstr "Administrador del estudio"
+
+msgid "hint_admin_studio"
+msgstr "Administrador de este estudio: tiene aquí todos los permisos y no necesita roles."
+
+msgid "label_studio_admin"
+msgstr "Administrador de este estudio"
+
+msgid "label_project_admin"
+msgstr "Administrador de este proyecto"
+
+msgid "hint_admin_switches"
+msgstr "Los administradores tienen todos los permisos en su ámbito y no necesitan roles."
+
+msgid "hint_lock_own"
+msgstr "No puedes cambiar tus propios roles."
+
+msgid "hint_lock_rank"
+msgstr "Este usuario está al mismo nivel o por encima de tu rol de gestión."
+
+msgid "hint_lock_global"
+msgstr "Los administradores globales solo se definen en la configuración."
+
+msgid "error_own_roles"
+msgstr "No puedes cambiar tus propios roles."
+
+msgid "error_name_reserved"
+msgstr "Este nombre está reservado para administradores globales."
+
+
+
+msgid "button_show_users"
+msgstr "Usuarios"

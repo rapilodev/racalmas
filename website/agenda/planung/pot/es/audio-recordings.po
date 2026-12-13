@@ -1,0 +1,71 @@
+msgid "region"
+msgstr "es"
+
+msgid "title"
+msgstr "Preproducciones de audio"
+
+msgid "button_delete"
+msgstr "Eliminar"
+
+msgid "button_save"
+msgstr "Guardar"
+
+msgid "button_upload"
+msgstr "Subir preproducción"
+
+msgid "play"
+msgstr "Reproducir"
+
+msgid "upload"
+msgstr "Subir programa"
+
+msgid "file"
+msgstr "Elegir archivo"
+
+msgid "upload_start"
+msgstr "El archivo se está subiendo…"
+
+msgid "upload_message"
+msgstr "Espera mientras se sube tu archivo de audio."
+
+msgid "action"
+msgstr "Acción"
+
+msgid "filename"
+msgstr "Nombre del archivo"
+
+msgid "uploaded_by"
+msgstr "Subido por"
+
+msgid "uploaded_at"
+msgstr "Subido el"
+
+msgid "size_in_bytes"
+msgstr "Tamaño en bytes"
+
+msgid "event_duration"
+msgstr "Duración del programa"
+
+msgid "audio_duration"
+msgstr "Duración del archivo"
+
+msgid "RMS_L"
+msgstr "RMS izquierdo"
+
+msgid "RMS_R"
+msgstr "RMS derecho"
+
+msgid "processed"
+msgstr "procesado"
+
+msgid "mastered"
+msgstr "masterizado"
+
+msgid "modified_at"
+msgstr "Última modificación"
+
+
+
+
+msgid "label_file_deleted"
+msgstr "Archivo eliminado"

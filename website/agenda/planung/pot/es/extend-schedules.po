@@ -1,0 +1,110 @@
+# Plaene verlaengern, sortieren und Filter "vergangene ausblenden"
+# (templates/schedule-tools.html, js/schedule-tools.js, extend-schedules.cgi)
+
+msgid "extend_button_extend_timeslots"
+msgstr "Prolongar las franjas del estudio"
+
+msgid "extend_button_extend_series"
+msgstr "Prolongar los planes de emisión"
+
+msgid "extend_button_extend"
+msgstr "Prolongar"
+
+msgid "extend_hint_extend_timeslots"
+msgstr "Todas las franjas de estudio que terminan el día elegido reciben una nueva fecha de fin, en todos los estudios del proyecto que puedes editar. Las fechas se crean como al guardar; las fechas de emisión de las series de estos estudios se recalculan."
+
+msgid "extend_hint_extend_series"
+msgstr "Todos los planes de emisión de este estudio que terminan el día elegido reciben una nueva fecha de fin. Las fechas de emisión se vuelven a crear como al guardar, pero solo dentro de las franjas del estudio."
+
+msgid "extend_label_end"
+msgstr "Fecha de fin actual"
+
+msgid "extend_label_new_end"
+msgstr "Nueva fecha de fin"
+
+msgid "extend_label_count_timeslots"
+msgstr "{0} franjas de estudio"
+
+msgid "extend_label_count_series"
+msgstr "{0} planes de emisión"
+
+msgid "extend_label_no_end_dates"
+msgstr "ningún plan con fecha de fin"
+
+msgid "extend_label_nothing_to_extend"
+msgstr "Ningún plan con esta fecha de fin."
+
+msgid "extend_label_select_all"
+msgstr "seleccionar todo"
+
+msgid "extend_label_studio"
+msgstr "Estudio"
+
+msgid "extend_label_series"
+msgstr "Serie"
+
+msgid "extend_label_schedule"
+msgstr "Plan"
+
+msgid "extend_label_exception"
+msgstr "Excepción"
+
+msgid "extend_label_daily"
+msgstr "diario"
+
+msgid "extend_label_weekly"
+msgstr "semanal"
+
+msgid "extend_label_every_weeks"
+msgstr "cada {0} semanas"
+
+msgid "extend_label_every_days"
+msgstr "cada {0} días"
+
+msgid "extend_label_every_nth_month"
+msgstr "cada {0}.º mes"
+
+msgid "extend_label_timeslots_until"
+msgstr "Las franjas de este estudio solo llegan hasta el {0}. Las fechas de emisión posteriores se crearán en cuanto se prolonguen las franjas del estudio; esto ocurre automáticamente."
+
+msgid "extend_label_no_timeslots"
+msgstr "Este estudio no tiene franjas. No se crearán fechas de emisión; crea primero franjas de estudio."
+
+msgid "extend_label_extended_timeslots"
+msgstr "{0} franjas prolongadas hasta el {1}, {2} fechas creadas; {3} fechas de emisión recalculadas en {4} series."
+
+msgid "extend_label_extended_series"
+msgstr "{0} planes de emisión ({1} series) prolongados hasta el {2}, {3} fechas de emisión creadas."
+
+msgid "extend_label_dates_outside"
+msgstr "{0} fechas de emisión están fuera de las franjas del estudio y no se han creado."
+
+msgid "extend_label_sort"
+msgstr "Orden"
+
+msgid "extend_label_sort_end"
+msgstr "por fecha de fin"
+
+msgid "extend_label_sort_start"
+msgstr "por inicio"
+
+msgid "extend_label_hide_past"
+msgstr "Ocultar pasados"
+
+msgid "extend_label_hidden_count"
+msgstr "{0} ocultos"
+
+msgid "extend_error_end"
+msgstr "Elige la fecha de fin actual."
+
+msgid "extend_error_new_end"
+msgstr "Indica una nueva fecha de fin."
+
+msgid "extend_error_new_end_before"
+msgstr "La nueva fecha de fin debe ser posterior a la actual."
+
+msgid "extend_error_new_end_too_far"
+msgstr "La nueva fecha de fin puede ser como máximo {0} años después de la actual."
+
+msgid "extend_error_nothing_selected"
+msgstr "Selecciona al menos un plan."

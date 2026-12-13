@@ -1,0 +1,74 @@
+msgid "title"
+msgstr "Crear los programas planificados"
+
+msgid "create_till"
+msgstr "Periodo"
+
+msgid "show_button"
+msgstr "Vista previa"
+
+msgid "create_button"
+msgstr "Crear"
+
+msgid "today"
+msgstr "Hoy"
+
+msgid "1week"
+msgstr "1 semana"
+
+msgid "2week"
+msgstr "2 semanas"
+
+msgid "3week"
+msgstr "3 semanas"
+
+msgid "4week"
+msgstr "4 semanas"
+
+msgid "8week"
+msgstr "8 semanas"
+
+
+
+
+msgid "13week"
+msgstr "13 semanas"
+
+msgid "label_series"
+msgstr "Serie"
+
+msgid "label_all_series"
+msgstr "todas las series"
+
+msgid "label_no_dates"
+msgstr "No hay fechas abiertas en este periodo."
+
+msgid "label_select_all"
+msgstr "seleccionar todo"
+
+msgid "label_date"
+msgstr "Fecha"
+
+msgid "label_time"
+msgstr "Hora"
+
+msgid "label_failed"
+msgstr "No creado"
+
+msgid "label_single_event"
+msgstr "Programa único"
+
+msgid "label_stats"
+msgstr "{0} fechas abiertas del {1} al {2}"
+
+msgid "button_create_n"
+msgstr "Crear {0} programas"
+
+msgid "ask_create"
+msgstr "¿Crear {0} programas?"
+
+msgid "label_created"
+msgstr "{0} programas creados"
+
+msgid "label_created_failed"
+msgstr "{0} programas creados, {1} no (ver la lista)"

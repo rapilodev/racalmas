@@ -1,0 +1,85 @@
+msgid "locale"
+msgstr "es-ES"
+
+msgid "button_back"
+msgstr "volver"
+
+msgid "button_cancel"
+msgstr "Cancelar"
+
+msgid "weekday_Mo"
+msgstr "Lu"
+
+msgid "weekday_Tu"
+msgstr "Ma"
+
+msgid "weekday_We"
+msgstr "Mi"
+
+msgid "weekday_Th"
+msgstr "Ju"
+
+msgid "weekday_Fr"
+msgstr "Vi"
+
+msgid "weekday_Sa"
+msgstr "Sá"
+
+msgid "weekday_Su"
+msgstr "Do"
+
+msgid "label_search"
+msgstr "🔍 Buscar"
+
+msgid "label_saved"
+msgstr "Cambios guardados"
+
+msgid "label_error"
+msgstr "La acción ha fallado"
+
+msgid "label_login_required"
+msgstr "Vuelve a iniciar sesión"
+
+msgid "label_ask_for_commit"
+msgstr "¿Estás seguro?"
+
+msgid "button_ok"
+msgstr "OK"
+
+msgid "button_schedule"
+msgstr "Añadir"
+
+msgid "label_event_deleted"
+msgstr "El programa ha sido eliminado"
+
+msgid "button_select_image"
+msgstr "Elegir logotipo"
+
+msgid "button_remove_image"
+msgstr "Quitar logotipo"
+
+msgid "button_close"
+msgstr "Cerrar"
+
+msgid "button_search"
+msgstr "Buscar"
+
+msgid "button_save"
+msgstr "Guardar"
+
+msgid "button_delete"
+msgstr "Eliminar"
+
+msgid "button_create"
+msgstr "Crear"
+
+msgid "button_select_all"
+msgstr "Todos"
+
+msgid "button_select_none"
+msgstr "Ninguno"
+
+
+
+msgid "label_ask_for_delete"
+msgstr "Esta acción no se puede deshacer."
