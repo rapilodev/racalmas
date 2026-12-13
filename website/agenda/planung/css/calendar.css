@@ -116,8 +116,5 @@ div.sidebar form { display: contents; }
 .cal-opts { display: flex; gap: .3rem; }
 .cal-opts select { flex: 1 1 0; min-width: 0; }
 .cal-opts select#day_start { flex: 0 0 5.5rem; }
-div.sidebar search-select, div.sidebar select, div.sidebar input { padding: 8px; }
+div.sidebar select, div.sidebar input { padding: 8px; }
 input.search { width: 100%; }
-
-
-

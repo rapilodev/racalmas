@@ -9,10 +9,10 @@ if (window.namespace_default_js) throw "stop"; window.namespace_default_js = tru
 
 /* Texte der eigenen Elemente (search-input, search-select) in der Sprache der Oberfläche (html lang) */
 var UI_TEXTS = {
-    de: { clear: 'Eingabe löschen', search: 'Suche', start_search: 'Suche starten', filter: 'Suchen…', filter_label: 'Einträge filtern', select: 'Auswählen…' },
-    en: { clear: 'Clear', search: 'Search', start_search: 'Search', filter: 'Search…', filter_label: 'Filter entries', select: 'Select…' },
-    es: { clear: 'Borrar', search: 'Búsqueda', start_search: 'Iniciar búsqueda', filter: 'Buscar…', filter_label: 'Filtrar entradas', select: 'Elegir…' },
-    fr: { clear: 'Effacer', search: 'Recherche', start_search: 'Lancer la recherche', filter: 'Rechercher…', filter_label: 'Filtrer les entrées', select: 'Choisir…' },
+    de: { clear: 'Eingabe löschen', search: 'Suche', start_search: 'Suche starten', filter: 'Suchen…', filter_label: 'Einträge filtern', select: 'Auswählen…', no_match: 'Keine Treffer' },
+    en: { clear: 'Clear', search: 'Search', start_search: 'Search', filter: 'Search…', filter_label: 'Filter entries', select: 'Select…', no_match: 'No matches' },
+    es: { clear: 'Borrar', search: 'Búsqueda', start_search: 'Iniciar búsqueda', filter: 'Buscar…', filter_label: 'Filtrar entradas', select: 'Elegir…', no_match: 'Sin resultados' },
+    fr: { clear: 'Effacer', search: 'Recherche', start_search: 'Lancer la recherche', filter: 'Rechercher…', filter_label: 'Filtrer les entrées', select: 'Choisir…', no_match: 'Aucun résultat' },
 };
 function uiText(key) {
     const lang = (document.documentElement.lang || 'de').slice(0, 2);
@@ -157,110 +157,321 @@ if (!customElements.get('search-input')) {
     customElements.define('search-input', SearchInput);
 }
 
-/* <search-select id="…" onchange="…"><option value="…">…</option>…</search-select>
-   Auswahl mit Suchfeld. Ein verstecktes <select> trägt Wert, id und onchange.
-   Tastatur: Enter/Leertaste/Pfeil öffnet, Pfeile wählen, Enter übernimmt, Esc schließt. Optik: default.css */
+/* <search-select name="…" id="…" placeholder="…" onchange="…" [required] [disabled]>
+     <option value="…">…</option> <optgroup label="…"><option …></optgroup> …
+   </search-select>
+   Auswahl mit Suchfeld für lange Listen (Sendereihen, Sendungen, Projekte/Studios, Nutzer). Kurze feste Listen
+   (Dauer, Sortierung, Zeitraum, Sprache) bleiben <select>.
+   - verhält sich wie ein <select>: value (lesen/setzen ohne Ereignis), name/required im Formular (formAssociated),
+     'input' und 'change' am Element nach Auswahl durch den Nutzer (onchange="…" funktioniert), selectedOption
+   - Optionen sind die <option>/<optgroup>-Kinder; Änderungen daran werden übernommen (oder setOptions([...]))
+   - Suche ohne Groß-/Kleinschreibung und Akzente, auch im Gruppennamen; Treffer hervorgehoben
+   - Liste liegt in der obersten Ebene (Popover) und wird von Dialogen nicht abgeschnitten
+   Tastatur: Enter/Leertaste/Pfeile öffnen, Pfeile/Pos1/Ende wählen, Enter übernimmt, Esc schließt. */
 if (!customElements.get('search-select')) {
+    const fold = t => String(t ?? '').toLocaleLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
+    const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    let uid = 0;
+
     class SearchSelect extends HTMLElement {
+      static formAssociated = true;
+      static observedAttributes = ['disabled', 'placeholder'];
+
       constructor() {
         super();
-        this._realSelect = null;
-        this._btnText = null;
+        this._id = `ss${++uid}`;
+        this._value = '';
+        this._items = [];          // { value, text, group, el }
+        this._active = -1;
+        try { this._internals = this.attachInternals(); } catch { this._internals = null; }
+        const root = this.attachShadow({ mode: 'open' });
+        root.innerHTML = `<style>
+          :host { display: block; position: relative; width: 100%; min-width: 16rem; box-sizing: border-box; }
+          :host([hidden]) { display: none; }
+          * { box-sizing: border-box; }
+          button.field { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%;
+            min-height: var(--ss-height, var(--control-h, 2.25rem)); margin: 0; padding: .375rem .625rem; font: inherit; color: var(--c-text);
+            text-align: left; cursor: pointer; background: var(--ss-bg, var(--c-surface)); border: 1px solid var(--ss-border, var(--c-border));
+            border-radius: var(--radius-sm, .25rem); box-shadow: none; }
+          button.field:hover, button.field:focus-visible { border-color: var(--c-focus); outline: none; }
+          button.field:focus-visible { box-shadow: 0 0 0 2px var(--c-focus); }
+          :host([disabled]) button.field { cursor: default; opacity: .6; }
+          .text { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+          .text.placeholder { color: var(--c-text-muted); }
+          .arrow { flex: none; color: var(--c-text-muted); }
+          .drop { position: fixed; inset: auto; margin: 0; padding: 0; display: flex; flex-direction: column;
+            color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-border);
+            border-radius: var(--radius-sm, .25rem); box-shadow: var(--shadow-light); z-index: 10000; overflow: hidden; }
+          .drop[hidden] { display: none; }
+          input { width: 100%; margin: 0; padding: .5rem .625rem; font: inherit; color: var(--c-text); background: var(--c-surface);
+            border: 0; border-bottom: 1px solid var(--c-border-subtle); border-radius: 0; outline: none; }
+          .list { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+          .group { padding: .375rem .625rem .125rem; font-size: .85em; font-weight: 600; color: var(--c-text-muted); }
+          .opt { padding: .375rem .625rem; cursor: pointer; }
+          .opt[aria-selected="true"] { font-weight: 600; }
+          .opt.active { color: var(--c-accent-text); background: var(--c-accent); }
+          .opt mark { color: inherit; background: var(--c-accent-soft); font-weight: 600; }
+          .opt.active mark { background: transparent; text-decoration: underline; }
+          .empty { padding: .5rem .625rem; color: var(--c-text-muted); }
+          [hidden] { display: none !important; }
+        </style>
+        <button class="field" type="button" part="field" aria-haspopup="listbox" aria-expanded="false" aria-controls="list">
+          <span class="text" part="text"></span><span class="arrow" aria-hidden="true">▾</span>
+        </button>
+        <div class="drop" part="drop" hidden>
+          <input type="search" part="search" autocomplete="off" spellcheck="false" aria-controls="list">
+          <div class="list" id="list" role="listbox"></div>
+          <div class="empty" hidden></div>
+        </div>`;
+        this._btn = root.querySelector('button.field');
+        this._text = root.querySelector('.text');
+        this._drop = root.querySelector('.drop');
+        this._search = root.querySelector('input');
+        this._list = root.querySelector('.list');
+        this._empty = root.querySelector('.empty');
+        if ('popover' in HTMLElement.prototype) this._drop.setAttribute('popover', 'manual');
+
+        this._btn.addEventListener('click', () => this._isOpen() ? this.close() : this.open());
+        this._btn.addEventListener('keydown', e => {
+          if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) { e.preventDefault(); this.open(); }
+        });
+        this._search.addEventListener('input', () => this._filter());
+        this._search.addEventListener('keydown', e => this._keydown(e));
+        this._list.addEventListener('mousedown', e => e.preventDefault());     // Fokus bleibt im Suchfeld
+        this._list.addEventListener('click', e => {
+          const el = e.target.closest('.opt');
+          if (el) this._pick(this._items.find(i => i.el === el));
+        });
+        this._outside = e => { if (!e.composedPath().includes(this)) this.close(false); };
+        this._reposition = () => this._place();
+        // nur Änderungen an Optionen; das eigene versteckte Feld (Fallback) nicht beachten
+        this._observer = new MutationObserver(records => {
+          if (records.some(r => r.target !== this._hidden
+              && (r.type !== 'childList' || [...r.addedNodes, ...r.removedNodes].some(n => n !== this._hidden))))
+            this._readOptions();
+        });
       }
-      get value() { return this._realSelect?.value; }
-      set value(val) {
-        if (this._realSelect) {
-          this._realSelect.value = val;
-          this._realSelect.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-      }
+
       connectedCallback() {
-        if (this._realSelect) return;
-        const options = Array.from(this.querySelectorAll('option'));
-        const uid = `ss-${Math.random().toString(36).slice(2, 9)}`;
-        this._realSelect = document.createElement('select');
-        for (const attr of this.attributes) this._realSelect.setAttribute(attr.name, attr.value);
-        this._realSelect.hidden = true;
-        this._realSelect.tabIndex = -1;
-        this._realSelect.append(...options.map(o => o.cloneNode(true)));
-
-        this.replaceChildren();
-        const wrap = Object.assign(document.createElement('div'), { className: 'ss-wrap' });
-        const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'ss-button' });
-        btn.setAttribute('aria-haspopup', 'listbox');
-        btn.setAttribute('aria-expanded', 'false');
-        btn.setAttribute('aria-controls', `${uid}-list`);
-        const label = this.closest('div')?.querySelector(':scope > label');
-        if (label) { label.id ||= `${uid}-label`; btn.setAttribute('aria-labelledby', `${label.id} ${uid}-value`); }
-        this._btnText = Object.assign(document.createElement('span'), { id: `${uid}-value` });
-        btn.append(this._btnText, Object.assign(document.createElement('span'), { className: 'ss-arrow', ariaHidden: 'true', textContent: '▾' }));
-
-        const drop = Object.assign(document.createElement('div'), { className: 'ss-drop', hidden: true });
-        const search = Object.assign(document.createElement('input'), { type: 'search', className: 'ss-search', placeholder: uiText('filter') });
-        search.setAttribute('aria-label', uiText('filter_label'));
-        search.setAttribute('aria-controls', `${uid}-list`);
-        const list = Object.assign(document.createElement('div'), { id: `${uid}-list`, className: 'ss-list' });
-        list.setAttribute('role', 'listbox');
-        const items = options.map((o, n) => {
-          const item = Object.assign(document.createElement('div'), { id: `${uid}-${n}`, className: 'opt', textContent: o.text });
-          item.dataset.val = o.value;
-          item.setAttribute('role', 'option');
-          list.append(item);
-          return item;
-        });
-        drop.append(search, list);
-        wrap.append(btn, drop);
-        this.append(this._realSelect, wrap);
-
-        let active = -1;
-        const visible = () => items.filter(i => !i.hidden);
-        const mark = idx => {
-          const v = visible(); if (!v.length) return;
-          active = (idx + v.length) % v.length;
-          items.forEach(i => i.classList.toggle('active', i === v[active]));
-          search.setAttribute('aria-activedescendant', v[active].id);
-          v[active].scrollIntoView?.({ block: 'nearest' });
-        };
-        const updateUI = () => {
-          const opt = this._realSelect.options[this._realSelect.selectedIndex];
-          this._btnText.textContent = opt ? opt.text : uiText('select');
-          items.forEach(i => i.setAttribute('aria-selected', String(i.dataset.val === this._realSelect.value)));
-        };
-        const open = () => {
-          drop.hidden = false; btn.setAttribute('aria-expanded', 'true');
-          search.focus(); mark(Math.max(0, visible().findIndex(i => i.dataset.val === this._realSelect.value)));
-        };
-        const close = (focus = true) => {
-          if (drop.hidden) return;
-          drop.hidden = true; btn.setAttribute('aria-expanded', 'false');
-          search.value = ''; items.forEach(i => { i.hidden = false; i.classList.remove('active'); });
-          if (focus) btn.focus();
-        };
-        const pick = item => { if (!item) return; this.value = item.dataset.val; close(); };
-
-        updateUI();
-        this._realSelect.addEventListener('change', updateUI);
-        btn.addEventListener('click', () => drop.hidden ? open() : close());
-        btn.addEventListener('keydown', e => { if (['ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); open(); } });
-        search.addEventListener('input', () => {
-          const q = search.value.toLowerCase();
-          items.forEach(i => i.hidden = !i.textContent.toLowerCase().includes(q));
-          mark(0);
-        });
-        search.addEventListener('keydown', e => {
-          if (e.key === 'ArrowDown') { e.preventDefault(); mark(active + 1); }
-          else if (e.key === 'ArrowUp') { e.preventDefault(); mark(active - 1); }
-          else if (e.key === 'Enter') { e.preventDefault(); pick(visible()[active]); }
-          else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
-          else if (e.key === 'Tab') close(false);
-        });
-        list.addEventListener('click', e => pick(e.target.closest('.opt')));
-        document.addEventListener('click', e => { if (!this.contains(e.target)) close(false); });
+        this._readOptions();
+        this._observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['selected', 'value', 'label'] });
+        this._labelFrom();
       }
-      val(v) {
-        if (v === undefined) return this.value;
-        this.value = v;
-        return this;
+      disconnectedCallback() { this._observer.disconnect(); this.close(false); }
+      attributeChangedCallback(name) {
+        if (name === 'disabled') this._btn.disabled = this.hasAttribute('disabled');
+        if (name === 'placeholder') this._render();
+      }
+
+      // --- wie <select>
+      get value() { this._sync(); return this._value; }
+      set value(v) { this._sync(); this._explicit = true; this._setValue(v); }
+      get name() { return this.getAttribute('name'); }
+      get form() { return this._internals?.form ?? null; }
+      get type() { return 'select-one'; }
+      get disabled() { return this.hasAttribute('disabled'); }
+      set disabled(v) { this.toggleAttribute('disabled', !!v); }
+      // Optionen gleich übernehmen, wenn sie eben geändert wurden (innerHTML = …; value = …),
+      // ohne auf den MutationObserver zu warten
+      _sync() {
+        const options = this.querySelectorAll('option');
+        if (options.length !== this._items.length || [...options].some((o, n) => o !== this._items[n].option)) this._readOptions();
+      }
+      get selectedOption() { return this._items.find(i => i.value === this._value)?.option ?? null; }
+      get selectedIndex() { return this._items.findIndex(i => i.value === this._value); }
+      get options() { return this._items.map(i => i.option); }
+      val(v) { if (v === undefined) return this.value; this.value = v; return this; }
+      focus() { this._btn.focus(); }
+      formResetCallback() { this._readOptions(true); }
+
+      // Optionen ersetzen: [{ value, text, group?, selected? }]
+      setOptions(list) {
+        const groups = new Map();
+        const nodes = [];
+        for (const o of list) {
+          const opt = new Option(o.text ?? o.value, o.value, !!o.selected, !!o.selected);
+          if (o.group) {
+            if (!groups.has(o.group)) { const g = document.createElement('optgroup'); g.label = o.group; groups.set(o.group, g); nodes.push(g); }
+            groups.get(o.group).append(opt);
+          } else nodes.push(opt);
+        }
+        this.replaceChildren(...nodes);
+        this._readOptions(true);
+      }
+
+      _readOptions(reset = false) {
+        const options = [...this.querySelectorAll('option')];
+        this._items = options.map(o => ({
+          option: o, value: o.value, text: o.textContent.trim(),
+          group: o.parentElement?.tagName === 'OPTGROUP' ? o.parentElement.label : '',
+        }));
+        const selected = options.find(o => o.hasAttribute('selected'));
+        const keep = !reset && this._explicit && this._items.some(i => i.value === this._value);
+        this._setValue(keep ? this._value : (selected ?? options[0])?.value ?? '', false);
+        this._build();
+      }
+
+      _setValue(v, fromUser = false) {
+        v = v == null ? '' : String(v);
+        if (!this._items.some(i => i.value === v) && this._items.length) v = fromUser ? this._value : (this._items[0]?.value ?? '');
+        this._value = v;
+        if (fromUser) this._explicit = true;
+        if (typeof this._internals?.setFormValue !== 'function' && this.hasAttribute('name')) {
+          // Browser ohne formAssociated: verstecktes Feld trägt den Wert ins Formular
+          this._hidden ??= Object.assign(document.createElement('input'), { type: 'hidden' });
+          if (this._hidden.name !== this.getAttribute('name')) this._hidden.name = this.getAttribute('name');
+          if (this._hidden.value !== v) this._hidden.value = v;
+          if (this._hidden.parentNode !== this) this.append(this._hidden);
+        }
+        if (typeof this._internals?.setFormValue === 'function') {
+          this._internals.setFormValue(v);
+          const missing = this.hasAttribute('required') && (v === '' || v === '-1');
+          this._internals.setValidity(missing ? { valueMissing: true } : {}, missing ? uiText('select') : '');
+        }
+        this._render();
+      }
+
+      _render() {
+        const item = this._items.find(i => i.value === this._value);
+        const empty = !item || item.value === '' || item.value === '-1';
+        this._text.textContent = item?.text || this.getAttribute('placeholder') || uiText('select');
+        this._text.classList.toggle('placeholder', empty && !item?.text);
+        this._items.forEach(i => i.el?.setAttribute('aria-selected', String(i.value === this._value)));
+      }
+
+      _build() {
+        this._list.replaceChildren();
+        let group = null;
+        let header = null;
+        this._items.forEach((item, n) => {
+          if (item.group !== group) {
+            group = item.group;
+            header = null;
+            if (group) {
+              header = Object.assign(document.createElement('div'), { className: 'group', textContent: group });
+              header.setAttribute('role', 'presentation');
+              this._list.append(header);
+            }
+          }
+          item.header = header;           // Gruppenkopf, wird beim Filtern mit ein-/ausgeblendet
+          item.el = Object.assign(document.createElement('div'), { id: `o${n}`, className: 'opt' });
+          item.el.setAttribute('role', 'option');
+          item.el.textContent = item.text;
+          this._list.append(item.el);
+        });
+        this._render();
+        if (this._isOpen()) this._filter();
+      }
+
+      _labelFrom() {
+        const label = this.id && document.querySelector(`label[for="${CSS.escape(this.id)}"]`)
+          || this.closest('label')
+          || this.parentElement?.querySelector(':scope > label');
+        const text = label?.textContent.trim() || this.getAttribute('aria-label') || '';
+        if (text) { this._btn.setAttribute('aria-label', text); this._search.setAttribute('aria-label', `${text}: ${uiText('filter_label')}`); }
+        else this._search.setAttribute('aria-label', uiText('filter_label'));
+        this._search.placeholder = uiText('filter');
+        this._empty.textContent = uiText('no_match');
+      }
+
+      _isOpen() { return !this._drop.hidden; }
+
+      open() {
+        if (this.disabled || this._isOpen()) return;
+        this._labelFrom();
+        this._drop.hidden = false;
+        try { this._drop.showPopover?.(); } catch { /* ohne Popover: fixed */ }
+        this._btn.setAttribute('aria-expanded', 'true');
+        this._search.value = '';
+        this._filter();
+        this._place();
+        this._search.focus();
+        const cur = this._visible().findIndex(i => i.value === this._value);
+        this._mark(Math.max(0, cur));
+        document.addEventListener('mousedown', this._outside, true);
+        window.addEventListener('resize', this._reposition);
+        window.addEventListener('scroll', this._reposition, true);
+      }
+
+      close(focus = true) {
+        if (!this._isOpen()) return;
+        try { this._drop.hidePopover?.(); } catch { /* */ }
+        this._drop.hidden = true;
+        this._btn.setAttribute('aria-expanded', 'false');
+        document.removeEventListener('mousedown', this._outside, true);
+        window.removeEventListener('resize', this._reposition);
+        window.removeEventListener('scroll', this._reposition, true);
+        if (focus) this._btn.focus();
+      }
+
+      // unter (oder über) dem Feld, so breit wie das Feld, mindestens 16rem, im Fenster
+      _place() {
+        if (!this._isOpen()) return;
+        const r = this._btn.getBoundingClientRect();
+        const vw = window.innerWidth, vh = window.innerHeight, gap = 4;
+        const width = Math.min(Math.max(r.width, 256), vw - 16);
+        const below = vh - r.bottom - gap - 8, above = r.top - gap - 8;
+        const up = below < 200 && above > below;
+        const maxH = Math.min(352, up ? above : below);
+        Object.assign(this._drop.style, {
+          left: `${Math.max(8, Math.min(r.left, vw - width - 8))}px`,
+          width: `${width}px`,
+          maxHeight: `${Math.max(120, maxH)}px`,
+          top: up ? 'auto' : `${r.bottom + gap}px`,
+          bottom: up ? `${vh - r.top + gap}px` : 'auto',
+        });
+      }
+
+      _visible() { return this._items.filter(i => !i.el.hidden); }
+
+      _filter() {
+        const q = fold(this._search.value.trim());
+        const headers = new Set();
+        for (const item of this._items) {
+          const hay = fold(item.text);
+          const hit = !q || hay.includes(q) || fold(item.group).includes(q);
+          item.el.hidden = !hit;
+          if (hit && item.header) headers.add(item.header);
+          // Treffer hervorheben
+          const at = q ? hay.indexOf(q) : -1;
+          item.el.innerHTML = at < 0 ? esc(item.text)
+            : esc(item.text.slice(0, at)) + '<mark>' + esc(item.text.slice(at, at + q.length)) + '</mark>' + esc(item.text.slice(at + q.length));
+        }
+        this._list.querySelectorAll('.group').forEach(g => { g.hidden = !headers.has(g); });
+        this._empty.hidden = this._visible().length > 0;
+        this._render();
+        this._mark(0);
+      }
+
+      _mark(idx) {
+        const v = this._visible();
+        this._items.forEach(i => i.el.classList.remove('active'));
+        if (!v.length) { this._active = -1; this._search.removeAttribute('aria-activedescendant'); return; }
+        this._active = Math.max(0, Math.min(idx, v.length - 1));
+        v[this._active].el.classList.add('active');
+        this._search.setAttribute('aria-activedescendant', v[this._active].el.id);
+        v[this._active].el.scrollIntoView?.({ block: 'nearest' });
+      }
+
+      _keydown(e) {
+        const v = this._visible();
+        const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10 }[e.key];
+        if (step) { e.preventDefault(); this._mark(this._active + step); }
+        else if (e.key === 'Home' && e.ctrlKey) { e.preventDefault(); this._mark(0); }
+        else if (e.key === 'End' && e.ctrlKey) { e.preventDefault(); this._mark(v.length - 1); }
+        else if (e.key === 'Enter') { e.preventDefault(); this._pick(v[this._active]); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.close(); }
+        else if (e.key === 'Tab') this.close(false);
+      }
+
+      _pick(item) {
+        if (!item) return;
+        const changed = item.value !== this._value;
+        this._setValue(item.value, true);
+        this.close();
+        if (!changed) return;
+        this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+        this.dispatchEvent(new Event('change', { bubbles: true }));
       }
     }
     customElements.define('search-select', SearchSelect);
@@ -847,7 +1058,7 @@ var DIALOG_ICONS = [
     [/^button_save/, 'save'],
     [/^button_assign/, 'assign'],
     [/^button_apply$/, 'rerun'],
-    [/^button_(apply|sync)_takeovers$/, 'rerun'],
+    [/^button_(apply|sync)_takeovers?$/, 'rerun'],
 ];
 // po-Schlüssel zum Knopftext (window.loc) -> Symbolname bzw. null
 function dialogButtonIcon(label) {

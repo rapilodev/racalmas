@@ -17,55 +17,62 @@ function initSeriesScheduleForm(form) {
     showDateTimePicker(form.querySelector('input.datetimepicker.start'));
     showDatePicker(form.querySelector('input.datetimepicker.end'));
     initScheduleForm(form, SERIES_SCHEDULE_OPTIONS);
-    form.querySelector('button.choose-source')?.addEventListener('click', () => chooseTakeoverSource(form));
-    form.querySelector('button.clear-source')?.addEventListener('click', () => setTakeoverSource(form, null));
+    form.querySelector('button.edit-takeover')?.addEventListener('click', () => editTakeover(form));
 }
 
 /* Übernahme (lib/calcms/takeovers.pm): Quelle eines Sendeplans. Jeder Termin übernimmt die letzte
    Erstsendung der Quelle (Text, Audio; kein Playout-Status). Quelle kann auch diese Sendereihe sein
-   (zeitversetzte Wiederholung). */
+   (zeitversetzte Wiederholung). Im Formular nur ein Knopf; alle Angaben im Dialog. */
 function setTakeoverSource(form, source) {
     const el = form.elements;
     el.source_project_id.value = source?.project_id ?? '';
     el.source_studio_id.value  = source?.studio_id ?? '';
     el.source_series_id.value  = source?.series_id ?? '';
-    form.querySelector('.takeover-source').textContent = source?.label ?? tr('label_takeover_none');
-    form.querySelector('button.clear-source').hidden = !source;
-    form.querySelector('.cell.source_max_days').hidden = !source;
-    if (source && !el.source_max_days.value) el.source_max_days.value = 14;
+    el.source_max_days.value   = source ? (source.max_days || 14) : '';
+    form.querySelector('.takeover-source').textContent = source ? `: ${source.label}` : '';
+    form.querySelector('button.edit-takeover').classList.toggle('active', !!source);
     form.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-// Dialog mit Projekt/Studio- und Sendereihen-Auswahl (select-series.cgi)
-async function chooseTakeoverSource(form) {
+async function editTakeover(form) {
     const el = form.elements;
-    const optionText = (id, value) => document.querySelector(`#dialog #${id} option[value="${CSS.escape(String(value))}"]`)?.textContent.trim() ?? '';
+    const isSet = !!el.source_series_id.value;
+    const days = () => Number(document.querySelector('#dialog #takeover-max-days').value) || 14;
+    const optionText = (id, value) => [...(document.querySelector(`#dialog #${id}`)?.options ?? [])]
+        .find(o => o.value === String(value))?.textContent.trim() ?? '';
     const apply = () => {
-        const project_id = $('#dialog #selectSeries #projectId').val();
-        const studio_id  = $('#dialog #selectSeries #studioId').val();
-        const series_id  = $('#dialog #takeoverSeriesId').val();
+        const project_id = document.querySelector('#dialog #selectSeries #projectId')?.value;
+        const studio_id  = document.querySelector('#dialog #selectSeries #studioId')?.value;
+        const series_id  = document.querySelector('#dialog #takeoverSeriesId').value;
         if (!(series_id > 0)) return showError(tr('label_no_series_selected'));
         const label = [optionText('selectProjectStudio', `${project_id}_${studio_id}`), optionText('selectSeriesId', series_id)]
             .filter(Boolean).join(' / ');
+        const max_days = days();
         closeDialog();
-        setTakeoverSource(form, { project_id, studio_id, series_id, label });
+        setTakeoverSource(form, { project_id, studio_id, series_id, label, max_days });
     };
     const here = () => {
+        const max_days = days();
         closeDialog();
         const title = document.getElementById('content')?.title ?? '';
-        setTakeoverSource(form, { project_id: el.project_id.value, studio_id: el.studio_id.value,
-            series_id: el.series_id.value, label: tr('button_this_series') + (title ? ` (${title.replace(/^[^:]*:\s*/, '')})` : '') });
+        setTakeoverSource(form, { project_id: el.project_id.value, studio_id: el.studio_id.value, series_id: el.series_id.value,
+            max_days, label: tr('button_this_series') + (title ? ` (${title.replace(/^[^:]*:\s*/, '')})` : '') });
     };
+    const buttons = { [tr('button_apply_takeover')]: apply, [tr('button_this_series')]: here };
+    if (isSet) buttons[tr('button_clear_source')] = () => { closeDialog(); setTakeoverSource(form, null); };
+    buttons[tr('button_cancel')] = closeDialog;
     const dlg = showDialog({
         title: escapeHtml(tr('title_choose_source')),
-        width: 'min(40rem, 94vw)',
-        content: `<p class="hint">${escapeHtml(tr('label_takeover_hint'))}</p><div id="takeover-source"></div>`
-            + `<input type="hidden" id="takeoverSeriesId" value="${escapeHtml(el.source_series_id.value || '-1')}">`,
-        buttons: {
-            [tr('button_choose_source')]: apply,
-            [tr('button_this_series')]: here,
-            [tr('button_cancel')]: closeDialog,
-        },
+        width: 'min(48rem, 94vw)',
+        content: `<div class="takeover-dialog editor">
+            <p class="hint">${escapeHtml(tr('label_takeover_hint'))}</p>
+            <div id="takeover-source"></div>
+            <input type="hidden" id="takeoverSeriesId" value="${escapeHtml(el.source_series_id.value || '-1')}">
+            <div><label for="takeover-max-days">${escapeHtml(tr('label_takeover_max_days'))}</label>
+              <input id="takeover-max-days" type="number" min="1" max="365" value="${escapeHtml(el.source_max_days.value || '14')}"
+                title="${escapeHtml(tr('hint_takeover_max_days'))}"></div>
+        </div>`,
+        buttons,
     });
     dlg.find('#buttons button').first().addClass('primary');
     await loadHtmlFragment({
@@ -78,7 +85,7 @@ async function chooseTakeoverSource(form) {
         }).toString(),
         target: '#dialog #takeover-source',
     });
-    $('#dialog #selectSeries').removeClass('panel');
+    $('#dialog #selectSeries').removeClass('panel editor');
 }
 
 // Dialog "Übernahmen abgleichen": Vorschau je Termin, Auswahl, beliebig oft wiederholbar

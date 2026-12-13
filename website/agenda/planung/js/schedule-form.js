@@ -106,7 +106,7 @@ function updateScheduleSummary(f) {
     }
 
     // Übernahme (nur Sendepläne der Sendereihen): Quelle steht vorn
-    const source = f.elements.source_series_id?.value ? f.querySelector('.takeover-source')?.textContent.trim() : '';
+    const source = f.elements.source_series_id?.value ? f.querySelector('.takeover-source')?.textContent.replace(/^:\s*/, '').trim() : '';
     box.innerHTML = (f.elements.exclude?.checked ? `<span class="badge badge-warn">${escapeHtml(tr('exception'))}</span> ` : '')
         + (source && !f.elements.exclude?.checked ? `<span class="badge" title="${escapeHtml(source)}">${escapeHtml(tr('label_takeover'))}</span> ` : '')
         + escapeHtml(parts.filter(Boolean).join(' · ') || tr('label_new_schedule'));

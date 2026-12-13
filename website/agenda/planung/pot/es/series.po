@@ -612,3 +612,6 @@ msgstr "Selecciona una serie."
 
 msgid "label_create_as_takeover"
 msgstr "crear como retransmisión de otra serie (se copia la plantilla)"
+
+msgid "button_apply_takeover"
+msgstr "Aplicar"

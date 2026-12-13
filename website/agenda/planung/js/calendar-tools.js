@@ -133,7 +133,7 @@ async function show_not_assigned_to_series_dialog(project_id, studio_id, event_i
     const data = await getJson('series.cgi', { action: 'list_series', json: 1, project_id, studio_id }); if (!data) return;
     showDialog({
         title: _esc(calText('label_event_not_assigned_to_series')),
-        content: `<select id="assign_series">${data.series.filter(s => s.series_id).map(s => `<option value="${s.series_id}">${_esc(_seriesLabel(s))}</option>`).join('')}</select>`,
+        content: `<search-select id="assign_series">${data.series.filter(s => s.series_id).map(s => `<option value="${s.series_id}">${_esc(_seriesLabel(s))}</option>`).join('')}</search-select>`,
         buttons: {
             [calText('button_assign')]: async () => {
                 const series_id = $('#assign_series').val(); _closeDialog();
@@ -159,7 +159,7 @@ async function show_free_slot_dialog(project_id, studio_id, start, slotEnd, canE
     const options = series.map(s => `<option value="${s.series_id}"${s === single ? ' selected' : ''}>${_esc(_seriesLabel(s))}</option>`).join('');
     const field = (label, input) => `<label class="field"><span class="field-label">${_esc(label)}</span>${input}</label>`;
     const content = `<div class="free-slot">`
-        + field(calText('label_series'), `<select id="slot_series">${options}</select>`)
+        + field(calText('label_series'), `<search-select id="slot_series">${options}</search-select>`)
         + `<div class="row">`
         + field(calText('label_start'), `<input id="slot_start">`)
         + field(calText('label_end'), `<input id="slot_end" class="timepicker" value="${formatTime(endDate)}">`)

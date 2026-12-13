@@ -11,7 +11,7 @@
 #notify_list .edit { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-sm) 0; border-top: 1px solid var(--c-border-subtle); }
 #notify_list .row-actions { display: flex; justify-content: flex-end; gap: var(--space-sm); }
 #notify_list .recipients label.extra { font-style: italic; }
-#notify_list .recipients select.add-user { width: auto; padding: .1rem .4rem; }
+#notify_list .recipients search-select.add-user { width: auto; min-width: 14rem; --ss-height: var(--control-h-sm, 2rem); }
 #notify_list .field { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--space-sm); align-items: start; }
 #notify_list .field .label { opacity: var(--muted-opacity); padding-top: .3rem; }
 #notify_list .field input, #notify_list .field textarea { width: 100%; }
@@ -26,5 +26,3 @@
 #notify_list .hint.warn { margin-top: .3rem; padding: .2rem .5rem; font-size: .85rem; border-radius: var(--radius-md); background: var(--c-warn-soft); }
 @media (max-width: 40rem) { #notify_list .field { grid-template-columns: 1fr; } }
 .sidebar .filter-select { display: flex; flex-direction: column; gap: .2rem; margin-bottom: var(--space-sm); }
-
-

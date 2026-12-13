@@ -15,7 +15,7 @@ function addSeries() {
     if (!button) return;
     const ui = showFormDialog({
         title: escapeHtml(tr('title_new_series')),
-        width: 'min(40rem, 94vw)',
+        width: 'min(48rem, 94vw)',
         content: formField('series_name', tr('label_name'), '', 'required maxlength="100"')
             + formField('title', tr('label_title'), '', 'maxlength="100"')
             + `<div class="takeover-option"><label><input type="checkbox" name="takeover" value="1"> ${escapeHtml(tr('label_create_as_takeover'))}</label></div>`

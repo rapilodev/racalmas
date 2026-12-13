@@ -614,3 +614,6 @@ msgstr "Bitte eine Sendereihe auswählen."
 
 msgid "label_create_as_takeover"
 msgstr "als Übernahme einer anderen Sendereihe anlegen (Vorlage wird kopiert)"
+
+msgid "button_apply_takeover"
+msgstr "Übernehmen"

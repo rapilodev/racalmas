@@ -610,3 +610,6 @@ msgstr "Please select a series."
 
 msgid "label_create_as_takeover"
 msgstr "create as takeover of another series (template is copied)"
+
+msgid "button_apply_takeover"
+msgstr "Apply"

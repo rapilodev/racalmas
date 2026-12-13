@@ -100,7 +100,7 @@ function copyFromEvent(resultSelector) {
 async function selectChangeSeries(resultSelector) {
     const dlg = showDialog({
         title: escapeHtml(loc.button_assign_series ?? ''),
-        width: 'min(36rem, 94vw)',
+        width: 'min(48rem, 94vw)',
         content: `<div id="changeSeriesContainer"></div><input type="hidden" id="changeSeriesId" value="-1">`,
         buttons: {
             [loc.button_assign ?? 'OK']: () => changeSeries(),

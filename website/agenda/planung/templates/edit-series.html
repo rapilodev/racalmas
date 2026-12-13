@@ -110,10 +110,10 @@
     <div class="row">
         <div>
             <label><TMPL_VAR .loc.template_predecessor_id></label>
-            <select name="predecessor_id">
+            <search-select name="predecessor_id">
                 <option value="">&ndash;</option>
                 <TMPL_LOOP predecessor_options><option value="<TMPL_VAR id>"<TMPL_IF selected> selected</TMPL_IF>><TMPL_VAR name></option></TMPL_LOOP>
-            </select>
+            </search-select>
         </div>
     </div>
 
@@ -175,5 +175,3 @@
 </body>
 </html>
 </TMPL_IF>
-
-

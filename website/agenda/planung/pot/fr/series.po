@@ -612,3 +612,6 @@ msgstr "Veuillez sélectionner une série."
 
 msgid "label_create_as_takeover"
 msgstr "créer comme reprise d’une autre série (le modèle est copié)"
+
+msgid "button_apply_takeover"
+msgstr "Appliquer"

@@ -306,7 +306,7 @@ h1 { font-size: 3rem; }
 h2 { font-size: 2rem; margin-bottom: 1rem; }
 
 body, #content input, #content textarea, #content td, #content div,
-#content select, #content search-select, #content option, #content li,
+#content select, #content option, #content li,
 #content input[type="submit"], #content input[type="file"], #content .label,
 #calcms_nav, #page-actions {
     font-family: var(--font-roboto);
@@ -847,6 +847,10 @@ tab-group > [role="tabpanel"][hidden] { display: none; }
     box-shadow: var(--shadow-heavy);
 }
 #dialog:not([open]) { display: none; }
+/* Dialoge mit Auswahlfeldern brauchen Platz: Mindestbreite; Auswahl-Fragmente (select-series/-event) ohne Panel */
+#dialog { min-width: min(32rem, 94vw); border-radius: var(--radius-md); }
+#dialog :is(#selectSeries, #selectEvent) { display: flex; flex-direction: column; gap: var(--space-md); width: 100%;
+    margin: 0; padding: 0; text-align: left; background: none; border: 0; border-radius: 0; box-shadow: none; }
 #dialog #title { display: flex; align-items: center; font-weight: 600; }
 #dialog .commit-ask { display: flex; align-items: center; gap: var(--space-md); font-weight: normal; }
 #dialog .commit-ask sprite-icon { flex: none; font-size: 2rem; color: var(--c-warn); }
@@ -932,11 +936,13 @@ form.schedule-form.select-to-edit.selected { cursor: auto; }
 #content form.schedule-form.is-past { opacity: .7; }
 .sidebar #hidden-count[hidden], .msg[hidden] { display: none; }
 #dialog form.schedule-form { margin: 0; text-align: left; }   /* "Studiozeit hinzufügen" */
-/* Übernahme (Sendepläne der Sendereihen, js/series-schedule.js) */
-form.schedule-form .cell.takeover { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); }
-form.schedule-form .cell.takeover label { flex-basis: 100%; }
-form.schedule-form .cell.source_max_days input { width: 6rem; }
-form.schedule-form.is-exclude .cell.takeover, form.schedule-form.is-exclude .cell.source_max_days { display: none; }
+/* Übernahme (Sendepläne der Sendereihen, js/series-schedule.js): im Formular nur ein Knopf, Angaben im Dialog */
+form.schedule-form .cell.takeover button.edit-takeover { max-width: 100%; }
+form.schedule-form .cell.takeover button.edit-takeover .takeover-source { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+form.schedule-form .cell.takeover button.edit-takeover.active { color: var(--c-accent); font-weight: 600; }
+form.schedule-form.is-exclude .cell.takeover { display: none; }
+#dialog .takeover-dialog { display: flex; flex-direction: column; gap: var(--space-md); width: 100%; text-align: left; }
+#dialog .takeover-dialog #takeover-max-days { width: 8rem; }
 #dialog .takeover-option { margin: var(--space-sm) 0; }
 #dialog .takeover-options { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); margin-bottom: var(--space-md); }
 #dialog #takeover-plan tr.takeover-ok, #dialog #takeover-plan tr.takeover-locked,
@@ -1089,27 +1095,14 @@ sprite-icon svg { width: 1.3em; height: 1.3em; fill: currentColor; font-size: in
 sprite-icon[name="progress"] { display: inline-block; animation: spin 1s linear infinite; }
 
 .glass { backdrop-filter: blur(.5rem); border: 1px solid var(--c-border-subtle); box-shadow: var(--shadow-heavy); }
-/* Auswahl mit Suche (search-select, default.js) */
-search-select { display: block; position: relative; min-width: 12rem; }
-search-select .ss-wrap { position: relative; width: 100%; }
-search-select .ss-button {
-    display: flex; justify-content: space-between; gap: var(--space-sm);
-    width: 100%; margin: 0; padding: var(--space-sm);
-    color: var(--c-text); text-align: left;
-    background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius-sm); box-shadow: none;
+/* Auswahl mit Suche (search-select, default.js): Optik im Shadow DOM; hier nur Einbettung.
+   --ss-bg/--ss-border/--ss-height passen das Feld an die Umgebung an (z. B. Editor-Formulare). */
+search-select { display: block; width: 100%; min-width: 16rem; }
+div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ search-select:not([hidden]) {
+    padding: 0; background: none; border: 0;
+    --ss-bg: var(--input-bg-color); --ss-border: var(--input-border-color);
+    --ss-height: calc(var(--input-padding-top) + var(--input-padding-v) + var(--input-font-size) * 1.5 + 2px);
 }
-search-select .ss-button:hover { background: var(--c-surface); border-color: var(--c-focus); box-shadow: none; }
-search-select .ss-arrow { color: var(--c-text-muted); }
-search-select .ss-drop {
-    position: absolute; top: 100%; right: 0; left: 0; z-index: var(--z-dialog);
-    background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius-sm); box-shadow: var(--shadow-light);
-}
-search-select .ss-search { width: 100%; padding: var(--space-sm); border: 0; border-bottom: 1px solid var(--c-border-subtle); }
-search-select .ss-list { max-height: 20rem; overflow-y: auto; }
-search-select .opt { padding: var(--space-sm); cursor: pointer; border-radius: 0; }
-search-select .opt[hidden] { display: none; }
-search-select .opt:is(:hover, .active) { color: var(--c-accent-text); background: var(--c-accent); }
-search-select .opt[aria-selected="true"] { font-weight: 600; }
 
 /* Tooltip (tool-tip) */
 .tooltip-bubble {

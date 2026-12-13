@@ -55,8 +55,8 @@ window.calcms ??= {};
             + `<input type="checkbox" class="rcpt" value="${r.id}"${sel.has(String(r.id)) ? ' checked' : ''}> ${esc(r.name)}</label>`;
         const options = S.data.users.filter(u => !members.includes(String(u.id)) && !sel.has(String(u.id)));
         const add = options.length
-            ? `<select class="add-user" aria-label="${esc(T('label_add_recipient'))}"><option value="">${esc(T('label_add_recipient'))}</option>`
-              + options.map(u => `<option value="${u.id}">${esc(u.name)}</option>`).join('') + `</select>` : '';
+            ? `<search-select class="add-user" aria-label="${esc(T('label_add_recipient'))}"><option value="">${esc(T('label_add_recipient'))}</option>`
+              + options.map(u => `<option value="${u.id}">${esc(u.name)}</option>`).join('') + `</search-select>` : '';
         return `<div class="recipients">${e.recipients.map(r => box(r, true)).join('')}${extra.map(r => box(r, false)).join('')}${add}</div>`;
     }
 
@@ -162,7 +162,7 @@ window.calcms ??= {};
             const sel = S.sel.get(card.dataset.id);
             if (e.target.matches('input.rcpt')) {
                 if (e.target.checked) sel.add(e.target.value); else sel.delete(e.target.value);
-            } else if (e.target.matches('select.add-user') && e.target.value) {
+            } else if (e.target.matches('search-select.add-user') && e.target.value) {
                 sel.add(e.target.value);
             } else return;
             keepEdits(card);
@@ -175,5 +175,3 @@ window.calcms ??= {};
         await load();
     };
 })();
-
-
