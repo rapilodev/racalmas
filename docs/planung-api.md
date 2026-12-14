@@ -1,0 +1,156 @@
+### Admin interface (`/agenda/planung/`)
+
+The scripts of the admin interface are called by the pages themselves (`website/agenda/planung/js/`).
+Every script reads its parameters in `check_params`; `uac::init` checks login, context and the
+HTTP method before the script runs. The public API is described in [agenda-api.md](agenda-api.md).
+
+#### Conventions
+
+**Context and other studios**
+
+- `project_id`, `studio_id`: the current context. They are required by almost every script and
+  checked against the permissions of the user (`uac::get_user_presets`).
+- `pid`, `sid`: another project or studio than the context, e.g. the studio whose series are
+  shown in a selection, the studio being edited in the studio administration, or the studio a
+  timeslot belongs to. They are never mixed up with `project_id`/`studio_id`.
+- `source_project_id`, `source_studio_id`, `source_series_id`: origin of a takeover or copy. In
+  series and schedules they are stored with the record (columns of the same name).
+
+**Names**
+
+- Parameters and actions are written in `snake_case`. Exception: fields that are stored 1:1 keep
+  the name of their database column (`nextDay`).
+- Ids: `{entity}_id`; lists of ids: `{entity}_ids=1,2,3` (empty = remove all).
+
+**Time**
+
+| Kind | Name | Format |
+|---|---|---|
+| point in time of a record | `start`, `end` | `YYYY-MM-DD HH:MM` or `YYYY-MM-DDTHH:MM` |
+| date range of a list | `from_date`, `till_date` (optional `from_time`, `till_time`) | `YYYY-MM-DD`, `HH:MM` |
+| relative range | `last_hours`, `last_days`, `next_days` | number |
+| year | `year` | `YYYY` |
+
+Record fields with a date only keep their column name (`start_date`, `end_date` of a project,
+`end` of a schedule).
+
+**Old names**
+
+Old names are still accepted and mapped in `check_params` (`entry::alias`, `entry::alias_action`):
+
+| Script | Old | New |
+|---|---|---|
+| `select-series.cgi`, `select-event.cgi` | `p_id`, `s_id`, `resultElemId`, `selectProjectStudio`, `selectSeries`, `selectRange` | `pid`, `sid`, `result_elem_id`, `select_project_studio`, `select_series`, `select_range` |
+| `studios.cgi` | `id` | `sid` |
+| `studio-timeslots.cgi` | `schedule_studio_id`, `show_date` | `sid`, `year` |
+| `broadcast.cgi` | `start_date`, `from`, `till` (`YYYY-MM-DD HH:MM`), `setImage` | `start`, `from_date` + `from_time`, `till_date` + `till_time`, `set_image` |
+| `series.cgi` | `setImage` | `set_image` |
+| `calendar-content.cgi` | `from`, `till` | `from_date`, `till_date` |
+| `playout.cgi` | `start_date` | `start` |
+| `comment.cgi` | `age`, `readStatus`, `lockStatus`, actions `setLock`, `setRead` | `last_hours`, `read_status`, `lock_status`, `set_lock`, `set_read` |
+| `notify-events.cgi` | `days`, `duration` | `next_days` |
+| `series-schedule.cgi` | `days` | `next_days` |
+| `user-stats.cgi` | actions `show-user-stats`, `show-active-users` | `show_user_stats`, `show_active_users` |
+
+#### Requests and responses
+
+- **JSON:** a request with `Accept: application/json` (as sent by `getJson`/`postJson` in
+  `js/default.js`) or with `json=1` gets JSON, also for errors. An expired session then answers
+  `401 {"error":"login_required"}` instead of the login form; the page redirects once to the login.
+- **Errors:** `{"error": "…"}` with status 512 (exception), 409 (invalid context) or 405 (wrong
+  method).
+- **POST:** actions that change data are accepted only per POST (`uac::init` option `post`);
+  a GET answers `405`. Reading actions accept GET and POST.
+
+#### Scripts
+
+Context parameters (`project_id`, `studio_id`) are not listed again. **POST** marks actions that
+change data.
+
+| Script | Action | Parameters |
+|---|---|---|
+| `assign-series.cgi` | `get` | page: assign a series of another studio |
+| | **POST** `assign_series`, `unassign_series` | `series_id` |
+| `audio-recordings.cgi` | `show` | `series_id`, `event_id` |
+| | **POST** `upload` | `series_id`, `event_id`, `upload` (file) |
+| | **POST** `delete` | `series_id`, `event_id`, `path` |
+| `broadcast.cgi` | `edit` | `series_id`, `event_id` |
+| | `show_new_event`, `show_new_event_from_schedule` | `series_id`, `start`, `duration` |
+| | `get_json` | `series_id`, `event_id`, `get_rerun`, origin `source_project_id`, `source_studio_id`, `source_series_id` |
+| | `list` | `from_date`, `till_date`, optional `from_time`, `till_time`, `details` |
+| | `download`, `download_audio` | `series_id`, `event_id` |
+| | **POST** `save` | `series_id`, `event_id`, event fields (`title`, `excerpt`, `content`, `topic`, `episode`, `image`, `series_image`, `user_title`, `user_excerpt`, `podcast_url`, `archive_url`, `content_format`, `live`, `published`, `playout`, `archived`, `rerun`, `draft`, `disable_event_sync`), `start`, `duration` |
+| | **POST** `create_event`, `create_event_from_schedule` | as `save`, plus `source_event_id` (copy) |
+| | **POST** `delete` | `series_id`, `event_id` |
+| `calendar.cgi` | – | page; `date`, `from_date`, `till_date`, `range` (days or `month`) |
+| `calendar-content.cgi` | – | `part` (`schedule`, `grid`, `work`, `playout`), `from_date`, `till_date` |
+| `comment.cgi` | `show` | `event_id`, `comment_id`, `last_hours`, `search`, `fragment` |
+| | **POST** `set_lock` | `event_id`, `comment_id`, `lock_status` (`blocked`, `show`) |
+| | **POST** `set_read` | `event_id`, `comment_id`, `read_status` (`received`, `unread`) |
+| `context.cgi` | – | the projects and studios of the user |
+| `create-events.cgi` | `show_events`, `get_events` | `series_id`, `duration` (days) |
+| | **POST** `create_events` | `dates` (`series_id@YYYY-MM-DD HH:MM:SS`, comma separated) |
+| `event-history.cgi` | `show`, `diff` | `series_id`, `event_id`, `v1`, `v2` |
+| `extend-schedules.cgi` | `end_dates`, `preview` | `kind` (`series`, `timeslots`), `end` |
+| | **POST** `extend` | `kind`, `end`, `new_end`, `schedule_ids` |
+| `help.cgi` | – | help page |
+| `help-texts.cgi` | – (page), `get`, `list` | `table` (`calcms_events`, `calcms_series`, `calcms_series_schedule`); the page shows one editor and is linked from the submenu of that editor |
+| | **POST** `save`, `delete` | `table`, `column`, `text` |
+| `image.cgi` | `show`, `get` | `filename`, `search`, `pid`, `sid` (images of another studio), `series_id`, `mine`, `public`, `limit`, `target` |
+| | **POST** `save` | `filename`, `name`, `description`, `licence`, `public` |
+| | **POST** `delete` | `filename` |
+| `image-upload.cgi` | `show` | – |
+| | **POST** `upload`, `delete` | `upload` (file), `name`, `description`, `licence` |
+| `list-events.cgi` | `list`, `search` | `series_id` or `search` |
+| `localization.cgi` | – | `usecase` |
+| `logout.cgi` | – | ends the session |
+| `notify-events.cgi` | `list` | `next_days` |
+| | **POST** `send` | `series_id`, `event_id`, `user_ids`, `subject`, `content`, `copy_me` |
+| `permissions.cgi` | – | permissions of the user in the context |
+| `playout.cgi` | **POST** `delete` | `start` |
+| `projects.cgi` | `list` | – |
+| | **POST** `save` | `pid` (empty = new), `name`, `title`, `subtitle`, `start_date`, `end_date`, `image`, `email` |
+| | **POST** `studios` | `pid`, `studio_ids` |
+| | **POST** `delete` | `pid` |
+| `request-password.cgi` | – | `user` (send token), `token`; **POST** `change` with `user_password`, `user_password2` |
+| `roles.cgi` | `list` | – |
+| | **POST** `save`, `delete` | `id` (role), `role`, `permissions` |
+| | **POST** `order` | `ids` |
+| | **POST** `defaults` | – |
+| `select-event.cgi` | – | fragment: `pid`, `sid`, `series_id`, `from_date`, `till_date`, `year`, `result_elem_id`, `select_project_studio`, `select_series`, `select_range` |
+| `select-series.cgi` | – | fragment: `pid`, `sid`, `series_id`, `result_elem_id`, `select_project_studio`, `select_series` |
+| `series.cgi` | `list_series`, `show_series`, `preview_rebuild_episodes` | `series_id` |
+| | **POST** `create_series`, `save_series` | `series_id`, series fields (`series_name`, `title`, `excerpt`, `content`, `topic`, `image`, `set_image`, `comment`, `assign_event_series_name`, `assign_event_title`, `default_duration`, `live`, `count_episodes`, `predecessor_id`, `podcast_url`, `archive_url`, `content_format`) |
+| | **POST** `create_takeover_series` | as `create_series`, plus `source_project_id`, `source_studio_id`, `source_series_id` |
+| | **POST** `delete_series`, `set_rebuild_episodes` | `series_id` |
+| | **POST** `assign_event`, `unassign_event` | `series_id`, `event_id` |
+| | **POST** `reassign_event` | `series_id`, `event_id`, `new_series_id` |
+| `series-members.cgi` | `show`, `list_members` | `series_id` |
+| | **POST** `set_members` | `series_id`, `user_ids` |
+| `series-schedule.cgi` | `show` | `series_id`, `start`, `exclude`, `show_hint_to_add_schedule` |
+| | `plan_takeovers` | `series_id`, `next_days` |
+| | **POST** `save_schedule` | `series_id`, `schedule_id` (empty = new), `start`, `duration`, `end`, `period_type` (`single`, `days`, `week_of_month`), `frequency`, `weekday`, `week_of_month`, `month`, `nextDay`, `exclude`, `source_project_id`, `source_studio_id`, `source_series_id`, `source_max_days` |
+| | **POST** `delete_schedule` | `series_id`, `schedule_id` |
+| | **POST** `apply_takeovers` | `series_id`, `next_days`, `keys`, `force` |
+| `set-user-day-start.cgi` | **POST** | `day_start` |
+| `show-image.cgi` | – | `filename`, `type`: `icons` (25×25 px), `thumbs` (100×100 px, default), `images` (600×600 px); `icon`, `thumb`, `image` are accepted too |
+| `studios.cgi` | `list` | – |
+| | **POST** `save` | `sid` (empty = new), `name`, `description`, `location`, `stream`, `image` |
+| | **POST** `delete` | `sid` |
+| `studio-timeslots.cgi` | `show` | `year` |
+| | `show_dates` | `year` |
+| | **POST** `save_schedule` | `schedule_id` (empty = new), `sid`, `start`, `end_time`, `end`, `period_type`, `frequency`, `weekday`, `week_of_month`, `month` |
+| | **POST** `delete_schedule` | `schedule_id` |
+| `user-selected-event.cgi` | **POST** | `series_id`, `filter_project_studio`, `filter_series`, `selected_project`, `selected_studio`, `selected_series`, `selected_event` |
+| `user-settings.cgi` | `get`, `get_pref` | `name` |
+| | `confirm_email` | `token` (link in the mail) |
+| | **POST** `profile`, `email`, `email_cancel`, `language`, `password`, `set_pref` | `full_name`, `email`, `language`, `current_password`, `user_password`, `user_password2`, `name`, `value` |
+| `user-stats.cgi` | `show_user_stats`, `show_active_users` | – |
+| `users.cgi` | `list` | `others` |
+| | **POST** `save` | `user_id` (empty = new), `user_name`, `user_full_name`, `user_email`, `user_password`, `user_password2`, `disabled` |
+| | **POST** `assign` | `user_id`, `role_ids` |
+| | **POST** `delete` | `user_id` |
+| | **POST** `admin` | `user_id`, `scope` (`project`, `studio`), `on` |
+| `work-time.cgi` | `show` | `schedule_id`, `start` |
+| | **POST** `save_schedule` | `schedule_id`, `title`, `type`, `start`, `duration`, `end`, `period_type`, `frequency`, `weekday`, `week_of_month`, `month`, `exclude` |
+| | **POST** `delete_schedule` | `schedule_id` |
