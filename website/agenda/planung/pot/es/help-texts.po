@@ -62,13 +62,13 @@ msgid "error_too_long"
 msgstr "El texto es demasiado largo (como máximo {0} caracteres)."
 
 msgid "section_calcms_events"
-msgstr "Programas"
+msgstr "Editor de programas"
 
 msgid "section_calcms_series"
-msgstr "Series"
+msgstr "Editor de series"
 
 msgid "section_calcms_series_schedule"
-msgstr "Plan de emisión de una serie"
+msgstr "Planificación de series"
 
 msgid "label_image"
 msgstr "Imagen"

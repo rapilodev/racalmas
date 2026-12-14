@@ -215,3 +215,12 @@ msgstr "Cambiado a mano: la sincronización ya no sobrescribe el texto."
 
 msgid "label_takeover_unlocked"
 msgstr "El texto y el audio vienen del origen al sincronizar; después de guardar aquí, ya no."
+
+msgid "tab_schedule"
+msgstr "Planificación"
+
+msgid "tab_members"
+msgstr "Redacción"
+
+msgid "tab_template"
+msgstr "Plantilla"

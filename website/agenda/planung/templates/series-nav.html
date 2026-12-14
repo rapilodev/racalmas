@@ -1,4 +1,5 @@
-<!-- Navigation zwischen den Seiten einer Sendereihe (in .sidebar.nav einbinden).
+<!-- Navigation zwischen den Seiten einer Sendereihe (in .sidebar.nav einbinden): alle Seiten, die die Rechte erlauben,
+     auf jeder Seite der Sendereihe gleich (auch im Sendungs-Editor).
      Aktuelle Seite: series_page_events (Sendungen, Standard) | series_page_schedule | series_page_members | series_page_template -->
 <TMPL_IF .allow.read_event>
 <a class="button" href="list-events.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>"

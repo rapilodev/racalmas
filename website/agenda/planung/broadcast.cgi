@@ -208,7 +208,7 @@ sub show_event {
 
     $params->{loc} =
         localization::get($config,
-        { user => $params->{presets}->{user}, file => 'broadcast.po,image.po' });
+        { user => $params->{presets}->{user}, file => 'all,broadcast.po,image.po' });
 
     # Übernahme (lib/calcms/takeovers.pm): Hinweis auf die Quelle; Speichern beendet den automatischen Abgleich
     if (my $takeover = takeovers::get($config, { event_id => $params->{event_id} })->[0]) {
@@ -217,6 +217,7 @@ sub show_event {
         $params->{takeover_source_title} = $source->{title};
         $params->{takeover_locked}       = $takeover->{locked};
     }
+    $params->{series_page_events} = 1;    # Navigation (series-nav.html): die Sendung gehört zu "Sendungen"
     return template::process($config, template::check($config, 'edit-event'),
         $params);
 }
@@ -397,7 +398,8 @@ sub show_new_event {
 
     $params->{loc} =
         localization::get($config,
-        { user => $params->{presets}->{user}, file => 'broadcast.po,comment.po,image.po' });
+        { user => $params->{presets}->{user}, file => 'all,broadcast.po,comment.po,image.po' });
+    $params->{series_page_events} = 1;    # Navigation (series-nav.html): die Sendung gehört zu "Sendungen"
     return template::process($config, template::check($config, 'edit-event'),
         $params);
 }

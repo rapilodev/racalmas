@@ -6,6 +6,22 @@
     title="<TMPL_VAR .loc.title>"
 >
 
+<!-- Navigation: alle Bereiche (Editoren); der angezeigte ist markiert -->
+<div class="sidebar nav">
+    <a class="button" href="help-texts.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&table=calcms_events"
+        <TMPL_IF .current_calcms_events>aria-current="page"</TMPL_IF>>
+        <sprite-icon name="edit"></sprite-icon><TMPL_VAR .loc.section_calcms_events>
+    </a>
+    <a class="button" href="help-texts.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&table=calcms_series"
+        <TMPL_IF .current_calcms_series>aria-current="page"</TMPL_IF>>
+        <sprite-icon name="edit"></sprite-icon><TMPL_VAR .loc.section_calcms_series>
+    </a>
+    <a class="button" href="help-texts.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&table=calcms_series_schedule"
+        <TMPL_IF .current_calcms_series_schedule>aria-current="page"</TMPL_IF>>
+        <sprite-icon name="schedule"></sprite-icon><TMPL_VAR .loc.section_calcms_series_schedule>
+    </a>
+</div>
+
 <div class="sidebar action">
     <search-input id="search" placeholder="<TMPL_VAR .loc.button_search>"></search-input>
     <div class="filters">

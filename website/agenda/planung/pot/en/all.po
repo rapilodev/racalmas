@@ -86,3 +86,6 @@ msgstr "This cannot be undone."
 
 msgid "label_session_expires_soon"
 msgstr "Your session expires in {0} min. Please save your changes."
+
+msgid "button_edit_help_texts"
+msgstr "Edit help texts"

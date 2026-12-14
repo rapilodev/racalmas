@@ -215,3 +215,12 @@ msgstr "Modifiée à la main : la synchronisation n’écrase plus le texte."
 
 msgid "label_takeover_unlocked"
 msgstr "Le texte et l’audio viennent de la source lors de la synchronisation ; après un enregistrement ici, plus maintenant."
+
+msgid "tab_schedule"
+msgstr "Planification"
+
+msgid "tab_members"
+msgstr "Rédaction"
+
+msgid "tab_template"
+msgstr "Modèle"

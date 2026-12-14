@@ -1,8 +1,11 @@
-<!-- Navigation zwischen den Nutzer-Seiten (in .sidebar.nav einbinden); aktuelle Seite markiert js/nav.js -->
+<!-- Navigation zwischen den Nutzer-Seiten (in .sidebar.nav einbinden): alle Seiten, die die Rechte erlauben;
+     aktuelle Seite markiert js/nav.js -->
+<TMPL_IF .allow.menu_users>
 <a class="button" href="users.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>">
     <sprite-icon name="accounts"></sprite-icon>
     <TMPL_VAR .loc.button_show_users>
 </a>
+</TMPL_IF>
 <TMPL_IF .allow.read_user_stats>
 <a class="button" href="user-stats.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&action=show_user_stats">
     <sprite-icon name="activity"></sprite-icon>

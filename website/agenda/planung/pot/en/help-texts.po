@@ -62,10 +62,10 @@ msgid "error_too_long"
 msgstr "The text is too long (at most {0} characters)."
 
 msgid "section_calcms_events"
-msgstr "Events"
+msgstr "Event editor"
 
 msgid "section_calcms_series"
-msgstr "Series"
+msgstr "Series editor"
 
 msgid "section_calcms_series_schedule"
 msgstr "Series schedule"

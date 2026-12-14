@@ -86,3 +86,6 @@ msgstr "Das lässt sich nicht rückgängig machen."
 
 msgid "label_session_expires_soon"
 msgstr "Deine Sitzung läuft in {0} Min. ab. Bitte speichere deine Änderungen."
+
+msgid "button_edit_help_texts"
+msgstr "Hilfetexte bearbeiten"

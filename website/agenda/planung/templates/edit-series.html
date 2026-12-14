@@ -168,6 +168,12 @@
         </button>
     </TMPL_IF>
 
+    <TMPL_IF .allow.edit_help_texts>
+    <a class="button text" href="help-texts.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&table=calcms_series">
+        <sprite-icon name="help"></sprite-icon><TMPL_VAR .loc.button_edit_help_texts>
+    </a>
+    </TMPL_IF>
+
     <TMPL_IF modified_at><div class="hint modified"><TMPL_VAR .loc.modified> <span class="fmt-datetime"><TMPL_VAR modified_at></span><TMPL_IF modified_by> <TMPL_VAR .loc.by> <TMPL_VAR modified_by></TMPL_IF></div></TMPL_IF>
 </div>
 

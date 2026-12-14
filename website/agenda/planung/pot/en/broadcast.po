@@ -206,3 +206,12 @@ msgstr "Changed by hand: the sync no longer overwrites the text."
 
 msgid "label_takeover_unlocked"
 msgstr "Text and audio come from the source when syncing; after saving here, no longer."
+
+msgid "tab_schedule"
+msgstr "Schedule"
+
+msgid "tab_members"
+msgstr "Members"
+
+msgid "tab_template"
+msgstr "Template"

@@ -10,6 +10,3 @@
 #help_list .help-row.dirty textarea { outline: 2px solid var(--c-warn); }
 #help_list .help-row.empty label { opacity: .75; }
 @media (max-width: 40rem) { #help_list .help-row { grid-template-columns: 1fr; } #help_list .help-row .count { grid-column: 1; } }
-#help_list .tabs .tab .dot { color: var(--c-warn); }
-
-

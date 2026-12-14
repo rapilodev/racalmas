@@ -86,3 +86,6 @@ msgstr "Cette action est irréversible."
 
 msgid "label_session_expires_soon"
 msgstr "Ta session expire dans {0} min. Pense à enregistrer tes modifications."
+
+msgid "button_edit_help_texts"
+msgstr "Modifier les textes d’aide"

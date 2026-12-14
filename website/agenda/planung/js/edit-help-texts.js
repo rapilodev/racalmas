@@ -4,8 +4,9 @@ if (window.namespace_edit_help_texts_js) throw "stop"; window.namespace_edit_hel
 /*
  * Hilfetexte zu den Feldern von Sendungen, Sendereihen und Sendeplänen,
  * global für alle Projekte und Studios (nur globale Admins).
- * - Je Bereich (Tabelle) ein Tab mit Anzahl der Felder mit Text; "•" markiert ungespeicherte Änderungen.
- *   Angezeigt wird nur der gewählte Bereich, eine Zeile je Feld: Bezeichnung wie im Editor, Feldname, Text.
+ * - Die Seite zeigt einen Bereich (URL-Parameter table: calcms_events, calcms_series, calcms_series_schedule);
+ *   die Navigation zeigt alle Bereiche, der angezeigte ist markiert. Aufruf auch aus dem jeweiligen Editor
+ *   (Aktion „Hilfetexte bearbeiten“). Eine Zeile je Feld: Bezeichnung wie im Editor, Feldname, Text.
  * - Texte gelten für alle Studios in der eigenen Sprache; fehlt ein eigener Text,
  *   steht der Text einer anderen Sprache als Vorlage im leeren Feld.
  * - Änderungen werden markiert und gemeinsam gespeichert; ein leerer Text entfernt den Hilfetext.
@@ -34,6 +35,8 @@ window.calcms ??= {};
         S.data = data;
         S.pending.clear();
         if (!data.sections.some(sec => sec.table === S.table)) S.table = data.sections[0]?.table ?? null;
+        const sec = data.sections.find(x => x.table === S.table);
+        if (sec && typeof set_breadcrumb === 'function') set_breadcrumb(`${T('title')} › ${sec.label}`);
         render();
     }
 
@@ -73,20 +76,8 @@ window.calcms ??= {};
         const sec = S.data.sections.find(x => x.table === S.table) ?? S.data.sections[0];
         const rows = sec ? visible(sec) : [];
         el.innerHTML = `<div class="hint">${esc(T('hint_page', S.data.lang))}</div>`
-            + tabsHtml()
             + barHtml()
             + (rows.length ? rows.map(rowHtml).join('') : `<div class="empty">${esc(T('label_no_match'))}</div>`);
-    }
-
-    // Tab je Bereich: Bezeichnung, Felder mit Text / alle, "•" bei ungespeicherten Änderungen
-    function tabsHtml() {
-        return `<div class="tabs" role="tablist">` + S.data.sections.map(sec => {
-            const filled = sec.fields.filter(f => current(f).trim()).length;
-            const dirty = sec.fields.some(isDirty);
-            const active = sec.table === S.table;
-            return `<button type="button" class="tab${active ? ' active' : ''}" role="tab" aria-selected="${active}" data-table="${esc(sec.table)}">`
-                + `${esc(sec.label)} <small>${filled}/${sec.fields.length}</small>${dirty ? ' <span class="dot" title="' + esc(T('label_unsaved')) + '">•</span>' : ''}</button>`;
-        }).join('') + `</div>`;
     }
 
     // nur Leiste und Zeilenzustand aktualisieren, damit der Cursor im Textfeld bleibt
@@ -96,7 +87,6 @@ window.calcms ??= {};
         row.classList.toggle('empty', !text.trim());
         row.querySelector('.count').textContent = `${text.length}/${S.data.max_length}`;
         document.querySelector('#help_list .help-bar').outerHTML = barHtml();
-        document.querySelector('#help_list .tabs').outerHTML = tabsHtml();
     }
 
     async function saveAll() {
@@ -116,10 +106,10 @@ window.calcms ??= {};
 
     window.calcms.init_edit_help_texts = async function() {
         await loadLocalization();
-        if (typeof set_breadcrumb === 'function') set_breadcrumb(T('title'));
 
         S.onlyEmpty = store('onlyEmpty') === '1';
-        S.table = store('table');
+        // Bereich aus der Navigation (URL-Parameter table)
+        S.table = new URLSearchParams(location.search).get('table') || 'calcms_events';
         const empty = document.getElementById('only_empty');
         if (empty) {
             empty.checked = S.onlyEmpty;
@@ -140,8 +130,6 @@ window.calcms ??= {};
             refreshState(f, area.closest('.help-row'));
         });
         list.addEventListener('click', e => {
-            const tab = e.target.closest('button.tab[data-table]');
-            if (tab) { S.table = tab.dataset.table; store('table', S.table); render(); return; }
             if (e.target.closest('button.save-all')) saveAll();
             else if (e.target.closest('button.discard-all')) discardAll();
         });

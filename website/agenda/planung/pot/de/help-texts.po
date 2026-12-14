@@ -62,13 +62,13 @@ msgid "error_too_long"
 msgstr "Der Text ist zu lang (höchstens {0} Zeichen)."
 
 msgid "section_calcms_events"
-msgstr "Sendungen"
+msgstr "Sendungs-Editor"
 
 msgid "section_calcms_series"
-msgstr "Sendereihen"
+msgstr "Sendereihen-Editor"
 
 msgid "section_calcms_series_schedule"
-msgstr "Sendeplan einer Sendereihe"
+msgstr "Sendereihen-Planung"
 
 msgid "label_image"
 msgstr "Bild"

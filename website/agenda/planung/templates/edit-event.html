@@ -57,36 +57,12 @@ document.addEventListener("DOMContentLoaded",
 </TMPL_IF>
 
 <!-- sidebar -->
+<!-- Seiten der Sendereihe (wie auf allen Seiten der Sendereihe); die Sendung gehört zu "Sendungen" -->
+<TMPL_IF series_id>
 <div class="sidebar nav">
-    <TMPL_IF series_id>
-        <TMPL_IF .allow.read_series>
-        <a class="button" href="series.cgi?action=show_series&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>"><sprite-icon name="edit"></sprite-icon><TMPL_VAR .loc.button_edit_series></a>
-        </TMPL_IF>
-    </TMPL_IF>
-
-    <TMPL_IF .allow.read_event>
-    <a class="button" href="list-events.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>"
-    ><sprite-icon name="documents"></sprite-icon><TMPL_VAR .loc.button_event_list></a>
-    </TMPL_IF>
-
-    <TMPL_UNLESS new_event>
-    <TMPL_UNLESS show_new_event>
-        <TMPL_IF .allow.read_event>
-            <a class="button text" href="/programm/sendung/<TMPL_VAR event_id escape=url>.html" target="_blank" rel="noopener"
-            ><sprite-icon name="open"></sprite-icon><TMPL_VAR .loc.button_show_event></a>
-        </TMPL_IF>
-    </TMPL_UNLESS>
-    </TMPL_UNLESS>
-
-    <TMPL_UNLESS new_event>
-        <TMPL_UNLESS show_new_event>
-            <TMPL_IF .allow.read_event>
-                <a class="button text" href="event-history.cgi?action=show&project_id=<TMPL_VAR project_id escape=url>&studio_id=<TMPL_VAR studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>&event_id=<TMPL_VAR event_id escape=url>"
-                ><sprite-icon name="history"></sprite-icon><TMPL_VAR .loc.button_show_changes></a>
-            </TMPL_IF>
-        </TMPL_UNLESS>
-    </TMPL_UNLESS>
-</div> <!--  sidebar -->
+    <TMPL_INCLUDE series-nav.html>
+</div>
+</TMPL_IF>
 
 <!-- edit1 -->
 <div
@@ -422,6 +398,18 @@ document.addEventListener("DOMContentLoaded",
             onclick="showEventComments('<TMPL_VAR id escape=js>')"
         ><sprite-icon name="comment"></sprite-icon><TMPL_VAR .loc.label_comments></button>
     </TMPL_IF></TMPL_UNLESS></TMPL_UNLESS>
+
+    <TMPL_UNLESS new_event><TMPL_UNLESS show_new_event><TMPL_IF .allow.read_event>
+        <a class="button text" href="/programm/sendung/<TMPL_VAR event_id escape=url>.html" target="_blank" rel="noopener"
+        ><sprite-icon name="open"></sprite-icon><TMPL_VAR .loc.button_show_event></a>
+        <a class="button text" href="event-history.cgi?action=show&project_id=<TMPL_VAR project_id escape=url>&studio_id=<TMPL_VAR studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>&event_id=<TMPL_VAR event_id escape=url>"
+        ><sprite-icon name="history"></sprite-icon><TMPL_VAR .loc.button_show_changes></a>
+    </TMPL_IF></TMPL_UNLESS></TMPL_UNLESS>
+
+    <TMPL_IF .allow.edit_help_texts>
+    <a class="button text" href="help-texts.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&table=calcms_events"
+    ><sprite-icon name="help"></sprite-icon><TMPL_VAR .loc.button_edit_help_texts></a>
+    </TMPL_IF>
 
     <button class="text" onclick="copyEventToClipboard();return false;">
         <sprite-icon name="copy"></sprite-icon>

@@ -257,6 +257,8 @@ sub show_page {
     assert_editor($config, $request);
     my $params = $request->{params}->{checked};
     $params->{loc} = get_loc($config, $request);
+    # angezeigter Bereich, in der Navigation markiert
+    $params->{'current_' . ($params->{table} // $TABLES[0])} = 1;
     uac::set_template_permissions($request->{permissions}, $params);
     return template::process($config, $params->{template}, $params);
 }
