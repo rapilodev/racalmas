@@ -38,12 +38,12 @@
                 data-series_id="<TMPL_VAR series_id>"
             >
                 <img id="imagePreview" class="cover-art" alt="" title="<TMPL_VAR image>"
-                    src="show-image.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&filename=<TMPL_VAR image escape=url>&type=icon">
+                    src="show-image.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&filename=<TMPL_VAR image escape=url>&type=thumbs">
             </button>
             <input type="hidden" name="image" value="<TMPL_VAR own_image>" class="image">
             <TMPL_ELSE>
             <img class="cover-art" alt="" title="<TMPL_VAR image>"
-                src="show-image.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&filename=<TMPL_VAR image escape=url>&type=icon">
+                src="show-image.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&filename=<TMPL_VAR image escape=url>&type=thumbs">
             </TMPL_IF>
         </div>
         </TMPL_IF>
@@ -101,7 +101,7 @@
             <input name="archive_url" type="url" value="<TMPL_VAR archive_url>" placeholder=" ">
         </div>
     </div>
-    
+
     <div>
         <label><TMPL_VAR .loc.template_comments></label>
         <textarea name="comment" placeholder=" "><TMPL_VAR comment></textarea>
@@ -147,7 +147,7 @@
     </TMPL_IF>
 
     <TMPL_IF .allow.update_series>
-        <button 
+        <button
             onclick="previewRebuildEpisodes('<TMPL_VAR .project_id>','<TMPL_VAR .studio_id>','<TMPL_VAR .series_id>');return false;"
             class="text"
         >
@@ -167,7 +167,7 @@
             <TMPL_VAR .loc.button_delete_series>
         </button>
     </TMPL_IF>
-    
+
     <TMPL_IF modified_at><div class="hint modified"><TMPL_VAR .loc.modified> <span class="fmt-datetime"><TMPL_VAR modified_at></span><TMPL_IF modified_by> <TMPL_VAR .loc.by> <TMPL_VAR modified_by></TMPL_IF></div></TMPL_IF>
 </div>
 

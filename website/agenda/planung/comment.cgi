@@ -30,7 +30,7 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => ['set_lock', 'set_read']});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -44,10 +44,9 @@ sub main {
     };
 
     if (defined $params->{action}) {
-        return $out . getJson($config, $request) if $params->{action} eq 'get_json';
-        return $out . setLock($config, $request) if $params->{action} eq 'setLock';
-        return $out . setRead($config, $request) if $params->{action} eq 'setRead';
-        return $out . show($config, $request)    if $params->{action} eq 'show'
+        return $out . set_lock($config, $request) if $params->{action} eq 'set_lock';
+        return $out . set_read($config, $request) if $params->{action} eq 'set_read';
+        return $out . show($config, $request)     if $params->{action} eq 'show'
     }
     ActionError->throw(error=>'Invalid action');
 }
@@ -140,7 +139,7 @@ sub assert_comment_access {
     PermissionError->throw(error => 'comment not in this studio') unless @$rows;
 }
 
-sub setLock {
+sub set_lock {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
@@ -153,7 +152,7 @@ sub setLock {
     assert_comment_access($config, $request, $comment->{id});
 
     #todo change set_news_status to lock_status in comment module
-    $comment->{set_lock_status} = $comment->{lockStatus};
+    $comment->{set_lock_status} = $comment->{lock_status};
     $comment->{set_lock_status} = 'blocked' unless $comment->{set_lock_status} eq 'show';
 
     local $config->{access}->{write} = 1;
@@ -161,7 +160,7 @@ sub setLock {
     return uac::json(comments::set_lock_status($dbh, $config, $comment));
 }
 
-sub setRead {
+sub set_read {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
@@ -177,7 +176,7 @@ sub setRead {
 
     assert_comment_access($config, $request, $comment->{id});
     #todo change set_news_status to read_status in comment module
-    $comment->{set_news_status} = $comment->{readStatus};
+    $comment->{set_news_status} = $comment->{read_status};
     $comment->{set_news_status} = 'received' unless $comment->{set_news_status} eq 'unread';
     return uac::json(comments::set_news_status($dbh, $config, $comment));
 }
@@ -187,8 +186,9 @@ sub check_params {
 
     my $checked = {};
 
-    $checked->{action} = entry::element_of($params->{action},
-        [ 'setLock', 'setRead', 'show', 'update', 'delete']);
+    entry::alias_action($params, setLock => 'set_lock', setRead => 'set_read');
+    entry::alias($params, lockStatus => 'lock_status', readStatus => 'read_status', age => 'last_hours');
+    $checked->{action} = entry::element_of($params->{action}, [ 'set_lock', 'set_read', 'show' ]);
     $checked->{fragment} = 1 if ($params->{fragment} // '') eq '1';
 
     #template
@@ -201,24 +201,19 @@ sub check_params {
     }
     $checked->{template} = $template;
 
-    entry::set_numbers($checked, $params, [
-        'project_id', 'studio_id', 'default_studio_id']);
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id' ]);
 
     my $comment = {};
 
-    for my $key ('readStatus') {
+    for my $key ('read_status') {
         my $value = $params->{$key};
         $comment->{$key} = $value if (defined $value) && ($value =~ /^(received|unread)$/);
     }
 
-    for my $key ('lockStatus') {
+    for my $key ('lock_status') {
         my $value = $params->{$key};
         $comment->{$key} = $value if (defined $value) && ($value =~ /^(blocked|show)$/);
     }
-
-    $comment->{event_start} = time::check_date($params->{event_start}) || '';
-    $comment->{from}        = time::check_date($params->{from})        || '';
-    $comment->{till}        = time::check_date($params->{till})        || '';
 
     my $event_id = $params->{event_id} || '';
     if ($event_id =~ /^(\d+)$/) {
@@ -232,11 +227,8 @@ sub check_params {
     }
     $comment->{comment_id} = '' unless defined $comment->{comment_id};
 
-    my $age = $params->{age} || '';
-    if ($age =~ /^(\d+)$/) {
-        $comment->{age} = $1;
-    }
-    $comment->{age} = '365' unless defined $comment->{age};
+    # Kommentare der letzten Stunden (Auswahl in comments.html)
+    $comment->{age} = (($params->{last_hours} // '') =~ /^(\d+)$/) ? $1 : 365;
 
     my $search = $params->{search} || '';
     if ((defined $search) && ($search ne '')) {
@@ -251,5 +243,3 @@ sub check_params {
     $checked->{comment} = $comment;
     return $checked;
 }
-
-

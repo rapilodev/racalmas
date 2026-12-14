@@ -139,9 +139,9 @@ sub get_search_events {
 
 
 # Liste der Sendungen (Serie oder Suche) plus Planungstermine der Serie.
-# GET list-events.cgi?json=1&project_id&studio_id&series_id=..   (Serie)
-# GET list-events.cgi?json=1&project_id&studio_id&search=..      (Suche)
-# ohne json=1: nur die Seite; die Tabelle wird im Browser aus dem JSON aufgebaut (js/list-events.js).
+# GET list-events.cgi?project_id&studio_id&series_id=..   (Serie)
+# GET list-events.cgi?project_id&studio_id&search=..      (Suche)
+# ohne JSON-Anfrage (Accept: application/json oder json=1): nur die Seite; die Tabelle wird im Browser aus dem JSON aufgebaut (js/list-events.js).
 #   Mit series_id gehört die Seite zur Sendereihe (Navigation templates/series-nav.html).
 sub list_events {
     my ($config, $request, $session) = @_;
@@ -149,7 +149,7 @@ sub list_events {
     my $params      = $request->{params}->{checked};
     uac::require_permission($request, 'read_series');
 
-    return get_items_json($config, $request, $params) if $params->{json};
+    return get_items_json($config, $request, $params) if params::is_json();
 
     # Sendungen einer Sendereihe: Navigation der Sendereihe (series-nav.html) und Titel
     if ($params->{series_id}) {
@@ -205,11 +205,8 @@ sub check_params {
 
     my $checked  = {user => $config->{user}};
 
-    #numeric values
-    $checked->{list}     = 0;
-    $checked->{open_end} = 1;
-    entry::set_numbers($checked, $params,
-        ['id', 'project_id', 'studio_id', 'default_studio_id', 'series_id', 'json']);
+    $checked->{list} = 0;
+    entry::set_numbers($checked, $params, ['project_id', 'studio_id', 'series_id']);
 
     entry::set_strings(
         $checked, $params,

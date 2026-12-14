@@ -10,7 +10,7 @@ if (window.namespace_roles_js) throw "stop"; window.namespace_roles_js = true;
  *   eine Rolle mit "Mitglieder verwalten" vergibt nur Rollen, die rechts von ihr stehen.
  * - Änderungen an Rechten werden markiert und gemeinsam gespeichert (oder verworfen).
  * - Klick auf den Rollennamen: Dialog für Name, "Rechte übernehmen von", Löschen.
- * - Daten von roles.cgi?json=1&action=list; der Server prüft jede Änderung erneut.
+ * - Daten von roles.cgi?action=list; der Server prüft jede Änderung erneut.
  */
 
 window.calcms ??= {};
@@ -51,7 +51,7 @@ window.calcms ??= {};
     async function load(keepPending = false) {
         const token = ++S.token;
         const keep = keepPending ? new Map(S.pending) : new Map();
-        const data = await getJson('roles.cgi', { json: 1, action: 'list', ...ids() });
+        const data = await getJson('roles.cgi', { action: 'list', ...ids() });
         if (token !== S.token || !data) return;
         S.data = data;
         S.pending.clear();

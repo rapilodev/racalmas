@@ -2,7 +2,7 @@
 <link href="css/event.css" rel="preload" as="style" onload="this.rel='stylesheet'">
 <link href="css/comment.css" rel="preload" as="style" onload="this.rel='stylesheet'">
 <link href="css/image.css" rel="preload" as="style" onload="this.rel='stylesheet'">
-     
+
 <script src="js/select-series.js" type="text/javascript" defer></script>
 <script src="js/edit-event.js" type="text/javascript" defer></script>
 <script src="js/select-event.js" type="text/javascript" defer></script>
@@ -89,7 +89,7 @@ document.addEventListener("DOMContentLoaded",
 </div> <!--  sidebar -->
 
 <!-- edit1 -->
-<div 
+<div
     class="container panel scrollable"
 >
 
@@ -123,8 +123,8 @@ document.addEventListener("DOMContentLoaded",
                     data-event_id="<TMPL_VAR event_id>"
                     onclick="return false"
                 >
-                <img id="imagePreview" class="cover-art" title="<TMPL_VAR image>" 
-                    src="show-image.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR studio_id>&filename=<TMPL_VAR image>&type=icon"
+                <img id="imagePreview" class="cover-art" title="<TMPL_VAR image>"
+                    src="show-image.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR studio_id>&filename=<TMPL_VAR image>&type=thumbs"
                 >
                 </button>
                 <input type="hidden" id="image_<TMPL_VAR event_id>" name="image" value="<TMPL_VAR image>" class="image" placeholder=" " />
@@ -176,7 +176,7 @@ document.addEventListener("DOMContentLoaded",
         <!-- event time edit -->
             <div>
                 <label><TMPL_VAR .loc.label_when></label>
-                <input id="start_date" class="date fmt-datetime" name="start_date" value="<TMPL_VAR start>" onchange="onDateModified()" placeholder=" " />
+                <input id="start_date" class="date fmt-datetime" name="start" value="<TMPL_VAR start>" onchange="onDateModified()" placeholder=" " />
             </div>
 
             <div>
@@ -201,7 +201,7 @@ document.addEventListener("DOMContentLoaded",
                 <div>
                     <TMPL_VAR weekday_short_name>, <TMPL_VAR start_date_name>, <TMPL_VAR start_time> - <TMPL_VAR end_time>
                     <label><TMPL_VAR .loc.label_when></label>
-                    <input type="hidden" id="start_date" name="start_date" value="<TMPL_VAR start>" />
+                    <input type="hidden" id="start_date" name="start" value="<TMPL_VAR start>" />
                     <TMPL_LOOP durations><TMPL_IF selected><input type="hidden" name="duration" value="<TMPL_VAR value>" /></TMPL_IF></TMPL_LOOP>
                 </div>
             </TMPL_IF>

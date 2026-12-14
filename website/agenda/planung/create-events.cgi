@@ -34,7 +34,7 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'create_events' ]});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -172,9 +172,7 @@ sub check_params {
     $checked->{action} = entry::element_of($params->{action},
         ['get_events', 'create_events', 'show_events']) // '';
 
-    $checked->{exclude}  = 0;
-    entry::set_numbers($checked, $params, [
-        'id', 'project_id', 'studio_id', 'series_id', 'duration']);
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'series_id', 'duration' ]);
     # 1 Tag .. 1 Jahr, Standard 4 Wochen
     $checked->{duration} = 28 unless ($checked->{duration} // 0) >= 1 && $checked->{duration} <= 366;
 
@@ -186,5 +184,3 @@ sub check_params {
 
     return $checked;
 }
-
-

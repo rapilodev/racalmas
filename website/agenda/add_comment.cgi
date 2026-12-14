@@ -105,8 +105,8 @@ $base_domain/programm/sendung/$comment->{event_id}.html#comments
 manage comments:
 $base_domain/agenda/planung/comment.cgi?project_id=1&studio_id=1
 
-lock this comment
-$base_domain/agenda/planung/comment.cgi?event_id=$comment->{event_id}&comment_id=$comment->{comment_id}&action=setLock&lockStatus=blocked
+show or lock this comment
+$base_domain/agenda/planung/comment.cgi?action=show&event_id=$comment->{event_id}&comment_id=$comment->{comment_id}
 !;
     }
 
@@ -223,4 +223,3 @@ sub escape_text {
     $s =~ s/\<br \/\>\s*$//g;
     return $s;
 }
-

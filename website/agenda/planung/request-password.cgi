@@ -105,7 +105,13 @@ sub checkToken {
         return undef;
     }
 
-    if ($params->{action} eq 'change') {
+    # das neue Passwort nur per POST annehmen (Formular unten)
+    if (($params->{action} // '') eq 'change' && params::method($r) ne 'POST') {
+        printForm($token);
+        return undef;
+    }
+
+    if (($params->{action} // '') eq 'change') {
         my $user    = $entry->{user};
         my $request = {
             config => $config,
@@ -157,4 +163,3 @@ sub check_params {
 
     return $checked;
 }
-

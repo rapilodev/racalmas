@@ -21,7 +21,7 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'save_schedule', 'delete_schedule', 'apply_takeovers' ]});
 
 # Planung einer Sendereihe: Sendepläne (Formulare: js/schedule-form.js) und die daraus berechneten Plantermine.
 # Weitere Seiten der Sendereihe: Navigation templates/series-nav.html.
@@ -32,8 +32,8 @@ print uac::init($r, \&check_params, \&main, {context => 'strict'});
 # POST series-schedule.cgi action=save_schedule          schedule_id (leer: neuer Plan), start, duration, period_type,
 #                                                        frequency | weekday, week_of_month, month, nextDay, end, exclude
 # POST series-schedule.cgi action=delete_schedule        schedule_id
-# POST series-schedule.cgi action=plan_takeovers         days: Vorschau des Abgleichs der Übernahmen (lib/calcms/takeovers.pm)
-# POST series-schedule.cgi action=apply_takeovers        days, keys (Termine "schedule@start"), force
+# POST series-schedule.cgi action=plan_takeovers         next_days: Vorschau des Abgleichs der Übernahmen (lib/calcms/takeovers.pm)
+# POST series-schedule.cgi action=apply_takeovers        next_days, keys (Termine "schedule@start"), force
 #
 # Übernahme: ein Sendeplan mit source_project_id/_studio_id/_series_id (und source_max_days) übernimmt zu
 # jedem Termin die letzte Erstsendung der Quelle (Inhalt, Audio; kein Playout-Status).
@@ -232,7 +232,7 @@ sub takeover_context {
     my $params = $request->{params}->{checked};
     ParamError->throw(error => "missing $_") for uac::missing($params, 'project_id', 'studio_id', 'series_id');
     series_entry($config, $params);
-    my $days = $params->{days} || 14;
+    my $days = $params->{next_days} || 14;
     ParamError->throw(error => 'days must be between 1 and 92') if $days < 1 || $days > 92;
     my $now = time::time_to_datetime();
     return {
@@ -270,16 +270,17 @@ sub apply_takeovers {
 
 sub check_params {
     my ($config, $params) = @_;
+    entry::alias($params, days => 'next_days');
     my $checked = {};
     $checked->{template} = template::check($config, $params->{template}, 'series-schedule');
     $checked->{action}   = entry::element_of($params->{action},
         [ 'show', 'save_schedule', 'delete_schedule', 'plan_takeovers', 'apply_takeovers' ]);
     $checked->{exclude}  = 0;
     entry::set_numbers($checked, $params, [
-        'project_id', 'studio_id', 'default_studio_id', 'series_id', 'schedule_id',
+        'project_id', 'studio_id', 'series_id', 'schedule_id',
         'exclude', 'show_hint_to_add_schedule', 'weekday', 'week_of_month', 'month', 'nextDay',
         'frequency', 'duration',
-        'source_project_id', 'source_studio_id', 'source_series_id', 'source_max_days', 'days', 'force'
+        'source_project_id', 'source_studio_id', 'source_series_id', 'source_max_days', 'next_days', 'force'
     ]);
     # Auswahl im Abgleich: "schedule_id@YYYY-MM-DD HH:MM:SS", durch Komma getrennt
     $checked->{keys} = join ',', grep { /^\d+\@\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/ } split /,/, $params->{keys} // '';

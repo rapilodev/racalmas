@@ -16,7 +16,7 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'set_members' ]});
 
 # Redaktion einer Sendereihe: wer zur Sendereihe gehört (Mitglieder). Bearbeitet wird im Dialog
 # (js/series-members.js, Zuordnungsliste wie bei Rollen und Studios).
@@ -134,7 +134,7 @@ sub check_params {
     my $checked = {};
     $checked->{template} = template::check($config, $params->{template}, 'series-members');
     $checked->{action}   = entry::element_of($params->{action}, [ 'show', 'list_members', 'set_members' ]);
-    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'default_studio_id', 'series_id' ]);
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'series_id' ]);
     # Mitglieder: user_ids=1,2,3 (leer = alle entfernen)
     $checked->{user_ids} = entry::id_set($params->{user_ids});
     return $checked;

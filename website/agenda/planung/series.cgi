@@ -32,7 +32,7 @@ use DateTime();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'save_series', 'create_series', 'create_takeover_series', 'delete_series', 'assign_event', 'unassign_event', 'reassign_event', 'set_rebuild_episodes' ]});
 
 # Sendereihen eines Studios: Liste, Vorlage (Ansicht/Bearbeitung), Sendungen zuordnen.
 # Weitere Seiten einer Sendereihe (Navigation: templates/series-nav.html):
@@ -560,9 +560,9 @@ sub show_series {
     push @{ $serie->{predecessor_options} }, { id => $serie->{predecessor_id}, name => "#$serie->{predecessor_id}", selected => 1 }
         if $serie->{predecessor_id} && !grep { $_->{selected} } @{ $serie->{predecessor_options} };
 
-    if ((defined $params->{setImage}) && ($params->{setImage} ne ($serie->{image} // ''))) {
-        $serie->{image}          = $params->{setImage};
-        $serie->{own_image}      = $params->{setImage};
+    if ((defined $params->{set_image}) && ($params->{set_image} ne ($serie->{image} // ''))) {
+        $serie->{image}          = $params->{set_image};
+        $serie->{own_image}      = $params->{set_image};
         $params->{forced_change} = 1;
     }
 
@@ -740,6 +740,7 @@ sub create_takeover_series {
 
 sub check_params {
     my ($config, $params) = @_;
+    entry::alias($params, setImage => 'set_image');
     my $checked = {};
 
     $checked->{action} = entry::element_of(
@@ -752,16 +753,10 @@ sub check_params {
         ) ]
     );
 
-    $checked->{exclude} = 0;
     entry::set_numbers($checked, $params, [
-        'id',            'project_id',
-        'studio_id',     'default_studio_id',
-        'user_id',       'new_series_id',
-        'series_id',     'schedule_id',
-        'exclude',
-        'event_id',      'weekday',
-        'week_of_month', 'month',
-        'nextDay',       'predecessor_id',
+        'project_id',     'studio_id',
+        'series_id',      'new_series_id',  'event_id',
+        'predecessor_id', 'default_duration', 'live', 'count_episodes',
         'source_project_id', 'source_studio_id', 'source_series_id'
     ]);
 
@@ -771,36 +766,15 @@ sub check_params {
         $checked->{template} = template::check($config, $params->{template}, 'list-series');
     }
 
-    entry::set_numbers($checked, $params, [
-        'frequency',      'duration', 'default_duration', 'create_events',
-        'publish_events', 'live',     'count_episodes'
-    ]);
-
-    #scalars
-    $checked->{period_type} = entry::element_of($params->{period_type}, [ 'single', 'days', 'week_of_month' ]);
-
+    # Felder der Vorlage (Spalten von calcms_series)
     entry::set_strings($checked, $params, [
         'series_name',        'title',
         'excerpt',            'content',
         'topic',              'image',
-        'image_label',        'assign_event_series_name',
+        'assign_event_series_name',
         'assign_event_title', 'comment',
         'podcast_url',        'archive_url',
-        'setImage',           'content_format'
+        'set_image',          'content_format'
     ]);
-
-    for my $attr ('start') {
-        if ((defined $params->{$attr})
-            && ($params->{$attr} =~ /(\d\d\d\d\-\d\d\-\d\d[ T]\d\d\:\d\d)/))
-        {
-            $checked->{$attr} = $1 . ':00';
-        }
-    }
-
-    for my $attr ('end') {
-        if ((defined $params->{$attr}) && ($params->{$attr} =~ /(\d\d\d\d\-\d\d\-\d\d)/)) {
-            $checked->{$attr} = $1;
-        }
-    }
     return $checked;
 }

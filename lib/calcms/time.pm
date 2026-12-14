@@ -502,7 +502,13 @@ sub check_date($) {
 
     return "" if (!defined $date) || ($date eq '');
     if ($date =~ /(\d\d\d\d)\-(\d\d?)\-(\d\d?)/) {
-        return $1 . '-' . $2 . '-' . $3;
+        my ($year, $month, $day) = ($1, $2, $3);
+        # Tag hinter dem Monatsende (z.B. /ical/2026-02/ mit till_date=2026-02-31) auf den letzten Tag setzen
+        if ($month >= 1 && $month <= 12 && $day > 28) {
+            my $last = Date::Calc::Days_in_Month($year, $month);
+            $day = sprintf('%02d', $last) if $day > $last;
+        }
+        return $year . '-' . $month . '-' . $day;
     } elsif ($date =~ /(\d\d?)\.(\d\d?)\.(\d\d\d\d)/) {
         return $3 . '-' . $2 . '-' . $1;
     }

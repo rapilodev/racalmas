@@ -15,7 +15,6 @@ my ($params, $error) = params::get($r);
 if ($0 =~ /all-events.*?\.cgi$/) {
     my $config = config::getFromScriptLocation();
     $params->{template} = '' unless defined $params->{template};
-    $params->{exclude_event_images} = 1;
     my $request = {
         url    => $ENV{QUERY_STRING},
         params => {

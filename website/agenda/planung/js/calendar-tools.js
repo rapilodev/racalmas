@@ -31,7 +31,7 @@ function setup_actions() {
     });
     base.on("mousedown", ".work", function(e) {
         handleWorktime($(this).attr("id"), e, $(this).attr("start"));
-    });    
+    });
 }
 
 function handleEvent(id, event) {
@@ -60,7 +60,7 @@ function handleSchedule(id, start_date, event) {
     }
     if (event.which == 1) {
         if (!Context.can('create_event_from_schedule')) return;
-        var params = new URLSearchParams({ action: "show_new_event_from_schedule", project_id, studio_id, series_id, start_date });
+        var params = new URLSearchParams({ action: "show_new_event_from_schedule", project_id, studio_id, series_id, start: start_date });
         var url = "broadcast.cgi?" + params.toString();
         loadUrl(url, event);
     }
@@ -88,7 +88,7 @@ function handleWorktime(id, event, startDate) {
     const [, project_id, studio_id, work_id] = id.split('_');
     if (checkStudio() == 0 || project_id < 0 || work_id < 0) return;
     if (!Context.can('read_schedule')) return;
-    var url = "work-time.cgi?" + new URLSearchParams({ project_id, studio_id, schedule_id: work_id, start_date: startDate }).toString();
+    var url = "work-time.cgi?" + new URLSearchParams({ project_id, studio_id, schedule_id: work_id, start: startDate }).toString();
     if (event.which == 1 || event.which == 2) loadUrl(url, event);
 }
 
@@ -130,7 +130,7 @@ function checkStudio() {
 // Sendung ohne Serie: Serie auswählen und zuordnen (series.cgi action=assign_event)
 async function show_not_assigned_to_series_dialog(project_id, studio_id, event_id) {
     await calcms.loadCalendarLoc();
-    const data = await getJson('series.cgi', { action: 'list_series', json: 1, project_id, studio_id }); if (!data) return;
+    const data = await getJson('series.cgi', { action: 'list_series', project_id, studio_id }); if (!data) return;
     showDialog({
         title: _esc(calText('label_event_not_assigned_to_series')),
         content: `<search-select id="assign_series">${data.series.filter(s => s.series_id).map(s => `<option value="${s.series_id}">${_esc(_seriesLabel(s))}</option>`).join('')}</search-select>`,
@@ -146,7 +146,7 @@ async function show_not_assigned_to_series_dialog(project_id, studio_id, event_i
 
 async function show_free_slot_dialog(project_id, studio_id, start, slotEnd, canEvent, canSchedule) {
     await calcms.loadCalendarLoc();
-    const data = await getJson('series.cgi', { action: 'list_series', json: 1, project_id, studio_id }); if (!data) return;
+    const data = await getJson('series.cgi', { action: 'list_series', project_id, studio_id }); if (!data) return;
     const series = data.series.filter(s => s.series_id);
     const single = series.find(s => s.has_single_events == 1);
 
@@ -178,7 +178,7 @@ async function show_free_slot_dialog(project_id, studio_id, start, slotEnd, canE
     const go = (cgi, params) => { const v = values(); if (!v) return; _closeDialog(); loadUrl(cgi + '?' + new URLSearchParams({ project_id, studio_id, ...params(v) }).toString()); };
 
     const buttons = {};
-    if (canEvent) buttons[calText('button_create_event')] = () => go('broadcast.cgi', v => ({ action: 'show_new_event', series_id: v.series_id, start_date: v.start, duration: v.duration }));
+    if (canEvent) buttons[calText('button_create_event')] = () => go('broadcast.cgi', v => ({ action: 'show_new_event', series_id: v.series_id, start: v.start, duration: v.duration }));
     if (canSchedule) buttons[calText('button_create_schedule')] = () => go('series-schedule.cgi', v => ({ series_id: v.series_id, start: v.start, duration: v.duration, show_hint_to_add_schedule: 1 }));
     buttons[calText('button_cancel')] = _closeDialog;
 

@@ -3,7 +3,7 @@ if (window.namespace_projects_js) throw "stop"; window.namespace_projects_js = t
 
 /*
  * Projekte
- * - Projekte, Studios und Rechte kommen als JSON von projects.cgi?json=1&action=list
+ * - Projekte, Studios und Rechte kommen als JSON von projects.cgi?action=list
  * - Karten und Formulare werden hier erzeugt; Dialoge, Felder und Logo-Auswahl kommen aus js/forms.js,
  *   das Aussehen aus default.css.
  * - Was ein Button darf, steht pro Projekt im JSON (can_update, can_assign, can_delete). Der Server prüft jede Aktion erneut.
@@ -28,7 +28,7 @@ window.calcms ??= {};
     // ------------------------------------------------------------ Daten
     async function load() {
         const token = ++S.token;
-        const data = await getJson('projects.cgi', { json: 1, action: 'list', ...ids() });
+        const data = await getJson('projects.cgi', { action: 'list', ...ids() });
         if (token !== S.token || !data) return;
         S.data = data;
         render();

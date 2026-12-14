@@ -37,7 +37,8 @@ use takeovers();
 
 binmode STDOUT, ":encoding(UTF-8)";
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'strict',
+    post => [ 'save', 'delete', 'create_event', 'create_event_from_schedule' ] });
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -159,8 +160,8 @@ sub show_event {
     $event->{start} =~ s/(\d\d:\d\d)\:\d\d/$1/;
     $event->{end} =~ s/(\d\d:\d\d)\:\d\d/$1/;
 
-    if ((defined $params->{setImage}) and ($params->{setImage} ne ($event->{image} // ''))) {
-        $event->{image}          = $params->{setImage};
+    if ((defined $params->{set_image}) and ($params->{set_image} ne ($event->{image} // ''))) {
+        $event->{image}          = $params->{set_image};
         $params->{forced_change} = 1;
     }
 
@@ -220,16 +221,16 @@ sub show_event {
         $params);
 }
 
-# GET broadcast.cgi?action=list&json=1&from=YYYY-MM-DD HH:MM&till=YYYY-MM-DD HH:MM[&details=1]
+# GET broadcast.cgi?action=list&from_date=YYYY-MM-DD[&from_time=HH:MM]&till_date=YYYY-MM-DD[&till_time=HH:MM][&details=1]
 # Sendungen des aktuellen Studios, die sich mit [from, till) überschneiden
 sub list_events {
     my ($config, $request) = @_;
     my $params = $request->{params}->{checked};
     uac::require_permission($request, 'read_series');
-    ParamError->throw(error => "missing $_") for grep { !$params->{$_} } qw(from till);
+    ParamError->throw(error => "missing $_") for grep { !$params->{$_} } qw(from_date till_date);
 
-    my ($from_date, $from_time) = split /[ T]/, $params->{from};
-    my ($till_date, $till_time) = split /[ T]/, $params->{till};
+    my ($from_date, $from_time) = ($params->{from_date}, $params->{from_time} // '00:00');
+    my ($till_date, $till_time) = ($params->{till_date}, $params->{till_time} // '00:00');
     my $details  = $params->{details} ? 1 : 0;
     my $location = $request->{studio}->{location} // '';
 
@@ -723,20 +724,23 @@ sub download_audio {
 
 sub check_params {
     my ($config, $params) = @_;
+    # start: Startzeitpunkt der Sendung (frueher start_date)
+    entry::alias($params, start_date => 'start', setImage => 'set_image');
+    # Zeitraum der Liste: from_date/from_time, till_date/till_time (frueher from/till als "Datum Uhrzeit")
+    for my $old ('from', 'till') {
+        my $value = delete $params->{$old} // next;
+        my ($date, $time) = split /[ T]/, $value;
+        $params->{"${old}_date"} //= $date;
+        $params->{"${old}_time"} //= $time;
+    }
 
     my $checked  = {};
-    my $template = '';
     $checked->{template} = template::check($config, $params->{template}, 'edit-event');
 
     entry::set_numbers($checked, $params, [
-        'id',      'project_id', 'studio_id', 'default_studio_id',
-        'user_id', 'series_id',  'event_id',  'source_event_id',
+        'project_id', 'studio_id', 'series_id', 'event_id', 'source_event_id',
         'episode', 'source_project_id', 'source_studio_id', 'source_series_id'
     ]);
-
-    #scalars
-    entry::set_strings($checked, $params,
-        [ 'studio', 'search', 'from', 'till', 'hide_series' ]);
 
     entry::set_numbers($checked, $params, [ 'duration', 'recurrence' ]);
 
@@ -747,29 +751,27 @@ sub check_params {
 
     entry::set_strings($checked, $params, [
         'series_name',  'title',        'excerpt',    'content',
-        'topic',        'program',      'image',
-        'series_image', 'user_content', 'user_title', 'user_excerpt',
-        'podcast_url',  'archive_url',  'setImage',   'content_format'
+        'topic',        'image',        'series_image', 'user_title', 'user_excerpt',
+        'podcast_url',  'archive_url',  'set_image',  'content_format'
     ]);
 
-    #dates
-    for my $param ('start_date', 'end_date') {
-        if ((defined $params->{$param})
-            && ($params->{$param} =~ /(\d\d\d\d\-\d\d\-\d\d \d\d\:\d\d)/))
-        {
-            $checked->{$param} = $1 . ':00';
-        }
+    # Startzeitpunkt, intern weiter start_date ("YYYY-MM-DD HH:MM:00")
+    $checked->{start_date} = "$1 $2:00"
+        if ($params->{start} // '') =~ /^(\d\d\d\d\-\d\d\-\d\d)[ T](\d\d\:\d\d)/;
+
+    # Zeitraum der Liste
+    for my $attr ('from_date', 'till_date') {
+        ($checked->{$attr}) = ($params->{$attr} // '') =~ /^(\d{4}-\d\d-\d\d)$/;
+    }
+    for my $attr ('from_time', 'till_time') {
+        ($checked->{$attr}) = ($params->{$attr} // '') =~ /^(\d\d:\d\d)/;
     }
 
-    # from/till strikt validieren (set_strings oben übernimmt sie ungeprüft)
-    for my $attr ('from', 'till') {
-        ($checked->{$attr}) = ($params->{$attr} // '') =~ /^(\d{4}-\d\d-\d\d[ T]\d\d:\d\d)/;
-    }
     $checked->{action} = entry::element_of($params->{action},
         [ 'save', 'delete', 'download', 'download_audio', 'show_new_event',
           'show_new_event_from_schedule', 'create_event', 'create_event_from_schedule',
           'get_json', 'edit', 'list' ]
     ) // '';
-    
+
     return $checked;
 }

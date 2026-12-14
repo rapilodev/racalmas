@@ -25,23 +25,23 @@ use role_groups();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'save', 'order', 'delete', 'defaults' ]});
 
 # Rollen eines Studios. Rollen verwalten nur Admins (Studio, Projekt, global).
 #
 # GET  roles.cgi                          Seite (Geruest), Rollen kommen per JSON
-# GET  roles.cgi?json=1&action=list       Rollen des Studios (von oben nach unten), Rechte nach Bereichen gruppiert
-# POST roles.cgi json=1 action=save       Rolle anlegen (ohne id, unten angefuegt) oder aendern (role, permissions=a,b,c)
-# POST roles.cgi json=1 action=order      Reihenfolge setzen (ids=oberste,...,unterste); daraus ergibt sich der Rang
-# POST roles.cgi json=1 action=delete     Rolle loeschen (nur ohne zugeordnete Nutzer)
-# POST roles.cgi json=1 action=defaults   Standardrollen anlegen (nur, wenn das Studio noch keine Rollen hat)
+# GET  roles.cgi?action=list       Rollen des Studios (von oben nach unten), Rechte nach Bereichen gruppiert
+# POST roles.cgi action=save       Rolle anlegen (ohne id, unten angefuegt) oder aendern (role, permissions=a,b,c)
+# POST roles.cgi action=order      Reihenfolge setzen (ids=oberste,...,unterste); daraus ergibt sich der Rang
+# POST roles.cgi action=delete     Rolle loeschen (nur ohne zugeordnete Nutzer)
+# POST roles.cgi action=defaults   Standardrollen anlegen (nur, wenn das Studio noch keine Rollen hat)
 #
 # Der Rang (calcms_roles.level, 1..99) folgt der Position in der Liste: oben = hoechster Rang.
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
 
-    if ($params->{json}) {
+    if (params::is_json()) {
         $params->{action} //= 'list';
         return uac::json(uac::dispatch($request, {
             list     => \&list_roles,
@@ -268,12 +268,10 @@ sub check_params {
     my $checked = {};
     $checked->{template} = template::check($config, $params->{template}, 'roles');
     $checked->{action}   = entry::element_of($params->{action}, ['list', 'save', 'order', 'delete', 'defaults']);
-    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'default_studio_id', 'id', 'json' ]);
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'id' ]);
     entry::set_strings($checked, $params, [ 'role', 'permissions', 'ids' ]);
     return $checked;
 }
 
 #do not delete last line!
 1;
-
-

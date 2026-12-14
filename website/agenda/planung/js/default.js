@@ -647,7 +647,7 @@ function button({ id, text, onClick, title = "" }) {
 function icon(project_id, studio_id, filename) {
     return element('img', {
         id: "imagePreview",
-        src: `show-image.cgi?project_id=${project_id}&studio_id=${studio_id}&filename=${filename}&type=icon`
+        src: `show-image.cgi?project_id=${project_id}&studio_id=${studio_id}&filename=${filename}&type=thumbs`
     });
 }
 
@@ -1437,7 +1437,7 @@ async function initComponents(container){
         const initFunc = funcName.split('.').reduce((obj, prop) => obj && obj[prop], window);
 
         if (el.getAttribute("data-get-back")) getBack();
-        let title = el.getAttribute("data-title") ?? el.getAttribute("title");        
+        let title = el.getAttribute("data-title") ?? el.getAttribute("title");
         if (title) {
             set_breadcrumb(title);
             document.title = title;

@@ -30,7 +30,7 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'assign_series', 'unassign_series' ]});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -219,14 +219,9 @@ sub check_params {
 
     $checked->{action} = entry::element_of($params->{action}, ['get','assign_series','unassign_series']);
 
-    $checked->{exclude} = 0;
-    entry::set_numbers($checked, $params, [
-        'id', 'project_id', 'studio_id', 'series_id'
-    ]);
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'series_id' ]);
 
     $checked->{template} = template::check($config, $params->{template}, 'assign-series');
 
     return $checked;
 }
-
-

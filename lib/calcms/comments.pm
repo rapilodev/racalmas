@@ -313,16 +313,6 @@ sub get_by_time($$$) {
             )
         };
         $bind_values = [ $comment->{age} * 3600, ];
-    } elsif (($comment->{from} ne '') && ($comment->{till} ne '')) {
-        $where = qq{
-            where event_id in (
-                select  distinct event_id
-                from    calcms_comments
-                where   created_at >= ?
-                and     created_at <= ?
-            )
-        };
-        $bind_values = [ $comment->{from}, $comment->{till} ];
     }
     my $query = qq{
         select   *

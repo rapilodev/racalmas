@@ -18,7 +18,7 @@ binmode STDOUT, ":utf8";
 our $MAX_YEARS = 10;    # neues Enddatum höchstens so viele Jahre nach dem alten
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'extend' ]});
 
 # Pläne verlängern: alle Studiozeiten bzw. alle Sendepläne mit demselben Enddatum auf ein neues Enddatum setzen
 # und die Termine neu berechnen (Dialog aus js/schedule-tools.js).
@@ -93,7 +93,7 @@ sub check_params {
     my $checked = {};
     $checked->{action} = entry::element_of($params->{action}, ['end_dates', 'preview', 'extend']);
     $checked->{kind}   = entry::element_of($params->{kind}, ['timeslots', 'series']);
-    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'default_studio_id' ]);
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', ]);
     for my $key ('end', 'new_end') {
         $checked->{$key} = $1 if ($params->{$key} // '') =~ /^(\d\d\d\d-\d\d-\d\d)$/;
     }

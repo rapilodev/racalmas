@@ -28,14 +28,14 @@ our $MAX_SUBJECT  = 200;
 our $MAX_CONTENT  = 10000;
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'send' ]});
 
 # Redaktionen an ihre naechsten Sendungen erinnern (Recht notify_events).
 #
 # GET  notify-events.cgi                         Seite (Geruest), die Liste baut js/notify-events.js
-# GET  notify-events.cgi?json=1&action=list&days=7
+# GET  notify-events.cgi?action=list&next_days=7
 #                                                Sendungen ab heute mit Empfaengern, Mail-Vorschlag, bisherigen Erinnerungen
-# POST notify-events.cgi json=1 action=send      series_id, event_id, user_ids=1,2, subject, content, copy_me=0|1
+# POST notify-events.cgi action=send      series_id, event_id, user_ids=1,2, subject, content, copy_me=0|1
 #                                                subject/content leer: Vorschlag des Servers (Senden direkt aus der Liste)
 #
 # Empfaenger: Mitglieder der Sendereihe und weitere Nutzer dieses Studios (jeweils mit E-Mail-Adresse);
@@ -45,7 +45,7 @@ sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
 
-    if ($params->{json}) {
+    if (params::is_json()) {
         $params->{action} //= 'list';
         return uac::json(uac::dispatch($request, {
             list => \&list_events,
@@ -148,7 +148,7 @@ sub list_events {
     assert_allowed($config, $request);
     my $p    = $request->{params}->{checked};
     my $loc  = get_loc($config, $request);
-    my $days = $p->{days} // 7;
+    my $days = $p->{next_days} // 7;
 
     my $events = series::get_events($config, {
         project_id => $p->{project_id},
@@ -179,7 +179,7 @@ sub list_events {
     my $me = uac::get_user($config, $request->{user});
     return {
         users      => studio_users($config, $request),
-        days       => $days,
+        next_days  => $days,
         day_values => \@DAYS,
         from       => $config->{locations}->{event_sender_email} // '',
         my_email   => $me->{email} // '',
@@ -265,13 +265,13 @@ sub send_mail {
 
 sub check_params {
     my ($config, $params) = @_;
+    # next_days: Zeitraum in Tagen (frueher days bzw. duration im Menue-Link)
+    entry::alias($params, days => 'next_days', duration => 'next_days');
     my $checked = {};
     $checked->{template} = template::check($config, $params->{template}, 'notify-events');
-    entry::set_numbers($checked, $params, [
-        'event_id', 'project_id', 'studio_id', 'default_studio_id', 'series_id', 'json', 'copy_me' ]);
-    # Zeitraum in Tagen; "duration" ist der fruehere Name (Menue-Link)
-    my $days = $params->{days} // $params->{duration} // '';
-    $checked->{days} = (grep { $_ eq $days } @DAYS) ? $days : 7;
+    entry::set_numbers($checked, $params, [ 'event_id', 'project_id', 'studio_id', 'series_id', 'copy_me' ]);
+    my $days = $params->{next_days} // '';
+    $checked->{next_days} = (grep { $_ eq $days } @DAYS) ? $days : 7;
     $checked->{user_ids} = $1 if ($params->{user_ids} // '') =~ /^([\d,]*)$/;
     # Betreff und Text unveraendert uebernehmen (Zeilenumbrueche im Text bleiben)
     for my $key ('subject', 'content') {
@@ -283,5 +283,3 @@ sub check_params {
 
 #do not delete last line!
 1;
-
-

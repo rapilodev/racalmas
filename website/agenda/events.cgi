@@ -15,7 +15,6 @@ if ($0 =~ /events.*?\.cgi$/) {
     $params->{template}             = '' unless defined $params->{template};
     $params->{exclude_locations}    = 1;
     $params->{exclude_projects}     = 1;
-    $params->{exclude_event_images} = 1;
     $params->{ro}                   = 1;
 
     my $request = {

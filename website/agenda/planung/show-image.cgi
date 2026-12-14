@@ -58,18 +58,12 @@ sub check_params {
         }
     }
 
-    $checked->{type} = 'thumbs';
-    for my $param ('type') {
-        if ((defined $params->{$param}) && ($params->{$param} =~ /^(thumbs|images|icons)$/)) {
-            $checked->{$param} = $params->{$param};
-        }
-    }
+    # Groesse: icons 25x25, thumbs 100x100 (Standard), images 600x600; Einzahl wird auch angenommen
+    my $type = $params->{type} // '';
+    $type .= 's' if $type =~ /^(icon|thumb|image)$/;
+    $checked->{type} = ($type =~ /^(thumbs|images|icons)$/) ? $type : 'thumbs';
 
-    entry::set_numbers($checked, $params, [
-        'project_id', 'studio_id', 'series_id', 'event_id'
-    ]);
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id' ]);
 
     return $checked;
 }
-
-

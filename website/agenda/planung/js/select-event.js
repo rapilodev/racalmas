@@ -46,17 +46,17 @@ function updateEventSelection(resultElemId){
     const params = new URLSearchParams({
       project_id: getProjectId(),
       studio_id: getStudioId(),
-      p_id: projectId,
-      s_id: studioId,
+      pid: projectId,
+      sid: studioId,
       series_id: seriesId,
-      resultElemId: resultElemId
+      result_elem_id: resultElemId
     });
 
     if (from_date) params.set("from_date", from_date);
     if (till_date) params.set("till_date", till_date);
-    if ($('#selectEvent #selectProjectStudio').length) params.set("selectProjectStudio", 1);
-    if ($('#selectEvent #selectSeries').length) params.set("selectSeries", 1);
-    if ($('#selectEvent #year').length) params.set("selectRange", 1);
+    if ($('#selectEvent #selectProjectStudio').length) params.set("select_project_studio", 1);
+    if ($('#selectEvent #selectSeries').length) params.set("select_series", 1);
+    if ($('#selectEvent #year').length) params.set("select_range", 1);
     let url = `select-event.cgi?${params.toString()}`;
     let elem=$("#selectEvent").parent();
     url = parseUrl(url);
@@ -86,8 +86,7 @@ async function selectEventAction(resultElemId){
       selected_series: seriesId,
       selected_event: eventId
     });
-    const url = `user-selected-event.cgi?${params.toString()}`;
-    let json = await getJson(url);
+    let json = await postJson('user-selected-event.cgi', params);
     if (!json) return;
 
     console.log(`set: "${resultElemId}"="${eventId}"`)
@@ -106,5 +105,3 @@ window.calcms.init_select_event = function(el) {
     updateSeriesId();
     updateDateRange();
 };
-
-

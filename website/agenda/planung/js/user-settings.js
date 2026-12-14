@@ -5,7 +5,7 @@ if (window.namespace_user_settings_js) throw "stop"; window.namespace_user_setti
  * Persönliche Einstellungen: Konto (Anzeigename, E-Mail), Darstellung, Sprache, Passwort.
  * - Eine neue E-Mail-Adresse gilt erst nach Klick auf den Link, der an sie geschickt wird.
  * - Darstellung (hell/dunkel/System) gilt für diesen Browser (js/theme.js).
- * Daten von user-settings.cgi?json=1&action=get; der Server prüft alles erneut.
+ * Daten von user-settings.cgi?action=get; der Server prüft alles erneut.
  */
 
 window.calcms ??= {};
@@ -63,7 +63,7 @@ window.calcms ??= {};
     }
 
     async function load() {
-        const d = await getJson('user-settings.cgi', { json: 1, action: 'get', ...ids() });
+        const d = await getJson('user-settings.cgi', { action: 'get', ...ids() });
         if (!d) return;
         document.getElementById('settings').innerHTML = accountHtml(d) + themeHtml() + languageHtml(d) + passwordHtml(d)
             + `<div class="hint browser">${esc(T('hint_browser'))}</div>`;
@@ -116,5 +116,3 @@ window.calcms ??= {};
         await load();
     };
 })();
-
-

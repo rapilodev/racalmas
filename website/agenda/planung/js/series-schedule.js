@@ -78,10 +78,10 @@ async function editTakeover(form) {
     await loadHtmlFragment({
         url: 'select-series.cgi?' + new URLSearchParams({
             project_id: getProjectId(), studio_id: getStudioId(),
-            p_id: el.source_project_id.value || getProjectId(),
-            s_id: el.source_studio_id.value || getStudioId(),
+            pid: el.source_project_id.value || getProjectId(),
+            sid: el.source_studio_id.value || getStudioId(),
             series_id: el.source_series_id.value || '',
-            resultElemId: 'takeoverSeriesId', selectProjectStudio: 1, selectSeries: 1,
+            result_elem_id: 'takeoverSeriesId', select_project_studio: 1, select_series: 1,
         }).toString(),
         target: '#dialog #takeover-source',
     });
@@ -134,7 +134,7 @@ async function syncTakeovers() {
         applyButton.disabled = !items.some(i => TAKEOVER_ACTIONS.includes(actionOf(i, force)));
     };
     const load = async () => {
-        const json = await postJson('series-schedule.cgi', { action: 'plan_takeovers', ...ids(), days: q('#takeover-days').value });
+        const json = await postJson('series-schedule.cgi', { action: 'plan_takeovers', ...ids(), next_days: q('#takeover-days').value });
         if (!json) return;
         items = json.items ?? [];
         render();
@@ -148,7 +148,7 @@ async function syncTakeovers() {
         const keys = [...document.querySelectorAll('#dialog #takeover-plan input:checked')].map(c => c.value);
         if (!keys.length) return;
         const json = await postJson('series-schedule.cgi', { action: 'apply_takeovers', ...ids(),
-            days: q('#takeover-days').value, keys: keys.join(','), force: q('#takeover-force').checked ? 1 : 0 });
+            next_days: q('#takeover-days').value, keys: keys.join(','), force: q('#takeover-force').checked ? 1 : 0 });
         if (!json) return;
         showInfo(tr('label_takeover_result', json.created, json.updated, json.audio));
         if (json.failed?.length) showWarn(tr('label_takeover_failed', json.failed.map(f => `${DTF.datetime(f.start)}: ${f.error}`).join('; ')));

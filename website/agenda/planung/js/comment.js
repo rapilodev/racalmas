@@ -6,7 +6,7 @@ function showCommentsByAge(age){
     url += '&action=show';
     url += '&project_id='+getProjectId();
     url += '&studio_id='+getStudioId();
-    url += '&age='+age;
+    url += '&last_hours='+age;
     window.location.href=url;
 }
 
@@ -79,55 +79,27 @@ function scrollToComment(eventId){
     );
 }
 
-function setCommentStatusRead(commentId, eventId, status){
-    var url='comment.cgi?'
-    url += '&action=setRead';
-    url += '&readStatus='+status;
-    url += '&project_id='+getProjectId();
-    url += '&studio_id='+getStudioId();
-    url += '&event_id='+eventId;
-    url += '&comment_id='+commentId;
-    //console.log(url);
-    $("#event_"+eventId+"_comments").load(
-        url,
-        function(){
-            loadComments(
-                eventId,
-                function(){
-                    scrollToComment(eventId);
-                }
-            );
-        }
-    );
+// Status setzen (schreibend, daher POST), danach die Liste der Sendung neu laden
+async function setCommentStatus(action, field, commentId, eventId, status) {
+    const result = await postJson('comment.cgi', {
+        action, [field]: status,
+        project_id: getProjectId(), studio_id: getStudioId(),
+        event_id: eventId, comment_id: commentId
+    });
+    if (!result) return false;
+    loadComments(eventId, () => scrollToComment(eventId));
     return false;
 }
 
-function setCommentStatusLock(commentId,eventId,status){
-    var url='comment.cgi?'
-    url += '&action=setLock';
-    url += '&lockStatus='+status;
-    url += '&project_id='+getProjectId();
-    url += '&studio_id='+getStudioId();
-    url += '&event_id='+eventId;
-    url += '&comment_id='+commentId;
-    //console.log(url);
+function setCommentStatusRead(commentId, eventId, status) {
+    return setCommentStatus('set_read', 'read_status', commentId, eventId, status);
+}
 
-    $("#event_"+eventId+"_comments").load(
-        url,
-        function(){
-            loadComments(
-                eventId,
-                function(){
-                    scrollToComment(eventId);
-                }
-            );
-        }
-    );
-    return false;
+function setCommentStatusLock(commentId, eventId, status) {
+    return setCommentStatus('set_lock', 'lock_status', commentId, eventId, status);
 }
 
 // init function
 window.calcms??={};
 window.calcms.init_comment = function(el){
 }
-

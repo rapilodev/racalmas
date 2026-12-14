@@ -23,47 +23,25 @@ use user_day_start();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => '*'});
 
+# POST set-user-day-start.cgi project_id, studio_id, day_start   Tagesbeginn des Kalenders fuer den Nutzer
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
-
-    $params = $request->{params}->{checked};
-    $params = uac::set_template_permissions($request->{permissions}, $params);
-    $params->{loc} = localization::get($config, { user => $session->{user}, file => 'select-event' });
-
-    #process header
-    print "Content-type:text/plain; charset=UTF-8;\n\n";
-    set_start_date($config, $request);
-}
-
-sub set_start_date {
-    my ($config, $request) = @_;
-
-    my $params      = $request->{params}->{checked};
     uac::require_permission($request, 'read_event');
-
-    my $preset = user_day_start::insert_or_update($config, {
+    user_day_start::insert_or_update($config, {
         user        => $request->{user},
         project_id  => $params->{project_id},
         studio_id   => $params->{studio_id},
         day_start   => $params->{day_start},
     });
-    print "done\n";
-    return;
+    return uac::json({ status => 'ok' });
 }
 
 sub check_params {
     my ($config, $params) = @_;
     my $checked = {};
-
-    entry::set_numbers($checked, $params, [
-        'id', 'project_id', 'studio_id', 'day_start'
-    ]);
-
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'day_start' ]);
     return $checked;
 }
-
-
-

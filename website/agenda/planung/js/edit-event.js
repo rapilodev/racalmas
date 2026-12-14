@@ -53,14 +53,12 @@ function selectRerun(resultSelector, tillDate) {
 
 async function selectOldEventFromSeries(resultSelector, tillDate) {
     var url='select-event.cgi?' + new URLSearchParams({
-        action : "edit",
         project_id : getProjectId(),
         studio_id : getStudioId(),
         series_id : getUrlParameter('series_id'),
-        event_id : getUrlParameter('event_id'),
-        resultElemId: resultSelector,
+        result_elem_id: resultSelector,
         till_date: tillDate,
-        selectRange: 1
+        select_range: 1
     }).toString();
     await loadHtmlFragment({ url: url, target: '#dialog #import_rerun' });
 }
@@ -70,11 +68,10 @@ async function selectOtherEvent(resultSelector) {
         project_id : getProjectId(),
         studio_id : getStudioId(),
         series_id : getUrlParameter('series_id'),
-        event_id : getUrlParameter('event_id'),
-        resultElemId: resultSelector,
-        selectRange: 1,
-        selectProjectStudio: 1,
-        selectSeries: 1,
+        result_elem_id: resultSelector,
+        select_range: 1,
+        select_project_studio: 1,
+        select_series: 1,
     }).toString();
     await loadHtmlFragment({ url: url, target: '#dialog #import_rerun' });
 }
@@ -112,8 +109,8 @@ async function selectChangeSeries(resultSelector) {
         project_id : getProjectId(),
         studio_id : getStudioId(),
         series_id : getUrlParameter('series_id'),
-        resultElemId: resultSelector,
-        selectSeries: 1,
+        result_elem_id: resultSelector,
+        select_series: 1,
     }).toString();
     await loadHtmlFragment({ url: url, target: '#dialog #changeSeriesContainer' });
     $('#dialog #selectSeries').removeClass('panel');

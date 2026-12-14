@@ -143,58 +143,19 @@ sub check_params {
     my ($config, $params) = @_;
 
     my $checked  = {};
-    my $template = '';
-    $checked->{template} =
-      template::check($config, $params->{template}, 'calendar');
-
-    #numeric values
-    $checked->{list}     = 0;
-    $checked->{open_end} = 1;
-    entry::set_numbers(
-        $checked, $params,
-        [
-            'id',        'project_id',
-            'studio_id', 'default_studio_id',
-            'user_id',   'series_id',
-            'event_id',  'list',
-            'day_start', 'open_end'
-        ]
-    );
+    $checked->{template} = template::check($config, $params->{template}, 'calendar');
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id' ]);
+    $checked->{list} = 0;
 
     $checked->{day_start} = $config->{date}->{day_starting_hour};
     $checked->{day_start} %= 24;
-
-    for my $param ('expires') {
-        $checked->{$param} = time::check_datetime($params->{$param});
-    }
-
-    #scalars
-    $checked->{filter} = '';
 
     for my $param ('date', 'from_date', 'till_date') {
         $checked->{$param} = time::check_date($params->{$param});
     }
 
-    entry::set_strings(
-        $checked, $params,
-        [
-            'filter',  'range',   'series_name',
-            'title',  'excerpt', 'content', 'program',
-            'image',  'user_content'
-        ]
-    );
-
     # Zeitraum: Tage (1..365) oder "month"; wird in ein Script eingesetzt, daher streng pruefen
-    delete $checked->{range};
     $checked->{range} = $1 if ($params->{range} // '') =~ /^(month|[1-9]\d{0,2})$/;
-
-    $checked->{action} = entry::element_of(
-        $params->{action},
-        [
-            'add_user', 'remove_user', 'delete',     'save',
-            'details',  'show',        'edit_event', 'save_event'
-        ]
-    );
 
     return $checked;
 }

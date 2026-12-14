@@ -172,7 +172,7 @@ class ImageManager {
 
         images.forEach(image => {
             const isNew = image.filename === "__NEW__";
-            const url = `show-image.cgi?project_id=${this.projectId}&studio_id=${this.studioId}&type=icon&filename=${encodeURIComponent(image.filename)}`;
+            const url = `show-image.cgi?project_id=${this.projectId}&studio_id=${this.studioId}&type=thumbs&filename=${encodeURIComponent(image.filename)}`;
 
             const div = this._el("div", {
                 id: "img_" + image.id,
@@ -408,7 +408,7 @@ class ImageManager {
     }
 
     async deleteImage(filename) {
-        await getJson("image.cgi", { action: "delete", project_id: this.projectId, studio_id: this.studioId, filename: filename });
+        await postJson("image.cgi", { action: "delete", project_id: this.projectId, studio_id: this.studioId, filename: filename });
         await this.loadData(this.currentSearchQuery);
     }
 }
@@ -425,7 +425,7 @@ function registerImageHandler() {
                 const hiddenInput = parent.querySelector("input.image");
                 const previewImg = parent.querySelector("#imagePreview");
                 if (hiddenInput) hiddenInput.value = image.filename;
-                if (previewImg) previewImg.src = `show-image.cgi?project_id=${image.project_id}&studio_id=${image.studio_id}&filename=${image.filename}&type=icon`;
+                if (previewImg) previewImg.src = `show-image.cgi?project_id=${image.project_id}&studio_id=${image.studio_id}&filename=${image.filename}&type=thumbs`;
                 btn.dataset.filename = image.filename;
             });
         });

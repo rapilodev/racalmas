@@ -42,17 +42,17 @@ sub show_events {
 
     my $preset = user_selected_events::get($config, {
         user                    => $request->{user},
-        project_id              => $params->{p_id},
-        studio_id               => $params->{s_id},
+        project_id              => $params->{pid},
+        studio_id               => $params->{sid},
         series_id               => $params->{series_id},
-        filter_project_studio   => $params->{selectProjectStudio},
-        filter_series           => $params->{selectSeries},
+        filter_project_studio   => $params->{select_project_studio},
+        filter_series           => $params->{select_series},
     });
 
     # the preset is user-writable: check the studio that is really used
     my ($eff_p, $eff_s) = $preset
         ? ($preset->{selected_project}, $preset->{selected_studio})
-        : ($params->{p_id}, $params->{s_id});
+        : ($params->{pid}, $params->{sid});
     uac::assert_permission($config, $request->{user}, $eff_p, $eff_s, 'read_event');
 
     my $user_studios = [ map { +{
@@ -66,7 +66,7 @@ sub show_events {
         if ($preset) {
             $studio->{selected} = 1 if $project_id eq $preset->{selected_project} and $studio_id eq $preset->{selected_studio};
         } else {
-            $studio->{selected} = 1 if $project_id eq $params->{p_id} and $studio_id eq $params->{s_id};
+            $studio->{selected} = 1 if $project_id eq $params->{pid} and $studio_id eq $params->{sid};
         }
     }
 
@@ -76,8 +76,8 @@ sub show_events {
         $options->{project_id} = $preset->{selected_project};
         $options->{studio_id}  = $preset->{selected_studio};
     }else{
-        $options->{project_id} = $params->{p_id} if defined $params->{p_id};
-        $options->{studio_id}  = $params->{s_id} if defined $params->{s_id};
+        $options->{project_id} = $params->{pid} if defined $params->{pid};
+        $options->{studio_id}  = $params->{sid} if defined $params->{sid};
     }
     my $series = series::get($config, $options);
 
@@ -134,38 +134,25 @@ sub show_events {
 
 sub check_params {
     my ($config, $params) = @_;
+    entry::alias($params, p_id => 'pid', s_id => 'sid', resultElemId => 'result_elem_id',
+        selectProjectStudio => 'select_project_studio', selectSeries => 'select_series',
+        selectRange => 'select_range');
     my $checked = {};
 
-    entry::set_numbers($checked, $params, [
-        'id', 'project_id', 'studio_id', 'series_id', 'event_id', 'p_id', 's_id'
-    ]);
+    # pid/sid: das Studio, dessen Sendungen angezeigt werden (Standard: der aktuelle Kontext)
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'series_id', 'pid', 'sid' ]);
+    entry::set_bools($checked, $params, [ 'select_project_studio', 'select_series', 'select_range' ]);
 
-    entry::set_bools($checked, $params,
-        [ 'selectProjectStudio', 'selectSeries', 'selectRange' ]
-    );
-
-    for my $param ('resultElemId') {
-        if ((defined $params->{$param}) && ($params->{$param} =~ /^[a-zA-ZöäüÖÄÜß_\d]+$/)) {
-            $checked->{$param} = $params->{$param};
-        }
-    }
+    $checked->{result_elem_id} = $1 if ($params->{result_elem_id} // '') =~ /^(\w+)$/;
 
     for my $param ('from_date', 'till_date') {
-        if ((defined $params->{$param}) && ($params->{$param} =~ /(\d\d\d\d\-\d\d\-\d\d)/)) {
-            $checked->{$param} = $1;
-        }
+        $checked->{$param} = $1 if ($params->{$param} // '') =~ /(\d\d\d\d\-\d\d\-\d\d)/;
     }
+    $checked->{year} = $1 if ($params->{year} // '') =~ /^(\d\d\d\d)$/;
 
-    if ((defined $params->{year}) && ($params->{year} =~ /^\d\d\d\d$/)) {
-        $checked->{year} = $params->{year};
-    }
-
-    $checked->{s_id} //= $params->{studio_id}  or die "missing s_id or studio_id";
-    $checked->{p_id} //= $params->{project_id} or die "missing p_id or project_id";
+    $checked->{sid} //= $params->{studio_id}  or die "missing sid or studio_id";
+    $checked->{pid} //= $params->{project_id} or die "missing pid or project_id";
 
     $checked->{template} = template::check($config, $params->{template}, 'select-event');
-
     return $checked;
 }
-
-

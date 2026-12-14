@@ -3,7 +3,7 @@ if (window.namespace_studios_js) throw "stop"; window.namespace_studios_js = tru
 
 /*
  * Studios
- * - Studios und Rechte kommen als JSON von studios.cgi?json=1&action=list
+ * - Studios und Rechte kommen als JSON von studios.cgi?action=list
  * - Karten und Formulare werden hier erzeugt; Dialoge, Felder und Logo-Auswahl kommen aus js/forms.js,
  *   das Aussehen aus default.css.
  * - Was ein Button darf, steht pro Studio im JSON (can_update, can_delete). Der Server prüft jede Aktion erneut.
@@ -20,14 +20,14 @@ window.calcms ??= {};
     // ------------------------------------------------------------ Daten
     async function load() {
         const token = ++S.token;
-        const data = await getJson('studios.cgi', { json: 1, action: 'list', ...ids() });
+        const data = await getJson('studios.cgi', { action: 'list', ...ids() });
         if (token !== S.token || !data) return;
         S.data = data;
         render();
     }
 
     async function send(action, params) {
-        const res = await postJson('studios.cgi', { json: 1, action, ...ids(), ...params });
+        const res = await postJson('studios.cgi', { action, ...ids(), ...params });
         if (res) await load();
         return res;
     }
@@ -90,7 +90,7 @@ window.calcms ??= {};
             content: fields(s),
         }, async form => {
             closeDialog();
-            if (await send('save', { ...formValues(form), id: s.id })) showInfo(tr('label_saved'));
+            if (await send('save', { ...formValues(form), sid: s.id })) showInfo(tr('label_saved'));
         });
         if (ro) disableForm(ui.form);
         else bindImageField(ui, imgCtx(s), { target: 'studio' });
@@ -102,7 +102,7 @@ window.calcms ??= {};
             : tr('ask_delete_studio', s.name);
         // aus anderen Projekten nur entfernen, sonst löschen
         confirmDelete(what, async () => {
-            const res = await send('delete', { id: s.id });
+            const res = await send('delete', { sid: s.id });
             if (res) showInfo(tr(res.status === 'deleted' ? 'label_studio_deleted' : 'label_studio_unassigned'));
         }, s.other_projects ? tr('button_unassign') : undefined);
     }

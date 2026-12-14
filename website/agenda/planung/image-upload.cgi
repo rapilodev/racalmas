@@ -25,7 +25,7 @@ binmode STDOUT, ":utf8";
 my $r = shift;
 my $config = config::get('../config/config.cgi');
 my $upload_limit = config::parse_size($config->{permissions}->{image_upload_limit});
-print uac::init($r, \&check_params, \&main, {upload => {limit => $upload_limit}});
+print uac::init($r, \&check_params, \&main, {upload => {limit => $upload_limit}, post => [ 'upload', 'delete' ]});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request, $fh) = @_;
@@ -169,15 +169,11 @@ sub process_image {
 
 sub check_params {
     my ($config, $params) = @_;
-    warn "check:params";
     my $checked = {};
 
-    entry::set_numbers($checked, $params, ['project_id', 'studio_id', 'default_studio_id']);
-    entry::set_strings($checked, $params, [ 'action', 'name', 'description', 'licence', 'upload' ]);
-    entry::set_bools($checked, $params, [ 'public' ]);
+    entry::set_numbers($checked, $params, ['project_id', 'studio_id']);
+    entry::set_strings($checked, $params, [ 'name', 'description', 'licence', 'upload' ]);
     $checked->{action} = entry::element_of($params->{action}, ['upload', 'delete', 'show'])
         or ActionError->throw(error => "invalid or missing action");
     return $checked;
 }
-
-

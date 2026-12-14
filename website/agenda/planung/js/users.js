@@ -3,7 +3,7 @@ if (window.namespace_users_js) throw "stop"; window.namespace_users_js = true;
 
 /*
  * Benutzerverwaltung
- * - Nutzer, Rollen und Rechte kommen als JSON von users.cgi?json=1&action=list
+ * - Nutzer, Rollen und Rechte kommen als JSON von users.cgi?action=list
  * - Die Liste und alle Formulare (Anlegen, Bearbeiten, Rechte) werden hier erzeugt; Formulare erscheinen als Dialog in der Mitte.
  * - Was ein Button darf, steht pro Nutzer im JSON (can_update, can_delete, can_disable, can_roles,
  *   can_studio_admin, can_project_admin). Eigene Rollen ändert niemand selbst; Rollen vergibt man nur
@@ -28,14 +28,14 @@ window.calcms ??= {};
     // ------------------------------------------------------------ Daten
     async function load() {
         const token = ++S.token;
-        const data = await getJson('users.cgi', { json: 1, action: 'list', others: S.showOthers ? 1 : 0, ...ids() });
+        const data = await getJson('users.cgi', { action: 'list', others: S.showOthers ? 1 : 0, ...ids() });
         if (token !== S.token || !data) return;
         S.data = data;
         render();
     }
 
     async function send(action, params) {
-        const res = await postJson('users.cgi', { json: 1, action, ...ids(), ...params });
+        const res = await postJson('users.cgi', { action, ...ids(), ...params });
         if (res) await load();
         return res;
     }
@@ -184,16 +184,16 @@ window.calcms ??= {};
                 const p = formParams(form);
                 if (u.can_disable) p.disabled = form.elements.disabled.checked ? 1 : 0;
                 delete p.login;
-                ok = !!(await postJson('users.cgi', { json: 1, action: 'save', ...ids(), ...p, user_id: u.id }));
+                ok = !!(await postJson('users.cgi', { action: 'save', ...ids(), ...p, user_id: u.id }));
             }
             if (ok && u.can_roles) {
                 const wanted = checkListValue(form, 'role');
-                if (!sameIds(wanted, u.role_ids)) ok = !!(await postJson('users.cgi', { json: 1, action: 'assign', ...ids(), user_id: u.id, role_ids: wanted.join(',') }));
+                if (!sameIds(wanted, u.role_ids)) ok = !!(await postJson('users.cgi', { action: 'assign', ...ids(), user_id: u.id, role_ids: wanted.join(',') }));
             }
             for (const scope of ['studio', 'project']) {
                 const box = form.elements[`${scope}_admin`];
                 if (ok && box && u[`can_${scope}_admin`] && box.checked !== !!u[`${scope}_admin`])
-                    ok = !!(await postJson('users.cgi', { json: 1, action: 'admin', ...ids(), user_id: u.id, scope, on: box.checked ? 1 : 0 }));
+                    ok = !!(await postJson('users.cgi', { action: 'admin', ...ids(), user_id: u.id, scope, on: box.checked ? 1 : 0 }));
             }
             await load();
             if (ok) showInfo(T('label_saved'));

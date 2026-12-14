@@ -134,7 +134,7 @@ function deleteFile(button) {
     const d = button.dataset;
     confirmDelete(d.path, async () => {
         const json = await postJson('audio-recordings.cgi', {
-            action: 'delete', json: 1,
+            action: 'delete',
             project_id: d.project_id, studio_id: d.studio_id, series_id: d.series_id, event_id: d.event_id, path: d.path,
         });
         if (!json) return;

@@ -58,10 +58,6 @@ sub getHelp {
 sub check_params {
     my ($config, $params) = @_;
     my $checked = {};
-
-    $checked->{exclude} = 0;
-    entry::set_numbers($checked, $params, [
-        'id', 'project_id', 'studio_id', 'default_studio_id' ]);
-
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id' ]);
     return $checked;
 }

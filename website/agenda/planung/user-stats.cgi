@@ -29,19 +29,19 @@ binmode STDOUT, ":utf8";
 my $r = shift;
 print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
-# GET user-stats.cgi?action=show-user-stats               Aktivitaeten im gewaehlten Projekt/Studio (Seite)
-# GET user-stats.cgi?action=show-active-users             Logins aller Nutzer (nur globale Admins)
-# dieselben mit json=1 liefern die Daten; die Tabellen baut js/user-stats.js im Browser
+# GET user-stats.cgi?action=show_user_stats               Aktivitaeten im gewaehlten Projekt/Studio (Seite)
+# GET user-stats.cgi?action=show_active_users             Logins aller Nutzer (nur globale Admins)
+# dieselben als JSON-Anfrage (Accept: application/json oder json=1) liefern die Daten; die Tabellen baut js/user-stats.js im Browser
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
     my $action = $params->{action} // '';
     ActionError->throw(error => 'Invalid action')
-        unless $action eq 'show-active-users' || $action eq 'show-user-stats';
+        unless $action eq 'show_active_users' || $action eq 'show_user_stats';
 
     check_permissions($request, $action);
-    if ($params->{json}) {
-        return uac::json({ view => 'stats',  rows => get_stats($config, $params) })  if $action eq 'show-user-stats';
+    if (params::is_json()) {
+        return uac::json({ view => 'stats',  rows => get_stats($config, $params) })  if $action eq 'show_user_stats';
         return uac::json({ view => 'active', rows => get_active($config) });
     }
 
@@ -53,7 +53,7 @@ sub check_permissions {
     my ($request, $action) = @_;
     uac::require_permission($request, 'read_user_stats');
     PermissionError->throw(error => 'active users of all projects: global admins only')
-        if $action eq 'show-active-users' && !uac::is_global_admin_request($request);
+        if $action eq 'show_active_users' && !uac::is_global_admin_request($request);
 }
 
 # nur das Geruest: Menue, Seitenleiste, Texte
@@ -61,7 +61,7 @@ sub show_page {
     my ($config, $request, $action) = @_;
     my $params = $request->{params}->{checked};
     $params->{loc} = localization::get($config, { user => $request->{user}, file => 'user-stats.po' });
-    $params->{view} = $action eq 'show-active-users' ? 'active' : 'stats';
+    $params->{view} = $action eq 'show_active_users' ? 'active' : 'stats';
     $params->{ 'is_' . $params->{view} } = 1;
     uac::set_template_permissions($request->{permissions}, $params);
     my $out = template::process($config, template::check($config, 'user-stats'), $params);
@@ -91,19 +91,12 @@ sub get_active {
 
 sub check_params {
     my ($config, $params) = @_;
+    entry::alias_action($params, 'show_user_stats' => 'show_user_stats', 'show_active_users' => 'show_active_users');
     my $checked = {};
-
-    $checked->{action} = entry::element_of($params->{action},
-        ['show-user-stats', 'show-active-users']
-    );
-
-    entry::set_numbers($checked, $params, [
-        'project_id', 'default_studio_id', 'studio_id', 'series_id', 'json']);
-
+    $checked->{action} = entry::element_of($params->{action}, [ 'show_user_stats', 'show_active_users' ]);
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id' ]);
     return $checked;
 }
 
 #do not delete last line!
 1;
-
-

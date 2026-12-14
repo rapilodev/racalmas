@@ -26,12 +26,12 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'project'});
+print uac::init($r, \&check_params, \&main, {context => 'project', post => [ 'save', 'delete' ]});
 
 # GET  studios.cgi                          Seite (Geruest), Studios kommen per JSON
-# GET  studios.cgi?json=1&action=list       Studios des aktuellen Projekts mit Rechten je Studio
-# POST studios.cgi json=1 action=save       Studio anlegen (ohne id) oder aendern
-# POST studios.cgi json=1 action=delete     Studio aus dem Projekt entfernen; geloescht wird es erst,
+# GET  studios.cgi?action=list       Studios des aktuellen Projekts mit Rechten je Studio
+# POST studios.cgi action=save       Studio anlegen (ohne sid) oder aendern (sid)
+# POST studios.cgi action=delete     Studio aus dem Projekt entfernen; geloescht wird es erst,
 #                                           wenn es keinem anderen Projekt mehr zugeordnet ist
 #
 # Alle Entscheidungen fallen hier im Server; das JSON enthaelt nur, was der Browser anzeigen darf.
@@ -39,7 +39,7 @@ sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
 
-    if ($params->{json}) {
+    if (params::is_json()) {
         $params->{action} //= 'list';
         return uac::json(uac::dispatch($request, {
             list   => \&list_studios,
@@ -141,7 +141,7 @@ sub save_studio {
     my ($config, $request) = @_;
     my $loc = get_loc($config, $request);
     my $p   = $request->{params}->{checked};
-    my $id  = $p->{id};
+    my $id  = $p->{sid};
 
     if (defined $id) {
         uac::deny($loc, 'error_not_allowed') unless can_edit_studio($config, $request, $id);
@@ -186,7 +186,7 @@ sub delete_studio {
     my ($config, $request) = @_;
     my $loc = get_loc($config, $request);
     my $p   = $request->{params}->{checked};
-    my $id  = $p->{id};
+    my $id  = $p->{sid};
 
     uac::deny($loc, 'error_not_allowed') unless uac::is_global_admin_request($request);
     uac::deny($loc, 'error_studio_not_found')
@@ -221,19 +221,17 @@ sub show_studios {
 
 sub check_params {
     my ($config, $params) = @_;
+    # sid: das bearbeitete Studio (nicht der Kontext studio_id)
+    entry::alias($params, id => 'sid');
     my $checked = {};
 
     $checked->{template} = template::check($config, $params->{template}, 'studios');
     $checked->{action}   = entry::element_of($params->{action}, ['list', 'save', 'delete']);
 
-    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'default_studio_id', 'id', 'json' ]);
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'sid' ]);
     entry::set_strings($checked, $params, [ 'name', 'description', 'location', 'stream', 'image' ]);
     return $checked;
 }
 
 #do not delete last line!
 1;
-
-
-
-

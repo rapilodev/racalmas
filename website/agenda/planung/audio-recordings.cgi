@@ -34,7 +34,8 @@ binmode STDOUT, ":utf8";
 my $r = shift;
 print uac::init($r, \&check_params, \&main, {
     context => 'strict',
-    upload => {limit => 700_000_000}
+    upload => {limit => 700_000_000},
+    post => [ 'upload', 'delete' ]
 });
 
 sub main {
@@ -452,14 +453,12 @@ sub check_params {
     $checked->{error} = '';
     $checked->{template} = template::check($config, $params->{template}, 'upload-audio-recordings');
 
-    entry::set_numbers($checked, $params, [
-        'project_id', 'studio_id', 'default_studio_id', 'series_id', 'event_id', 'id'
-    ]);
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'series_id', 'event_id', 'id' ]);
 
     $checked->{action} = entry::element_of($params->{action}, ['upload', 'delete', 'show'])
         or ActionError->throw(error => "invalid or missing action");
 
-    entry::set_strings($checked, $params, ['name', 'description', 'path']);
+    entry::set_strings($checked, $params, ['path']);
 
     $checked->{upload} = $params->{upload};
     return $checked;

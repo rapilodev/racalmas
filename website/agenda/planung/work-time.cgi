@@ -30,7 +30,7 @@ binmode STDOUT, ":utf8";
 our @PERIOD_TYPES = ('single', 'days', 'week_of_month');
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'save_schedule', 'delete_schedule' ]});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;

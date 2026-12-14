@@ -28,14 +28,14 @@ use password_requests();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'save', 'assign', 'delete', 'admin' ]});
 
 # GET  users.cgi                                  Seite (Geruest), Nutzer kommen per JSON
-# GET  users.cgi?json=1&action=list               Nutzer, Rollen und Rechte des aktuellen Projekts/Studios
-# POST users.cgi json=1 action=save               Nutzer anlegen (ohne user_id) oder aendern
-# POST users.cgi json=1 action=assign             Rollen des Nutzers im aktuellen Studio setzen (role_ids=1,2,3)
-# POST users.cgi json=1 action=delete             Nutzer loeschen (nur globale Admins)
-# POST users.cgi json=1 action=admin              Admin fuer Projekt/Studio setzen (user_id, scope=project|studio, on=0|1)
+# GET  users.cgi?action=list               Nutzer, Rollen und Rechte des aktuellen Projekts/Studios
+# POST users.cgi action=save               Nutzer anlegen (ohne user_id) oder aendern
+# POST users.cgi action=assign             Rollen des Nutzers im aktuellen Studio setzen (role_ids=1,2,3)
+# POST users.cgi action=delete             Nutzer loeschen (nur globale Admins)
+# POST users.cgi action=admin              Admin fuer Projekt/Studio setzen (user_id, scope=project|studio, on=0|1)
 #
 # Alle Rechte gelten fuer das validierte Projekt/Studio (uac::init, context strict).
 # Die Entscheidungen werden hier im Server getroffen; das JSON enthaelt nur, was der Browser anzeigen darf.
@@ -43,7 +43,7 @@ sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
 
-    if ($params->{json}) {
+    if (params::is_json()) {
         $params->{action} //= 'list';
         return uac::json(uac::dispatch($request, {
             list   => \&list_users,
@@ -477,7 +477,7 @@ sub check_params {
     $checked->{template} = template::check($config, $params->{template}, 'users');
 
     entry::set_numbers($checked, $params, [
-        'project_id', 'user_id', 'default_studio_id', 'studio_id', 'disabled', 'json', 'others', 'on']);
+        'project_id', 'user_id', 'studio_id', 'disabled', 'others', 'on']);
     $checked->{scope} = entry::element_of($params->{scope}, ['project', 'studio']);
 
     entry::set_strings($checked, $params,
@@ -498,11 +498,3 @@ sub check_params {
 
 #do not delete last line!
 1;
-
-
-
-
-
-
-
-

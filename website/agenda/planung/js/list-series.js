@@ -53,8 +53,8 @@ function addSeries() {
         await loadHtmlFragment({
             url: 'select-series.cgi?' + new URLSearchParams({
                 project_id: getProjectId(), studio_id: getStudioId(),
-                p_id: getProjectId(), s_id: getStudioId(),
-                resultElemId: 'seriesSourceId', selectProjectStudio: 1, selectSeries: 1,
+                pid: getProjectId(), sid: getStudioId(),
+                result_elem_id: 'seriesSourceId', select_project_studio: 1, select_series: 1,
             }).toString(),
             target: '#dialog #series-source',
         });

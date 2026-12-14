@@ -25,26 +25,26 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'profile', 'email', 'email_cancel', 'language', 'password', 'set_pref' ]});
 
 # Persoenliche Einstellungen: Anzeigename, E-Mail, Sprache, Passwort.
 # Farbschema (hell/dunkel/System), Kalenderzeitraum sowie Projekt/Studio merkt sich der Browser.
 #
 # GET  user-settings.cgi                         Seite (Geruest), Inhalt baut js/user-settings.js
 # GET  user-settings.cgi?action=confirm_email&token=...   Link aus der Bestaetigungs-Mail
-# GET  user-settings.cgi?json=1&action=get       Konto (Name, Anzeigename, E-Mail, offene Aenderung) und Sprache
-# POST user-settings.cgi json=1 action=profile   full_name
-# POST user-settings.cgi json=1 action=email     email: sendet Bestaetigungslink an die neue Adresse
-# POST user-settings.cgi json=1 action=email_cancel
-# POST user-settings.cgi json=1 action=language  language=de|en
-# POST user-settings.cgi json=1 action=password  current_password, user_password, user_password2
-# GET  user-settings.cgi?json=1&action=get_pref&name=event_list        Ansichtseinstellung (JSON-Objekt, sonst {})
-# POST user-settings.cgi json=1 action=set_pref name=event_list value={...}   speichern (user_settings.pm: erlaubte Namen)
+# GET  user-settings.cgi?action=get       Konto (Name, Anzeigename, E-Mail, offene Aenderung) und Sprache
+# POST user-settings.cgi action=profile   full_name
+# POST user-settings.cgi action=email     email: sendet Bestaetigungslink an die neue Adresse
+# POST user-settings.cgi action=email_cancel
+# POST user-settings.cgi action=language  language=de|en|es|fr
+# POST user-settings.cgi action=password  current_password, user_password, user_password2
+# GET  user-settings.cgi?action=get_pref&name=event_list        Ansichtseinstellung (JSON-Objekt, sonst {})
+# POST user-settings.cgi action=set_pref name=event_list value={...}   speichern (user_settings.pm: erlaubte Namen)
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
 
-    if ($params->{json}) {
+    if (params::is_json()) {
         $params->{action} //= 'get';
         return uac::json(uac::dispatch($request, {
             get          => \&get_settings,
@@ -193,7 +193,7 @@ sub check_params {
     entry::set_strings($checked, $params, ['full_name', 'email']);
     $checked->{token} = $1 if ($params->{token} // '') =~ /^([A-Za-z0-9]{10,100})$/;
     $checked->{language} = entry::element_of($params->{language}, \@user_settings::LANGUAGES);
-    entry::set_numbers($checked, $params, ['project_id', 'studio_id', 'default_studio_id', 'json']);
+    entry::set_numbers($checked, $params, ['project_id', 'studio_id']);
     # Passwoerter unveraendert uebernehmen (keine Leerzeichen abschneiden)
     for my $key ('current_password', 'user_password', 'user_password2') {
         $checked->{$key} = $params->{$key} if defined $params->{$key};

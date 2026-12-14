@@ -52,7 +52,7 @@ async function showTimeslotDates() {
     const year = document.getElementById('show_date')?.value;
     await loadHtmlFragment({
         url: 'studio-timeslots.cgi?' + new URLSearchParams({
-            project_id: getProjectId(), studio_id: getStudioId(), action: 'show_dates', show_date: year
+            project_id: getProjectId(), studio_id: getStudioId(), action: 'show_dates', year
         }),
         selector: '#schedule_table',
         target: '#show_schedule'

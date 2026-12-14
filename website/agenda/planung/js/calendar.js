@@ -76,12 +76,12 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const end = l + 2, details = DAY() ? 1 : 0, parts = [], seen = new Map();
         for (let a = f; a < end; a += 7) parts.push([a, Math.min(a + 7, end)]);
         const res = await Promise.all(parts.map(([a, b]) => cached(key('ev', a, b, details),
-            () => getJson('broadcast.cgi', { ...ids(), action: 'list', json: 1, details, from: ymd(a) + ' 00:00', till: ymd(b) + ' 00:00' }))));
+            () => getJson('broadcast.cgi', { ...ids(), action: 'list', details, from_date: ymd(a), till_date: ymd(b) }))));
         res.forEach(r => (r?.items || []).forEach(i => seen.set(i.event_id, i)));
         return [...seen.values()];
     }
     async function loadPart(part, f, l) {   // ±1 Tag Rand: start_date in der DB ist um day_starting_hour verschoben
-        const r = await cached(key(part, f, l), () => getJson('calendar-content.cgi', { ...ids(), part, from: ymd(f - 1), till: ymd(l + 1) }));
+        const r = await cached(key(part, f, l), () => getJson('calendar-content.cgi', { ...ids(), part, from_date: ymd(f - 1), till_date: ymd(l + 1) }));
         return r ? r.items || [] : null;      // null = Fehler/unbekannt (nicht "leer")
     }
     function prefetch() {
@@ -406,7 +406,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     }
     async function deletePlayout(r) {
         closeDialog();
-        await fetch('playout.cgi?' + new URLSearchParams({ action: 'delete', project_id: r.project_id, studio_id: r.studio_id, start_date: r.start }));
+        await postJson('playout.cgi', { action: 'delete', project_id: r.project_id, studio_id: r.studio_id, start: r.start });
         S.cache.clear(); show();
     }
 
@@ -483,7 +483,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         $('#range').on('change', e => { saveRange(e.target.value); go({ range: e.target.value }); });
         $('#day_start').on('change', e => {
             S.dayStart = (+e.target.value) % 24;
-            fetch('set-user-day-start.cgi?' + new URLSearchParams({ ...ids(), day_start: e.target.value }));
+            postJson('set-user-day-start.cgi', { ...ids(), day_start: e.target.value }, { showErrors: false });
             go();
         });
         const search = document.querySelector('#search');
@@ -504,7 +504,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         await loadLocalization('calendar');
         await Context.permissions();
         // Ansichtseinstellungen des Nutzers (user_settings.pm): Spalte "Tag im Jahr" der Sendungsliste gilt auch hier
-        const pref = await getJson('user-settings.cgi', { json: 1, action: 'get_pref', name: 'event_list', ...contextIds() }, { showErrors: false });
+        const pref = await getJson('user-settings.cgi', { action: 'get_pref', name: 'event_list', ...contextIds() }, { showErrors: false });
         S.showDoy = (pref?.value?.columns ?? []).includes('day_of_year');
         document.getElementById('content').classList.add('conflicts');   // aktiviert die Konfliktfarben aus den Benutzereinstellungen
         readUrl();

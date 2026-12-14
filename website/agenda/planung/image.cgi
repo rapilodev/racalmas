@@ -32,7 +32,7 @@ binmode STDOUT, ":encoding(utf8)";
 
 my $r = shift;
 
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'save', 'delete' ]});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -194,7 +194,7 @@ sub check_params {
     $checked->{action} = entry::element_of($params->{action}, ['show', 'get', 'save', 'delete']);
 
     entry::set_numbers($checked, $params, [
-        'project_id', 'studio_id', 'series_id', 'event_id', 'pid', 'sid', 'default_studio_id', 'limit'
+        'project_id', 'studio_id', 'series_id', 'pid', 'sid', 'limit'
     ]);
     $checked->{limit} //= 100;
     $checked->{limit} = 100 if $checked->{limit} < 0 or $checked->{limit} > 100;
@@ -205,7 +205,3 @@ sub check_params {
     entry::set_bools($checked, $params, [ 'public', 'mine' ]);
     return $checked;
 }
-
-
-
-

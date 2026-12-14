@@ -31,18 +31,15 @@ use playout();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => ['delete']});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
 
 
-    if (defined $params->{action}) {
-        return deleteFromPlayout($config, $request) if ($params->{action} eq 'delete');
-    } else {
-        print "missing action\n";
-    }
+    return deleteFromPlayout($config, $request) if ($params->{action} // '') eq 'delete';
+    ActionError->throw(error => 'invalid or missing action');
 }
 
 sub deleteFromPlayout {
@@ -51,7 +48,7 @@ sub deleteFromPlayout {
     my $params      = $request->{params}->{checked};
     uac::require_permission($request, 'update_event_status_playout');
 
-    for my $attr ('project_id', 'studio_id', 'start_date') {
+    for my $attr ('project_id', 'studio_id', 'start') {
         unless (defined $params->{$attr}) {
             ParamError->throw(error=>"missing $attr");
         }
@@ -65,40 +62,19 @@ sub deleteFromPlayout {
         {
             project_id => $params->{project_id},
             studio_id  => $params->{studio_id},
-            start      => $params->{start_date}
+            start      => $params->{start}
         }
     );
     return uac::json({status => 'deleted'});
 }
 
+# POST playout.cgi action=delete, project_id, studio_id, start (YYYY-MM-DD HH:MM oder mit T)
 sub check_params {
     my ($config, $params) = @_;
-
+    entry::alias($params, start_date => 'start');
     my $checked = {};
-
-    $checked->{action} = '';
-    if (defined $params->{action}) {
-        if ($params->{action} =~ /^(delete)$/) {
-            $checked->{action} = $params->{action};
-        }
-    }
-
-    #numeric values
-    $checked->{exclude} = 0;
-    entry::set_numbers($checked, $params, [
-        'project_id', 'studio_id']);
-
-    #dates
-    for my $param ('start_date') {
-        if ((defined $params->{$param}) && ($params->{$param} =~ /(\d\d\d\d\-\d\d\-\d\d \d\d\:\d\d)/)) {
-            $checked->{$param} = $1 . ':00';
-        }
-    }
-
-    #$checked->{template}=template::check($config, $params->{template},'playout');
-
+    $checked->{action} = entry::element_of($params->{action}, ['delete']);
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id' ]);
+    $checked->{start} = "$1 $2:00" if ($params->{start} // '') =~ /^(\d\d\d\d\-\d\d\-\d\d)[ T](\d\d\:\d\d)/;
     return $checked;
 }
-
-
-

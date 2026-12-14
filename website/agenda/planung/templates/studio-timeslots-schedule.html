@@ -16,7 +16,7 @@
     <fieldset class="row schedule" <TMPL_UNLESS can_delete><TMPL_UNLESS can_edit>disabled</TMPL_UNLESS></TMPL_UNLESS>>
         <div class="cell studio">
             <label><TMPL_VAR .loc.label_studio></label>
-            <select name="schedule_studio_id" data-summary>
+            <select name="sid" data-summary>
                 <TMPL_LOOP studios>
                 <option value="<TMPL_VAR id>"<TMPL_IF selected> selected</TMPL_IF>><TMPL_VAR name></option>
                 </TMPL_LOOP>

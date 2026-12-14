@@ -3,7 +3,7 @@ if (window.namespace_user_stats_js) throw "stop"; window.namespace_user_stats_js
 
 /*
  * Nutzerstatistik und aktive Nutzer
- * - Daten kommen als JSON von user-stats.cgi?json=1&action=show-user-stats bzw. show-active-users
+ * - Daten kommen als JSON von user-stats.cgi?action=show_user_stats bzw. show_active_users
  * - Die Tabelle wird hier gebaut; Klick auf eine Spaltenüberschrift sortiert.
  * - Texte ausschließlich aus user-stats.po / all.po
  */
@@ -48,8 +48,8 @@ window.calcms ??= {};
 
     async function load() {
         const token = ++S.token;
-        const action = S.view === 'active' ? 'show-active-users' : 'show-user-stats';
-        const data = await getJson('user-stats.cgi', { json: 1, action, project_id: getProjectId(), studio_id: getStudioId() });
+        const action = S.view === 'active' ? 'show_active_users' : 'show_user_stats';
+        const data = await getJson('user-stats.cgi', { action, project_id: getProjectId(), studio_id: getStudioId() });
         if (token !== S.token || !data) return;
         S.rows = data.rows || [];
         render();
@@ -151,7 +151,3 @@ window.calcms ??= {};
     window.calcms.init_user_stats = init;
     window.calcms.init_user_active = init;
 })();
-
-
-
-

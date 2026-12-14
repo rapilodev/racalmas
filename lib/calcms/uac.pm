@@ -1006,14 +1006,24 @@ sub init{
         });
 
         my $checked = $check_params->($config, $params);
+
+        # schreibende Aktionen nur per POST
+        # options->{post}: Liste der Aktionen, die POST verlangen, oder '*' fuer jede Anfrage
+        if (my $post = $options->{post}) {
+            my $action = $checked->{action} // '';
+            my $needs_post = ref $post ? (grep { $_ eq $action } @$post) : 1;
+            if ($needs_post && params::method($r) ne 'POST') {
+                return "Status: 405\nAllow: POST\n"
+                  . uac::json({ error => "action <$action> requires POST" });
+            }
+        }
+
         if (defined $user_presets->{project_id}) {
             # validated values are authoritative, whatever check_params did
-            $checked->{project_id}        = $user_presets->{project_id};
-            $checked->{studio_id}         = $user_presets->{studio_id};
-            $checked->{default_studio_id} = $user_presets->{studio_id};   # compat
-            $checked->{context_mode}      = $user_presets->{context_mode};
+            $checked->{project_id}   = $user_presets->{project_id};
+            $checked->{studio_id}    = $user_presets->{studio_id};
+            $checked->{context_mode} = $user_presets->{context_mode};
         }
-        $params->{default_studio_id} = $user_presets->{studio_id};
 
         my $request = {
             url    => $ENV{QUERY_STRING} || '',

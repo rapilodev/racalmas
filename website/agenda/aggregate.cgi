@@ -40,7 +40,6 @@ if ($0 =~ /aggregate.*?\.cgi$/) {
 
     $params->{exclude_locations}    = 1;
     $params->{exclude_projects}     = 1;
-    $params->{exclude_event_images} = 1;
     $params->{ro} = 1;
     $params->{active_recording}    = 1;
 
@@ -135,4 +134,3 @@ sub load_file {
     $cache->{$filename} = {updated => time, content => $content};
     return $content;
 }
-

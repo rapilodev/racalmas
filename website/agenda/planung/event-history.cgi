@@ -203,18 +203,9 @@ sub check_params {
     my ($config, $params) = @_;
 
     my $checked  = {};
-    my $template = '';
-    $checked->{template} = template::check($config, $params->{template}, 'event-history');
-
-    #numeric values
-    entry::set_numbers($checked, $params, [
-        'id', 'project_id', 'studio_id', 'default_studio_id', 'user_id', 'series_id', 'event_id', 'v1', 'v2'
-    ]);
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'series_id', 'event_id', 'v1', 'v2' ]);
 
     $checked->{action} = entry::element_of($params->{action}, ['show', 'diff']);
 
     return $checked;
 }
-
-
-

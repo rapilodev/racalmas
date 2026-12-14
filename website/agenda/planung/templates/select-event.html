@@ -8,10 +8,10 @@ Content-Type: text/html; charset=UTF-8;
     data-region="<TMPL_VAR loc.region escape=js>"
 >
 
-<TMPL_IF selectProjectStudio>
+<TMPL_IF select_project_studio>
 <div class="option">
     <label><TMPL_VAR .loc.label_project> & <TMPL_VAR .loc.label_Studio></label>
-    <search-select id="selectProjectStudio" onchange="updateEventSelection('<TMPL_VAR resultElemId escape=js>');return false;">
+    <search-select id="selectProjectStudio" onchange="updateEventSelection('<TMPL_VAR result_elem_id escape=js>');return false;">
 <TMPL_LOOP studios><option value="<TMPL_VAR project_id>_<TMPL_VAR id>" <TMPL_IF selected>selected="selected"</TMPL_IF> ><TMPL_VAR project_name> - <TMPL_VAR name></option></TMPL_LOOP>
     </search-select>
 </div>
@@ -19,10 +19,10 @@ Content-Type: text/html; charset=UTF-8;
 <input id="projectId" value="<TMPL_VAR .project_id>" style="display:none">
 <input id="studioId"  value="<TMPL_VAR .studio_id>"  style="display:none">
 
-<TMPL_IF selectSeries>
+<TMPL_IF select_series>
     <div class="option">
         <label><TMPL_VAR .loc.label_series></label>
-        <search-select id="selectSeries" onchange="updateEventSelection('<TMPL_VAR resultElemId escape=js>');return false;">
+        <search-select id="selectSeries" onchange="updateEventSelection('<TMPL_VAR result_elem_id escape=js>');return false;">
             <option value="-1"><TMPL_VAR .loc.label_select></option>
 <TMPL_LOOP series><option value="<TMPL_VAR series_id>" <TMPL_IF selected>selected="selected"</TMPL_IF>><TMPL_VAR series_name><TMPL_IF title> - <TMPL_VAR title></TMPL_IF></option></TMPL_LOOP>
         </search-select>
@@ -30,10 +30,10 @@ Content-Type: text/html; charset=UTF-8;
 </TMPL_IF>
 <input id="seriesId" value="<TMPL_VAR .series_id>" style="display:none">
 
-<TMPL_IF selectRange>
+<TMPL_IF select_range>
 <div class="option">
     <label><TMPL_VAR .loc.label_filter></label>
-    <select id="year" onchange="updateEventSelection('<TMPL_VAR resultElemId escape=js>');return false;">
+    <select id="year" onchange="updateEventSelection('<TMPL_VAR result_elem_id escape=js>');return false;">
         <option value="-1"><TMPL_VAR .loc.label_year></option>
 <TMPL_LOOP years><option value="<TMPL_VAR year>" <TMPL_IF selected>selected="selected"</TMPL_IF>><TMPL_VAR year></option></TMPL_LOOP>
     </select>
@@ -45,7 +45,7 @@ Content-Type: text/html; charset=UTF-8;
 
 <div class="option">
     <label><TMPL_VAR .loc.label_event></label>
-    <search-select id="eventId" onchange="selectEventAction('<TMPL_VAR resultElemId escape=js>')">
+    <search-select id="eventId" onchange="selectEventAction('<TMPL_VAR result_elem_id escape=js>')">
         <option value="-1"><TMPL_VAR .loc.label_select></option>
 <TMPL_LOOP events><option value="<TMPL_VAR id>" <TMPL_IF selected>selected="selected"</TMPL_IF>><TMPL_VAR start> - <TMPL_VAR full_title></option>
 </TMPL_LOOP>

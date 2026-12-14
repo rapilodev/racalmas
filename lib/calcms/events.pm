@@ -1228,17 +1228,35 @@ sub get_duration_min ($$) {
 sub check_params ($$) {
     my ($config, $params) = @_;
 
-    #define running at
+    # time (Altform): now = laeuft gerade, future = kommend,
+    # HH:MM = laeuft um diese Uhrzeit (am Tag aus date, sonst heute)
+    my $time = $params->{time} // '';
+    if ($time ne '' && !defined $params->{phase}) {
+        if ($time eq 'now') {
+            $params->{phase} = 'running';
+        } elsif ($time eq 'future') {
+            $params->{phase} = 'upcoming';
+        } elsif ($time =~ /^(\d\d?:\d\d)(?::\d\d)?$/ && !$params->{running_at}) {
+            my $hm  = $1;
+            my $day = time::check_date($params->{date} // '');
+            $day = time::time_to_date() if $day !~ /^\d/;
+            $params->{running_at} = "$day $hm";
+        }
+    }
+
+    # running_at: die Sendung, die zu diesem Zeitpunkt laeuft (start <= running_at < end)
     my $running_at = $params->{running_at} // '';
     if ($running_at) {
-        my $run_date = time::check_date($running_at);
-        my $run_time = time::check_time($running_at);
-        if (($run_date ne '') && ($run_time ne '')) {
-            $params->{till_date} = $run_date;
-            $params->{till_time} = $run_time;
+        my $run = time::check_datetime($running_at);
+        if ($run ne '') {
+            my $next = time::add_minutes_to_datetime($run, 1);
+            ($params->{from_date}, $params->{from_time}) = split /T/, $run;
+            ($params->{till_date}, $params->{till_time}) = split /[T ]/, $next;
+            $params->{till_time} = substr($params->{till_time}, 0, 5);
+            $params->{date_range_include} = 1;
             $params->{order}     = 'asc';
             $params->{limit}     = 1;
-            $params->{phase}   = 'all';
+            $params->{phase}     = 'all';
         }
     }
 
@@ -1323,13 +1341,13 @@ sub check_params ($$) {
     #enable exclude locations filter
     my $exclude_locations = (($params->{exclude_locations}//'') eq '1') ?1:0;
     my $exclude_projects = (($params->{exclude_projects}//'') eq '1') ?1:0;
-    my $exclude_event_images = (($params->{exclude_event_images}//'') eq '1') ?1:0;
 
     #show future events by default
-    my $phase = $params->{phase} // (defined $params->{time} ? time::check_time($params->{time}) : 'future');
+    # Standard: kommende Sendungen, bei einem Zeitraum (from_date und till_date) alle
+    my $phase = $params->{phase} // (($from_date ne '' && $till_date ne '') ? 'all' : 'future');
     if ($phase =~ /^(?:future|upcoming)$/) {
         $phase = 'future';
-    } elsif ($phase =~/^(?:ongoing|running)$/) {
+    } elsif ($phase =~/^(?:ongoing|running|now)$/) {
         $phase = 'ongoing';
     } elsif ($phase eq 'all' or ($from_date ne '' && $till_date ne '')) {
         $phase = 'all';
@@ -1449,7 +1467,6 @@ sub check_params ($$) {
         projects_to_exclude  => $projects_to_exclude,
         exclude_locations    => $exclude_locations,
         exclude_projects     => $exclude_projects,
-        exclude_event_images => $exclude_event_images,
         extern               => $extern,
         all_recordings       => $all_recordings,
         active_recording     => $active_recording,

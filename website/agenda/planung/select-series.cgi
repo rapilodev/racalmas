@@ -38,7 +38,7 @@ sub show_series {
     my $params      = $request->{params}->{checked};
     uac::require_permission($request, 'read_series');
 
-    uac::assert_permission($config, $request->{user}, $params->{p_id}, $params->{s_id}, 'read_series');
+    uac::assert_permission($config, $request->{user}, $params->{pid}, $params->{sid}, 'read_series');
 
     # only studios where the user may read series
     my $user_studios = [ map { +{
@@ -49,13 +49,13 @@ sub show_series {
     for my $studio (@$user_studios) {
         my $project_id = $studio->{project_id};
         my $studio_id  = $studio->{id};
-        $studio->{selected} = 1 if ($project_id eq $params->{p_id}) && ($studio_id eq $params->{s_id});
+        $studio->{selected} = 1 if ($project_id eq $params->{pid}) && ($studio_id eq $params->{sid});
     }
 
     # get series
     my $options = {};
-    $options->{project_id} = $params->{p_id} if defined $params->{p_id};
-    $options->{studio_id}  = $params->{s_id} if defined $params->{s_id};
+    $options->{project_id} = $params->{pid} if defined $params->{pid};
+    $options->{studio_id}  = $params->{sid} if defined $params->{sid};
     my $series = series::get($config, $options);
 
     for my $serie (@$series) {
@@ -71,29 +71,19 @@ sub show_series {
 
 sub check_params {
     my ($config, $params) = @_;
+    entry::alias($params, p_id => 'pid', s_id => 'sid', resultElemId => 'result_elem_id',
+        selectProjectStudio => 'select_project_studio', selectSeries => 'select_series');
     my $checked = {};
 
-    entry::set_numbers($checked, $params, [
-        'id', 'project_id', 'studio_id', 'series_id', 'p_id', 's_id'
-    ]);
+    # pid/sid: das Studio, dessen Sendereihen angezeigt werden (Standard: der aktuelle Kontext)
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'series_id', 'pid', 'sid' ]);
+    entry::set_bools($checked, $params, [ 'select_project_studio', 'select_series' ]);
 
-    entry::set_bools($checked, $params, [
-         'selectProjectStudio', 'selectSeries', 'selectRange' ]);
+    $checked->{result_elem_id} = $1 if ($params->{result_elem_id} // '') =~ /^(\w+)$/;
 
-    for my $param ('resultElemId') {
-        if ((defined $params->{$param}) && ($params->{$param} =~ /^[a-zA-ZöäüÖÄÜß_\d]+$/)) {
-            $checked->{$param} = $params->{$param};
-        }
-    }
-
-    # set defaults for project and studio id if not given
-    $checked->{s_id} = $params->{studio_id}  || '-1' unless defined $params->{s_id};
-    $checked->{p_id} = $params->{project_id} || '-1' unless defined $params->{p_id};
+    $checked->{sid} //= $params->{studio_id}  || '-1';
+    $checked->{pid} //= $params->{project_id} || '-1';
 
     $checked->{template} = template::check($config, $params->{template}, 'select-series');
-
     return $checked;
 }
-
-
-

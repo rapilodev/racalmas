@@ -90,7 +90,7 @@ our %FIELD = map { my $t = $_->{table}; map { ("$t.$_->[0]" => 1) } @{ $_->{fiel
 our @TABLES = map { $_->{table} } @SECTIONS;
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'save', 'delete' ]});
 
 # Hilfetexte zu den Feldern von Sendungen, Sendereihen und ihren Sendeplaenen,
 # global fuer alle Projekte und Studios, je Sprache. Sie erscheinen im jeweiligen Editor
@@ -100,9 +100,9 @@ print uac::init($r, \&check_params, \&main, {context => 'strict'});
 # GET  help-texts.cgi?action=get&table=...     Texte fuer einen Editor: { feld => text }
 #                                              table: calcms_events (Standard), calcms_series, calcms_series_schedule
 #                                              (Sprache des Nutzers, sonst Englisch, sonst eine andere)
-# GET  help-texts.cgi?json=1&action=list       alle Bereiche mit Feldern, Bezeichnung und Text (nur globale Admins)
-# POST help-texts.cgi json=1 action=save       table, column, text; leerer Text loescht den Hilfetext
-# POST help-texts.cgi json=1 action=delete     table, column
+# GET  help-texts.cgi?action=list       alle Bereiche mit Feldern, Bezeichnung und Text (nur globale Admins)
+# POST help-texts.cgi action=save       table, column, text; leerer Text loescht den Hilfetext
+# POST help-texts.cgi action=delete     table, column
 #
 # Gespeichert wird immer in der Sprache des Anwenders (Benutzereinstellungen).
 
@@ -113,7 +113,7 @@ sub main {
     my $action = $params->{action} // '';
 
     return uac::json(get_texts($config, $request)) if $action eq 'get';
-    if ($params->{json}) {
+    if (params::is_json()) {
         return uac::json(uac::dispatch($request, {
             list   => \&list_texts,
             save   => \&save_text,
@@ -266,7 +266,7 @@ sub check_params {
     my $checked = {};
     # "edit" war der fruehere Name der Seite (Menue-Links, Lesezeichen)
     $checked->{action} = entry::element_of($params->{action}, ['get', 'edit', 'list', 'save', 'delete']);
-    entry::set_numbers($checked, $params, ['project_id', 'studio_id', 'default_studio_id', 'json']);
+    entry::set_numbers($checked, $params, ['project_id', 'studio_id']);
     entry::set_strings($checked, $params, ['column', 'text']);
     $checked->{table} = entry::element_of($params->{table}, \@TABLES);
     $checked->{template} = template::check($config, $params->{template}, 'edit-help-texts');
@@ -275,5 +275,3 @@ sub check_params {
 
 #do not delete last line!
 1;
-
-

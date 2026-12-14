@@ -64,13 +64,28 @@ sub get($;$) {
         $params = \%params;
     }
 
-    set_json() if ($params->{json} // '') eq '1';
+    # JSON-Antwort, auch fuer Fehler und abgelaufene Sitzung (401):
+    # Accept: application/json (fetchJson in js/default.js) oder json=1 (Altform, oeffentliche Routen)
+    set_json() if ($params->{json} // '') eq '1' || accept_header($r) =~ m{^\s*application/json}i;
     if (defined $status) {
         $status = '' if $status eq 'Success';
         $status = '' if $status eq 'Missing input data';
         ParamError->throw(error => $status) if $status;
     }
     return ($params, $fh);
+}
+
+sub accept_header($) {
+    my ($r) = @_;
+    my $accept = defined $r ? eval { $r->headers_in->{'Accept'} } : undef;
+    return $accept // $ENV{HTTP_ACCEPT} // '';
+}
+
+# HTTP-Methode der Anfrage in Grossbuchstaben (mod_perl oder CGI)
+sub method($) {
+    my ($r) = @_;
+    my $method = defined $r ? eval { $r->method } : undef;
+    return uc($method // $ENV{REQUEST_METHOD} // 'GET');
 }
 
 #do not delete last line!

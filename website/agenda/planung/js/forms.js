@@ -30,7 +30,7 @@ function contextIds() {
 
 // JSON-Aktion an ein CGI mit Projekt/Studio: postAction('roles.cgi', 'save', { … })
 function postAction(endpoint, action, params = {}) {
-    return postJson(endpoint, { json: 1, action, ...contextIds(), ...params });
+    return postJson(endpoint, { action, ...contextIds(), ...params });
 }
 
 // <sprite-icon> als HTML-Text (für per JS gebaute Zeilen)
@@ -341,5 +341,3 @@ function bindImageField(ui, ctx, { name = 'image', target, titleField = 'name' }
     });
     removeBtn?.addEventListener('click', () => setImage(''));
 }
-
-

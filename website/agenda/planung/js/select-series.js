@@ -21,15 +21,15 @@ function updateSeriesSelection(resultElemId) {
     const params = new URLSearchParams({
         project_id: getProjectId(),
         studio_id: getStudioId(),
-        p_id: projectId,
-        s_id: studioId,
+        pid: projectId,
+        sid: studioId,
         series_id: seriesId,
-        resultElemId: resultElemId,
-        selectSeries: 1
+        result_elem_id: resultElemId,
+        select_series: 1
     });
     const $elem = $('#selectSeries #selectProjectStudio');
     if ($elem.length) {
-        params.append('selectProjectStudio', '1');
+        params.append('select_project_studio', '1');
     }
     let url = `select-series.cgi?${params.toString()}`;
     console.log(url);
@@ -50,5 +50,3 @@ window.calcms.init_select_series = function(el) {
     updateProjectStudioId('#selectSeries');
     console.log("yes")
 };
-
-

@@ -26,13 +26,13 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'project'});
+print uac::init($r, \&check_params, \&main, {context => 'project', post => [ 'save', 'studios', 'delete' ]});
 
 # GET  projects.cgi                          Seite (Geruest), Projekte kommen per JSON
-# GET  projects.cgi?json=1&action=list       Projekte mit Studios und Rechten je Projekt
-# POST projects.cgi json=1 action=save       Projekt anlegen (ohne pid) oder aendern
-# POST projects.cgi json=1 action=studios    Studios eines Projekts setzen (pid, studio_ids=1,2,3)
-# POST projects.cgi json=1 action=delete     Projekt loeschen (nur ohne Studios)
+# GET  projects.cgi?action=list       Projekte mit Studios und Rechten je Projekt
+# POST projects.cgi action=save       Projekt anlegen (ohne pid) oder aendern
+# POST projects.cgi action=studios    Studios eines Projekts setzen (pid, studio_ids=1,2,3)
+# POST projects.cgi action=delete     Projekt loeschen (nur ohne Studios)
 #
 # pid ist das bearbeitete Projekt, project_id/studio_id der Kontext der Seite.
 # Alle Entscheidungen fallen hier im Server; das JSON enthaelt nur, was der Browser anzeigen darf.
@@ -40,7 +40,7 @@ sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
 
-    if ($params->{json}) {
+    if (params::is_json()) {
         $params->{action} //= 'list';
         return uac::json(uac::dispatch($request, {
             list    => \&list_projects,
@@ -324,7 +324,7 @@ sub check_params {
     $checked->{template} = template::check($config, $params->{template}, 'projects');
     $checked->{action}   = entry::element_of($params->{action}, ['list', 'save', 'studios', 'delete']);
 
-    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'default_studio_id', 'pid', 'json' ]);
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'pid' ]);
     entry::set_strings($checked, $params, [ 'name', 'title', 'subtitle', 'start_date', 'end_date', 'image', 'email' ]);
 
     # studio_ids=1,2,3 (leer = alle entfernen)
@@ -334,7 +334,3 @@ sub check_params {
 
 #do not delete last line!
 1;
-
-
-
-

@@ -18,17 +18,17 @@ binmode STDOUT, ":utf8";
 my $r = shift;
 print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
-# GET calendar-content.cgi?part=schedule|grid|work|playout&from=YYYY-MM-DD&till=YYYY-MM-DD
+# GET calendar-content.cgi?part=schedule|grid|work|playout&from_date=YYYY-MM-DD&till_date=YYYY-MM-DD
 # Sendungen kommen aus broadcast.cgi?action=list
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
     uac::require_permission($request, 'read_series');
-    ParamError->throw(error => "missing $_") for grep { !$params->{$_} } qw(part from till);
+    ParamError->throw(error => "missing $_") for grep { !$params->{$_} } qw(part from_date till_date);
 
     my $q = {
         project_id => $params->{project_id}, studio_id => $params->{studio_id},
-        from => $params->{from}, till => $params->{till}, date_range_include => 1,
+        from => $params->{from_date}, till => $params->{till_date}, date_range_include => 1,
     };
     my $items = {
         schedule => sub { series_dates::get_series($config, { %$q, exclude => 0 }) },
@@ -49,11 +49,11 @@ sub main {
 sub check_params {
     my ($config, $params) = @_;
     my $checked = {};
+    entry::alias($params, from => 'from_date', till => 'till_date');
     entry::set_numbers($checked, $params, ['project_id', 'studio_id']);
     $checked->{part} = entry::element_of($params->{part}, [qw(schedule grid work playout)]);
-    for my $attr ('from', 'till') {
+    for my $attr ('from_date', 'till_date') {
         ($checked->{$attr}) = ($params->{$attr} // '') =~ /^(\d{4}-\d\d-\d\d)/;
     }
     return $checked;
 }
-

@@ -24,14 +24,14 @@ binmode STDOUT, ":utf8";
 our @PERIOD_TYPES = ('days', 'week_of_month');
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'save_schedule', 'delete_schedule' ]});
 
 # Studiozeiten: wann in welchem Studio gesendet werden kann. Pläne mit Wiederholung wie die Sendepläne
 # der Sendereihen (Formular: js/schedule-form.js), je Plan ein Studio; die Termine werden daraus berechnet.
 #
 # GET  studio-timeslots.cgi                                Seite: Pläne je Studio und Termine
-# GET  studio-timeslots.cgi?action=show_dates&show_date=2027   Termine eines Jahres (HTML-Ausschnitt)
-# POST studio-timeslots.cgi action=save_schedule           schedule_id (leer: neuer Plan), schedule_studio_id, start,
+# GET  studio-timeslots.cgi?action=show_dates&year=2027   Termine eines Jahres (HTML-Ausschnitt)
+# POST studio-timeslots.cgi action=save_schedule           schedule_id (leer: neuer Plan), sid (Studio des Zeitfensters), start,
 #                                                          end_time (HH:MM; nicht nach Beginn: nächster Tag), period_type,
 #                                                          frequency (days) bzw. weekday, week_of_month, month (week_of_month),
 #                                                          end (wiederholen bis)
@@ -84,13 +84,13 @@ sub save_schedule {
     uac::require_permission($request, 'update_studio_timeslot_schedule');
 
     ParamError->throw(error => "missing $_")
-        for uac::missing($params, 'project_id', 'studio_id', 'schedule_studio_id', 'start', 'end_time', 'period_type', 'end');
+        for uac::missing($params, 'project_id', 'studio_id', 'sid', 'start', 'end_time', 'period_type', 'end');
     ParamError->throw(error => 'missing frequency')
         if $params->{period_type} eq 'days' && !($params->{frequency} // 0);
     ParamError->throw(error => 'missing weekday or week of month')
         if $params->{period_type} eq 'week_of_month' && (!$params->{weekday} || !$params->{week_of_month});
 
-    assert_studio($config, $request, $params->{schedule_studio_id});
+    assert_studio($config, $request, $params->{sid});
     assert_studio($config, $request, old_schedule($config, $request)->{studio_id}) if $params->{schedule_id};
 
     # Ende der ersten Studiozeit: Uhrzeit am Tag des Beginns, nicht nach dem Beginn -> nächster Tag
@@ -102,7 +102,7 @@ sub save_schedule {
 
     my $entry = {
         project_id  => $params->{project_id},
-        studio_id   => $params->{schedule_studio_id},
+        studio_id   => $params->{sid},
         start       => $slot->{start},
         end         => $slot->{end},
         end_date    => $params->{end},
@@ -215,7 +215,7 @@ sub show_schedules {
 
     # Jahre für die Termine
     my $year = (localtime)[5] + 1900;
-    $params->{years} = [ map { { year => $_, selected => ($_ == $params->{show_date} ? 1 : 0) } } ($year - 5 .. $year + 5) ];
+    $params->{years} = [ map { { year => $_, selected => ($_ == $params->{year} ? 1 : 0) } } ($year - 5 .. $year + 5) ];
 
     $params->{loc} = localization::get($config,
         { user => $params->{presets}->{user}, file => 'all,studio-timeslots.po,extend-schedules.po' });
@@ -231,8 +231,8 @@ sub show_dates {
 
     my $dates = studio_timeslot_dates::get($config, {
         project_id => $params->{project_id},
-        from       => "$params->{show_date}-01-01",
-        till       => "$params->{show_date}-12-31",
+        from       => "$params->{year}-01-01",
+        till       => "$params->{year}-12-31",
     });
     my %studio_by_id = map { $_->{id} => $_ } @{ studios::get($config, { project_id => $params->{project_id} }) };
     for my $date (@$dates) {
@@ -247,17 +247,19 @@ sub show_dates {
 
 sub check_params {
     my ($config, $params) = @_;
+    # sid: Studio, dem das Zeitfenster gehoert; year: angezeigtes Jahr
+    entry::alias($params, schedule_studio_id => 'sid', show_date => 'year');
     my $checked = {};
     $checked->{template} = template::check($config, $params->{template}, 'studio-timeslots');
     $checked->{action} = entry::element_of($params->{action}, ['show', 'save_schedule', 'delete_schedule', 'show_dates']);
 
     entry::set_numbers($checked, $params, [
-        'project_id', 'studio_id', 'default_studio_id', 'schedule_id', 'schedule_studio_id',
+        'project_id', 'studio_id', 'schedule_id', 'sid',
         'frequency', 'weekday', 'week_of_month', 'month'
     ]);
     $checked->{period_type} = entry::element_of($params->{period_type}, \@PERIOD_TYPES);
 
-    $checked->{show_date} = (($params->{show_date} // '') =~ /^(\d\d\d\d)/) ? $1 : (localtime)[5] + 1900;
+    $checked->{year} = (($params->{year} // '') =~ /^(\d\d\d\d)/) ? $1 : (localtime)[5] + 1900;
 
     if (($params->{start} // '') =~ /(\d\d\d\d\-\d\d\-\d\d)[ T](\d\d\:\d\d)/) {
         $checked->{start} = "$1 $2:00";

@@ -7,7 +7,7 @@ if (window.namespace_notify_events_js) throw "stop"; window.namespace_notify_eve
  *   (mit Betreff und Text aus dem Vorschlag des Servers).
  * - Empfänger: Mitglieder der Sendereihe (vorausgewählt) und weitere Nutzer dieses Studios über "+ Empfänger".
  * - "Text anpassen" klappt Betreff, Text und "Kopie an mich" auf.
- * - Daten von notify-events.cgi?json=1&action=list; der Server prüft beim Senden alles erneut.
+ * - Daten von notify-events.cgi?action=list; der Server prüft beim Senden alles erneut.
  */
 
 window.calcms ??= {};
@@ -23,7 +23,7 @@ window.calcms ??= {};
     const eventById = id => S.data.events.find(e => String(e.event_id) === String(id));
 
     async function load() {
-        const data = await getJson('notify-events.cgi', { json: 1, action: 'list', days: S.days, ...ids() });
+        const data = await getJson('notify-events.cgi', { action: 'list', next_days: S.days, ...ids() });
         if (!data) return;
         S.data = data;
         S.sel.clear(); S.edit.clear();
@@ -32,7 +32,7 @@ window.calcms ??= {};
         if (sel && !sel.options.length) {
             sel.innerHTML = data.day_values.map(d => `<option value="${d}">${esc(T(d === 1 ? 'label_day' : 'label_days_n', d))}</option>`).join('');
         }
-        if (sel) sel.value = String(data.days);
+        if (sel) sel.value = String(data.next_days);
         render();
     }
 
@@ -117,7 +117,7 @@ window.calcms ??= {};
             render();
             // ohne eigenen Text sendet der Server seinen Vorschlag
             const res = await postJson('notify-events.cgi', {
-                json: 1, action: 'send', ...ids(), series_id: e.series_id, event_id: e.event_id,
+                action: 'send', ...ids(), series_id: e.series_id, event_id: e.event_id,
                 user_ids: user_ids.join(','), subject: ed.subject ?? '', content: ed.content ?? '', copy_me: ed.copy_me ? 1 : 0,
             });
             S.sending.delete(id);
@@ -138,7 +138,7 @@ window.calcms ??= {};
         await loadLocalization();
         if (typeof set_breadcrumb === 'function') set_breadcrumb(T('title'));
         const url = new URLSearchParams(location.search);
-        S.days = Number(url.get('days') || store('days') || 7);
+        S.days = Number(url.get('next_days') || url.get('days') || store('days') || 7);
         S.onlyOpen = store('onlyOpen') === '1';
         const days = document.getElementById('days');
         days?.addEventListener('change', () => { S.days = Number(days.value); store('days', days.value); load(); });

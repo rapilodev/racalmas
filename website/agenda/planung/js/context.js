@@ -136,10 +136,10 @@ if (window.Context) throw "stop";
                     if (!d.open) return;
                     list.querySelectorAll('details.ctx-project[open]').forEach(o => { if (o !== d) o.open = false; });
                 });
-                return d;                    
+                return d;
             }));
             if (!list.querySelector('details.ctx-project[open]'))
-            list.querySelector('details.ctx-project')?.setAttribute('open', '');            
+            list.querySelector('details.ctx-project')?.setAttribute('open', '');
         },
          fixLinks(ctx) {
             const c = this.concrete(ctx);

@@ -43,6 +43,23 @@ sub set_strings($$$) {
     }
 }
 
+# alte Parameternamen weiter annehmen: alias($params, alt => neu, ...)
+# der neue Name gewinnt, wenn beide gesetzt sind; der alte Name verschwindet
+sub alias($@) {
+    my ($params, %map) = @_;
+    for my $old (keys %map) {
+        my $value = delete $params->{$old};
+        $params->{ $map{$old} } //= $value if defined $value;
+    }
+}
+
+# alte Aktionsnamen weiter annehmen: alias_action($params, alt => neu, ...)
+sub alias_action($@) {
+    my ($params, %map) = @_;
+    my $action = $params->{action};
+    $params->{action} = $map{$action} if defined $action && exists $map{$action};
+}
+
 sub element_of($$) {
     my ($value, $attrs) = @_;
     return unless $value;
@@ -70,5 +87,3 @@ sub diff_ids($$) {
 
 # do not delete last line
 1;
-
-

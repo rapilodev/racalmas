@@ -23,7 +23,7 @@ use user_selected_events();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict'});
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => '*'});
 
 sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
@@ -77,5 +77,3 @@ sub check_params {
     entry::set_numbers($checked, $params, \@fields);
     return $checked;
 }
-
-

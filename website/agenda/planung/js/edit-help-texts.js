@@ -28,7 +28,7 @@ window.calcms ??= {};
     const isDirty = f => S.pending.has(keyOf(f));
 
     async function load() {
-        const data = await getJson('help-texts.cgi', { json: 1, action: 'list', ...ids() });   // ids nur für den Seitenkontext
+        const data = await getJson('help-texts.cgi', { action: 'list', ...ids() });   // ids nur für den Seitenkontext
         if (!data) return;
         data.sections.forEach(sec => sec.fields.forEach(f => { f.table = sec.table; }));   // jedes Feld kennt seine Tabelle
         S.data = data;
@@ -103,7 +103,7 @@ window.calcms ??= {};
         let ok = 0;
         for (const [key, text] of S.pending) {
             const f = field(key);
-            if (!await postJson('help-texts.cgi', { json: 1, action: 'save', ...ids(), table: f.table, column: f.column, text })) break;
+            if (!await postJson('help-texts.cgi', { action: 'save', ...ids(), table: f.table, column: f.column, text })) break;
             ok++;
         }
         await load();
@@ -153,5 +153,3 @@ window.calcms ??= {};
         await load();
     };
 })();
-
-

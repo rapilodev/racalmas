@@ -5,7 +5,7 @@ window.calcms ??= {};
 (() => {
 
 /*
- * Sendungen einer Sendereihe (oder Suchergebnis): list-events.cgi?json=1 liefert Sendungen und geplante Termine
+ * Sendungen einer Sendereihe (oder Suchergebnis): list-events.cgi (als JSON-Anfrage) liefert Sendungen und geplante Termine
  * (aus den Sendeplänen, noch ohne Sendung); die Tabelle baut dieses Skript.
  *
  * - Abschnitte: kommende Sendungen (aufsteigend, die nächste hervorgehoben), danach vergangene (neueste zuerst)
@@ -114,7 +114,7 @@ let _saveTimer = null;
 function savePrefs() {
     clearTimeout(_saveTimer);
     // kurz sammeln, dann speichern (Fehler zeigt postJson)
-    // postAction schickt json=1 sowie Projekt und Studio mit (ohne sie lehnt user-settings.cgi ab)
+    // postAction schickt Projekt und Studio mit (ohne sie lehnt user-settings.cgi ab)
     _saveTimer = setTimeout(() => postAction('user-settings.cgi', 'set_pref',
         { name: 'event_list', value: JSON.stringify(LE.prefs) }), 400);
 }
@@ -198,7 +198,7 @@ function renderTable() {
 // Parameter der Seite: Serie oder Suche (im Browser-URL)
 function listParams() {
     const g = n => getUrlParameter(n);
-    const o = { json: 1, project_id: g('project_id'), studio_id: g('studio_id') };
+    const o = { project_id: g('project_id'), studio_id: g('studio_id') };
     if (g('search')) o.search = g('search'); else if (g('series_id')) o.series_id = g('series_id');
     for (const k in o) if (o[k] == null) delete o[k];
     return o;
