@@ -166,18 +166,24 @@ function idList(ids) { return [...new Set([...ids].map(idKey))].sort((a, b) => a
 function sameIds(a, b) { return idList(a).join(',') === idList(b).join(','); }
 
 // Ein Eintrag: Label (mit optionalem Hinweis) und Checkbox
+// Logo eines Eintrags (URL, 25x25 icons); leer = Platzhalter, damit die Namen untereinander stehen
+function _checkLogoHtml(url) {
+    return `<span class="check-logo" aria-hidden="true">${url ? `<img src="${escapeHtml(url)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
+}
+
 function _checkItemHtml(it, on, name, readonly) {
     const id = idKey(it.id);
     const locked = readonly || !!it.locked;
     const fid = `${name}_${id}`.replace(/[^\w-]/g, '_');
     return `<div class="check-item${locked ? ' locked' : ''}" data-search="${escapeHtml(`${it.label} ${it.note ?? ''}`.toLowerCase())}"`
         + `${it.title && locked && !readonly ? ` title="${escapeHtml(it.title)}"` : ''}>`
-        + `<label for="${fid}">${escapeHtml(it.label)}${it.note ? ` <small>${escapeHtml(it.note)}</small>` : ''}</label>`
+        + `<label for="${fid}">${it.image !== undefined ? _checkLogoHtml(it.image) : ''}${escapeHtml(it.label)}${it.note ? ` <small>${escapeHtml(it.note)}</small>` : ''}</label>`
         + `<input id="${fid}" type="checkbox" name="${name}" value="${escapeHtml(id)}"${on.has(id) ? ' checked' : ''}${locked ? ' disabled' : ''}></div>`;
 }
 
 /* Zuordnungsliste
-   items:    [{ id, label, note?, locked?, title? }]   oder mit options.groups: [{ key, label, items }]
+   items:    [{ id, label, note?, locked?, title?, image? }]   oder mit options.groups: [{ key, label, items }]
+             image: URL eines Logos (z. B. imageUrl(ctx, datei, 'icons')); '' = Platzhalter, fehlt = kein Logo
    selected: zugewiesene IDs (vorausgewählt)
    options:  name (Feldname), hint, readonly, empty (Text bei leerer Liste),
              filter: Suchfeld ab so vielen Einträgen (Standard 12),

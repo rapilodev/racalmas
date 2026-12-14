@@ -197,6 +197,11 @@ if (!customElements.get('search-select')) {
           button.field:focus-visible { box-shadow: 0 0 0 2px var(--c-focus); }
           :host([disabled]) button.field { cursor: default; opacity: .6; }
           .text { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+          .text, .opt { display: flex; align-items: center; gap: .5rem; }
+          .text > .label, .opt > .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+          .opt > .label { white-space: normal; }
+          .logo { flex: none; width: 1.5rem; height: 1.5rem; object-fit: cover; border-radius: var(--radius-sm, .25rem); }
+          span.logo { background: var(--c-border-subtle); }
           .text.placeholder { color: var(--c-text-muted); }
           .arrow { flex: none; color: var(--c-text-muted); }
           .drop { position: fixed; inset: auto; margin: 0; padding: 0; display: flex; flex-direction: column;
@@ -242,6 +247,10 @@ if (!customElements.get('search-select')) {
           const el = e.target.closest('.opt');
           if (el) this._pick(this._items.find(i => i.el === el));
         });
+        // fehlendes Logo: grauer Platzhalter statt kaputtem Bild
+        root.addEventListener('error', e => {
+          if (e.target.matches?.('img.logo')) e.target.replaceWith(Object.assign(document.createElement('span'), { className: 'logo' }));
+        }, true);
         this._outside = e => { if (!e.composedPath().includes(this)) this.close(false); };
         this._reposition = () => this._place();
         // nur Änderungen an Optionen; das eigene versteckte Feld (Fallback) nicht beachten
@@ -284,12 +293,13 @@ if (!customElements.get('search-select')) {
       focus() { this._btn.focus(); }
       formResetCallback() { this._readOptions(true); }
 
-      // Optionen ersetzen: [{ value, text, group?, selected? }]
+      // Optionen ersetzen: [{ value, text, group?, selected?, image? }]
       setOptions(list) {
         const groups = new Map();
         const nodes = [];
         for (const o of list) {
           const opt = new Option(o.text ?? o.value, o.value, !!o.selected, !!o.selected);
+          if (o.image) opt.dataset.image = o.image;
           if (o.group) {
             if (!groups.has(o.group)) { const g = document.createElement('optgroup'); g.label = o.group; groups.set(o.group, g); nodes.push(g); }
             groups.get(o.group).append(opt);
@@ -302,9 +312,10 @@ if (!customElements.get('search-select')) {
       _readOptions(reset = false) {
         const options = [...this.querySelectorAll('option')];
         this._items = options.map(o => ({
-          option: o, value: o.value, text: o.textContent.trim(),
+          option: o, value: o.value, text: o.textContent.trim(), image: o.dataset.image || '',
           group: o.parentElement?.tagName === 'OPTGROUP' ? o.parentElement.label : '',
         }));
+        this._logos = this._items.some(i => i.image);
         const selected = options.find(o => o.hasAttribute('selected'));
         const keep = !reset && this._explicit && this._items.some(i => i.value === this._value);
         this._setValue(keep ? this._value : (selected ?? options[0])?.value ?? '', false);
@@ -334,7 +345,8 @@ if (!customElements.get('search-select')) {
       _render() {
         const item = this._items.find(i => i.value === this._value);
         const empty = !item || item.value === '' || item.value === '-1';
-        this._text.textContent = item?.text || this.getAttribute('placeholder') || uiText('select');
+        const text = item?.text || this.getAttribute('placeholder') || uiText('select');
+        this._text.innerHTML = this._html({ image: item?.image || '' }, text, '', this._logos && !empty);
         this._text.classList.toggle('placeholder', empty && !item?.text);
         this._items.forEach(i => i.el?.setAttribute('aria-selected', String(i.value === this._value)));
       }
@@ -356,7 +368,7 @@ if (!customElements.get('search-select')) {
           item.header = header;           // Gruppenkopf, wird beim Filtern mit ein-/ausgeblendet
           item.el = Object.assign(document.createElement('div'), { id: `o${n}`, className: 'opt' });
           item.el.setAttribute('role', 'option');
-          item.el.textContent = item.text;
+          item.el.innerHTML = this._html(item, item.text, '', this._logos);
           this._list.append(item.el);
         });
         this._render();
@@ -432,15 +444,23 @@ if (!customElements.get('search-select')) {
           const hit = !q || hay.includes(q) || fold(item.group).includes(q);
           item.el.hidden = !hit;
           if (hit && item.header) headers.add(item.header);
-          // Treffer hervorheben
-          const at = q ? hay.indexOf(q) : -1;
-          item.el.innerHTML = at < 0 ? esc(item.text)
-            : esc(item.text.slice(0, at)) + '<mark>' + esc(item.text.slice(at, at + q.length)) + '</mark>' + esc(item.text.slice(at + q.length));
+          item.el.innerHTML = this._html(item, item.text, q ? hay.indexOf(q) >= 0 ? q : '' : '', this._logos);
         }
         this._list.querySelectorAll('.group').forEach(g => { g.hidden = !headers.has(g); });
         this._empty.hidden = this._visible().length > 0;
         this._render();
         this._mark(0);
+      }
+
+      // Eintrag: Logo (data-image an der Option; sonst Platzhalter, wenn andere ein Logo haben) und Text mit Treffer
+      _html(item, text, q, logos) {
+        const at = q ? fold(text).indexOf(q) : -1;
+        const label = at < 0 ? esc(text)
+          : esc(text.slice(0, at)) + '<mark>' + esc(text.slice(at, at + q.length)) + '</mark>' + esc(text.slice(at + q.length));
+        const logo = item.image
+          ? `<img class="logo" src="${esc(item.image)}" alt="" loading="lazy">`
+          : (logos ? '<span class="logo"></span>' : '');
+        return `${logo}<span class="label">${label}</span>`;
       }
 
       _mark(idx) {

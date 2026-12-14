@@ -6,10 +6,10 @@ if (window.Context) throw "stop";
     const _fetch = window.fetch.bind(window);
     const str = v => String(v ?? '');
     const TEXTS = {
-        de: { title: 'Projekt und Studio wählen', project: 'Projekt', studio: 'Studio', ok: 'Weiter', all: '-alle-', none: 'Dem Konto ist kein Projekt zugewiesen.' },
-        en: { title: 'Select project and studio', project: 'Project', studio: 'Studio', ok: 'Continue', all: '-all-', none: 'No project assigned to this account.' },
-        es: { title: 'Elegir proyecto y estudio', project: 'Proyecto', studio: 'Estudio', ok: 'Continuar', all: '-todos-', none: 'No hay ningún proyecto asignado a esta cuenta.' },
-        fr: { title: 'Choisir le projet et le studio', project: 'Projet', studio: 'Studio', ok: 'Continuer', all: '-tous-', none: 'Aucun projet n’est attribué à ce compte.' },
+        de: { title: 'Projekt und Studio wählen', project: 'Projekt', studio: 'Studio', ok: 'Weiter', all: '-alle-', none: 'Dem Konto ist kein Projekt zugewiesen.', filter: 'Filtern …' },
+        en: { title: 'Select project and studio', project: 'Project', studio: 'Studio', ok: 'Continue', all: '-all-', none: 'No project assigned to this account.', filter: 'Filter …' },
+        es: { title: 'Elegir proyecto y estudio', project: 'Proyecto', studio: 'Estudio', ok: 'Continuar', all: '-todos-', none: 'No hay ningún proyecto asignado a esta cuenta.', filter: 'Filtrar …' },
+        fr: { title: 'Choisir le projet et le studio', project: 'Projet', studio: 'Studio', ok: 'Continuer', all: '-tous-', none: 'Aucun projet n’est attribué à ce compte.', filter: 'Filtrer …' },
     };
     const T = TEXTS[(document.documentElement.lang || navigator.language || '').slice(0, 2)] ?? TEXTS.en;
 
@@ -97,51 +97,90 @@ if (window.Context) throw "stop";
         setStudio(id) { this.go({ studio_id: id }, ['series_id', 'event_id', 'schedule_id']); },
 
         // --- UI -------------------------------------------------------------
-        renderSelectors(ctx) {
-            const list = document.getElementById('nav-context-list');
-            if (!list) return;
-            const DROP = ['series_id', 'event_id', 'schedule_id'];
+        // Logo (25x25, show-image.cgi type=icons) zum schnelleren Finden. show-image.cgi braucht einen gültigen
+        // Kontext; die Bilddateien sind global, daher geht der aktuelle oder irgendein erreichbarer Kontext.
+        logo(ctx, filename) {
+            const el = document.createElement('span');
+            el.className = 'ctx-logo';
+            el.setAttribute('aria-hidden', 'true');
+            const c = this.isValid(ctx, { project_id: this.projectId, studio_id: this.studioId })
+                ? { project_id: this.projectId, studio_id: this.studioId }
+                : (p => p && { project_id: p.project_id, studio_id: p.studios[0].id })(ctx.projects.find(p => p.studios.length));
+            if (!filename || !c) return el;
+            const img = Object.assign(document.createElement('img'), {
+                alt: '', loading: 'lazy', decoding: 'async',
+                src: 'show-image.cgi?' + new URLSearchParams({ ...c, type: 'icons', filename }),
+            });
+            img.addEventListener('error', () => img.remove());
+            el.append(img);
+            return el;
+        },
+
+        // Projekte (aufklappbar) mit ihren Studios als Links, für Hauptmenü und Auswahldialog
+        // open: Projekt, das offen ist; current: aktuelles Studio (markiert); drop: Parameter, die beim Wechsel wegfallen
+        projectList(ctx, list, { open = '', current = null, drop = [] } = {}) {
             const el = (tag, props = {}, kids = []) => {
                 const e = Object.assign(document.createElement(tag), props);
                 e.append(...kids);
                 return e;
             };
-            const cur = ctx.projects.find(p => str(p.project_id) === this.projectId);
-            const curStudio = cur?.studios.find(s => str(s.id) === this.studioId);
-            const label = (id, text) => { const e = document.getElementById(id); if (e && text) e.textContent = text; };
-            label('ctx-project', cur && (cur.name || cur.title));
-            label('ctx-studio', curStudio ? curStudio.name : '-');
+            const text = t => el('span', { className: 'ctx-name', textContent: t });
             list.replaceChildren(...ctx.projects.map(p => {
-                const isCur = str(p.project_id) === this.projectId;
                 const studios = p.studios.length
                     ? p.studios.map(s => {
                         const a = el('a', {
-                            className: 'ctx-studio', textContent: s.name,
-                            href: this.url({ project_id: p.project_id, studio_id: s.id }, DROP),
-                        });
-                        if (isCur && str(s.id) === this.studioId) {
+                            className: 'ctx-studio',
+                            href: this.url({ project_id: p.project_id, studio_id: s.id }, drop),
+                        }, [this.logo(ctx, s.image || p.image), text(s.name)]);
+                        a.dataset.search = `${p.name || ''} ${p.title || ''} ${s.name || ''}`.toLowerCase();
+                        if (current && str(p.project_id) === str(current.project_id) && str(s.id) === str(current.studio_id)) {
                             a.classList.add('active');
                             a.setAttribute('aria-current', 'true');
                         }
                         return a;
                     })
                     : [el('a', {
-                        className: 'ctx-studio', textContent: '+',
+                        className: 'ctx-studio',
                         href: 'projects.cgi?project_id=' + encodeURIComponent(p.project_id) + '&studio_id=0',
-                    })];
-                const d = el('details', { className: 'ctx-project', open: isCur },
-                    [el('summary', { textContent: p.name || p.title }), ...studios]);
+                    }, [this.logo(ctx, ''), text('+')])];
+                const d = el('details', { className: 'ctx-project', open: str(p.project_id) === str(open) },
+                    [el('summary', {}, [this.logo(ctx, p.image), text(p.name || p.title)]), ...studios]);
+                d.dataset.search = `${p.name || ''} ${p.title || ''} ${p.studios.map(s => s.name).join(' ')}`.toLowerCase();
                 d.setAttribute('name', 'ctx-project');          // native Akkordeon-Logik (neuere Browser)
                 d.addEventListener('toggle', () => {            // Fallback für alle anderen
-                    if (!d.open) return;
+                    if (!d.open || d.parentNode !== list || list.classList.contains('filtered')) return;   // nicht für ersetzte Listen
                     list.querySelectorAll('details.ctx-project[open]').forEach(o => { if (o !== d) o.open = false; });
                 });
                 return d;
             }));
             if (!list.querySelector('details.ctx-project[open]'))
-            list.querySelector('details.ctx-project')?.setAttribute('open', '');
+                list.querySelector('details.ctx-project')?.setAttribute('open', '');
         },
-         fixLinks(ctx) {
+
+        renderSelectors(ctx) {
+            const list = document.getElementById('nav-context-list');
+            if (!list) return;
+            const cur = ctx.projects.find(p => str(p.project_id) === this.projectId);
+            const curStudio = cur?.studios.find(s => str(s.id) === this.studioId);
+            const label = (id, text) => { const e = document.getElementById(id); if (e && text) e.textContent = text; };
+            label('ctx-project', cur && (cur.name || cur.title));
+            label('ctx-studio', curStudio ? curStudio.name : '-');
+            // Logo des aktuellen Studios (sonst des Projekts) statt des allgemeinen Symbols
+            const image = curStudio?.image || cur?.image;
+            const icon = document.querySelector('#nav-context > summary > sprite-icon');
+            if (image && icon) {
+                const logo = this.logo(ctx, image);
+                logo.querySelector('img')?.addEventListener('error', () => logo.replaceWith(icon), { once: true });
+                icon.replaceWith(logo);
+            }
+            this.projectList(ctx, list, {
+                open: this.projectId,
+                current: { project_id: this.projectId, studio_id: this.studioId },
+                drop: ['series_id', 'event_id', 'schedule_id'],
+            });
+        },
+
+        fixLinks(ctx) {
             const c = this.concrete(ctx);
             if (!c) return;
             document.querySelectorAll('#nav-main a[href], #nav-account a[href]').forEach(a => {
@@ -176,33 +215,32 @@ if (window.Context) throw "stop";
                     return dialog.showModal();
                 }
                 const pre = this.resolve(ctx, [this.stored(), ctx.default, { project_id: this.projectId }]) || {};
-                const mk = (label, el) => {
-                    const l = document.createElement('label');
-                    l.className = 'context-field';
-                    l.append(label + ' ', el);
-                    return l;
-                };
-                const ps = document.createElement('select');
-                const ss = document.createElement('select');
-                const fillStudios = (keep) => {
-                    const p = ctx.projects.find(p => str(p.project_id) === ps.value);
-                    ss.replaceChildren(...(p?.studios || []).map(s => Object.assign(document.createElement('option'),
-                        { value: s.id, textContent: s.name, selected: str(s.id) === str(keep) })));
-                    if (!(p?.studios || []).length)
-                        ss.append(Object.assign(document.createElement('option'), { value: '0', textContent: '-' }));
-                };
-                ctx.projects.forEach(p => ps.append(Object.assign(document.createElement('option'),
-                    { value: p.project_id, textContent: p.name || p.title, selected: str(p.project_id) === str(pre.project_id) })));
-                fillStudios(pre.studio_id);
-                ps.onchange = () => fillStudios();
-                const ok = Object.assign(document.createElement('button'), { textContent: T.ok });
-                ok.onclick = () => ss.value === '0'
-                    ? location.assign('projects.cgi?project_id=' + encodeURIComponent(ps.value) + '&studio_id=0')
-                    : this.go({ project_id: ps.value, studio_id: ss.value });
                 const h = document.createElement('h2');
                 h.id = 'context-dialog-title';
                 h.textContent = T.title;
-                dialog.append(h, mk(T.project, ps), mk(T.studio, ss), ok);
+                dialog.append(h);
+                // Projekte mit Logo; ein Klick auf ein Studio wechselt dorthin (wie im Hauptmenü)
+                const list = document.createElement('div');
+                list.className = 'context-list';
+                this.projectList(ctx, list, { open: pre.project_id, current: pre });
+                if (ctx.projects.length > 6) {
+                    const filter = Object.assign(document.createElement('input'), { type: 'search', placeholder: T.filter, className: 'context-filter' });
+                    filter.setAttribute('aria-label', T.filter);
+                    filter.addEventListener('input', () => {
+                        const q = filter.value.trim().toLowerCase();
+                        list.classList.toggle('filtered', !!q);
+                        list.querySelectorAll('details.ctx-project').forEach(d => {
+                            const hit = !q || d.dataset.search.includes(q);
+                            // beim Filtern dürfen mehrere Projekte offen sein (name = exklusives Akkordeon)
+                            if (q) d.removeAttribute('name'); else d.setAttribute('name', 'ctx-project');
+                            d.hidden = !hit;
+                            if (q) d.open = hit;
+                            d.querySelectorAll('a.ctx-studio[data-search]').forEach(a => { a.hidden = !!q && !a.dataset.search.includes(q); });
+                        });
+                    });
+                    dialog.append(filter);
+                }
+                dialog.append(list);
                 dialog.addEventListener('cancel', e => e.preventDefault());   // no way around the choice
                 document.body.appendChild(dialog);
                 dialog.showModal();

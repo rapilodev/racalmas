@@ -140,7 +140,8 @@ sub list_projects {
     my $studios = $perm->{is_global_admin}
         ? studios::get($config)
         : studios::get($config, { project_id => $p->{project_id} });
-    my %studio_name = map { $_->{id} => $_->{name} } @$studios;
+    my %studio_name  = map { $_->{id} => $_->{name} } @$studios;
+    my %studio_image = map { $_->{id} => $_->{image} // '' } @$studios;
 
     my $usage = studio_usage($config);
     my $assignments = project::get_studio_assignments($config, {});
@@ -155,6 +156,7 @@ sub list_projects {
         my @st = map { +{
                 id     => 0 + $_,
                 name   => $studio_name{$_} // "#$_",
+                image  => $studio_image{$_} // '',
                 series => $usage->{$pid}{$_}{series} // 0,
                 events => $usage->{$pid}{$_}{events} // 0,
             } }
@@ -186,7 +188,7 @@ sub list_projects {
             assign_project_studio => $can_assign,
             read_image            => uac::allowed($request, 'read_image'),
         },
-        studios  => [ map { +{ id => 0 + $_->{id}, name => $_->{name} } } sort { lc($a->{name}) cmp lc($b->{name}) } @$studios ],
+        studios  => [ map { +{ id => 0 + $_->{id}, name => $_->{name}, image => $_->{image} // '' } } sort { lc($a->{name}) cmp lc($b->{name}) } @$studios ],
         projects => [ sort { $b->{end_date} cmp $a->{end_date} || lc($a->{title}) cmp lc($b->{title}) } @out ],
     };
 }

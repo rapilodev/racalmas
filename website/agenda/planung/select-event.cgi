@@ -58,7 +58,8 @@ sub show_events {
     my $user_studios = [ map { +{
             %{ $_->{studio} },
             project_id   => $_->{project}->{project_id},
-           project_name => $_->{project}->{name},
+            project_name => $_->{project}->{name},
+            logo         => $_->{studio}->{image} || $_->{project}->{image} || '',
         } } @{ uac::get_accessible_studios($config, $request->{user}, 'read_event') } ];
     for my $studio (@$user_studios) {
         my $project_id = $studio->{project_id};

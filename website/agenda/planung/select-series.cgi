@@ -45,6 +45,7 @@ sub show_series {
             %{ $_->{studio} },
             project_id   => $_->{project}->{project_id},
             project_name => $_->{project}->{name},
+            logo         => $_->{studio}->{image} || $_->{project}->{image} || '',
         } } @{ uac::get_accessible_studios($config, $request->{user}, 'read_series') } ];
     for my $studio (@$user_studios) {
         my $project_id = $studio->{project_id};

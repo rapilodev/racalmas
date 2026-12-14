@@ -62,15 +62,15 @@ sub get_user_context {
     my %by_project;
     for my $e (@{ uac::get_accessible_studios($config, $user) }) {
         my ($p, $s) = @$e{qw(project studio)};
-        my $entry = $by_project{ $p->{project_id} } //= { (map { $_ => $p->{$_} } qw(project_id name title start_date end_date)), studios => [] };
-        push @{ $entry->{studios} }, { id => $s->{id}, name => $s->{name}, location => $s->{location} };
+        my $entry = $by_project{ $p->{project_id} } //= { (map { $_ => $p->{$_} } qw(project_id name title start_date end_date image)), studios => [] };
+        push @{ $entry->{studios} }, { id => $s->{id}, name => $s->{name}, location => $s->{location}, image => $s->{image} };
     }
     # globale Admins sehen auch Projekte ohne Studio (nur sie legen Studios an)
     my $global = uac::is_global_admin($config, $user);
     for my $p (@{ project::get($config) }) {
         next if $by_project{ $p->{project_id} };
         next unless $global;
-        $by_project{ $p->{project_id} } = { (map { $_ => $p->{$_} } qw(project_id name title start_date end_date)), studios => [] };
+        $by_project{ $p->{project_id} } = { (map { $_ => $p->{$_} } qw(project_id name title start_date end_date image)), studios => [] };
     }
     my @projects = reverse sort { $a->{end_date} cmp $b->{end_date} } values %by_project;
     for my $p (@projects) {
@@ -111,6 +111,3 @@ Content-Type: text/html; charset=utf-8
 }
 
 1;
-
-
-

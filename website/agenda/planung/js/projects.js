@@ -94,7 +94,8 @@ window.calcms ??= {};
         const items = (p.can_assign ? S.data.studios : p.studios).map(s => {
             const u = usage[idKey(s.id)] ?? {};
             const note = [u.series ? tr('label_series_count', u.series) : '', u.events ? tr('label_events_count', u.events) : ''].filter(Boolean).join(', ');
-            return { id: s.id, label: s.name, note, locked: !!(u.series || u.events), title: tr('hint_studio_locked') };
+            const image = S.data.can.read_image && s.image ? imageUrl(imgCtx(), s.image, 'icons') : '';
+            return { id: s.id, label: s.name, note, image, locked: !!(u.series || u.events), title: tr('hint_studio_locked') };
         });
         return checkListHtml(items, p.studios.map(s => s.id),
             { name: 'studio', hint: p.can_assign ? tr('hint_studios') : '', readonly: !p.can_assign, empty: tr('label_no_studios') });

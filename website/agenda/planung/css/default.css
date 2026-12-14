@@ -430,7 +430,7 @@ html.nav-collapsed #nav-collapse sprite-icon { transform: rotate(180deg); }
 #nav-context .sep { margin: 0 .4em; opacity: .5; }
 #nav-context-list { padding-bottom: var(--space-sm); background: var(--nav-sunken); }
 #calcms_nav .ctx-project > summary {
-    padding: .45rem var(--space-md) .45rem 1.75rem;
+    padding: .45rem var(--space-md);
     font-size: .875rem;
     letter-spacing: 0;
     text-transform: none;
@@ -440,12 +440,19 @@ html.nav-collapsed #nav-collapse sprite-icon { transform: rotate(180deg); }
     display: flex;
     align-items: center;
     min-height: 2.2rem;
-    padding: 0 var(--space-md) 0 2.75rem;
+    padding: 0 var(--space-md) 0 1.75rem;
     color: var(--nav-text);
     font-size: .875rem;
 }
 #calcms_nav a.ctx-studio:hover { background: var(--nav-hover-bg); text-decoration: none; }
 #calcms_nav a.ctx-studio.active { font-weight: 600; background: var(--nav-active); }
+/* Logos (25x25, show-image.cgi type=icons) in der Projekt/Studio-Auswahl; ohne Logo ein ruhiger Platzhalter */
+.ctx-logo { display: inline-flex; flex: none; width: 1.5rem; height: 1.5rem; overflow: hidden; border-radius: var(--radius-sm); background: var(--c-border-subtle); }
+.ctx-logo img { width: 100%; height: 100%; object-fit: cover; }
+.ctx-project > summary, a.ctx-studio { gap: var(--space-sm); }
+.ctx-project > summary { display: flex; align-items: center; }
+.ctx-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#calcms_nav #nav-context > summary > .ctx-logo { width: 1.25rem; height: 1.25rem; }
 
 /* menu entries */
 #nav-main { flex: 1 0 auto; }
@@ -888,12 +895,26 @@ tab-group > [role="tabpanel"][hidden] { display: none; }
 .check-list .check-group[hidden] { display: none !important; }
 .check-list .check-group-head label, .check-list .check-group-title { font-weight: 600; }
 .check-list .check-group-head { padding-bottom: .2rem; border-bottom: 1px solid var(--c-border-subtle); }
+.check-list .check-item label { display: inline-flex; align-items: center; gap: var(--space-sm); }
+.check-logo { display: inline-flex; flex: none; width: 1.5rem; height: 1.5rem; overflow: hidden; border-radius: var(--radius-sm); background: var(--c-border-subtle); }
+.check-logo img { width: 100%; height: 100%; object-fit: cover; }
 
 /* Projekt/Studio-Auswahl (context.js, native <dialog> mit showModal) */
 dialog.context-dialog { padding: var(--space-lg); color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-heavy); }
 dialog.context-dialog::backdrop { background: var(--c-overlay); }
 dialog.context-dialog h2 { margin: 0 0 var(--space-sm); font-size: var(--fs-lg); }
 dialog.context-dialog .context-field { display: flex; flex-direction: column; gap: var(--space-xs); margin: var(--space-sm) 0; padding: 0; }
+dialog.context-dialog { width: min(28rem, 94vw); }
+dialog.context-dialog .context-filter { width: 100%; margin: 0 0 var(--space-sm); }
+dialog.context-dialog .context-list { max-height: min(60vh, 32rem); overflow-y: auto; border: 1px solid var(--c-border-subtle); border-radius: var(--radius-sm); }
+dialog.context-dialog .ctx-project > summary { padding: .45rem var(--space-sm); font-weight: 600; cursor: pointer; }
+dialog.context-dialog .ctx-project > summary { list-style: none; }
+dialog.context-dialog .ctx-project > summary::-webkit-details-marker { display: none; }
+dialog.context-dialog .ctx-project > summary::after { content: ""; margin-left: auto; width: .45em; height: .45em; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: .6; }
+dialog.context-dialog .ctx-project[open] > summary::after { transform: rotate(-135deg); }
+dialog.context-dialog a.ctx-studio { display: flex; align-items: center; min-height: 2.2rem; padding: 0 var(--space-sm) 0 1.75rem; color: var(--c-text); text-decoration: none; }
+dialog.context-dialog a.ctx-studio:hover, dialog.context-dialog a.ctx-studio:focus-visible { background: var(--c-hover, var(--c-border-subtle)); }
+dialog.context-dialog a.ctx-studio.active { font-weight: 600; }
 
 /* Plan-Formular (js/schedule-form.js): Sendepläne der Sendereihen und Arbeitszeiten; ein Formular je Plan */
 form.schedule-form {
