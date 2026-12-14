@@ -185,27 +185,32 @@ sub changePassword ($$$) {
     return { success => "The password was changed for $userName." };
 }
 
+# Regel, gegen die ein Passwort verstoesst, als Schluessel fuer die po-Dateien (all.po: error_password_*),
+# '' wenn es gut ist. Dieselben Regeln prueft der Browser (js/forms.js passwordProblem).
+sub password_problem($) {
+    my ($password) = @_;
+    $password //= '';
+    return 'error_password_empty' if $password eq '';
+    return 'error_password_short' if length($password) < 8;
+    return 'error_password_lower' unless $password =~ /[a-z]/;
+    return 'error_password_upper' unless $password =~ /[A-Z]/;
+    return 'error_password_digit' unless $password =~ /[0-9]/;
+    return '';
+}
+
+# englischer Text der Regel (oeffentliche Seite request-password.cgi ohne Sprachwahl); 0 wenn gut
 sub isPasswordInvalid($) {
     my ($password) = @_;
-    if (($password//'') eq '') {
-        return "The password must not be empty.";
-    }
-    if (length($password) < 8) {
-        return "The password must have at least 8 characters.";
-    }
-    unless ($password =~ /[a-z]/) {
-        return "The password must contain at least one small character.";
-    }
-    unless ($password =~ /[A-Z]/) {
-        return "The password must contain at least one big character";
-    }
-    unless ($password =~ /[0-9]/) {
-        return "The password must contain at least one number.";
-    }
-    return 0;
+    my %text = (
+        error_password_empty => 'The password must not be empty.',
+        error_password_short => 'The password must have at least 8 characters.',
+        error_password_lower => 'The password must contain at least one lowercase letter.',
+        error_password_upper => 'The password must contain at least one uppercase letter.',
+        error_password_digit => 'The password must contain at least one digit.',
+    );
+    my $problem = password_problem($password);
+    return $problem ? $text{$problem} : 0;
 }
 
 #do not delete last line!
 1;
-
-

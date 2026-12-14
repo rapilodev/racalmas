@@ -150,8 +150,7 @@ window.calcms ??= {};
             ],
         }, async form => {
             if (p.can_update && !datesValid(form)) return;
-            closeDialog();
-            if (await saveAll(p, form)) showInfo(tr('label_saved'));
+            if (await saveFromDialog(() => saveAll(p, form))) showInfo(tr('label_saved'));
         });
         // nur lesbare Felder sperren; die Studio-Liste bleibt bedienbar, wenn Zuordnen erlaubt ist
         if (ro) ui.form.querySelectorAll('.tab-body[data-tab=project] :is(input, textarea)').forEach(el => { el.disabled = true; });
@@ -179,8 +178,7 @@ window.calcms ??= {};
             buttons: { [tr('button_create')]: () => ui.submit(), [tr('button_cancel')]: closeDialog },
         }, async form => {
             if (!datesValid(form)) return;
-            closeDialog();
-            if (await saveAll(p, form)) showInfo(tr('label_project_created'));
+            if (await saveFromDialog(() => saveAll(p, form))) showInfo(tr('label_project_created'));
         });
         bindDates(ui.form);
         bindImageField(ui, imgCtx(), { target: 'project', titleField: 'title' });

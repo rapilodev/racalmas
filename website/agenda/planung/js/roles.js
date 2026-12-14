@@ -258,8 +258,7 @@ window.calcms ??= {};
         }, async form => {
             const v = formValues(form);
             const src = v.copy ? roleById(v.copy) : null;
-            closeDialog();
-            const res = await post('save', { role: v.role, permissions: src ? src.permissions.join(',') : '' });
+            const res = await saveFromDialog(() => post('save', { role: v.role, permissions: src ? src.permissions.join(',') : '' }));
             if (!res) return;
             await load(true);
             showInfo(tr('label_role_created'));

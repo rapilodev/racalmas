@@ -21,10 +21,10 @@ window.calcms ??= {};
               + ` <button type="button" class="link" id="email_cancel">${esc(T('button_email_cancel'))}</button></div>` : '';
         return `<section class="card"><h2>${esc(T('label_account'))}</h2>`
             + `<div class="row"><span class="label">${esc(T('label_user'))}</span><span>${esc(d.user)}</span></div>`
-            + `<form id="profile_form"><label>${esc(T('label_full_name'))}`
+            + `<form id="profile_form" novalidate><label>${esc(T('label_full_name'))}`
             + `<input name="full_name" value="${esc(d.full_name)}" maxlength="30" autocomplete="name"></label>`
             + `<button type="submit">${esc(T('button_save_name'))}</button></form>`
-            + `<form id="email_form"><label>${esc(T('label_email'))}`
+            + `<form id="email_form" novalidate><label>${esc(T('label_email'))}`
             + `<input type="email" name="email" value="${esc(d.email)}" maxlength="300" autocomplete="email" required></label>`
             + pending
             + `<div class="hint">${esc(T('hint_email'))}</div>`
@@ -42,7 +42,7 @@ window.calcms ??= {};
 
     function languageHtml(d) {
         return `<section class="card"><h2>${esc(T('label_language'))}</h2>`
-            + `<form id="language_form"><select name="language" aria-label="${esc(T('label_language'))}">`
+            + `<form id="language_form" novalidate><select name="language" aria-label="${esc(T('label_language'))}">`
             + d.languages.map(l => `<option value="${esc(l.code)}"${l.code === d.language ? ' selected' : ''}>${esc(l.label)}</option>`).join('')
             + `</select> <button type="submit">${esc(T('button_save_language'))}</button></form>`
             + `<div class="hint">${esc(T('hint_language'))}</div></section>`;
@@ -51,7 +51,7 @@ window.calcms ??= {};
     function passwordHtml(d) {
         const field = (name, label, auto) => `<label>${esc(T(label))}<input type="password" name="${name}" autocomplete="${auto}" required></label>`;
         return `<section class="card"><h2>${esc(T('label_change_password'))}</h2>`
-            + `<form id="password_form">`
+            + `<form id="password_form" novalidate>`
             // verstecktes Benutzerfeld: Passwortmanager ordnen das neue Passwort dem richtigen Konto zu
             + `<input type="text" name="username" value="${esc(d.user)}" autocomplete="username" hidden>`
             + field('current_password', 'label_current_password', 'current-password')
@@ -78,9 +78,23 @@ window.calcms ??= {};
         if (main?.dataset.message) showInfo(main.dataset.message);
         if (main?.dataset.error) showError(main.dataset.error);
 
+        // Prüfung im Browser mit Meldungen in der Sprache der Oberfläche (forms.js checkForm); dieselben Regeln prüft der Server
+        const RULES = {
+            password_form: form => {
+                const pw = form.elements.user_password.value, pw2 = form.elements.user_password2.value;
+                return {
+                    user_password: pw && T(passwordProblem(pw)) || '',
+                    user_password2: pw2 && pw !== pw2 ? T('error_password_mismatch') : '',
+                };
+            },
+        };
+        box.addEventListener('input', e => { const f = e.target.form; if (f) checkForm(f, RULES[f.id]); });
+        box.addEventListener('change', e => { const f = e.target.form; if (!f || !e.target.name) return; e.target.dataset.touched = '1'; checkForm(f, RULES[f.id]); });
+
         box.addEventListener('submit', async e => {
             e.preventDefault();
             const form = e.target;
+            if (!checkForm(form, RULES[form.id], { all: true })) { form.querySelector('[aria-invalid]')?.focus(); return; }
             if (form.id === 'profile_form') {
                 if (await post('profile', { full_name: form.elements.full_name.value })) showInfo(T('label_name_saved'));
             } else if (form.id === 'email_form') {
@@ -96,7 +110,6 @@ window.calcms ??= {};
                 }
             } else if (form.id === 'password_form') {
                 const v = Object.fromEntries(['current_password', 'user_password', 'user_password2'].map(k => [k, form.elements[k].value]));
-                if (v.user_password !== v.user_password2) { showError(T('error_password_mismatch')); return; }
                 if (await post('password', v)) {
                     form.reset();
                     showInfo(T('label_password_changed'));

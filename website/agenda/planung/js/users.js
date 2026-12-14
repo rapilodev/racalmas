@@ -149,6 +149,13 @@ window.calcms ??= {};
     const formParams = form => formValues(form, ['role']);
     const showForm = showFormDialog;
 
+    // E-Mail wie users.cgi (check_user_fields): mit Domain und Endung
+    const EMAIL = /^[a-zA-Z0-9._%+\-]+@([a-zA-Z0-9\-]+\.)+[A-Za-z]{2,}$/;
+    const emailProblem = form => {
+        const v = form.elements.user_email?.value ?? '';
+        return v && !form.elements.user_email.disabled && !EMAIL.test(v) ? T('error_email_invalid') : '';
+    };
+
     // Ein Dialog je Nutzer: Reiter "Konto" und "Rechte". Was der Server nicht erlaubt, ist nur lesbar (z. B. bei Admins).
     function openUser(id) {
         const u = S.data.users.find(x => idKey(x.id) === idKey(id));
@@ -177,26 +184,29 @@ window.calcms ??= {};
             danger: [T('button_delete_user')],
             tabs: [{ key: 'account', label: T('label_tab_account'), content: account }, { key: 'roles', label: T('label_roles'), content: roles }],
             content: series,
+            validate: form => ({ user_email: emailProblem(form) }),
         }, async form => {
-            closeDialog();
-            let ok = true;
-            if (u.can_update) {
-                const p = formParams(form);
-                if (u.can_disable) p.disabled = form.elements.disabled.checked ? 1 : 0;
-                delete p.login;
-                ok = !!(await postJson('users.cgi', { action: 'save', ...ids(), ...p, user_id: u.id }));
-            }
-            if (ok && u.can_roles) {
-                const wanted = checkListValue(form, 'role');
-                if (!sameIds(wanted, u.role_ids)) ok = !!(await postJson('users.cgi', { action: 'assign', ...ids(), user_id: u.id, role_ids: wanted.join(',') }));
-            }
-            for (const scope of ['studio', 'project']) {
-                const box = form.elements[`${scope}_admin`];
-                if (ok && box && u[`can_${scope}_admin`] && box.checked !== !!u[`${scope}_admin`])
-                    ok = !!(await postJson('users.cgi', { action: 'admin', ...ids(), user_id: u.id, scope, on: box.checked ? 1 : 0 }));
-            }
-            await load();
-            if (ok) showInfo(T('label_saved'));
+            // Dialog bleibt bei Fehlern offen
+            if (await saveFromDialog(async () => {
+                let ok = true;
+                if (u.can_update) {
+                    const p = formParams(form);
+                    if (u.can_disable) p.disabled = form.elements.disabled.checked ? 1 : 0;
+                    delete p.login;
+                    ok = !!(await postJson('users.cgi', { action: 'save', ...ids(), ...p, user_id: u.id }));
+                }
+                if (ok && u.can_roles) {
+                    const wanted = checkListValue(form, 'role');
+                    if (!sameIds(wanted, u.role_ids)) ok = !!(await postJson('users.cgi', { action: 'assign', ...ids(), user_id: u.id, role_ids: wanted.join(',') }));
+                }
+                for (const scope of ['studio', 'project']) {
+                    const box = form.elements[`${scope}_admin`];
+                    if (ok && box && u[`can_${scope}_admin`] && box.checked !== !!u[`${scope}_admin`])
+                        ok = !!(await postJson('users.cgi', { action: 'admin', ...ids(), user_id: u.id, scope, on: box.checked ? 1 : 0 }));
+                }
+                await load();
+                return ok;
+            })) showInfo(T('label_saved'));
         });
     }
 
@@ -205,19 +215,27 @@ window.calcms ??= {};
         const canRoles = S.data.can.manage_members && S.data.roles.some(r => r.assignable);
         const ui = showForm({
             title: esc(T('title_new_user')), width: 'min(34rem, 94vw)',
-            content: field('user_name', T('label_name'), '', 'required minlength="2" maxlength="30" pattern="[A-Za-z0-9._@\\-]+" autocapitalize="off"')
+            content: field('user_name', T('label_name'), '', `required minlength="2" maxlength="30" pattern="[A-Za-z0-9._@\\-]+" autocapitalize="off" data-pattern-text="${esc(T('error_name_invalid'))}"`)
                 + field('user_full_name', T('label_full_name'), '', 'maxlength="30"')
                 + field('user_email', T('label_email'), '', 'type="email" required maxlength="300"')
                 + field('user_password', T('label_password'), '', 'type="password" required autocomplete="new-password"')
                 + field('user_password2', T('label_password2'), '', 'type="password" required autocomplete="new-password"')
                 + (canRoles ? roleListHtml([]) : ''),
             buttons: { [T('button_create_user')]: () => ui.submit(), [T('button_cancel')]: closeDialog },
+            // dieselben Regeln wie users.cgi, Meldungen in der Sprache der Oberfläche
+            validate: form => {
+                const pw = form.elements.user_password.value;
+                return {
+                    user_email: emailProblem(form),
+                    user_password: pw && T(passwordProblem(pw)) || '',
+                    user_password2: form.elements.user_password2.value && pw !== form.elements.user_password2.value ? T('error_password_mismatch') : '',
+                };
+            },
         }, async form => {
             const p = formParams(form);
-            if (p.user_password !== p.user_password2) { showError(T('error_password_mismatch')); return; }
             if (canRoles) p.role_ids = checkListValue(form, 'role').join(',');
-            closeDialog();
-            if (await send('save', p)) showInfo(T('label_user_created'));
+            // Dialog bleibt offen, bis der Server das Anlegen bestätigt; bei Fehlern kann man korrigieren
+            if (await saveFromDialog(() => send('save', p))) showInfo(T('label_user_created'));
         });
     }
 

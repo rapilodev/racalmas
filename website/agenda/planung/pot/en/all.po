@@ -89,3 +89,18 @@ msgstr "Your session expires in {0} min. Please save your changes."
 
 msgid "button_edit_help_texts"
 msgstr "Edit help texts"
+
+msgid "error_password_empty"
+msgstr "Please enter a password."
+
+msgid "error_password_short"
+msgstr "The password must be at least 8 characters long."
+
+msgid "error_password_lower"
+msgstr "The password needs at least one lowercase letter."
+
+msgid "error_password_upper"
+msgstr "The password needs at least one uppercase letter."
+
+msgid "error_password_digit"
+msgstr "The password needs at least one digit."

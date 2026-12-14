@@ -323,7 +323,7 @@ sub set_admin {
     } elsif ($scope eq 'studio') {
         uac::deny($loc, 'error_not_allowed') unless $perm->{is_project_admin};
     } else {
-        ParamError->throw(error => 'invalid scope');
+        uac::fail($loc, 'error_invalid_scope');
     }
     my $u = get_user_by_id($config, $p->{user_id}) or uac::deny($loc, 'error_user_not_found');
     uac::deny($loc, 'error_not_allowed') if uac::global_admin_names($config)->{ $u->{name} };
@@ -377,8 +377,7 @@ sub create_user {
         if uac::is_reserved_name($config, $name) && !$request->{permissions}->{is_global_admin};
     check_user_fields($loc, $config, $p, undef);
 
-    my $error = password_requests::isPasswordInvalid($p->{user_password});
-    uac::fail($loc, 'error_password_invalid', $error) if $error;
+    if (my $problem = password_requests::password_problem($p->{user_password})) { uac::fail($loc, $problem) }
     uac::fail($loc, 'error_password_mismatch') if ($p->{user_password} // '') ne ($p->{user_password2} // '');
 
     # Rollen zuerst pruefen, damit kein halb angelegter Nutzer entsteht

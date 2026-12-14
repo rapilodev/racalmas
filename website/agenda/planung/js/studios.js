@@ -89,8 +89,7 @@ window.calcms ??= {};
             width: 'min(34rem, 94vw)', buttons, danger: [tr('button_delete')],
             content: fields(s),
         }, async form => {
-            closeDialog();
-            if (await send('save', { ...formValues(form), sid: s.id })) showInfo(tr('label_saved'));
+            if (await saveFromDialog(() => send('save', { ...formValues(form), sid: s.id }))) showInfo(tr('label_saved'));
         });
         if (ro) disableForm(ui.form);
         else bindImageField(ui, imgCtx(s), { target: 'studio' });
@@ -115,8 +114,7 @@ window.calcms ??= {};
             content: fields(s),
             buttons: { [tr('button_create')]: () => ui.submit(), [tr('button_cancel')]: closeDialog },
         }, async form => {
-            closeDialog();
-            if (await send('save', formValues(form))) showInfo(tr('label_studio_created'));
+            if (await saveFromDialog(() => send('save', formValues(form)))) showInfo(tr('label_studio_created'));
         });
         bindImageField(ui, imgCtx(s), { target: 'studio' });
     }

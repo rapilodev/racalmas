@@ -98,6 +98,92 @@ function formCheck(name, label, checked, attrs = '') {
    options: wie showDialog (title, width, buttons, danger) plus content (Felder) und tabs:
    tabs = [{ key, label, content }] -> Reiterleiste, content wird je Reiter gezeigt.
    onSubmit(form) wird nur bei gültigem Formular aufgerufen (Enter oder submit()). */
+/* ------------------------------------------------------------ Prüfung im Browser
+   Meldungen in der Sprache der Oberfläche (nicht der des Browsers). Dieselben Regeln prüft der Server.
+   checkForm(form, validate): validate(form) liefert { feldname: meldung } für eigene Regeln (leer = gut);
+   dazu required, type=email, minlength, maxlength, pattern (Text in data-pattern-text), min/max.
+   Ergebnis: true, wenn alles gültig ist. Ungültige Felder bekommen aria-invalid und darunter die Meldung
+   (.field-error), sobald sie bearbeitet wurden oder abgesendet wird ({ all: true }). */
+function passwordProblem(password) {
+    password ??= '';
+    if (password === '') return 'error_password_empty';
+    if (password.length < 8) return 'error_password_short';
+    if (!/[a-z]/.test(password)) return 'error_password_lower';
+    if (!/[A-Z]/.test(password)) return 'error_password_upper';
+    if (!/[0-9]/.test(password)) return 'error_password_digit';
+    return '';
+}
+
+function _fieldLabel(el) {
+    const label = el.labels?.[0] ?? el.closest('label');
+    return (label?.textContent ?? '').replace(/\s+/g, ' ').replace(/[:*]\s*$/, '').trim();
+}
+
+function _validityText(el) {
+    const v = el.validity, label = _fieldLabel(el);
+    if (v.valueMissing) return label ? uiText('field_required', label) : uiText('field_required_plain');
+    if (v.typeMismatch && el.type === 'email') return uiText('field_email');
+    if (v.tooShort) return uiText('field_too_short', el.minLength);
+    if (v.tooLong) return uiText('field_too_long', el.maxLength);
+    if (v.patternMismatch) return el.dataset.patternText || uiText('field_invalid');
+    if (v.rangeUnderflow || v.rangeOverflow) return uiText('field_range', el.min, el.max);
+    return uiText('field_invalid');
+}
+
+function checkForm(form, validate, { all = false } = {}) {
+    const fields = [...form.elements].filter(el => el.willValidate);
+    fields.forEach(el => el.setCustomValidity(''));
+    const own = validate?.(form) ?? {};
+    for (const [name, message] of Object.entries(own))
+        if (message) form.elements[name]?.setCustomValidity?.(message);
+    for (const el of fields)
+        if (!el.validity.valid && !el.validity.customError) el.setCustomValidity(_validityText(el));
+    if (all) fields.forEach(el => { el.dataset.touched = '1'; });
+    _showFieldErrors(fields);
+    return form.checkValidity();
+}
+
+// Meldung unter jedem Feld, das schon bearbeitet wurde (oder nach dem Absenden), sonst nichts
+function _showFieldErrors(fields) {
+    for (const el of fields) {
+        const message = el.dataset.touched && !el.validity.valid ? el.validationMessage : '';
+        // hinter die Zeile des Felds (Editor-Zeile bzw. umgebendes label), nicht zwischen label und Feld
+        const row = el.closest('div.editor > div, label') ?? el;
+        const id = `${el.form?.id || 'form'}-${el.name}-error`;
+        let box = document.getElementById(id);
+        if (!message) {
+            box?.remove();
+            el.removeAttribute('aria-invalid');
+            continue;
+        }
+        if (!box) {
+            box = Object.assign(document.createElement('div'), { id, className: 'field-error' });
+            box.setAttribute('aria-live', 'polite');
+            row.after(box);
+        }
+        box.textContent = message;
+        el.setAttribute('aria-invalid', 'true');
+        el.setAttribute('aria-describedby', id);
+    }
+}
+
+// Prüfung beim Tippen: ein Feld zeigt seine Meldung, sobald es einmal verlassen wurde
+function liveCheck(form, validate) {
+    form.addEventListener('input', () => checkForm(form, validate));
+    form.addEventListener('change', e => { if (e.target.name) e.target.dataset.touched = '1'; checkForm(form, validate); });
+}
+
+// Speichern aus einem Dialog: Knöpfe sperren, solange der Server arbeitet; der Dialog bleibt offen,
+// bis work() true liefert (dann schließt er), bei Fehlern kann man korrigieren.
+async function saveFromDialog(work) {
+    const list = [...document.querySelectorAll('#dialog #buttons button')];
+    list.forEach(b => { b.disabled = true; });
+    try {
+        if (await work()) { closeDialog(); return true; }
+        return false;
+    } finally { list.forEach(b => { b.disabled = false; }); }
+}
+
 function showFormDialog(options, onSubmit) {
     let content = options.content ?? '';
     if (options.tabs?.length) {
@@ -132,13 +218,15 @@ function showFormDialog(options, onSubmit) {
     });
     if (options.tabs?.length) showTab(options.tabs[0].key);
 
+    // options.validate(form) -> { feldname: meldung }: eigene Regeln, im Browser geprüft (siehe checkForm)
+    liveCheck(form, options.validate);
     const submit = () => {
-        if (form.checkValidity()) return onSubmit(form);
+        if (checkForm(form, options.validate, { all: true })) return onSubmit(form);
         // ungültiges Feld kann auf einem verdeckten Reiter liegen
-        const bad = form.querySelector(':invalid');
+        const bad = form.querySelector('[aria-invalid]') ?? form.querySelector(':invalid');
         const tab = bad?.closest('.tab-body')?.dataset.tab;
         if (tab) showTab(tab);
-        form.reportValidity();
+        bad?.focus();
     };
     form.addEventListener('submit', e => { e.preventDefault(); submit(); });
     initCheckLists(form);

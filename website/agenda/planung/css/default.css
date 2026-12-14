@@ -1211,3 +1211,7 @@ div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ search-selec
 #dialog .free-slot .row > .field { flex: 1 1 10rem; }
 #dialog .free-slot select, #dialog .free-slot input { width: 100%; }
 #dialog .free-slot .field { display: flex; flex-direction: column; gap: var(--space-xs); }
+
+/* Prüfung im Browser (forms.js checkForm): Feld markiert, Meldung darunter */
+:is(input, textarea, select)[aria-invalid="true"] { border-color: var(--c-danger) !important; outline-color: var(--c-danger); }
+.field-error { margin: .15rem 0 .35rem; font-size: .8rem; color: var(--c-danger); }

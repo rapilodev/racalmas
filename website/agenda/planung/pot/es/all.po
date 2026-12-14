@@ -89,3 +89,18 @@ msgstr "Tu sesión caduca en {0} min. Guarda tus cambios."
 
 msgid "button_edit_help_texts"
 msgstr "Editar textos de ayuda"
+
+msgid "error_password_empty"
+msgstr "Introduce una contraseña."
+
+msgid "error_password_short"
+msgstr "La contraseña debe tener al menos 8 caracteres."
+
+msgid "error_password_lower"
+msgstr "La contraseña necesita al menos una letra minúscula."
+
+msgid "error_password_upper"
+msgstr "La contraseña necesita al menos una letra mayúscula."
+
+msgid "error_password_digit"
+msgstr "La contraseña necesita al menos un dígito."

@@ -89,3 +89,18 @@ msgstr "Ta session expire dans {0} min. Pense à enregistrer tes modifications."
 
 msgid "button_edit_help_texts"
 msgstr "Modifier les textes d’aide"
+
+msgid "error_password_empty"
+msgstr "Saisis un mot de passe."
+
+msgid "error_password_short"
+msgstr "Le mot de passe doit comporter au moins 8 caractères."
+
+msgid "error_password_lower"
+msgstr "Le mot de passe doit contenir au moins une minuscule."
+
+msgid "error_password_upper"
+msgstr "Le mot de passe doit contenir au moins une majuscule."
+
+msgid "error_password_digit"
+msgstr "Le mot de passe doit contenir au moins un chiffre."

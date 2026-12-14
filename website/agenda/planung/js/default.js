@@ -9,14 +9,23 @@ if (window.namespace_default_js) throw "stop"; window.namespace_default_js = tru
 
 /* Texte der eigenen Elemente (search-input, search-select) in der Sprache der Oberfläche (html lang) */
 var UI_TEXTS = {
-    de: { clear: 'Eingabe löschen', search: 'Suche', start_search: 'Suche starten', filter: 'Suchen…', filter_label: 'Einträge filtern', select: 'Auswählen…', no_match: 'Keine Treffer' },
-    en: { clear: 'Clear', search: 'Search', start_search: 'Search', filter: 'Search…', filter_label: 'Filter entries', select: 'Select…', no_match: 'No matches' },
-    es: { clear: 'Borrar', search: 'Búsqueda', start_search: 'Iniciar búsqueda', filter: 'Buscar…', filter_label: 'Filtrar entradas', select: 'Elegir…', no_match: 'Sin resultados' },
-    fr: { clear: 'Effacer', search: 'Recherche', start_search: 'Lancer la recherche', filter: 'Rechercher…', filter_label: 'Filtrer les entrées', select: 'Choisir…', no_match: 'Aucun résultat' },
+    de: { clear: 'Eingabe löschen', search: 'Suche', start_search: 'Suche starten', filter: 'Suchen…', filter_label: 'Einträge filtern', select: 'Auswählen…', no_match: 'Keine Treffer',
+        field_required: '{0}: bitte ausfüllen.', field_required_plain: 'Bitte dieses Feld ausfüllen.', field_email: 'Bitte eine gültige E-Mail-Adresse eingeben.',
+        field_too_short: 'Mindestens {0} Zeichen.', field_too_long: 'Höchstens {0} Zeichen.', field_range: 'Erlaubt: {0} bis {1}.', field_invalid: 'Bitte die Eingabe prüfen.' },
+    en: { clear: 'Clear', search: 'Search', start_search: 'Search', filter: 'Search…', filter_label: 'Filter entries', select: 'Select…', no_match: 'No matches',
+        field_required: '{0}: please fill in.', field_required_plain: 'Please fill in this field.', field_email: 'Please enter a valid email address.',
+        field_too_short: 'At least {0} characters.', field_too_long: 'At most {0} characters.', field_range: 'Allowed: {0} to {1}.', field_invalid: 'Please check the input.' },
+    es: { clear: 'Borrar', search: 'Búsqueda', start_search: 'Iniciar búsqueda', filter: 'Buscar…', filter_label: 'Filtrar entradas', select: 'Elegir…', no_match: 'Sin resultados',
+        field_required: '{0}: rellena este campo.', field_required_plain: 'Rellena este campo.', field_email: 'Introduce una dirección de correo válida.',
+        field_too_short: 'Al menos {0} caracteres.', field_too_long: 'Como máximo {0} caracteres.', field_range: 'Permitido: de {0} a {1}.', field_invalid: 'Revisa la entrada.' },
+    fr: { clear: 'Effacer', search: 'Recherche', start_search: 'Lancer la recherche', filter: 'Rechercher…', filter_label: 'Filtrer les entrées', select: 'Choisir…', no_match: 'Aucun résultat',
+        field_required: '{0} : merci de remplir ce champ.', field_required_plain: 'Merci de remplir ce champ.', field_email: 'Saisis une adresse e-mail valide.',
+        field_too_short: 'Au moins {0} caractères.', field_too_long: 'Au plus {0} caractères.', field_range: 'Autorisé : de {0} à {1}.', field_invalid: 'Vérifie la saisie.' },
 };
-function uiText(key) {
+function uiText(key, ...args) {
     const lang = (document.documentElement.lang || 'de').slice(0, 2);
-    return (UI_TEXTS[lang] ?? UI_TEXTS.en)[key];
+    const text = (UI_TEXTS[lang] ?? UI_TEXTS.en)[key];
+    return args.length ? String(text).replace(/\{(\d+)\}/g, (m, i) => args[i] ?? '') : text;
 }
 
 /* <tool-tip text="…"><button …></button></tool-tip>

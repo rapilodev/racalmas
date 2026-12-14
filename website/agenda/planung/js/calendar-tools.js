@@ -136,8 +136,8 @@ async function show_not_assigned_to_series_dialog(project_id, studio_id, event_i
         content: `<search-select id="assign_series">${data.series.filter(s => s.series_id).map(s => `<option value="${s.series_id}">${_esc(_seriesLabel(s))}</option>`).join('')}</search-select>`,
         buttons: {
             [calText('button_assign')]: async () => {
-                const series_id = $('#assign_series').val(); _closeDialog();
-                if (await postJson('series.cgi', { action: 'assign_event', project_id, studio_id, series_id, event_id })) reloadCalendarView();
+                const series_id = $('#assign_series').val();
+                if (await saveFromDialog(() => postJson('series.cgi', { action: 'assign_event', project_id, studio_id, series_id, event_id }))) reloadCalendarView();
             },
             [calText('button_cancel')]: _closeDialog,
         },

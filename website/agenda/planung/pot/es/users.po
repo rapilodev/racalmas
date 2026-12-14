@@ -199,3 +199,6 @@ msgstr "Este nombre está reservado para administradores globales."
 
 msgid "button_show_users"
 msgstr "Usuarios"
+
+msgid "error_invalid_scope"
+msgstr "Ámbito desconocido para derechos de administración."
