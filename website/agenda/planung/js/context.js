@@ -16,6 +16,14 @@ if (window.Context) throw "stop";
     let ctxPromise = null;
     let dialog = null;
 
+    // gemerkte Auswahl im Browser. Eigene Funktion statt prefStore (forms.js): context.js läuft auch allein,
+    // auf der Ersatzseite bei fehlendem/ungültigem Kontext (context::error_response lädt nur theme.js und context.js).
+    // Gleiches Format wie prefStore('').json(key, obj): JSON unter dem Schlüssel.
+    const memory = {
+        get(key) { try { return JSON.parse(localStorage.getItem(key)) ?? {}; } catch { return {}; } },
+        set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* privater Modus */ } },
+    };
+
     const Context = {
         // --- current (server validated) selection -------------------------
         get projectId() { return document.body?.dataset.projectId || new URLSearchParams(location.search).get('project_id') || ''; },
@@ -31,10 +39,10 @@ if (window.Context) throw "stop";
             });
         },
         key() { return KEY + (this._user ? '.' + this._user : ''); },
-        stored() { const v = prefStore('').json(this.key()); return v && v.project_id !== undefined ? v : null; },   // prefStore: forms.js
+        stored() { const v = memory.get(this.key()); return v && v.project_id !== undefined ? v : null; },
         remember() {
             if (this.projectId && this.studioId && this.studioId !== '0' && this.studioId !== '-1' && this.projectId !== '-1')
-                prefStore('').json(this.key(), { project_id: this.projectId, studio_id: this.studioId });
+                memory.set(this.key(), { project_id: this.projectId, studio_id: this.studioId });
         },
 
         // --- validation / resolution (client side only) -------------------
