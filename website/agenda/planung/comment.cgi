@@ -57,7 +57,14 @@ sub show {
     my $params      = $request->{params}->{checked};
     my $permissions = $request->{permissions};
 
-    uac::require_permission($request, 'read_comment');
+    # Kommentare einer Sendung gehoeren zur Sendung: dafuer genuegt read_event (Lesende sehen alles zur Sendung).
+    # Die Uebersicht aller Kommentare (ohne event_id) braucht read_comment; Sperren/Gelesen eigene Rechte.
+    my $event_only = ($params->{comment}->{event_id} // '') ne '' && ($params->{search} // '') eq '';
+    if ($event_only) {
+        uac::require_any_permission($request, 'read_comment', 'read_event');
+    } else {
+        uac::require_permission($request, 'read_comment');
+    }
 
     for my $attr ('project_id', 'studio_id') {
         ParamError->throw(error=> "missing $attr to show comment") unless defined $params->{$attr};
@@ -107,7 +114,8 @@ sub show {
     $template_parameters->{is_empty}      = 1 if scalar @$events == 0;
     $template_parameters->{projects}      = project::get_with_dates($config);
     $template_parameters->{controllers}   = $config->{controllers};
-    $template_parameters->{allow}         = $permissions;
+    # Kommentare einer Sendung: Leserecht der Sendung genuegt (Template fragt read_comment ab)
+    $template_parameters->{allow}         = $event_only ? { %$permissions, read_comment => 1 } : $permissions;
     $template_parameters->{fragment}      = $params->{fragment};
     $template_parameters->{loc} =
       localization::get($config, { user => $params->{presets}->{user}, file => 'comment.po' });

@@ -956,6 +956,8 @@ form.schedule-form.select-to-edit.selected { cursor: auto; }
 #content form.schedule-form[hidden], #content .schedule-group[hidden] { display: none; }
 #content form.schedule-form.is-past { opacity: .7; }
 .sidebar #hidden-count[hidden], .msg[hidden] { display: none; }
+/* hidden gilt auch für Knöpfe und Links mit eigener display-Regel */
+button[hidden], a.button[hidden] { display: none !important; }
 #dialog form.schedule-form { margin: 0; text-align: left; }   /* "Studiozeit hinzufügen" */
 /* Übernahme (Sendepläne der Sendereihen, js/series-schedule.js): im Formular nur ein Knopf, Angaben im Dialog */
 form.schedule-form .cell.takeover button.edit-takeover { max-width: 100%; }

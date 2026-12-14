@@ -74,19 +74,11 @@ sub show_event {
             unless defined $params->{$attr};
     }
 
-    series_events::check_permission(
-        $request,
-        {
-            permission => 'update_event_of_series,update_event_of_others',
-            check_for  => [ 'studio', 'user', 'series', 'events' ],
-            project_id => $params->{project_id},
-            studio_id  => $params->{studio_id},
-            series_id  => $params->{series_id},
-            event_id   => $params->{event_id}
-        }
-    );
+    # Bearbeiten -> Editor (edit-event.html); nur Leserecht -> Ansicht (show-event.html)
+    my $can_update = can_update_event($request, $params);
+    assert_read_event($config, $request, $params) unless $can_update;
     # nur fuer das Template; die Rechte des Requests nicht veraendern
-    $permissions = { %$permissions, update_event => 1 };
+    $permissions = { %$permissions, update_event => $can_update };
 
     #TODO: move to JS
     my @durations = ();
@@ -192,14 +184,22 @@ sub show_event {
     }
     $params->{user} = $params->{presets}->{user};
 
-    # Sendung zu alt (update_event_after_day/_week): alle Schreibrechte im Template entfernen.
-    # Vorher lief die Schleife ueber %$params statt ueber die Rechte und entfernte nichts.
-    if ($editLock == 1) {
+    # nur lesen (kein Recht zum Bearbeiten oder Sendung zu alt, update_event_after_day/_week):
+    # Ansicht statt Editor, alle Schreibrechte im Template entfernen
+    my $view = !$can_update || $editLock == 1;
+    if ($view) {
         for my $key (keys %{ $params->{allow} }) {
             next if $key =~ /create_download/;
-            delete $params->{allow}->{$key} if $key =~ /^(update|delete|create|assign)/;
+            delete $params->{allow}->{$key} if $key =~ /^(update|delete|create|assign|upload)/;
         }
-        $params->{edit_lock} = 1;
+        $params->{edit_lock} = 1 if $editLock == 1 && $can_update;
+        # Thema und Beschreibung formatiert wie im Programm
+        for my $field ('topic', 'content') {
+            my $text = $params->{$field} // '';
+            $params->{"${field}_html"} = $text eq '' ? ''
+                : ($params->{content_format} // '') eq 'markdown' ? markup::markdown_to_html($text)
+                : markup::creole_to_html(markup::fix_line_ends($text));
+        }
     }
 
     for my $value ('markdown', 'creole') {
@@ -218,8 +218,32 @@ sub show_event {
         $params->{takeover_locked}       = $takeover->{locked};
     }
     $params->{series_page_events} = 1;    # Navigation (series-nav.html): die Sendung gehört zu "Sendungen"
-    return template::process($config, template::check($config, 'edit-event'),
+    return template::process($config, template::check($config, $view ? 'show-event' : 'edit-event'),
         $params);
+}
+
+# darf der Nutzer die Sendung bearbeiten? (Studio, Sendereihe, Redaktion oder update_event_of_others)
+sub can_update_event {
+    my ($request, $params) = @_;
+    return eval {
+        series_events::check_permission($request, {
+            permission => 'update_event_of_series,update_event_of_others',
+            check_for  => [ 'studio', 'user', 'series', 'events' ],
+            uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id'),
+        });
+        1;
+    } ? 1 : 0;
+}
+
+# Lesen: read_event im Studio, die Sendung gehoert zur Sendereihe des Studios.
+# Lesende sehen alles, was zur Sendung gehoert, und aendern nichts.
+sub assert_read_event {
+    my ($config, $request, $params) = @_;
+    my $loc = localization::for_request($config, $request, 'broadcast.po');
+    uac::deny($loc, 'error_read_event') unless uac::allowed($request, 'read_event');
+    uac::deny($loc, 'error_event_not_in_series')
+        unless series_events::is_event_assigned($config, { uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id') });
+    return 1;
 }
 
 # GET broadcast.cgi?action=list&from_date=YYYY-MM-DD[&from_time=HH:MM]&till_date=YYYY-MM-DD[&till_time=HH:MM][&details=1]
@@ -294,17 +318,9 @@ sub get_json {
         AssignError->throw(error => 'event is not assigned to the given series')
             unless series_events::is_event_assigned($config, $src);
     } else {
-        series_events::check_permission(
-            $request,
-            {
-                permission => 'update_event_of_series,update_event_of_others',
-                check_for  => [ 'studio', 'user', 'series', 'events' ],
-                %$src
-            }
-        );
+        # Daten lesen (z. B. Vorlage fuer eine Wiederholung): Leserecht genuegt
+        assert_read_event($config, $request, $src);
     }
-    # nur fuer das Template; die Rechte des Requests nicht veraendern
-    $permissions = { %$permissions, update_event => 1 };
     my $event = series::get_event($config, {%$src});
     unless (defined $event) {
         ParamError->throw(error => "event not found");
@@ -626,16 +642,7 @@ sub get_download_event {
     my $params      = $request->{params}->{checked};
     my $permissions = $request->{permissions};
 
-    series_events::check_permission(
-        $request,
-        {
-            permission => 'update_event_of_series,update_event_of_others',
-            check_for  => [ 'studio', 'user', 'series', 'events' ],
-            uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id')
-        }
-    );
-    # nur fuer das Template; die Rechte des Requests nicht veraendern
-    $permissions = { %$permissions, update_event => 1 };
+    assert_read_event($config, $request, $params);
 
     my $request2 = {
         params => {
@@ -659,9 +666,10 @@ sub get_download_event {
     return $event;
 }
 
-#TODO: replace permission check with download
+# Download-Link zum Mitschnitt anlegen (create_download); die Sendung lesen genuegt sonst
 sub download {
     my ($config, $request) = @_;
+    uac::require_permission($request, 'create_download');
 
     my $event = get_download_event($config, $request);
     my $datetime = $event->{start_datetime};

@@ -221,3 +221,9 @@ msgstr "Redaktion"
 
 msgid "tab_template"
 msgstr "Vorlage"
+
+msgid "label_read_only"
+msgstr "Du kannst diese Sendung lesen, aber nicht bearbeiten."
+
+msgid "button_show_audio_recordings"
+msgstr "Vorproduktionen"

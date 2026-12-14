@@ -215,3 +215,12 @@ msgstr "Members"
 
 msgid "tab_template"
 msgstr "Template"
+
+msgid "label_read_only"
+msgstr "You can read this event but not edit it."
+
+msgid "button_show_audio_recordings"
+msgstr "Pre-productions"
+
+msgid "label_comments"
+msgstr "Comments"

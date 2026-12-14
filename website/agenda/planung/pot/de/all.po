@@ -104,3 +104,9 @@ msgstr "Das Passwort braucht mindestens einen Großbuchstaben."
 
 msgid "error_password_digit"
 msgstr "Das Passwort braucht mindestens eine Ziffer."
+
+msgid "error_read_event"
+msgstr "Keine Berechtigung, Sendungen in diesem Studio zu lesen."
+
+msgid "error_event_not_in_series"
+msgstr "Die Sendung gehört nicht zu dieser Sendereihe im gewählten Studio."

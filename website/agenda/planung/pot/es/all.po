@@ -104,3 +104,9 @@ msgstr "La contraseña necesita al menos una letra mayúscula."
 
 msgid "error_password_digit"
 msgstr "La contraseña necesita al menos un dígito."
+
+msgid "error_read_event"
+msgstr "No tienes permiso para leer programas en este estudio."
+
+msgid "error_event_not_in_series"
+msgstr "El programa no pertenece a esta serie en el estudio elegido."

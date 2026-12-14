@@ -104,3 +104,9 @@ msgstr "The password needs at least one uppercase letter."
 
 msgid "error_password_digit"
 msgstr "The password needs at least one digit."
+
+msgid "error_read_event"
+msgstr "No permission to read events in this studio."
+
+msgid "error_event_not_in_series"
+msgstr "The event does not belong to this series in the selected studio."

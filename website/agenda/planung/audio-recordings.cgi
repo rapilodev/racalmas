@@ -223,11 +223,11 @@ sub show_audio_recording {
             unless defined $params->{$attr};
     }
 
-    series_events::check_permission($request, {
-        permission => 'upload_audio_recordings',
-        check_for  => ['studio','user','events'],
-        uac::set($params,'project_id','studio_id','series_id','event_id'),
-    });
+    # Liste lesen: read_event genuegt (Lesende sehen alles zur Sendung); Hochladen/Loeschen pruefen upload/delete
+    my $loc = localization::for_request($config, $request, 'audio-recordings.po');
+    uac::deny($loc, 'error_read_event') unless uac::allowed($request, 'read_event');
+    uac::deny($loc, 'error_event_not_in_series')
+        unless series_events::is_event_assigned($config, { uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id') });
 
     my ($event, $start, $end) = get_event($config, $request);
     my $now      = time();

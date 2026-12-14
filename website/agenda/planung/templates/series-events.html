@@ -45,7 +45,7 @@
         </TMPL_IF>
         <tr id="event_<TMPL_VAR event_id>" class="<TMPL_IF is_past>past</TMPL_IF><TMPL_IF is_next> next</TMPL_IF>"
             data-event-id="<TMPL_VAR event_id>"
-            <TMPL_IF .allow.update_event>data-href="broadcast.cgi?action=edit&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>&event_id=<TMPL_VAR event_id escape=url>&hide_series=1"</TMPL_IF>
+            <TMPL_IF .allow.read_event>data-href="broadcast.cgi?action=edit&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>&event_id=<TMPL_VAR event_id escape=url>"</TMPL_IF>
         >
             <TMPL_IF .allow.read_image>
             <td class="logo"><img width="33" height="33" class="cover-art" alt="" loading="lazy"

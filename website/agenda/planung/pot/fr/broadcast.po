@@ -224,3 +224,9 @@ msgstr "Rédaction"
 
 msgid "tab_template"
 msgstr "Modèle"
+
+msgid "label_read_only"
+msgstr "Tu peux lire cette émission, mais pas la modifier."
+
+msgid "button_show_audio_recordings"
+msgstr "Préproductions"

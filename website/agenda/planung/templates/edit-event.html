@@ -44,18 +44,6 @@ document.addEventListener("DOMContentLoaded",
     title="<TMPL_VAR .loc.title>"
 >
 
-<TMPL_IF edit_lock>
-<div class="msg warn" role="status"><TMPL_VAR loc.label_edit_lock></div>
-</TMPL_IF>
-
-<!-- Uebernahme (lib/calcms/takeovers.pm): Quelle; nach dem Speichern kein automatischer Abgleich mehr -->
-<TMPL_IF takeover_source_start>
-<div class="msg info" role="status">
-    <TMPL_VAR loc.label_takeover_of> <span class="fmt-datetime"><TMPL_VAR takeover_source_start></span> <TMPL_VAR takeover_source_title>.
-    <TMPL_IF takeover_locked><TMPL_VAR loc.label_takeover_locked><TMPL_ELSE><TMPL_VAR loc.label_takeover_unlocked></TMPL_IF>
-</div>
-</TMPL_IF>
-
 <!-- sidebar -->
 <!-- Seiten der Sendereihe (wie auf allen Seiten der Sendereihe); die Sendung gehört zu "Sendungen" -->
 <TMPL_IF series_id>
@@ -68,6 +56,14 @@ document.addEventListener("DOMContentLoaded",
 <div
     class="container panel scrollable"
 >
+
+    <!-- Uebernahme (lib/calcms/takeovers.pm): Quelle; nach dem Speichern kein automatischer Abgleich mehr -->
+    <TMPL_IF takeover_source_start>
+    <div class="msg info" role="status">
+        <TMPL_VAR loc.label_takeover_of> <span class="fmt-datetime"><TMPL_VAR takeover_source_start></span> <TMPL_VAR takeover_source_title>.
+        <TMPL_IF takeover_locked><TMPL_VAR loc.label_takeover_locked><TMPL_ELSE><TMPL_VAR loc.label_takeover_unlocked></TMPL_IF>
+    </div>
+    </TMPL_IF>
 
     <!-- "Wiederholung uebernehmen" und "Sendereihe aendern": Dialoge (js/edit-event.js) -->
 

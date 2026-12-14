@@ -104,3 +104,9 @@ msgstr "Le mot de passe doit contenir au moins une majuscule."
 
 msgid "error_password_digit"
 msgstr "Le mot de passe doit contenir au moins un chiffre."
+
+msgid "error_read_event"
+msgstr "Pas d’autorisation de lire les émissions de ce studio."
+
+msgid "error_event_not_in_series"
+msgstr "L’émission n’appartient pas à cette série dans le studio choisi."
