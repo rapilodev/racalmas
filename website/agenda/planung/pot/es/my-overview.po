@@ -1,0 +1,124 @@
+# My overview (my-overview.cgi, js/my-overview.js)
+
+msgid "title"
+msgstr "Mi resumen"
+
+msgid "label_hello"
+msgstr "Hola {0}"
+
+msgid "label_no_roles"
+msgstr "Ningún rol en este estudio"
+
+msgid "label_admin_global"
+msgstr "Admin (global)"
+
+msgid "label_admin_project"
+msgstr "Admin del proyecto"
+
+msgid "label_admin_studio"
+msgstr "Admin del estudio"
+
+msgid "label_running"
+msgstr "en emisión"
+
+msgid "label_today"
+msgstr "hoy"
+
+msgid "label_tomorrow"
+msgstr "mañana"
+
+msgid "label_in_days"
+msgstr "en {0} días"
+
+msgid "label_urgent_n"
+msgstr "{0} urgente(s)"
+
+msgid "label_mine"
+msgstr "mi serie"
+
+msgid "label_single_events"
+msgstr "Programas únicos"
+
+msgid "label_level_0"
+msgstr "completo"
+
+msgid "label_level_1"
+msgstr "incompleto"
+
+msgid "label_level_2"
+msgstr "falta algo para la emisión"
+
+msgid "issue_audio_missing"
+msgstr "falta el audio"
+
+msgid "issue_draft"
+msgstr "borrador"
+
+msgid "issue_unpublished"
+msgstr "no publicado"
+
+msgid "issue_no_text"
+msgstr "sin texto"
+
+msgid "issue_no_image"
+msgstr "sin imagen"
+
+msgid "title_my_events"
+msgstr "Mis próximas emisiones"
+
+msgid "label_no_events"
+msgstr "No hay emisiones de tus series en los próximos {0} días."
+
+msgid "title_audio_missing"
+msgstr "Falta el audio"
+
+msgid "hint_audio_missing"
+msgstr "Emisiones pregrabadas para las que puedes subir audio (redacción de la serie o programación), sin audio en el playout y sin subida."
+
+msgid "label_no_audio_missing"
+msgstr "Hay audio para todas las emisiones pregrabadas de los próximos {0} días."
+
+msgid "title_open_schedule"
+msgstr "Fechas planificadas sin emisión"
+
+msgid "label_create_event"
+msgstr "crear emisión"
+
+msgid "label_no_open_schedule"
+msgstr "Todas las fechas planificadas de los próximos {0} días tienen una emisión."
+
+msgid "title_plans_ending"
+msgstr "Los planes terminan"
+
+msgid "hint_plans_ending"
+msgstr "Los últimos planes de este estudio terminan en menos de {0} días. Después no se crean más fechas."
+
+msgid "label_plans_series"
+msgstr "Planes de las series"
+
+msgid "label_plans_timeslots"
+msgstr "Horarios del estudio"
+
+msgid "label_plans_count"
+msgstr "Planes con esta fecha de fin: {0}"
+
+msgid "label_plans_ended"
+msgstr "terminado"
+
+msgid "label_extend"
+msgstr "prolongar"
+
+msgid "title_my_series"
+msgstr "Mis series"
+
+msgid "label_no_next_event"
+msgstr "ninguna emisión próxima"
+
+msgid "label_no_series"
+msgstr "No estás asignado/a a ninguna serie en este estudio."
+
+msgid "hint_getting_started"
+msgstr "Todavía no tienes ningún rol ni ninguna serie en este estudio. Los roles los asignan los admins del estudio o las personas que pueden gestionar miembros."
+
+msgid "label_help"
+msgstr "Ayuda"

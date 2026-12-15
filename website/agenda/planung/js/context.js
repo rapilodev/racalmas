@@ -78,7 +78,7 @@ if (window.Context) throw "stop";
         url(changes, drop = []) {
             const u = new URL(location.href);
             if (drop.some(k => u.searchParams.has(k))) {
-                u.pathname = u.pathname.replace(/[^/]*$/, 'calendar.cgi');
+                u.pathname = u.pathname.replace(/[^/]*$/, 'my-overview.cgi');   // Einstiegsseite (wie index.html)
                 u.search = '';
                 u.hash = '';
             }

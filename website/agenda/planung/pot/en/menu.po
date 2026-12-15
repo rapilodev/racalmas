@@ -84,3 +84,6 @@ msgstr "Admin"
 
 msgid "comments"
 msgstr "Comments"
+
+msgid "my-overview"
+msgstr "My overview"

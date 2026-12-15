@@ -38,6 +38,7 @@ use series_dates();
 use user_settings();
 use project();
 use studios();
+use event_status();
 
 binmode STDOUT, ":utf8";
 
@@ -174,7 +175,7 @@ sub get_items_json {
         project_id studio_id series_id event_id start end
         series_name title user_title episode recurrence_count
         rerun live draft playout archived published
-        upload_status file content_format scheduled error schedule
+        upload_status file content_format scheduled error schedule audio_missing
     );
 
     my $events;
@@ -190,6 +191,9 @@ sub get_items_json {
         ActionError->throw(error => "invalid action");
     }
 
+    # Audio fehlt (vorproduziert, kommend, nicht im Playout): Regel nur in event_status.pm
+    my $now = time::time_to_datetime();
+    $_->{audio_missing} = event_status::audio_missing($_, $now) || undef for @$events;
     my @items = map {
         my $e = $_;
         $e->{project_id} //= $params->{project_id};

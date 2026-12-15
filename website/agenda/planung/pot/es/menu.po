@@ -84,3 +84,6 @@ msgstr "Administración"
 
 msgid "comments"
 msgstr "Comentarios"
+
+msgid "my-overview"
+msgstr "Mi resumen"

@@ -1,0 +1,16 @@
+<link href="css/my-overview.css" rel="preload" as="style" onload="this.rel='stylesheet'">
+<script src="js/my-overview.js" type="text/javascript" defer></script>
+
+<!-- Meine Uebersicht (my-overview.cgi): Einstiegsseite mit den Dingen des angemeldeten Nutzers im gewaehlten Studio.
+     Den Inhalt baut js/my-overview.js aus dem JSON (my-overview.cgi?action=list); jeder Teil nur mit dem Recht dazu. -->
+<main id="content"
+    data-js-init="calcms.init_my_overview"
+    title="<TMPL_VAR .loc.title>"
+>
+<div class="container scrollable">
+    <div id="my_overview" class="my-overview loading"></div>
+</div>
+
+</main>
+</body>
+</html>

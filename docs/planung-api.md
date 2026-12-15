@@ -72,7 +72,7 @@ change data.
 | `assign-series.cgi` | `get` | page: assign a series of another studio |
 | | **POST** `assign_series`, `unassign_series` | `series_id` |
 | `audio-recordings.cgi` | `show` | `series_id`, `event_id` |
-| | **POST** `upload` | `series_id`, `event_id`, `upload` (file) |
+| | **POST** `upload` | `series_id`, `event_id`, `upload` (file); `upload_audio_recordings` and editorial team of the series or `update_event_of_others` (`series::can_user_upload_audio`) |
 | | **POST** `delete` | `series_id`, `event_id`, `path` |
 | `broadcast.cgi` | `edit` | `series_id`, `event_id` |
 | | `show_new_event`, `show_new_event_from_schedule` | `series_id`, `start`, `duration` |
@@ -101,9 +101,10 @@ change data.
 | | **POST** `delete` | `filename` |
 | `image-upload.cgi` | `show` | – |
 | | **POST** `upload`, `delete` | `upload` (file), `name`, `description`, `licence` |
-| `list-events.cgi` | `list`, `search` | `series_id` or `search` |
+| `list-events.cgi` | `list`, `search` | `series_id` or `search`; events carry `audio_missing` (rule in `event_status.pm`) |
 | `localization.cgi` | – | `usecase` |
 | `logout.cgi` | – | ends the session |
+| `my-overview.cgi` | – (page), `list` | start page of the user (replaces `index.html`): `user`, `project`, `studio`, `days` (7), `urgent_days` (3) and, per permission, `series` (`read_series`), `events` (`read_event`), `audio` (may upload audio: `upload_audio_recordings` and editorial team of the series or `update_event_of_others`, `series::upload_audio_scope`), `schedule` (`create_event_from_schedule`), `plans.series` (`update_schedule`), `plans.timeslots` (`update_studio_timeslot_schedule`), `plan_days` (28); data from `user_overview.pm` |
 | `notify-events.cgi` | `list` | `next_days` |
 | | **POST** `send` | `series_id`, `event_id`, `user_ids`, `subject`, `content`, `copy_me` |
 | `permissions.cgi` | – | permissions of the user in the context |

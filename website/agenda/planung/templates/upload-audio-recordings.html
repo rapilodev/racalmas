@@ -58,7 +58,7 @@
     <TMPL_VAR event.excerpt>
     </div>
 
-    <TMPL_IF .allow.upload_audio_recordings>
+    <TMPL_IF .can_upload>
     <TMPL_UNLESS isOver>
     <div id="progress">
         <div><TMPL_VAR loc.upload_start></div>

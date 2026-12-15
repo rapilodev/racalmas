@@ -63,7 +63,7 @@ function playoutBadge(r) {
     if (e.schedule || r.flag('live')) return '';
     if (r.flag('playout')) return badge(T('label_playout_ok'), 'badge-ok', e.file ? `${T('label_playout')}: ${e.file}` : '');
     if (e.upload_status) return badge(T(e.upload_status === 'uploaded' ? 'label_uploaded' : 'label_upload_processing'), '', e.upload_status);
-    return r.past ? '' : badge(T('label_playout_missing'), 'badge-danger');
+    return r.noPlayout ? badge(T('label_playout_missing'), 'badge-danger') : '';
 }
 
 function rowData(e, now) {
@@ -89,8 +89,8 @@ function rowData(e, now) {
     const row = { e, a, b, flag, past, cls, id, title, start: e.start || '' };
     // für die Filter
     row.planned = !!e.schedule;
-    // noch nichts für das Playout: weder geladen noch hochgeladen (vorproduziert, kommend)
-    row.noPlayout = !e.schedule && !past && !flag('live') && !flag('playout') && !e.upload_status;
+    // noch nichts für das Playout: weder geladen noch hochgeladen (vorproduziert, kommend); Regel im Server (event_status.pm)
+    row.noPlayout = !e.schedule && flag('audio_missing');
     // Suchtext: sichtbare Texte der Zeile
     row.text = [a.date, a.time, b.time, e.series_name, title, e.episode].join(' ').toLowerCase();
     return row;

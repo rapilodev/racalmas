@@ -79,6 +79,9 @@ sub upload_recording {
         check_for  => ['studio','user','events'],
         uac::set($params,'project_id','studio_id','series_id','event_id'),
     });
+    # nur Redaktion der Sendereihe oder Planung (series::can_user_upload_audio)
+    uac::deny(localization::for_request($config, $request, 'audio-recordings.po'), 'error_upload_not_allowed')
+        unless series::can_user_upload_audio($request, { uac::set($params, 'project_id', 'studio_id', 'series_id') });
 
     local $config->{access}->{write} = 1;
     ParamError->throw(error => 'Could not get file handle') unless defined $fh;
@@ -263,6 +266,8 @@ sub show_audio_recording {
 
     $params->{event}            = $event;
     $params->{audio_recordings} = $audioRecordings;
+    # Hochladen nur fuer Redaktion der Sendereihe oder Planung (wie upload_recording)
+    $params->{can_upload} = series::can_user_upload_audio($request, { uac::set($params, 'project_id', 'studio_id', 'series_id') }) ? 1 : 0;
     return $params;
 }
 

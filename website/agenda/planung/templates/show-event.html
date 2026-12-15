@@ -1,0 +1,135 @@
+<!-- Sendung lesen: ohne Recht zum Bearbeiten oder wenn die Sendung zu alt zum Bearbeiten ist (broadcast.cgi show_event).
+     Lesende sehen alles, was zur Sendung gehört, und ändern nichts. Neue Felder im Editor (edit-event.html) auch hier zeigen.
+     Seitenkopf (html/head/body) kommt aus event-header.html -->
+<link href="css/event.css" rel="preload" as="style" onload="this.rel='stylesheet'">
+<link href="css/comment.css" rel="preload" as="style" onload="this.rel='stylesheet'">
+
+<script src="js/comment.js" type="text/javascript" defer></script>
+<script src="js/show-event.js" type="text/javascript" defer></script>
+
+<main id="content"
+    data-js-init="calcms.init_show_event"
+    data-event-id="<TMPL_VAR event_id>"
+    title="<TMPL_VAR .loc.title>"
+>
+
+<!-- Seiten der Sendereihe (wie im Editor); die Sendung gehört zu "Sendungen" -->
+<TMPL_IF series_id>
+<div class="sidebar nav">
+    <TMPL_INCLUDE series-nav.html>
+</div>
+</TMPL_IF>
+
+<div class="container panel scrollable">
+<TMPL_IF edit_lock>
+<div class="msg warn" role="status"><TMPL_VAR loc.label_edit_lock></div>
+<TMPL_ELSE>
+<div class="msg info" role="status"><TMPL_VAR loc.label_read_only></div>
+</TMPL_IF>
+
+<TMPL_IF takeover_source_start>
+<div class="msg info" role="status">
+    <TMPL_VAR loc.label_takeover_of> <span class="fmt-datetime"><TMPL_VAR takeover_source_start></span> <TMPL_VAR takeover_source_title>.
+    <TMPL_IF takeover_locked><TMPL_VAR loc.label_takeover_locked><TMPL_ELSE><TMPL_VAR loc.label_takeover_unlocked></TMPL_IF>
+</div>
+</TMPL_IF>
+
+<article class="event-view">
+    <header class="event-view-head">
+        <div class="event-view-title">
+            <div class="event-view-series">
+                <TMPL_IF has_single_events><TMPL_VAR .loc.single_event><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF>
+            </div>
+            <h2>
+                <TMPL_VAR title>
+                <TMPL_IF user_title><span class="user-title"><TMPL_VAR user_title></span></TMPL_IF>
+                <TMPL_UNLESS has_single_events><TMPL_IF episode><span class="episode">#<TMPL_VAR episode></span></TMPL_IF></TMPL_UNLESS>
+            </h2>
+            <div class="event-view-when">
+                <TMPL_VAR weekday_short_name>, <TMPL_VAR start_date_name>, <TMPL_VAR start_time> – <TMPL_VAR end_time>
+                <TMPL_IF duration><span class="duration">(<TMPL_VAR duration> min)</span></TMPL_IF>
+            </div>
+            <div class="badges">
+                <TMPL_IF live><span class="badge badge-accent"><TMPL_VAR .loc.label_live></span></TMPL_IF>
+                <TMPL_IF published><span class="badge badge-ok"><TMPL_VAR .loc.label_published></span></TMPL_IF>
+                <TMPL_IF playout><span class="badge" <TMPL_IF path>title="<TMPL_VAR path>"</TMPL_IF>><TMPL_VAR .loc.label_playout></span></TMPL_IF>
+                <TMPL_IF archived><span class="badge"><TMPL_VAR .loc.label_archived></span></TMPL_IF>
+                <TMPL_IF rerun><span class="badge"><TMPL_VAR .loc.label_rerun></span></TMPL_IF>
+                <TMPL_IF draft><span class="badge badge-warn"><TMPL_VAR .loc.label_draft></span></TMPL_IF>
+            </div>
+        </div>
+        <TMPL_IF .allow.read_image><TMPL_IF image>
+        <img class="cover-art" alt="" title="<TMPL_VAR image>"
+            src="show-image.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&filename=<TMPL_VAR image escape=url>&type=thumbs">
+        </TMPL_IF></TMPL_IF>
+    </header>
+
+    <dl class="event-view-fields">
+        <TMPL_IF excerpt>
+        <dt><TMPL_VAR .loc.label_excerpt></dt>
+        <dd class="excerpt"><TMPL_VAR excerpt></dd>
+        </TMPL_IF>
+        <TMPL_IF user_excerpt>
+        <dt><TMPL_VAR .loc.label_excerpt_extension></dt>
+        <dd class="excerpt"><TMPL_VAR user_excerpt></dd>
+        </TMPL_IF>
+        <TMPL_IF topic_html>
+        <dt><TMPL_VAR .loc.label_topics></dt>
+        <dd class="rich"><TMPL_VAR topic_html escape=none></dd>
+        </TMPL_IF>
+        <TMPL_IF content_html>
+        <dt><TMPL_VAR .loc.label_description></dt>
+        <dd class="rich"><TMPL_VAR content_html escape=none></dd>
+        </TMPL_IF>
+        <TMPL_IF podcast_url>
+        <dt><TMPL_VAR .loc.label_podcast_url></dt>
+        <dd><a href="<TMPL_VAR podcast_url>" target="_blank" rel="noopener"><TMPL_VAR podcast_url></a></dd>
+        </TMPL_IF>
+        <TMPL_IF archive_url>
+        <dt><TMPL_VAR .loc.label_archive_url></dt>
+        <dd><a href="<TMPL_VAR archive_url>" target="_blank" rel="noopener"><TMPL_VAR archive_url></a></dd>
+        </TMPL_IF>
+        <TMPL_IF series_user_names>
+        <dt><TMPL_VAR .loc.tab_members></dt>
+        <dd><TMPL_LOOP series_users><span class="badge badge-muted"><TMPL_IF full_name><TMPL_VAR full_name><TMPL_ELSE><TMPL_VAR name></TMPL_IF></span> </TMPL_LOOP></dd>
+        </TMPL_IF>
+    </dl>
+
+    <!-- Rohtexte für "In Zwischenablage kopieren" -->
+    <template id="event-texts"><TMPL_VAR excerpt>
+<TMPL_VAR user_excerpt>
+<TMPL_VAR topic>
+
+<TMPL_VAR content></template>
+
+    <div class="event" id="event_<TMPL_VAR event_id>_comments" hidden></div>
+</article>
+</div>
+
+<!-- Aktionen: nur lesen, nichts ändern -->
+<div class="sidebar action">
+    <a class="button text" href="/programm/sendung/<TMPL_VAR event_id escape=url>.html" target="_blank" rel="noopener"
+    ><sprite-icon name="open"></sprite-icon><TMPL_VAR .loc.button_show_event></a>
+    <a class="button text" href="event-history.cgi?action=show&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>&event_id=<TMPL_VAR event_id escape=url>"
+    ><sprite-icon name="history"></sprite-icon><TMPL_VAR .loc.button_show_changes></a>
+    <a class="button text" href="audio-recordings.cgi?action=show&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>&event_id=<TMPL_VAR event_id escape=url>"
+    ><sprite-icon name="play"></sprite-icon><TMPL_VAR .loc.button_show_audio_recordings></a>
+    <TMPL_IF is_over><TMPL_IF .allow.create_download>
+    <a class="button text" href="broadcast.cgi?action=download&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>&event_id=<TMPL_VAR event_id escape=url>"
+    ><sprite-icon name="download"></sprite-icon><TMPL_VAR .loc.button_download></a>
+    </TMPL_IF></TMPL_IF>
+    <button class="text show-comments" hidden><sprite-icon name="comment"></sprite-icon><TMPL_VAR .loc.label_comments></button>
+    <button class="text copy-texts"><sprite-icon name="copy"></sprite-icon><TMPL_VAR loc.button_copy_to_clipboard></button>
+
+    <TMPL_IF download>
+        <div class="panel"><TMPL_VAR download escape=none></div>
+    </TMPL_IF>
+
+    <TMPL_IF modified_at>
+        <div class="hint modified"><TMPL_VAR .loc.label_modified_at> <span class="fmt-datetime"><TMPL_VAR modified_at></span> <TMPL_VAR .loc.label_modified_by> <TMPL_VAR modified_by></div>
+    </TMPL_IF>
+</div>
+
+</main>
+</body>
+</html>

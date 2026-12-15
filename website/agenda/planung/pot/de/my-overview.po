@@ -1,0 +1,124 @@
+# Meine Übersicht (my-overview.cgi, js/my-overview.js)
+
+msgid "title"
+msgstr "Meine Übersicht"
+
+msgid "label_hello"
+msgstr "Hallo {0}"
+
+msgid "label_no_roles"
+msgstr "Keine Rolle in diesem Studio"
+
+msgid "label_admin_global"
+msgstr "Admin (global)"
+
+msgid "label_admin_project"
+msgstr "Admin des Projekts"
+
+msgid "label_admin_studio"
+msgstr "Admin des Studios"
+
+msgid "label_running"
+msgstr "läuft gerade"
+
+msgid "label_today"
+msgstr "heute"
+
+msgid "label_tomorrow"
+msgstr "morgen"
+
+msgid "label_in_days"
+msgstr "in {0} Tagen"
+
+msgid "label_urgent_n"
+msgstr "{0} dringend"
+
+msgid "label_mine"
+msgstr "meine Sendereihe"
+
+msgid "label_single_events"
+msgstr "Einzelsendungen"
+
+msgid "label_level_0"
+msgstr "vollständig"
+
+msgid "label_level_1"
+msgstr "unvollständig"
+
+msgid "label_level_2"
+msgstr "für die Sendung fehlt etwas"
+
+msgid "issue_audio_missing"
+msgstr "Audio fehlt"
+
+msgid "issue_draft"
+msgstr "Entwurf"
+
+msgid "issue_unpublished"
+msgstr "nicht veröffentlicht"
+
+msgid "issue_no_text"
+msgstr "kein Text"
+
+msgid "issue_no_image"
+msgstr "kein Bild"
+
+msgid "title_my_events"
+msgstr "Meine nächsten Sendungen"
+
+msgid "label_no_events"
+msgstr "Keine Sendungen deiner Sendereihen in den nächsten {0} Tagen."
+
+msgid "title_audio_missing"
+msgstr "Audio fehlt"
+
+msgid "hint_audio_missing"
+msgstr "Vorproduzierte Sendungen, für die du Audio hochladen darfst (Redaktion der Sendereihe oder Planung), ohne Audio im Playout und ohne Upload."
+
+msgid "label_no_audio_missing"
+msgstr "Für alle vorproduzierten Sendungen der nächsten {0} Tage ist Audio da."
+
+msgid "title_open_schedule"
+msgstr "Plantermine ohne Sendung"
+
+msgid "label_create_event"
+msgstr "Sendung anlegen"
+
+msgid "label_no_open_schedule"
+msgstr "Für alle Plantermine der nächsten {0} Tage gibt es eine Sendung."
+
+msgid "title_plans_ending"
+msgstr "Pläne laufen aus"
+
+msgid "hint_plans_ending"
+msgstr "Die letzten Pläne dieses Studios enden in weniger als {0} Tagen. Danach entstehen keine Termine mehr."
+
+msgid "label_plans_series"
+msgstr "Sendepläne"
+
+msgid "label_plans_timeslots"
+msgstr "Studiozeiten"
+
+msgid "label_plans_count"
+msgstr "Pläne mit diesem Enddatum: {0}"
+
+msgid "label_plans_ended"
+msgstr "abgelaufen"
+
+msgid "label_extend"
+msgstr "verlängern"
+
+msgid "title_my_series"
+msgstr "Meine Sendereihen"
+
+msgid "label_no_next_event"
+msgstr "keine kommende Sendung"
+
+msgid "label_no_series"
+msgstr "Du bist in diesem Studio keiner Sendereihe zugeordnet."
+
+msgid "hint_getting_started"
+msgstr "Du hast in diesem Studio noch keine Rolle und keine Sendereihe. Rollen vergeben die Admins des Studios oder Nutzer mit dem Recht, Mitglieder zu verwalten."
+
+msgid "label_help"
+msgstr "Hilfe"

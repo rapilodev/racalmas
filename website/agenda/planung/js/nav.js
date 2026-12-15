@@ -3,6 +3,7 @@ if (window.Nav) throw "stop";
 window.Nav = (function () {
   // controller (file name) -> data-nav key of the menu entry
   const MAP = {
+    'my-overview':'my-overview',
     'calendar':'calendar','calendar-content':'calendar',
     'series':'series','series-schedule':'series','series-members':'series',
     'list-events':'series','broadcast':'series','event-history':'series',

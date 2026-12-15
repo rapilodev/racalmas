@@ -1,0 +1,124 @@
+# My overview (my-overview.cgi, js/my-overview.js)
+
+msgid "title"
+msgstr "Mon aperçu"
+
+msgid "label_hello"
+msgstr "Bonjour {0}"
+
+msgid "label_no_roles"
+msgstr "Aucun rôle dans ce studio"
+
+msgid "label_admin_global"
+msgstr "Admin (global)"
+
+msgid "label_admin_project"
+msgstr "Admin du projet"
+
+msgid "label_admin_studio"
+msgstr "Admin du studio"
+
+msgid "label_running"
+msgstr "en cours"
+
+msgid "label_today"
+msgstr "aujourd’hui"
+
+msgid "label_tomorrow"
+msgstr "demain"
+
+msgid "label_in_days"
+msgstr "dans {0} jours"
+
+msgid "label_urgent_n"
+msgstr "{0} urgent(s)"
+
+msgid "label_mine"
+msgstr "ma série"
+
+msgid "label_single_events"
+msgstr "Émissions uniques"
+
+msgid "label_level_0"
+msgstr "complète"
+
+msgid "label_level_1"
+msgstr "incomplète"
+
+msgid "label_level_2"
+msgstr "il manque quelque chose pour la diffusion"
+
+msgid "issue_audio_missing"
+msgstr "audio manquant"
+
+msgid "issue_draft"
+msgstr "brouillon"
+
+msgid "issue_unpublished"
+msgstr "non publiée"
+
+msgid "issue_no_text"
+msgstr "pas de texte"
+
+msgid "issue_no_image"
+msgstr "pas d’image"
+
+msgid "title_my_events"
+msgstr "Mes prochaines émissions"
+
+msgid "label_no_events"
+msgstr "Aucune émission de tes séries dans les {0} prochains jours."
+
+msgid "title_audio_missing"
+msgstr "Audio manquant"
+
+msgid "hint_audio_missing"
+msgstr "Émissions préenregistrées pour lesquelles tu peux envoyer l’audio (rédaction de la série ou programmation), sans audio dans le playout et sans envoi."
+
+msgid "label_no_audio_missing"
+msgstr "L’audio est disponible pour toutes les émissions préenregistrées des {0} prochains jours."
+
+msgid "title_open_schedule"
+msgstr "Créneaux planifiés sans émission"
+
+msgid "label_create_event"
+msgstr "créer l’émission"
+
+msgid "label_no_open_schedule"
+msgstr "Tous les créneaux planifiés des {0} prochains jours ont une émission."
+
+msgid "title_plans_ending"
+msgstr "Les plannings se terminent"
+
+msgid "hint_plans_ending"
+msgstr "Les derniers plannings de ce studio se terminent dans moins de {0} jours. Ensuite, plus aucun créneau n’est créé."
+
+msgid "label_plans_series"
+msgstr "Plannings des séries"
+
+msgid "label_plans_timeslots"
+msgstr "Créneaux du studio"
+
+msgid "label_plans_count"
+msgstr "Plannings avec cette date de fin : {0}"
+
+msgid "label_plans_ended"
+msgstr "terminé"
+
+msgid "label_extend"
+msgstr "prolonger"
+
+msgid "title_my_series"
+msgstr "Mes séries"
+
+msgid "label_no_next_event"
+msgstr "aucune émission à venir"
+
+msgid "label_no_series"
+msgstr "Tu n’es affecté·e à aucune série dans ce studio."
+
+msgid "hint_getting_started"
+msgstr "Tu n’as encore aucun rôle ni aucune série dans ce studio. Les rôles sont attribués par les admins du studio ou par les personnes autorisées à gérer les membres."
+
+msgid "label_help"
+msgstr "Aide"

@@ -210,3 +210,11 @@ function diffMinutes(from, till){
     if (!a || !b) return null;
     return Math.round((b - a) / 60000);
 }
+
+// Kalendertage von from bis till (nur das Datum zählt, sommerzeitsicher), null bei ungültigen Werten
+function diffDays(from, till){
+    const a = toDate(from), b = toDate(till);
+    if (!a || !b) return null;
+    const day = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+    return Math.round((day(b) - day(a)) / 864e5);
+}

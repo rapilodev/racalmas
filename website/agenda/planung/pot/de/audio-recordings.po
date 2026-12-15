@@ -69,3 +69,6 @@ msgstr "letzte Änderung"
 
 msgid "label_file_deleted"
 msgstr "Datei gelöscht"
+
+msgid "error_upload_not_allowed"
+msgstr "Audio hochladen dürfen nur die Redaktion der Sendereihe und die Programmplanung."

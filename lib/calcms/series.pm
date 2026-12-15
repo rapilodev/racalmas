@@ -16,7 +16,7 @@ our @EXPORT_OK = qw(
   get_images
   assign_event unassign_event
   add_series_ids_to_events
-  can_user_update_events can_user_create_events
+  can_user_update_events can_user_create_events update_events_scope upload_audio_scope can_user_upload_audio
   is_series_assigned_to_user is_event_assigned_to_user
   update_recurring_events update_recurring_event
 );
@@ -902,11 +902,36 @@ sub can_user_update_events ($$) {
     };
     ParamError->throw(error => "can_user_update_events: missing user") unless defined $request->{user};
 
-    return 1 if (defined $permissions->{update_event_of_others}) && ($permissions->{update_event_of_others} eq '1');
-    return 1 if (defined $permissions->{is_admin})               && ($permissions->{is_admin} eq '1');
-    return 0 if $permissions->{update_event_of_series} ne '1';
+    my $scope = update_events_scope($permissions);
+    return 1 if $scope eq 'all';
+    return 0 if $scope eq 'none';
 
     return is_series_assigned_to_user($request, $options);
+}
+
+# Reichweite von "Sendungen bearbeiten" (ohne Datenbank):
+#   all  = alle Sendereihen des Studios (update_event_of_others, Admins; Planung)
+#   own  = nur Sendereihen, in deren Redaktion der Nutzer ist (update_event_of_series)
+#   none = keine
+sub update_events_scope($) {
+    my ($permissions) = @_;
+    return 'all' if ($permissions->{update_event_of_others} // '') eq '1' || ($permissions->{is_admin} // '') eq '1';
+    return 'own' if ($permissions->{update_event_of_series} // '') eq '1';
+    return 'none';
+}
+
+# Audio zu einer Sendung hochladen: Recht upload_audio_recordings und die Sendungen der Sendereihe bearbeiten duerfen
+# (Redaktion der Sendereihe oder Planung). Reichweite wie update_events_scope, ohne Recht 'none'.
+sub upload_audio_scope($) {
+    my ($permissions) = @_;
+    return 'none' unless ($permissions->{upload_audio_recordings} // '') eq '1';
+    return update_events_scope($permissions);
+}
+
+sub can_user_upload_audio ($$) {
+    my ($request, $options) = @_;
+    return 0 if upload_audio_scope($request->{permissions}) eq 'none';
+    return can_user_update_events($request, $options);
 }
 
 # check if user allowed to create series events
@@ -1175,5 +1200,3 @@ sub update_recurring_event($$) {
 
 #do not delete last line!
 1;
-
-

@@ -823,12 +823,13 @@ sub set_template_permissions ($$) {
         $params->{allow}->{$usecase} = 1 if ($permissions->{$usecase} // '') eq '1';
     }
     my $allow = $params->{allow} //= {};
+    $allow->{menu_my_overview}   = 1 if $allow->{read_series};
     $allow->{menu_calendar}      = 1 if $allow->{read_series};
     $allow->{menu_create_events} = 1 if $allow->{create_event_from_schedule} && $allow->{assign_series_events} && $allow->{read_event};
     $allow->{menu_notify}        = 1 if $allow->{read_event} && $allow->{notify_events};
 
     my $any = sub { scalar grep { $allow->{$_} } @_ };
-    $allow->{menu_group_program}   = 1 if $any->(qw(menu_calendar read_series read_comment menu_create_events menu_notify));
+    $allow->{menu_group_program}   = 1 if $any->(qw(menu_my_overview menu_calendar read_series read_comment menu_create_events menu_notify));
     $allow->{menu_group_operation} = 1 if $any->(qw(read_studio_timeslot_schedule read_schedule read_playout));
     # Stammdaten von Projekten und Studios sowie die globalen Hilfetexte: nur globale Admins
     if ($allow->{is_global_admin}) { $allow->{$_} = 1 for qw(create_project create_studio edit_help_texts) }

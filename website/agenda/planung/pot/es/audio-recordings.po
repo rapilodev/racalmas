@@ -69,3 +69,6 @@ msgstr "Última modificación"
 
 msgid "label_file_deleted"
 msgstr "Archivo eliminado"
+
+msgid "error_upload_not_allowed"
+msgstr "Solo la redacción de la serie y la programación pueden subir audio."
