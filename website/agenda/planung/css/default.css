@@ -570,6 +570,7 @@ html.nav-collapsed #nav-collapse sprite-icon { transform: rotate(180deg); }
     background: color-mix(in srgb, var(--c-accent) 16%, transparent);
     box-shadow: inset 3px 0 0 var(--c-accent);
     cursor: default;
+    border-radius:0;
 }
 .sidebar button.delete, .sidebar a.button.delete { margin-top: var(--space-xl); }
 .toggle-rotate svg { transition: transform var(--transition-standard); transform-origin: 50% 50%; }
@@ -646,7 +647,6 @@ table.list tr.group-row:hover { background: none; }
     border-radius: var(--radius-md);
     color: var(--c-text);
     background: var(--c-info-soft);
-    border-left: 4px solid var(--c-info);
 }
 .msg.ok, #content div.ok { background: var(--c-ok-soft);     border-left-color: var(--c-ok); }
 .msg.warn, #content div.warn { background: var(--c-warn-soft);   border-left-color: var(--c-warn); }
