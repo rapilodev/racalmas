@@ -232,6 +232,16 @@ html.nav-collapsed { --nav-w: var(--nav-collapsed-width); }
 #content.cal-colors .work { background-color: var(--cal-work); }
 #content.cal-colors .play { background-color: var(--cal-play); }
 #content.cal-colors :is(.event, .draft, .schedule, .work, .play):hover { filter: var(--cal-hover); }
+/* Mauszeiger: nur auf Einträgen, die der Nutzer anwählen darf (Klassen can-* an main#content setzt
+   markCalendarActions in js/calendar-tools.js mit denselben Prüfungen wie die Klick-Handler) */
+#content.cal-colors .event, #content.cal-colors .schedule, #content.cal-colors .grid, #content.cal-colors .work { cursor: default; }
+#content.cal-colors.can-open-event .event { cursor: pointer; }
+#content.cal-colors .event.no_series { cursor: default; }
+#content.cal-colors.can-assign-event .event.no_series { cursor: pointer; }
+#content.cal-colors.can-edit-schedule .schedule { cursor: context-menu; }    /* nur Rechtsklick: Ausnahme im Sendeplan */
+#content.cal-colors.can-create-from-schedule .schedule { cursor: pointer; }
+#content.cal-colors.can-free-slot .grid { cursor: copy; }
+#content.cal-colors.can-worktime .work { cursor: pointer; }
 
 /* 2. FONTS -------------------------------------------------------------- */
 @font-face {

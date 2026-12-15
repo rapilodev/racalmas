@@ -34,7 +34,7 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
     & .it {
         position: absolute; left: 0; width: 100%; box-sizing: border-box; overflow: hidden;
         margin: 0; padding: .2rem .35rem; font-size: .8rem; font-weight: normal; line-height: 1.2; text-align: left;
-        border-radius: var(--radius-md); border-top: 1px solid var(--c-surface); cursor: pointer; pointer-events: auto;
+        border-radius: var(--radius-md); border-top: 1px solid var(--c-surface); pointer-events: auto;
         transition: box-shadow .15s;
     }
     & .it:not(.grid) { color: var(--cal-text); }
@@ -51,7 +51,9 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
     & .it .badge { margin: .1rem .2rem 0 0; padding: .05rem .4rem; font-size: var(--fs-xs); line-height: 1.3; }
     & .ag-card .badge { margin: 0; }
     & .it.grid { z-index: 1; }
-    & .grid { cursor: copy; background: repeating-linear-gradient(45deg, var(--cal-grid-a), var(--cal-grid-a) .5rem, var(--cal-grid-b) .5rem, var(--cal-grid-b) 1rem); }
+    & .grid { background: repeating-linear-gradient(45deg, var(--cal-grid-a), var(--cal-grid-a) .5rem, var(--cal-grid-b) .5rem, var(--cal-grid-b) 1rem); }
+    /* Mauszeiger je Recht: css/default.css (Kalenderfarben); Playout öffnet immer den Dialog */
+    & .play { cursor: pointer; }
     & .it.play { z-index: 2; left: auto; right: 0; width: 12px; padding: 0; border-radius: var(--radius-sm); transition: width .1s; }
     & .it.play:hover { width: 16px; filter: var(--cal-hover); box-shadow: var(--shadow-hover); }
     & .it.work { z-index: 3; width: 12px; padding: 0; font-size: .7rem; writing-mode: vertical-rl; }
@@ -67,7 +69,7 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
     & .ag-head h2 { margin: 0; font-size: 1.3rem; }
     & .ag-slots { display: flex; flex-wrap: wrap; gap: .5rem; }
     & .ag-slots .grid { position: static; width: auto; color: var(--c-text); padding: .3rem .8rem; }
-    & .ag-card { display: flex; gap: 1rem; margin: 0 0 .6rem; padding: .8rem 1rem; border-radius: var(--radius-lg); color: var(--cal-text); cursor: pointer; }
+    & .ag-card { display: flex; gap: 1rem; margin: 0 0 .6rem; padding: .8rem 1rem; border-radius: var(--radius-lg); color: var(--cal-text); }
     & .ag-card.schedule { border: 2px dashed color-mix(in srgb, currentColor 25%, transparent); }
     & .ag-card.error { box-shadow: inset 0 0 0 3px var(--c-danger); }
     & .ag-card:hover { box-shadow: var(--shadow-hover); }

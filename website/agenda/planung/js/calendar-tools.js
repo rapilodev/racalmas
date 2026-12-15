@@ -13,8 +13,28 @@ function setColors() {
 }
 
 
+/* Was ein Klick auf einen Eintrag (Kalender und Sendungsliste) auslösen darf. Dieselben Prüfungen steuern die
+   Handler unten und den Mauszeiger: markCalendarActions setzt je erlaubter Aktion eine Klasse can-* an
+   main#content (Regeln in css/default.css, Abschnitt Kalenderfarben); ohne Recht bleibt der normale Mauszeiger. */
+var CALENDAR_ACTIONS = {
+    // Sendung öffnen: broadcast.cgi?action=edit zeigt mit Schreibrecht den Editor, mit read_event die Ansicht
+    'open-event':           () => Context.can('read_event') || Context.can('update_event_of_series') || Context.can('update_event_of_others'),
+    'assign-event':         () => Context.can('assign_series_events'),
+    'create-from-schedule': () => Context.can('create_event_from_schedule'),
+    'edit-schedule':        () => Context.can('update_schedule'),
+    'free-slot':            () => Context.can('create_event') || Context.can('update_schedule'),
+    'worktime':             () => Context.can('read_schedule'),
+};
+function canCalendarAction(name) { return !!CALENDAR_ACTIONS[name]?.(); }
+function markCalendarActions() {
+    const content = document.getElementById('content');
+    if (!content) return;
+    for (const name in CALENDAR_ACTIONS) content.classList.toggle('can-' + name, canCalendarAction(name));
+}
+
 function setup_actions() {
     calcms.loadCalendarLoc();      // Texte der gemeinsamen Dialoge (calendar.po), auch auf der Kalenderliste
+    markCalendarActions();
     var base = $('#event_list, #calendar').first();
 
     base.off().on("mousedown", ".event", function(e) {
@@ -31,7 +51,7 @@ function setup_actions() {
     });
     base.on("mousedown", ".work", function(e) {
         handleWorktime($(this).attr("id"), e, $(this).attr("start"));
-    });
+    });    
 }
 
 function handleEvent(id, event) {
@@ -39,7 +59,7 @@ function handleEvent(id, event) {
     if (project_id < 0 || studio_id < 0 || series_id < 0 || event_id < 0) {
         return;
     }
-    if (!(Context.can('update_event_of_series') || Context.can('update_event_of_others'))) return;
+    if (!canCalendarAction('open-event')) return;
     var params = new URLSearchParams({ project_id, studio_id, series_id, event_id, action: 'edit' });
     var url = 'broadcast.cgi?' + params.toString();
     // linke Taste (mit Strg/⌘: neuer Tab) und mittlere Taste
@@ -49,7 +69,7 @@ function handleEvent(id, event) {
 function handleUnassignedEvent(id) {
     const [, project_id, studio_id, series_id, event_id] = id.split('_');
     if (checkStudio() == 0 || project_id < 0 || event_id < 0) return;
-    if (!Context.can('assign_series_events')) return;
+    if (!canCalendarAction('assign-event')) return;
     show_not_assigned_to_series_dialog(project_id, studio_id, event_id);
 }
 
@@ -59,13 +79,13 @@ function handleSchedule(id, start_date, event) {
         return;
     }
     if (event.which == 1) {
-        if (!Context.can('create_event_from_schedule')) return;
-        var params = new URLSearchParams({ action: "show_new_event_from_schedule", project_id, studio_id, series_id, start: start_date });
+        if (!canCalendarAction('create-from-schedule')) return;
+        var params = new URLSearchParams({ action: "show_new_event_from_schedule", project_id, studio_id, series_id, start_date });
         var url = "broadcast.cgi?" + params.toString();
         loadUrl(url, event);
     }
     if (event.which == 3) {
-        if (!Context.can('update_schedule')) return;
+        if (!canCalendarAction('edit-schedule')) return;
         // Planung der Sendereihe: Dialog "Sendeplan hinzufügen" mit Ausnahme für diesen Termin
         var params = new URLSearchParams({ project_id, studio_id, series_id, start: start_date, exclude: 1, show_hint_to_add_schedule: 1 });
         var url = "series-schedule.cgi?" + params.toString();
@@ -78,8 +98,8 @@ function handleSchedule(id, start_date, event) {
 function handleGrid(id, iid) {
     const [, project_id, studio_id] = id.split('_');
     if (project_id < 0 || studio_id < 0) return;
+    if (!canCalendarAction('free-slot')) return;
     const canEvent = Context.can('create_event'), canSchedule = Context.can('update_schedule');
-    if (!canEvent && !canSchedule) return;
     const slot = window.getGridSlot?.(iid);
     show_free_slot_dialog(project_id, studio_id, getNearestDatetime(), slot?.end, canEvent, canSchedule);
 }
@@ -87,8 +107,8 @@ function handleGrid(id, iid) {
 function handleWorktime(id, event, startDate) {
     const [, project_id, studio_id, work_id] = id.split('_');
     if (checkStudio() == 0 || project_id < 0 || work_id < 0) return;
-    if (!Context.can('read_schedule')) return;
-    var url = "work-time.cgi?" + new URLSearchParams({ project_id, studio_id, schedule_id: work_id, start: startDate }).toString();
+    if (!canCalendarAction('worktime')) return;
+    var url = "work-time.cgi?" + new URLSearchParams({ project_id, studio_id, schedule_id: work_id, start_date: startDate }).toString();
     if (event.which == 1 || event.which == 2) loadUrl(url, event);
 }
 
@@ -130,14 +150,14 @@ function checkStudio() {
 // Sendung ohne Serie: Serie auswählen und zuordnen (series.cgi action=assign_event)
 async function show_not_assigned_to_series_dialog(project_id, studio_id, event_id) {
     await calcms.loadCalendarLoc();
-    const data = await getJson('series.cgi', { action: 'list_series', project_id, studio_id }); if (!data) return;
+    const data = await getJson('series.cgi', { action: 'list_series', json: 1, project_id, studio_id }); if (!data) return;
     showDialog({
         title: _esc(calText('label_event_not_assigned_to_series')),
         content: `<search-select id="assign_series">${data.series.filter(s => s.series_id).map(s => `<option value="${s.series_id}">${_esc(_seriesLabel(s))}</option>`).join('')}</search-select>`,
         buttons: {
             [calText('button_assign')]: async () => {
-                const series_id = $('#assign_series').val();
-                if (await saveFromDialog(() => postJson('series.cgi', { action: 'assign_event', project_id, studio_id, series_id, event_id }))) reloadCalendarView();
+                const series_id = $('#assign_series').val(); _closeDialog();
+                if (await postJson('series.cgi', { action: 'assign_event', project_id, studio_id, series_id, event_id })) reloadCalendarView();
             },
             [calText('button_cancel')]: _closeDialog,
         },
@@ -146,7 +166,7 @@ async function show_not_assigned_to_series_dialog(project_id, studio_id, event_i
 
 async function show_free_slot_dialog(project_id, studio_id, start, slotEnd, canEvent, canSchedule) {
     await calcms.loadCalendarLoc();
-    const data = await getJson('series.cgi', { action: 'list_series', project_id, studio_id }); if (!data) return;
+    const data = await getJson('series.cgi', { action: 'list_series', json: 1, project_id, studio_id }); if (!data) return;
     const series = data.series.filter(s => s.series_id);
     const single = series.find(s => s.has_single_events == 1);
 
@@ -178,7 +198,7 @@ async function show_free_slot_dialog(project_id, studio_id, start, slotEnd, canE
     const go = (cgi, params) => { const v = values(); if (!v) return; _closeDialog(); loadUrl(cgi + '?' + new URLSearchParams({ project_id, studio_id, ...params(v) }).toString()); };
 
     const buttons = {};
-    if (canEvent) buttons[calText('button_create_event')] = () => go('broadcast.cgi', v => ({ action: 'show_new_event', series_id: v.series_id, start: v.start, duration: v.duration }));
+    if (canEvent) buttons[calText('button_create_event')] = () => go('broadcast.cgi', v => ({ action: 'show_new_event', series_id: v.series_id, start_date: v.start, duration: v.duration }));
     if (canSchedule) buttons[calText('button_create_schedule')] = () => go('series-schedule.cgi', v => ({ series_id: v.series_id, start: v.start, duration: v.duration, show_hint_to_add_schedule: 1 }));
     buttons[calText('button_cancel')] = _closeDialog;
 

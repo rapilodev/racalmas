@@ -127,12 +127,15 @@ window.calcms ??= {};
     const check = formCheck;
 
     // Rollen-Zuordnung über den zentralen Baustein (forms.js): zugewiesene vorausgewählt,
-    // Rollen, die der Anwender nicht vergeben/entziehen darf, gesperrt (der Server prüft zusätzlich)
+    // Rollen, die der Anwender nicht vergeben/entziehen darf, gesperrt (der Server prüft zusätzlich).
+    // Nur lesbar (kein Recht, die Rollen zu ändern): nur die zugewiesenen Rollen, keine unausgewählten.
     function roleListHtml(selected = [], readonly = false) {
-        return checkListHtml(S.data.roles.map(r => ({
+        const assigned = new Set(selected.map(idKey));
+        const roles = readonly ? S.data.roles.filter(r => assigned.has(idKey(r.id))) : S.data.roles;
+        return checkListHtml(roles.map(r => ({
             id: r.id, label: r.role,
             locked: !r.assignable, title: T('hint_role_locked'),
-        })), selected, { name: 'role', hint: T('hint_roles_scope'), readonly });
+        })), selected, { name: 'role', hint: T('hint_roles_scope'), readonly, empty: T('label_no_roles') });
     }
 
     // Admin für dieses Studio / dieses Projekt (nur wer das vergeben darf, sieht die Schalter)

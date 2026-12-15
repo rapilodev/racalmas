@@ -14,6 +14,7 @@
 #event_list tr.past { opacity: .65; }
 #event_list tr.next { outline: 2px solid var(--c-accent); outline-offset: -2px; }
 
-#event_list tbody tr:not(.group-row, .empty) { cursor: pointer; transition: background-color var(--transition-fast); }
+/* Mauszeiger je Recht: css/default.css (Kalenderfarben) */
+#event_list tbody tr:not(.group-row, .empty) { transition: background-color var(--transition-fast); }
 #event_list tbody tr:not(.group-row, .empty):hover { filter: brightness(.95); }
 #event_list.loading { opacity: .5; }
