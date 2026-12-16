@@ -1,4 +1,5 @@
-<!-- Termine der Studiozeiten eines Jahres (HTML-Ausschnitt, geladen von js/studio-timeslots.js) -->
+<!-- Termine der Studiozeiten eines Jahres (HTML-Ausschnitt, geladen von js/studio-timeslots.js);
+     data-end: Filter "Zukuenftige" / "Vergangene" (js/schedule-tools.js) -->
 <TMPL_IF dates>
 <table id="schedule_table" class="list">
     <thead>
@@ -10,7 +11,7 @@
     </thead>
     <tbody>
     <TMPL_LOOP dates>
-    <tr>
+    <tr data-end="<TMPL_VAR end>">
         <td class="fmt-datetime"><TMPL_VAR start></td>
         <td class="fmt-datetime"><TMPL_VAR end></td>
         <td><TMPL_VAR studio_name></td>

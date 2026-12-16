@@ -186,7 +186,7 @@ sub show_schedule {
             $schedule->{period_type} = 'single' unless ($schedule->{end} // '') =~ /\d/;
         }
         $schedule->{ 'period_type_' . $schedule->{period_type} } = 1;
-        # Filter "vergangene ausblenden" (js/schedule-tools.js): letzter Tag des Plans
+        # Filter "Zukünftige" / "Vergangene" (js/schedule-tools.js): letzter Tag des Plans
         $schedule->{filter_end} = $schedule->{period_type} eq 'single'
             ? substr($schedule->{start} // '', 0, 10) : ($schedule->{end} // '');
     }

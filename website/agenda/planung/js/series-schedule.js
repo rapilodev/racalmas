@@ -197,6 +197,7 @@ window.calcms.init_series_schedule = async function(el) {
     if (document.querySelector('table#schedule_table tbody tr')) {
         $('table#schedule_table').tablesorter({ widgets: ['filter'], usNumberFormat: false });
     }
+    applyScheduleFilter();   // Filter Zukünftige/Vergangene auch für die Plantermine (js/schedule-tools.js)
 
     // aus Kalender oder Sendung: Dialog gleich vorausgefüllt öffnen
     if (document.getElementById('content')?.dataset.openAdd) addSeriesSchedule();

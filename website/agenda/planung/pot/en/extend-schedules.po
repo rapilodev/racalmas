@@ -87,11 +87,20 @@ msgstr "by end date"
 msgid "extend_label_sort_start"
 msgstr "by start"
 
-msgid "extend_label_hide_past"
-msgstr "Hide past"
+msgid "extend_label_future"
+msgstr "Upcoming"
 
-msgid "extend_label_hidden_count"
-msgstr "{0} hidden"
+msgid "extend_title_future"
+msgstr "Plans ending today or later (including current ones)"
+
+msgid "extend_label_past"
+msgstr "Past"
+
+msgid "extend_title_past"
+msgstr "Plans that ended before today"
+
+msgid "extend_label_no_match"
+msgstr "No entries for this selection."
 
 msgid "extend_error_end"
 msgstr "Please select the current end date."

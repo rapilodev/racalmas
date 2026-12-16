@@ -59,7 +59,7 @@
             </thead>
             <tbody>
             <TMPL_LOOP series_dates>
-            <tr<TMPL_IF exclude> class="exclude"</TMPL_IF>>
+            <tr data-end="<TMPL_VAR end>"<TMPL_IF exclude> class="exclude"</TMPL_IF>>
                 <td class="date fmt-datetime"><TMPL_VAR start></td>
                 <td class="date fmt-datetime"><TMPL_VAR end></td>
             </tr>

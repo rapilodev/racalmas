@@ -58,9 +58,10 @@ async function showTimeslotDates() {
         target: '#show_schedule'
     });
     const table = document.querySelector('table#schedule_table');
-    if (!table) return;
+    if (!table) { applyScheduleFilter(); return; }
     formatDates(table);
     $(table).tablesorter({ widgets: ['filter'] });
+    applyScheduleFilter();   // Filter Zukünftige/Vergangene und Zahlen (js/schedule-tools.js)
 }
 
 // init function

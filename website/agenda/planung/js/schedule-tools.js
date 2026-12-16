@@ -4,14 +4,17 @@ if (window.namespace_schedule_tools_js) throw "stop"; window.namespace_schedule_
 /* Werkzeuge für Planlisten (Sendepläne einer Sendereihe, Studiozeiten); Texte: extend-schedules.po.
    Markup der Seitenleiste: templates/schedule-tools.html (.sidebar.action, wird von nav.js verschoben, daher über ids):
      #schedule-sort    Sortierung: end = spätestes Enddatum zuerst, start = nach Beginn
-     #hide-past        Filter "Vergangene ausblenden", #hidden-count = Zahl der ausgeblendeten
+     #show-future      Filter "Zukünftige" (Ende jetzt oder später, ohne Ende), #count-future = Anzahl
+     #show-past        Filter "Vergangene" (Ende vor jetzt), #count-past = Anzahl
+   Gefiltert werden alle Elemente mit data-end: Plan-Formulare und Tabellenzeilen (Termine); die Zahlen
+   gelten für den aktiven Reiter und berücksichtigen den Textfilter der Tabelle.
      #extend-schedules Dialog "Pläne verlängern", data-kind = timeslots | series
    Pläne in der Liste: data-start, data-end (letzter Tag, JJJJ-MM-TT), data-recurring="1" bei Wiederholung,
    optional data-group (z. B. Studio) und data-orphan (gehört zu keinem Studio des Projekts);
    Container .schedule-group ohne sichtbaren Plan werden mit ausgeblendet.
 
-   Filter: vergangen = Enddatum vor heute. Je Gruppe bleiben die Pläne mit dem spätesten Enddatum sichtbar
-   (zum Verlängern) - unter den Wiederholungen, ohne Wiederholungen unter allen; nicht bei data-orphan.
+   Filter: zwei unabhängige Schalter, vergangen = Ende vor jetzt, sonst zukünftig (auch laufende Pläne).
+   Sichtbar ist ein Plan, wenn der Schalter seiner Art an ist. Standard: Zukünftige an, Vergangene aus.
 
    "Pläne verlängern" (extend-schedules.cgi): alle Pläne einer Art, die an einem Tag enden, auf ein neues
    Enddatum setzen; die Termine werden wie beim Speichern neu berechnet.
@@ -25,34 +28,80 @@ var scheduleToolsStore = prefStore('schedule-tools');
 
 function _scheduleEnd(el) { return (el.dataset.end || '').slice(0, 10); }
 
-// blendet vergangene Pläne aus (hide) bzw. markiert sie nur; liefert die Zahl der ausgeblendeten
-function applyPastFilter(list, hide) {
-    const today = formatDate(new Date());
-    const groups = new Map();
-    list.querySelectorAll('[data-end]').forEach(el => {
-        const key = el.dataset.group ?? '';
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(el);
-    });
-    let hidden = 0;
-    groups.forEach(items => {
-        const recurring = items.filter(el => el.dataset.recurring === '1' && _scheduleEnd(el));
-        const pool = recurring.length ? recurring : items;
-        const latest = pool.reduce((max, el) => _scheduleEnd(el) > max ? _scheduleEnd(el) : max, '');
-        items.forEach(el => {
-            const end = _scheduleEnd(el);
-            const keep = !el.dataset.orphan && pool.includes(el) && end === latest;
-            const past = end !== '' && end < today && !keep;
-            el.classList.toggle('is-past', past);
-            el.hidden = hide && past;
-            if (el.hidden) hidden++;
-        });
+// vergangen: Ende vor jetzt. data-end ist ein Tag (Pläne: letzter Tag, vergangen ab dem Folgetag)
+// oder ein Zeitpunkt (Termine: "JJJJ-MM-TT HH:MM"); ohne Ende nie vergangen
+function isPastSchedule(el, now = new Date()) {
+    const end = (el.dataset.end || '').trim().replace('T', ' ');
+    if (end === '') return false;
+    if (end.length <= 10) return end < formatDate(now);
+    return end.slice(0, 16) < `${formatDate(now)} ${formatTime(now)}`;
+}
+
+function _filterBoxes() {
+    return { future: document.getElementById('show-future'), past: document.getElementById('show-past') };
+}
+
+// sichtbarer Bereich: aktiver Reiter, sonst der ganze Inhalt
+function _filterScope() {
+    return document.querySelector('#content tab-group > [role="tabpanel"]:not([hidden])')
+        ?? document.getElementById('content') ?? document.body;
+}
+
+/* Filter "Zukünftige" / "Vergangene" auf alle Pläne und Termine der Seite anwenden ([data-end]: Plan-Formulare,
+   Tabellenzeilen) und die Zahlen neben den Schaltern setzen. Gezählt wird, was im aktiven Reiter zur Auswahl
+   passt - ohne Zeilen, die der Textfilter der Tabelle (tablesorter, Klasse "filtered") ausblendet. */
+function applyScheduleFilter() {
+    const boxes = _filterBoxes();
+    if (!boxes.future && !boxes.past) return null;
+    const show = { future: boxes.future?.checked ?? true, past: boxes.past?.checked ?? false };
+    const root = document.getElementById('content') ?? document.body;
+    const now = new Date();
+    root.querySelectorAll('[data-end]').forEach(el => {
+        const past = isPastSchedule(el, now);
+        el.classList.toggle('is-past', past);
+        el.hidden = !show[past ? 'past' : 'future'];
     });
     // Gruppen (z. B. Studio) ohne sichtbaren Plan ausblenden
-    list.querySelectorAll('.schedule-group').forEach(group => {
+    root.querySelectorAll('.schedule-group').forEach(group => {
         group.hidden = !group.querySelector('[data-end]:not([hidden])');
     });
-    return hidden;
+
+    const scope = _filterScope();
+    const count = { future: 0, past: 0 };
+    scope.querySelectorAll('[data-end]').forEach(el => {
+        if (el.classList.contains('filtered')) return;          // vom Textfilter der Tabelle ausgeblendet
+        count[el.classList.contains('is-past') ? 'past' : 'future']++;
+    });
+    for (const kind of ['future', 'past']) {
+        const el = document.getElementById(`count-${kind}`);
+        if (el && el.textContent !== String(count[kind])) el.textContent = count[kind];
+    }
+
+    // Hinweis je Bereich, wenn Einträge da sind, der Filter aber keinen zeigt
+    root.querySelectorAll('tab-group > [role="tabpanel"]').forEach(panel => {
+        const items = panel.querySelectorAll('[data-end]');
+        const none = items.length > 0 && !panel.querySelector('[data-end]:not([hidden])');
+        let hint = panel.querySelector(':scope > p.filter-empty');
+        if (none && !hint) {
+            hint = Object.assign(document.createElement('p'), { className: 'empty filter-empty', textContent: tr('extend_label_no_match') });
+            panel.append(hint);
+        } else if (!none && hint) hint.remove();
+    });
+
+    // tablesorter: nach dem Textfilter neu zählen (Ereignis nur am Tisch, nicht hochgereicht)
+    if (window.jQuery) root.querySelectorAll('table.tablesorter').forEach(table => {
+        if (table.dataset.scheduleFilter) return;
+        table.dataset.scheduleFilter = '1';
+        jQuery(table).on('filterEnd', () => applyScheduleFilter());
+    });
+    return count;
+}
+
+// neu anwenden, wenn sich Inhalt ändert (z. B. Termine eines anderen Jahres geladen)
+var _scheduleFilterQueued = 0;
+function queueScheduleFilter() {
+    cancelAnimationFrame(_scheduleFilterQueued);
+    _scheduleFilterQueued = requestAnimationFrame(() => applyScheduleFilter());
 }
 
 // Pläne je Container sortieren; andere Elemente (Überschriften, neuer Plan) bleiben an ihrem Platz
@@ -87,17 +136,24 @@ function initScheduleTools(list) {
         sortSchedules(list, sort.value);
     }
 
-    const box = document.getElementById('hide-past');
-    if (box && list && !box.dataset.init) {
-        box.dataset.init = '1';
-        const count = document.getElementById('hidden-count');
-        const update = () => {
-            const n = applyPastFilter(list, box.checked);
-            if (count) { count.textContent = n ? tr('extend_label_hidden_count', n) : ''; count.hidden = !n; }
-        };
-        box.checked = (scheduleToolsStore('hide_past') ?? '1') === '1';    // Standard: ausblenden
-        box.addEventListener('change', () => { scheduleToolsStore.bool('hide_past', box.checked); update(); });
-        update();
+    const boxes = _filterBoxes();
+    if ((boxes.future || boxes.past) && !(boxes.future ?? boxes.past).dataset.init) {
+        for (const [kind, box] of Object.entries(boxes)) {
+            if (!box) continue;
+            box.dataset.init = '1';
+            box.checked = (scheduleToolsStore(`show_${kind}`) ?? (kind === 'future' ? '1' : '0')) === '1';
+            box.addEventListener('change', () => { scheduleToolsStore.bool(`show_${kind}`, box.checked); applyScheduleFilter(); });
+        }
+        // Reiterwechsel: Zahlen für den sichtbaren Bereich
+        document.addEventListener('tab-change', () => applyScheduleFilter());
+        // neue Zeilen/Pläne (nachgeladene Tabelle, neue Gruppen)
+        const content = document.getElementById('content');
+        if (content) new MutationObserver(ms => {
+            if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches('[data-end]') || n.querySelector('[data-end]')))
+                          || [...m.removedNodes].some(n => n.nodeType === 1 && (n.matches('[data-end]') || n.querySelector('[data-end]')))))
+                queueScheduleFilter();
+        }).observe(content, { childList: true, subtree: true });
+        applyScheduleFilter();
     }
 
     const button = document.getElementById('extend-schedules');

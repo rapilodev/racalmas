@@ -709,6 +709,7 @@ a.badge:hover, #content a.badge:hover { text-decoration: none; background: var(-
 /* Filter-Checkboxen in der Seitenleiste (nav.js verschiebt sie, daher nicht unter #content) */
 .sidebar .filters { display: flex; flex-direction: column; gap: var(--space-xs); margin-top: var(--space-sm); }
 .sidebar label.filter { display: flex; align-items: center; gap: var(--space-sm); cursor: pointer; }
+.sidebar label.filter .count { margin-left: auto; }
 
 /* Vorschaubild mit Ersatz (Initialen), z. B. Logos */
 .thumb {
@@ -964,8 +965,10 @@ form.schedule-form.select-to-edit.selected { cursor: auto; }
 
 /* Planlisten (templates/schedule-tools.html, js/schedule-tools.js): gefilterte und vergangene Pläne, Dialog "verlängern" */
 #content form.schedule-form[hidden], #content .schedule-group[hidden] { display: none; }
+/* Filter auch für Tabellenzeilen; tablesorter setzt display inline, daher !important */
+#content tr[data-end][hidden] { display: none !important; }
 #content form.schedule-form.is-past { opacity: .7; }
-.sidebar #hidden-count[hidden], .msg[hidden] { display: none; }
+.msg[hidden] { display: none; }
 /* hidden gilt auch für Knöpfe und Links mit eigener display-Regel */
 button[hidden], a.button[hidden] { display: none !important; }
 #dialog form.schedule-form { margin: 0; text-align: left; }   /* "Studiozeit hinzufügen" */

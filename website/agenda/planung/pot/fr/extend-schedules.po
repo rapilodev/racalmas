@@ -1,4 +1,4 @@
-# Plaene verlaengern, sortieren und Filter "vergangene ausblenden"
+# Plaene verlaengern, sortieren und Filter "zukuenftige" / "vergangene"
 # (templates/schedule-tools.html, js/schedule-tools.js, extend-schedules.cgi)
 
 msgid "extend_button_extend_timeslots"
@@ -88,11 +88,20 @@ msgstr "par date de fin"
 msgid "extend_label_sort_start"
 msgstr "par début"
 
-msgid "extend_label_hide_past"
-msgstr "Masquer le passé"
+msgid "extend_label_future"
+msgstr "À venir"
 
-msgid "extend_label_hidden_count"
-msgstr "{0} masqués"
+msgid "extend_title_future"
+msgstr "Plans se terminant aujourd’hui ou plus tard (y compris en cours)"
+
+msgid "extend_label_past"
+msgstr "Passés"
+
+msgid "extend_title_past"
+msgstr "Plans terminés avant aujourd’hui"
+
+msgid "extend_label_no_match"
+msgstr "Aucune entrée pour cette sélection."
 
 msgid "extend_error_end"
 msgstr "Veuillez choisir la date de fin actuelle."
