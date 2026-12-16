@@ -40,7 +40,6 @@ function loadComments(eventId, callback){
             showComments(elemId);
 
             if(callback!=null){
-                //console.log("callback");
                 callback();
             }
         }
@@ -58,7 +57,6 @@ function showComments(elemId){
 }
 
 function hideComments(elemId){
-    //console.log("hide comments for "+elemId);
 
     var element=$("#"+elemId);
     if(element.is("tr")){

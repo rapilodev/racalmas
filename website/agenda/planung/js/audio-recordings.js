@@ -119,7 +119,6 @@ function uploadFile(uploadButton){
             hideProgress();
             hideError();
             $('#uploadButton').show();
-            console.log(data)
             if (data.error) {
                 showError("error: " + data.error);
             } else {

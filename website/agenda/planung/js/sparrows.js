@@ -6,64 +6,33 @@
   // ==========================================
   const CONFIG = {
     birdCount: 10,                 // Maximale Anzahl gleichzeitiger Vögel
+    flockSizeMin: 3,               // Mindestgröße eines Schwarms
+    flockSizeMax: 6,               // Maximalgröße eines Schwarms
+    flockStaggerMs: 260,           // Zeitversatz zwischen Vögeln im selben Schwarm
+    flockCohesionRadiusPx: 68,     // Gruppierungsradius um das Schwarm-Ziel
     idleTimeoutMs: 60000,          // Stillstandszeit bis zum Start (60.000 ms = 60s)
-    initialDelayMs: 1200,          // Verzögerung nach Stillstand bis zum ersten Vogel (ms)
-    spawnIntervalMs: 3400,         // Zeitabstand zwischen weiteren Spawns (ms)
+    initialDelayMs: 1200,          // Verzögerung nach Stillstand bis zum ersten Schwarm (ms)
+    spawnIntervalMs: 4200,         // Abstand zwischen neuen Schwärmen (ms)
     stayDurationMinMs: 28000,      // Minimale Verweildauer auf Elementen (ms)
     stayDurationMaxMs: 65000,      // Maximale Verweildauer auf Elementen (ms)
-    pixelScale: 1,                 // Skalierung der Pixel-Art-Vögel (1.5 = 24x24px)
-    speedMultiplier: 1.3,          // Ruhigere Geschwindigkeit für Flug und Hüpfen
+    pixelScale: 1,                 // Skalierung der Pixel-Art-Vögel
+    speedMultiplier: 1.3,          // Geschwindigkeit für Flug und Hüpfen
     fleeRadiusPx: 95,              // Fluchtradius bei Mausannäherung (in px)
     fleeOnKeydown: true,           // Verscheuchen bei Tastendruck
     landingSelector: '#content textarea, #content input, #content img, .event',
     minLandingWidth: 50,           // Mindestbreite eines Elements zum Landen (in px)
-    zIndex: 99999,                 // Z-Index der Vögel
-    backdropZIndex: 1,             // Z-Index des weichen Hintergrunds in main#content
-    backdropOpacity: 0.22,         // Sehr dezente Stärke des Hintergrunds (0 bis 1)
-    backdropFadeMs: 1600,          // Sanfte Überblenddauer in ms
-    weatherTimezone: 'Europe/Berlin',
-    waveSpeedPxPerSec: 1.5         // Sehr langsame, ruhige Wasserbewegung
+    zIndex: 99999                  // Z-Index der Vögel
   };
 
   // ==========================================
   // PIXEL-ART SPRITE GENERATOR (16x16 Grid)
   // ==========================================
   const COLOR_VARIANTS = {
-    rot: {
-      O: '#3a2224',
-      B: '#e88b92',
-      L: '#f4aeb4',
-      C: '#fdebed',
-      Y: '#f5b041'
-    },
-    blau: {
-      O: '#222d3a',
-      B: '#85b8e8',
-      L: '#add1f4',
-      C: '#ebf4fd',
-      Y: '#f5b041'
-    },
-    gruen: {
-      O: '#223629',
-      B: '#86cfa0',
-      L: '#ace3bf',
-      C: '#ebf9f0',
-      Y: '#f5b041'
-    },
-    gelb: {
-      O: '#3a321e',
-      B: '#edd074',
-      L: '#f6e29f',
-      C: '#fef9e7',
-      Y: '#e67e22'
-    },
-    lila: {
-      O: '#2e223a',
-      B: '#b996e3',
-      L: '#d2b9f0',
-      C: '#f4eefc',
-      Y: '#f5b041'
-    }
+    rot:   { O: '#3a2224', B: '#e88b92', L: '#f4aeb4', C: '#fdebed', Y: '#f5b041' },
+    blau:  { O: '#222d3a', B: '#85b8e8', L: '#add1f4', C: '#ebf4fd', Y: '#f5b041' },
+    gruen: { O: '#223629', B: '#86cfa0', L: '#ace3bf', C: '#ebf9f0', Y: '#f5b041' },
+    gelb:  { O: '#3a321e', B: '#edd074', L: '#f6e29f', C: '#fef9e7', Y: '#e67e22' },
+    lila:  { O: '#2e223a', B: '#b996e3', L: '#d2b9f0', C: '#f4eefc', Y: '#f5b041' }
   };
 
   const VARIANT_NAMES = Object.keys(COLOR_VARIANTS);
@@ -171,14 +140,14 @@
 
     for (const [variantName, palette] of Object.entries(COLOR_VARIANTS)) {
       SPRITE_URLS[variantName] = {};
-
       for (const [frameName, grid] of Object.entries(SPRITE_FRAMES)) {
         ctx.clearRect(0, 0, 16, 16);
         for (let y = 0; y < 16; y++) {
+          const row = grid[y];
           for (let x = 0; x < 16; x++) {
-            const char = grid[y][x];
-            if (palette[char]) {
-              ctx.fillStyle = palette[char];
+            const color = palette[row[x]];
+            if (color) {
+              ctx.fillStyle = color;
               ctx.fillRect(x, y, 1, 1);
             }
           }
@@ -189,258 +158,21 @@
   }
 
   // ==========================================
-  // LOKALE WETTER- & ZEIT-SIMULATION (BERLIN)
+  // HILFSFUNKTIONEN
   // ==========================================
-  function getBerlinTimeParts(date = new Date()) {
-    try {
-      const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: CONFIG.weatherTimezone,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        hour12: false
-      }).formatToParts(date);
-      const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
-      return {
-        year: Number(map.year),
-        monthIndex: Number(map.month) - 1,
-        day: Number(map.day),
-        hour: Number(map.hour)
-      };
-    } catch (_) {
-      return {
-        year: date.getFullYear(),
-        monthIndex: date.getMonth(),
-        day: date.getDate(),
-        hour: date.getHours()
-      };
-    }
-  }
+  let cachedTargets = null;
+  let cachedTargetsFrame = -1;
 
-  function getTimeOfDay(hour) {
-    if (hour >= 5 && hour < 10) return 'morning';
-    if (hour >= 10 && hour < 17) return 'day';
-    if (hour >= 17 && hour < 21) return 'evening';
-    return 'night';
-  }
-
-  function getSeason(monthIndex) {
-    if (monthIndex >= 2 && monthIndex <= 4) return 'spring';
-    if (monthIndex >= 5 && monthIndex <= 7) return 'summer';
-    if (monthIndex >= 8 && monthIndex <= 10) return 'autumn';
-    return 'winter';
-  }
-
-  function simulateBerlinWeather(date = new Date()) {
-    const { hour, monthIndex, day } = getBerlinTimeParts(date);
-    const season = getSeason(monthIndex);
-    const seed = (day * 31 + hour * 11 + monthIndex * 7) % 100;
-
-    const condition = seed >= 72
-      ? 'light_breeze'
-      : seed >= 36
-        ? 'soft_clouds'
-        : 'calm_clear';
-
-    return {
-      source: 'simulation',
-      condition,
-      season,
-      tod: getTimeOfDay(hour)
-    };
-  }
-
-  function hexToRgb(hex) {
-    const clean = hex.replace('#', '');
-    const num = parseInt(clean, 16);
-    return {
-      r: (num >> 16) & 255,
-      g: (num >> 8) & 255,
-      b: num & 255
-    };
-  }
-
-  function mixHex(hexA, hexB, weightB) {
-    const a = hexToRgb(hexA);
-    const b = hexToRgb(hexB);
-    const w = Math.max(0, Math.min(1, weightB));
-    const r = Math.round(a.r * (1 - w) + b.r * w);
-    const g = Math.round(a.g * (1 - w) + b.g * w);
-    const bl = Math.round(a.b * (1 - w) + b.b * w);
-    return `rgb(${r}, ${g}, ${bl})`;
-  }
-
-  function buildSoftPalette(simState) {
-    const tod = simState.tod;
-    const season = simState.season;
-    const isDaytime = tod === 'morning' || tod === 'day';
-
-    const baseByTod = {
-      morning: {
-        skyTop: '#b7dcf9',
-        skyMid: '#f6e7ec',
-        mtnFar: '#b8c7dc',
-        mtnNear: '#9eb3cf',
-        water: '#a5d4e6',
-        landFar: '#cfe6c4',
-        landNear: '#b7d9ab'
-      },
-      day: {
-        skyTop: '#a8d6fa',
-        skyMid: '#e6f3fd',
-        mtnFar: '#b4c9e0',
-        mtnNear: '#98b4d1',
-        water: '#9acbe0',
-        landFar: '#c8e3be',
-        landNear: '#aed4a2'
-      },
-      evening: {
-        skyTop: '#a7a8cc',
-        skyMid: '#f5d6c1',
-        mtnFar: '#b0a3bd',
-        mtnNear: '#9688a6',
-        water: '#a4bcd4',
-        landFar: '#c5d1b5',
-        landNear: '#adc29c'
-      },
-      night: {
-        skyTop: '#324163',
-        skyMid: '#4c5f85',
-        mtnFar: '#465678',
-        mtnNear: '#364461',
-        water: '#436382',
-        landFar: '#4e695a',
-        landNear: '#42594c'
-      }
-    };
-
-    const seasonTint = {
-      spring: { land: '#c8ecc2', mtn: '#b6cde0', water: '#a4d8e6', weight: 0.14 },
-      summer: { land: '#b2dbad', mtn: '#acc6de', water: '#96cce0', weight: 0.14 },
-      autumn: { land: '#e0cfa6', mtn: '#c2b2b8', water: '#a6c4d4', weight: 0.18 },
-      winter: { land: '#d8e4ed', mtn: '#c4d4e3', water: '#a8cddc', weight: 0.16 }
-    };
-
-    const p = baseByTod[tod];
-    const s = seasonTint[season];
-    const softLift = isDaytime ? 0.15 : 0.05;
-
-    return {
-      skyTop: mixHex(p.skyTop, '#ffffff', softLift),
-      skyMid: mixHex(p.skyMid, '#ffffff', softLift * 1.2),
-      mtnFar: mixHex(mixHex(p.mtnFar, s.mtn, s.weight), '#ffffff', softLift),
-      mtnNear: mixHex(mixHex(p.mtnNear, s.mtn, s.weight * 0.8), '#ffffff', softLift * 0.8),
-      water: mixHex(mixHex(p.water, s.water, s.weight), '#ffffff', softLift),
-      landFar: mixHex(mixHex(p.landFar, s.land, s.weight), '#ffffff', softLift),
-      landNear: mixHex(mixHex(p.landNear, s.land, s.weight), '#ffffff', softLift * 0.85)
-    };
-  }
-
-  // ==========================================
-  // WEICHER, RUHIGER HINTERGRUND IN main#content
-  // ==========================================
-  class SceneryBackdrop {
-    constructor() {
-      this.el = null;
-      this.active = false;
-      this.driftOffset = 0;
-      this.sim = simulateBerlinWeather(new Date());
-      this.palette = buildSoftPalette(this.sim);
-      this.lastPaletteKey = `${this.sim.tod}-${this.sim.season}-${this.sim.condition}`;
-      this.ensureElement();
-      this.applyStyle();
+  function getValidLandingTargets(frameId = 0) {
+    if (frameId === cachedTargetsFrame && cachedTargets) {
+      return cachedTargets;
     }
 
-    ensureElement() {
-      const container = document.querySelector('main#content');
-      if (!container) return null;
-
-      if (!this.el || !container.contains(this.el)) {
-        const computedPos = window.getComputedStyle(container).position;
-        if (computedPos === 'static') {
-          container.style.position = 'relative';
-        }
-
-        const overlay = document.createElement('div');
-        overlay.dataset.pixelBirdElement = 'true';
-        overlay.setAttribute('aria-hidden', 'true');
-        Object.assign(overlay.style, {
-          position: 'absolute',
-          inset: '0',
-          pointerEvents: 'none',
-          overflow: 'hidden',
-          zIndex: String(CONFIG.backdropZIndex),
-          opacity: '0',
-          transition: `opacity ${CONFIG.backdropFadeMs}ms ease-in-out`
-        });
-
-        container.prepend(overlay);
-        this.el = overlay;
-      }
-      return this.el;
-    }
-
-    refreshSimulationIfNeeded() {
-      const nextSim = simulateBerlinWeather(new Date());
-      const nextKey = `${nextSim.tod}-${nextSim.season}-${nextSim.condition}`;
-      if (nextKey !== this.lastPaletteKey) {
-        this.sim = nextSim;
-        this.palette = buildSoftPalette(this.sim);
-        this.lastPaletteKey = nextKey;
-      }
-    }
-
-    applyStyle() {
-      const el = this.ensureElement();
-      if (!el) return;
-      const p = this.palette;
-      const shiftX = Math.sin(this.driftOffset * 0.08) * 18;
-
-      el.style.backgroundImage = [
-        // Sehr weiche, ruhige Wasser-Spiegelung
-        `radial-gradient(ellipse 65% 7% at ${50 + shiftX * 0.12}% 70%, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 78%)`,
-        `linear-gradient(to bottom, rgba(255, 255, 255, 0) 63%, ${p.water} 70%, ${p.water} 76%, rgba(255, 255, 255, 0) 83%)`,
-        // Sanfte Bergkuppen mit niedrigem Kontrast
-        `radial-gradient(ellipse 46% 16% at ${24 + shiftX * 0.04}% 54%, ${p.mtnFar} 0%, rgba(255, 255, 255, 0) 76%)`,
-        `radial-gradient(ellipse 50% 17% at ${76 - shiftX * 0.04}% 53%, ${p.mtnFar} 0%, rgba(255, 255, 255, 0) 76%)`,
-        `radial-gradient(ellipse 54% 14% at ${50 + shiftX * 0.03}% 57%, ${p.mtnNear} 0%, rgba(255, 255, 255, 0) 78%)`,
-        // Sanfter Himmel oben
-        `linear-gradient(to bottom, ${p.skyTop} 0%, ${p.skyMid} 36%, rgba(255, 255, 255, 0) 58%)`,
-        // Sanftes Land unten
-        `linear-gradient(to top, ${p.landNear} 0%, ${p.landFar} 18%, rgba(255, 255, 255, 0) 34%)`
-      ].join(', ');
-    }
-
-    setActive(active) {
-      this.active = Boolean(active);
-      const el = this.ensureElement();
-      if (!el) return;
-      if (this.active) {
-        this.refreshSimulationIfNeeded();
-        this.applyStyle();
-      }
-      el.style.transition = `opacity ${CONFIG.backdropFadeMs}ms ease-in-out`;
-      el.style.opacity = this.active ? String(CONFIG.backdropOpacity) : '0';
-    }
-
-    update(dt) {
-      if (!this.active) return;
-      this.refreshSimulationIfNeeded();
-      this.driftOffset += (CONFIG.waveSpeedPxPerSec * dt) / 1000;
-      this.applyStyle();
-    }
-  }
-
-  // ==========================================
-  // HILFSFUNKTIONEN FÜR LANDEPLÄTZE
-  // ==========================================
-  function getValidLandingTargets() {
     const elements = Array.from(document.querySelectorAll(CONFIG.landingSelector));
     const vh = window.innerHeight;
     const vw = window.innerWidth;
 
-    return elements.filter(el => {
+    cachedTargets = elements.filter(el => {
       if (el.dataset.pixelBirdElement) return false;
       const style = window.getComputedStyle(el);
       if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
@@ -448,30 +180,88 @@
       }
 
       const rect = el.getBoundingClientRect();
-      const isVisibleVertically = rect.top >= 30 && rect.top <= vh - 20;
-      const isVisibleHorizontally = rect.right > 20 && rect.left < vw - 20;
-      const isWideEnough = rect.width >= CONFIG.minLandingWidth && rect.height >= 12;
-
-      return isVisibleVertically && isVisibleHorizontally && isWideEnough;
+      return (
+        rect.top >= 30 &&
+        rect.top <= vh - 20 &&
+        rect.right > 20 &&
+        rect.left < vw - 20 &&
+        rect.width >= CONFIG.minLandingWidth &&
+        rect.height >= 12
+      );
     });
+
+    cachedTargetsFrame = frameId;
+    return cachedTargets;
   }
 
   function randomRange(min, max) {
     return Math.random() * (max - min) + min;
   }
 
+  function clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
+  }
+
+  // ==========================================
+  // SCHWARM-GRUPPE
+  // ==========================================
+  class FlockGroup {
+    constructor(id, dir, anchorEl, variant) {
+      this.id = id;
+      this.dir = dir;
+      this.anchorEl = anchorEl || null;
+      this.variant = variant || VARIANT_NAMES[Math.floor(Math.random() * VARIANT_NAMES.length)];
+      this.phaseOffset = randomRange(0, Math.PI * 2);
+      this.anchorOffsetRatio = randomRange(0.2, 0.8);
+    }
+
+    getAnchorPosition(birdSize, fallbackX, fallbackY, timeMs) {
+      const waveY = Math.sin(timeMs * 0.004 + this.phaseOffset) * 14;
+
+      if (this.anchorEl && document.body.contains(this.anchorEl)) {
+        const rect = this.anchorEl.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0 && rect.top >= 15 && rect.top <= window.innerHeight) {
+          return {
+            x: rect.left + rect.width * this.anchorOffsetRatio,
+            y: rect.top - birdSize - 24 + waveY,
+            rect
+          };
+        }
+      }
+
+      return {
+        x: fallbackX,
+        y: fallbackY + waveY,
+        rect: null
+      };
+    }
+  }
+
   // ==========================================
   // VOGEL-KLASSE
   // ==========================================
   class Sparrow {
-    constructor(manager) {
+    constructor(manager, flock, indexInFlock = 0, totalInFlock = 1) {
       this.manager = manager;
-      this.colorVariant = VARIANT_NAMES[Math.floor(Math.random() * VARIANT_NAMES.length)];
-      this.size = Math.round(16 * CONFIG.pixelScale);
-      this.dir = Math.random() > 0.5 ? 1 : -1;
+      this.flock = flock;
+      this.indexInFlock = indexInFlock;
+      this.totalInFlock = totalInFlock;
 
-      this.x = this.dir === 1 ? -this.size : window.innerWidth + this.size;
-      this.y = randomRange(30, window.innerHeight * 0.4);
+      // Schwärme teilen sich überwiegend dieselbe Farbe mit leichter Variation
+      this.colorVariant = Math.random() < 0.8
+        ? flock.variant
+        : VARIANT_NAMES[Math.floor(Math.random() * VARIANT_NAMES.length)];
+
+      this.size = Math.round(16 * CONFIG.pixelScale);
+      this.dir = flock.dir;
+
+      // Gemeinsame Einstiegsseite + gestaffelte Formation
+      const spreadIndex = indexInFlock - (totalInFlock - 1) / 2;
+      const baseSpawnY = clamp(window.innerHeight * randomRange(0.14, 0.34), 35, window.innerHeight * 0.45);
+      this.x = this.dir === 1
+        ? -this.size - Math.abs(spreadIndex) * 26
+        : window.innerWidth + this.size + Math.abs(spreadIndex) * 26;
+      this.y = clamp(baseSpawnY + spreadIndex * 18, 25, window.innerHeight * 0.5);
 
       this.vx = 0;
       this.vy = 0;
@@ -480,11 +270,16 @@
       this.targetOffsetX = 0;
 
       this.stateTimer = 0;
-      this.animTimer = 0;
-      this.lifeTimer = randomRange(CONFIG.stayDurationMinMs, CONFIG.stayDurationMaxMs);
+      this.animTimer = indexInFlock * 65;
+      this.lifeTimer = randomRange(CONFIG.stayDurationMinMs, CONFIG.stayDurationMaxMs) + indexInFlock * 900;
+
+      this.lastRenderedX = null;
+      this.lastRenderedY = null;
+      this.lastRenderedDir = null;
+      this.currentSprite = null;
 
       this.createDOM();
-      this.pickNewTarget();
+      this.pickNewTarget(false, flock.anchorEl);
     }
 
     createDOM() {
@@ -501,7 +296,7 @@
         backgroundRepeat: 'no-repeat',
         imageRendering: 'pixelated',
         pointerEvents: 'none',
-        zIndex: CONFIG.zIndex,
+        zIndex: String(CONFIG.zIndex),
         willChange: 'transform'
       });
 
@@ -521,7 +316,6 @@
         transition: 'opacity 0.12s'
       });
       this.el.appendChild(this.emoteEl);
-
       document.body.appendChild(this.el);
     }
 
@@ -535,8 +329,8 @@
       }, 800);
     }
 
-    pickNewTarget(excludeCurrent = false) {
-      let targets = getValidLandingTargets();
+    pickNewTarget(excludeCurrent = false, preferredEl = null) {
+      let targets = getValidLandingTargets(this.manager.frameId);
       if (excludeCurrent && targets.length > 1 && this.targetEl) {
         targets = targets.filter(el => el !== this.targetEl);
       }
@@ -544,10 +338,18 @@
         this.startFlyingOut();
         return;
       }
-      this.targetEl = targets[Math.floor(Math.random() * targets.length)];
+
+      this.targetEl = (preferredEl && targets.includes(preferredEl))
+        ? preferredEl
+        : targets[Math.floor(Math.random() * targets.length)];
+
       const rect = this.targetEl.getBoundingClientRect();
-      const safeMargin = Math.min(16, rect.width * 0.2);
-      this.targetOffsetX = randomRange(safeMargin, Math.max(safeMargin + 1, rect.width - this.size - safeMargin));
+      const safeMargin = Math.min(16, rect.width * 0.18);
+      const centerRatio = 0.5 + ((this.indexInFlock - (this.totalInFlock - 1) / 2) * 0.14);
+      const desiredOffset = rect.width * centerRatio - this.size / 2 + randomRange(-14, 14);
+      const minX = safeMargin;
+      const maxX = Math.max(minX + 1, rect.width - this.size - safeMargin);
+      this.targetOffsetX = clamp(desiredOffset, minX, maxX);
     }
 
     getTargetCoords() {
@@ -559,7 +361,7 @@
       return {
         x: rect.left + this.targetOffsetX,
         y: rect.top - this.size + Math.round(2 * CONFIG.pixelScale),
-        rect: rect
+        rect
       };
     }
 
@@ -584,12 +386,12 @@
     startFlyingOut(awayDir = null) {
       if (this.state === 'FLYING_OUT') return;
       this.state = 'FLYING_OUT';
-      this.dir = awayDir !== null ? awayDir : (Math.random() > 0.5 ? 1 : -1);
-      this.vx = this.dir * randomRange(170, 260) * CONFIG.speedMultiplier;
-      this.vy = -randomRange(110, 190) * CONFIG.speedMultiplier;
+      this.dir = awayDir !== null ? awayDir : this.flock.dir;
+      this.vx = this.dir * randomRange(185, 255) * CONFIG.speedMultiplier;
+      this.vy = -randomRange(115, 180) * CONFIG.speedMultiplier;
     }
 
-    update(dt) {
+    update(dt, nowMs) {
       this.animTimer += dt;
       this.stateTimer -= dt;
       const spd = CONFIG.speedMultiplier;
@@ -605,27 +407,34 @@
         case 'FLYING_IN': {
           const target = this.getTargetCoords();
           if (!target) {
-            this.pickNewTarget();
+            this.pickNewTarget(false, this.flock.anchorEl);
             break;
           }
 
-          const dx = target.x - this.x;
-          const dy = target.y - this.y;
+          // Sanfte Schwarm-Kohäsion Richtung Schwarm-Zentrum
+          const anchor = this.flock.getAnchorPosition(this.size, target.x, target.y, nowMs);
+          const blendToAnchor = clamp(Math.hypot(target.x - this.x, target.y - this.y) / 360, 0, 0.45);
+          const goalX = target.x * (1 - blendToAnchor) + anchor.x * blendToAnchor;
+          const goalY = target.y * (1 - blendToAnchor) + anchor.y * blendToAnchor;
+
+          const dx = goalX - this.x;
+          const dy = goalY - this.y;
           const dist = Math.hypot(dx, dy);
 
-          if (dist < 6) {
+          if (Math.hypot(target.x - this.x, target.y - this.y) < 6) {
             this.x = target.x;
             this.y = target.y;
             this.state = 'IDLE';
-            this.stateTimer = randomRange(1200, 3200);
+            this.stateTimer = randomRange(1100, 2800);
           } else {
-            const speed = Math.min(260 * spd, Math.max(95 * spd, dist * 2.4 * spd));
-            this.vx = (dx / dist) * speed;
-            this.vy = (dy / dist) * speed;
+            const speed = clamp(dist * 2.4 * spd, 105 * spd, 265 * spd);
+            this.vx = (dx / (dist || 1)) * speed;
+            this.vy = (dy / (dist || 1)) * speed;
             this.x += this.vx * (dt / 1000);
             this.y += this.vy * (dt / 1000);
             this.dir = this.vx >= 0 ? 1 : -1;
           }
+
           this.setSprite(Math.floor(this.animTimer / (105 / spd)) % 2 === 0 ? 'fly1' : 'fly2');
           break;
         }
@@ -634,7 +443,7 @@
           const target = this.getTargetCoords();
           if (!target) {
             this.state = 'FLYING_IN';
-            this.pickNewTarget();
+            this.pickNewTarget(false, this.flock.anchorEl);
             break;
           }
           this.x = target.x;
@@ -672,8 +481,11 @@
             break;
           }
 
-          this.targetOffsetX += this.hopSpeedX * (dt / 1000);
-          this.targetOffsetX = Math.max(4, Math.min(target.rect.width - this.size - 4, this.targetOffsetX));
+          this.targetOffsetX = clamp(
+            this.targetOffsetX + this.hopSpeedX * (dt / 1000),
+            4,
+            Math.max(4, target.rect.width - this.size - 4)
+          );
 
           this.hopVelocityY += 680 * spd * (dt / 1000);
           this.hopOffsetY += this.hopVelocityY * (dt / 1000);
@@ -737,25 +549,26 @@
     chooseNextGroundAction(rect) {
       const spd = CONFIG.speedMultiplier;
       const roll = Math.random();
-      if (roll < 0.48) {
+
+      if (roll < 0.46) {
         this.state = 'PECKING';
         this.stateTimer = randomRange(700, 1700);
-      } else if (roll < 0.78 && rect.width > this.size * 2) {
+      } else if (roll < 0.72 && rect.width > this.size * 2) {
         this.state = 'HOPPING';
-        const hopDir = Math.random() > 0.5 ? 1 : -1;
         if (this.targetOffsetX < 20) this.dir = 1;
         else if (this.targetOffsetX > rect.width - this.size - 20) this.dir = -1;
-        else this.dir = hopDir;
+        else this.dir = Math.random() > 0.5 ? 1 : -1;
 
-        this.hopSpeedX = this.dir * randomRange(45, 80) * spd;
+        this.hopSpeedX = this.dir * randomRange(45, 78) * spd;
         this.hopVelocityY = -randomRange(125, 180) * Math.sqrt(spd);
         this.hopOffsetY = 0;
-      } else if (roll < 0.90) {
+      } else if (roll < 0.84) {
         this.dir *= -1;
-        this.stateTimer = randomRange(1500, 3400);
+        this.stateTimer = randomRange(1500, 3200);
       } else {
+        // Mit höherer Wahrscheinlichkeit dem Schwarm-Ziel folgen statt allein wegzuziehen
         this.state = 'FLYING_IN';
-        this.pickNewTarget(true);
+        this.pickNewTarget(true, this.flock.anchorEl);
       }
     }
 
@@ -764,8 +577,8 @@
         if (other === this) continue;
         if (other.state !== 'IDLE' && other.state !== 'PECKING') continue;
 
-        const dist = Math.hypot(this.x - other.x, this.y - other.y);
-        if (dist < this.size * 2.2 && Math.random() < 0.025) {
+        const sameFlockBonus = other.flock.id === this.flock.id ? 0.045 : 0.015;
+        if (Math.hypot(this.x - other.x, this.y - other.y) < this.size * 2.4 && Math.random() < sameFlockBonus) {
           this.dir = other.x >= this.x ? 1 : -1;
           other.dir = this.x >= other.x ? 1 : -1;
 
@@ -777,7 +590,7 @@
           const emotes = ['♪', '!', '♫'];
           const chosen = emotes[Math.floor(Math.random() * emotes.length)];
           this.showEmote(chosen);
-          if (Math.random() > 0.4) other.showEmote(chosen);
+          if (Math.random() > 0.35) other.showEmote(chosen);
           break;
         }
       }
@@ -791,8 +604,15 @@
     }
 
     render() {
-      this.el.style.transform = `translate3d(${Math.round(this.x)}px, ${Math.round(this.y)}px, 0) scaleX(${this.dir})`;
-      this.emoteEl.style.transform = `translateX(-50%) scaleX(${this.dir})`;
+      const rx = Math.round(this.x);
+      const ry = Math.round(this.y);
+      if (rx !== this.lastRenderedX || ry !== this.lastRenderedY || this.dir !== this.lastRenderedDir) {
+        this.lastRenderedX = rx;
+        this.lastRenderedY = ry;
+        this.lastRenderedDir = this.dir;
+        this.el.style.transform = `translate3d(${rx}px, ${ry}px, 0) scaleX(${this.dir})`;
+        this.emoteEl.style.transform = `translateX(-50%) scaleX(${this.dir})`;
+      }
     }
 
     destroy() {
@@ -809,7 +629,9 @@
   class BirdManager {
     constructor() {
       this.birds = [];
-      this.backdrop = new SceneryBackdrop();
+      this.pendingSpawns = [];
+      this.flockCounter = 0;
+      this.frameId = 0;
       this.lastTime = performance.now();
       this.lastActivityTime = performance.now();
       this.screensaverActive = false;
@@ -821,7 +643,6 @@
       if (this.running) return;
       this.running = true;
       preRenderSprites();
-      this.backdrop.ensureElement();
       this.bindUserActivity();
       this.lastTime = performance.now();
       requestAnimationFrame((t) => this.loop(t));
@@ -830,10 +651,36 @@
     setScreensaverState(active) {
       if (this.screensaverActive === active) return;
       this.screensaverActive = active;
-      //this.backdrop.setActive(active);
+      if (!active) {
+        this.pendingSpawns = [];
+      }
     }
 
-    onUserActivity(source = 'activity', pointer = null) {
+    spawnFlock(customCount = null) {
+      const availableSlots = CONFIG.birdCount - this.birds.length - this.pendingSpawns.length;
+      if (availableSlots <= 0) return;
+
+      const targets = getValidLandingTargets(this.frameId);
+      if (targets.length === 0) return;
+
+      const desiredSize = customCount ?? Math.round(randomRange(CONFIG.flockSizeMin, CONFIG.flockSizeMax));
+      const flockSize = Math.min(availableSlots, Math.max(1, desiredSize));
+      const dir = Math.random() > 0.5 ? 1 : -1;
+      const anchorEl = targets[Math.floor(Math.random() * targets.length)];
+      const variant = VARIANT_NAMES[Math.floor(Math.random() * VARIANT_NAMES.length)];
+      const flock = new FlockGroup(++this.flockCounter, dir, anchorEl, variant);
+
+      for (let i = 0; i < flockSize; i++) {
+        this.pendingSpawns.push({
+          delay: i * CONFIG.flockStaggerMs,
+          flock,
+          index: i,
+          total: flockSize
+        });
+      }
+    }
+
+    onUserActivity(pointer = null) {
       this.lastActivityTime = performance.now();
 
       if (this.screensaverActive) {
@@ -849,7 +696,7 @@
     bindUserActivity() {
       const onPointer = (e) => {
         const pt = { x: e.clientX, y: e.clientY };
-        this.onUserActivity('pointer', pt);
+        this.onUserActivity(pt);
 
         if (this.screensaverActive && CONFIG.fleeRadiusPx > 0) {
           this.birds.forEach(bird => {
@@ -862,23 +709,19 @@
         }
       };
 
-      const onKey = () => {
-        if (CONFIG.fleeOnKeydown) {
-          this.onUserActivity('keydown');
-        }
-      };
-
-      const onPassiveActivity = () => this.onUserActivity('passive');
+      const onPassive = () => this.onUserActivity();
 
       window.addEventListener('mousemove', onPointer, { passive: true });
       window.addEventListener('mousedown', onPointer, { passive: true });
       window.addEventListener('touchstart', (e) => {
         const t = e.touches[0];
-        this.onUserActivity('touch', t ? { x: t.clientX, y: t.clientY } : null);
+        this.onUserActivity(t ? { x: t.clientX, y: t.clientY } : null);
       }, { passive: true });
-      window.addEventListener('keydown', onKey, { passive: true });
-      window.addEventListener('wheel', onPassiveActivity, { passive: true });
-      window.addEventListener('scroll', onPassiveActivity, { passive: true });
+      window.addEventListener('keydown', () => {
+        if (CONFIG.fleeOnKeydown) onPassive();
+      }, { passive: true });
+      window.addEventListener('wheel', onPassive, { passive: true });
+      window.addEventListener('scroll', onPassive, { passive: true });
     }
 
     triggerScreensaverNow() {
@@ -889,31 +732,37 @@
 
     loop(now) {
       if (!this.running) return;
+      this.frameId++;
       const dt = Math.min(now - this.lastTime, 100);
       this.lastTime = now;
 
-      const idleElapsed = now - this.lastActivityTime;
-      if (!this.screensaverActive && idleElapsed >= CONFIG.idleTimeoutMs) {
+      if (!this.screensaverActive && now - this.lastActivityTime >= CONFIG.idleTimeoutMs) {
         this.setScreensaverState(true);
         this.spawnTimer = CONFIG.initialDelayMs;
       }
 
       if (this.screensaverActive) {
-        this.backdrop.update(dt);
-      }
-
-      if (this.screensaverActive && this.birds.length < CONFIG.birdCount) {
-        this.spawnTimer -= dt;
-        if (this.spawnTimer <= 0) {
-          if (getValidLandingTargets().length > 0) {
-            this.birds.push(new Sparrow(this));
+        if (this.pendingSpawns.length > 0) {
+          for (let i = this.pendingSpawns.length - 1; i >= 0; i--) {
+            const item = this.pendingSpawns[i];
+            item.delay -= dt;
+            if (item.delay <= 0 && this.birds.length < CONFIG.birdCount) {
+              this.birds.push(new Sparrow(this, item.flock, item.index, item.total));
+              this.pendingSpawns.splice(i, 1);
+            }
           }
-          this.spawnTimer = CONFIG.spawnIntervalMs + randomRange(-500, 800);
+        }
+
+        if (this.birds.length + this.pendingSpawns.length < CONFIG.birdCount) {
+          this.spawnTimer -= dt;
+          if (this.spawnTimer <= 0) {
+            this.spawnFlock();
+            this.spawnTimer = CONFIG.spawnIntervalMs + randomRange(-600, 900);
+          }
         }
       }
 
-      this.birds = this.birds.filter(bird => bird.update(dt));
-
+      this.birds = this.birds.filter(bird => bird.update(dt, now));
       requestAnimationFrame((t) => this.loop(t));
     }
   }
@@ -923,15 +772,15 @@
     manager.start();
     window.PixelSparrows = {
       config: CONFIG,
-      spawnNow: () => manager.birds.push(new Sparrow(manager)),
+      spawnFlock: (count) => manager.spawnFlock(count),
+      spawnNow: () => manager.spawnFlock(1),
       scatterAll: () => manager.birds.forEach(b => b.startFlyingOut()),
       triggerNow: () => manager.triggerScreensaverNow(),
       getStatus: () => ({
         screensaverActive: manager.screensaverActive,
         idleSeconds: Math.floor((performance.now() - manager.lastActivityTime) / 1000),
         activeBirds: manager.birds.length,
-        sceneryMood: manager.backdrop.lastPaletteKey,
-        simulation: manager.backdrop.sim
+        queuedBirds: manager.pendingSpawns.length
       })
     };
   };
