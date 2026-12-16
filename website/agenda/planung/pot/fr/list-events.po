@@ -231,14 +231,29 @@ msgstr "Colonnes affichées dans la liste des émissions. Le choix s’applique 
 msgid "error_no_columns"
 msgstr "Veuillez choisir au moins une colonne."
 
-msgid "label_show_past"
-msgstr "Afficher le passé"
+msgid "label_filter_upcoming"
+msgstr "À venir"
 
-msgid "label_only_planned"
-msgstr "Seulement à créer"
+msgid "label_filter_past"
+msgstr "Passées"
 
-msgid "label_only_no_playout"
-msgstr "Seulement sans playout"
+msgid "label_filter_planned"
+msgstr "À créer"
+
+msgid "label_filter_playout"
+msgstr "Playout"
+
+msgid "hint_filter_upcoming"
+msgstr "Afficher les émissions à venir"
+
+msgid "hint_filter_past"
+msgstr "Afficher les émissions et dates passées"
+
+msgid "hint_filter_planned"
+msgstr "Dates à venir du plan de diffusion, encore sans émission"
+
+msgid "hint_filter_playout"
+msgstr "Afficher les entrées du playout sous leur émission (comme dans la vue jour du calendrier)"
 
 msgid "label_upcoming_events"
 msgstr "Émissions à venir"

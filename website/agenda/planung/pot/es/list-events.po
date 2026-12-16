@@ -231,14 +231,29 @@ msgstr "Columnas que muestra la lista de programas. La selección se aplica a ti
 msgid "error_no_columns"
 msgstr "Elige al menos una columna."
 
-msgid "label_show_past"
-msgstr "Mostrar pasados"
+msgid "label_filter_upcoming"
+msgstr "Próximos"
 
-msgid "label_only_planned"
-msgstr "Solo por crear"
+msgid "label_filter_past"
+msgstr "Pasados"
 
-msgid "label_only_no_playout"
-msgstr "Solo sin playout"
+msgid "label_filter_planned"
+msgstr "Por crear"
+
+msgid "label_filter_playout"
+msgstr "Playout"
+
+msgid "hint_filter_upcoming"
+msgstr "Mostrar los próximos programas"
+
+msgid "hint_filter_past"
+msgstr "Mostrar programas y fechas pasados"
+
+msgid "hint_filter_planned"
+msgstr "Próximas fechas del plan de emisión, aún sin programa"
+
+msgid "hint_filter_playout"
+msgstr "Mostrar las entradas del playout bajo su programa (como en la vista diaria del calendario)"
 
 msgid "label_upcoming_events"
 msgstr "Próximos programas"

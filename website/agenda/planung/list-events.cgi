@@ -39,6 +39,7 @@ use user_settings();
 use project();
 use studios();
 use event_status();
+use playout();
 
 binmode STDOUT, ":utf8";
 
@@ -175,7 +176,7 @@ sub get_items_json {
         project_id studio_id series_id event_id start end
         series_name title user_title episode recurrence_count
         rerun live draft playout archived published
-        upload_status file content_format scheduled error schedule audio_missing
+        upload_status file content_format scheduled error schedule audio_missing play
     );
 
     my $events;
@@ -194,6 +195,7 @@ sub get_items_json {
     # Audio fehlt (vorproduziert, kommend, nicht im Playout): Regel nur in event_status.pm
     my $now = time::time_to_datetime();
     $_->{audio_missing} = event_status::audio_missing($_, $now) || undef for @$events;
+    add_playout($config, $params, $events);
     my @items = map {
         my $e = $_;
         $e->{project_id} //= $params->{project_id};
@@ -202,6 +204,41 @@ sub get_items_json {
     } (@$events, @series_dates);
 
     return uac::json({ items => \@items });
+}
+
+# Playout-Eintrag je Sendung (wie die Tagesansicht des Kalenders: calendar-content.cgi?part=playout),
+# zugeordnet ueber den Beginn; nur Sendungen des gewaehlten Projekts/Studios (Suche: andere bleiben ohne)
+sub add_playout {
+    my ($config, $params, $events) = @_;
+    # Felder hier in der Funktion: Code auf Dateiebene nach "print uac::init(...)" laeuft erst nach der Anfrage
+    my @keys = qw(
+        project_id studio_id start end duration event_duration file errors channels
+        format format_version format_profile format_settings stream_size bitrate bitrate_mode
+        sampling_rate writing_library rms_left rms_right rms_image modified_at updated_at
+    );
+    my ($project_id, $studio_id) = @$params{qw(project_id studio_id)};
+    return unless @$events && ($project_id // -1) ne '-1' && ($studio_id // -1) ne '-1';
+
+    my @starts = sort grep { defined && $_ ne '' } map { $_->{start} } @$events;
+    return unless @starts;
+    my ($from) = $starts[0]  =~ /^(\d{4}-\d\d-\d\d)/;
+    my ($till) = $starts[-1] =~ /^(\d{4}-\d\d-\d\d)/;
+    return unless $from && $till;
+
+    my $entries = playout::get_scheduled($config, {
+        project_id => $project_id, studio_id => $studio_id,
+        from => $from, till => $till, date_range_include => 1,
+    });
+    my %by_start;
+    for my $p (@$entries) {
+        $p->{rms_image} = URI::Escape::uri_unescape($p->{rms_image}) if defined $p->{rms_image};
+        $by_start{ $p->{start} } = { map { $_ => $p->{$_} } grep { defined $p->{$_} && $p->{$_} ne '' } @keys };
+    }
+    for my $e (@$events) {
+        next if ($e->{project_id} // $project_id) ne $project_id || ($e->{studio_id} // $studio_id) ne $studio_id;
+        my $play = $by_start{ $e->{start} // '' } or next;
+        $e->{play} = $play;
+    }
 }
 
 sub check_params {

@@ -231,14 +231,29 @@ msgstr "Welche Spalten die Sendungsliste zeigt. Die Auswahl gilt für dich in je
 msgid "error_no_columns"
 msgstr "Bitte mindestens eine Spalte wählen."
 
-msgid "label_show_past"
-msgstr "Vergangene zeigen"
+msgid "label_filter_upcoming"
+msgstr "Kommende"
 
-msgid "label_only_planned"
-msgstr "Nur noch anzulegen"
+msgid "label_filter_past"
+msgstr "Vergangene"
 
-msgid "label_only_no_playout"
-msgstr "Nur ohne Playout"
+msgid "label_filter_planned"
+msgstr "Anzulegende"
+
+msgid "label_filter_playout"
+msgstr "Playout"
+
+msgid "hint_filter_upcoming"
+msgstr "Kommende Sendungen zeigen"
+
+msgid "hint_filter_past"
+msgstr "Vergangene Sendungen und Termine zeigen"
+
+msgid "hint_filter_planned"
+msgstr "Kommende Termine aus dem Sendeplan, für die noch keine Sendung angelegt ist"
+
+msgid "hint_filter_playout"
+msgstr "Playout-Einträge unter ihrer Sendung zeigen (wie in der Tagesansicht des Kalenders)"
 
 msgid "label_upcoming_events"
 msgstr "Kommende Sendungen"

@@ -35,12 +35,16 @@
         <TMPL_VAR .loc.label_columns>
     </button>
 
+    <!-- Filter: welche Zeilen die Liste zeigt, daneben die Anzahl (js/list-events.js); Playout standardmäßig aus -->
     <div class="filters">
-        <label class="filter"><input type="checkbox" id="filter-past"><span><TMPL_VAR .loc.label_show_past></span></label>
-        <label class="filter"><input type="checkbox" id="filter-planned"><span><TMPL_VAR .loc.label_only_planned></span>
-            <span class="count" id="count-planned" hidden></span></label>
-        <label class="filter"><input type="checkbox" id="filter-no-playout"><span><TMPL_VAR .loc.label_only_no_playout></span>
-            <span class="count" id="count-no-playout" hidden></span></label>
+        <label class="filter" title="<TMPL_VAR .loc.hint_filter_upcoming>"><input type="checkbox" id="filter-upcoming"><span><TMPL_VAR .loc.label_filter_upcoming></span>
+            <span class="count" id="count-upcoming"></span></label>
+        <label class="filter" title="<TMPL_VAR .loc.hint_filter_past>"><input type="checkbox" id="filter-past"><span><TMPL_VAR .loc.label_filter_past></span>
+            <span class="count" id="count-past"></span></label>
+        <label class="filter" title="<TMPL_VAR .loc.hint_filter_planned>"><input type="checkbox" id="filter-planned"><span><TMPL_VAR .loc.label_filter_planned></span>
+            <span class="count" id="count-planned"></span></label>
+        <label class="filter" title="<TMPL_VAR .loc.hint_filter_playout>"><input type="checkbox" id="filter-playout"><span><TMPL_VAR .loc.label_filter_playout></span>
+            <span class="count" id="count-playout"></span></label>
     </div>
 </div>
 

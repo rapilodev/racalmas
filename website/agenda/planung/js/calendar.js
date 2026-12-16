@@ -144,30 +144,9 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         return { days, all };
     }
 
-    /* ============ Badges (Port von audio.pm) ============ */
-    // Badge aus default.css; c = ok|warn|error (error -> badge-danger)
-    const badge = (c, txt, title) => `<span class="badge badge-${c === 'error' ? 'danger' : c}"${title ? ` title="${esc(title)}"` : ''}>${txt}</span>`;
-    const nb = (l, v) => v ? badge('ok', `<b>${l}</b>&nbsp;|&nbsp;${esc(v)}`) : '';
-    const min = s => Math.floor((s + 30) / 60);
-    const A = {
-        dur(a, e, txt, tip) {
-            if (!(a && e)) return '';
-            const d = 100 * a / e;
-            if (d > 101) return badge('warn', txt, L('audio_too_long', min(e), min(a)));
-            if (d < 99.97) return badge('error', txt, L('audio_too_short', min(e), min(a)));
-            return badge('ok', txt, tip);
-        },
-        loud(v, pre, round) {
-            v = +(+v).toFixed(1); if (!v) return '';
-            let c = 'ok'; if (v > -18.5) c = 'warn'; if (v > -16) c = 'error'; if (v < -24) c = 'warn'; if (v < -27) c = 'error';
-            return badge(c, `${pre}${round ? Math.trunc(v - .5) : v} dB`);
-        },
-        file(file, id) {
-            const m = /id(\d+)/.exec(file || '');
-            if (!m) return badge('error', esc(L('label_playout')), L('audio_no_file'));
-            return +m[1] === +id ? '' : badge('error', esc(L('label_playout')), L('audio_wrong_file', file));
-        },
-    };
+    /* ============ Badges (Port von audio.pm): gemeinsam mit der Sendungsliste, calendar-tools.js ============ */
+    const { min, A } = calcms.playout;
+    const playHtml = (r, skipPath) => calcms.playout.details(r, skipPath);
     function audioLine(it) {
         if (it.plPending) return '';          // erst anzeigen, wenn die Playout-Daten da sind
         const r = it.r, p = it.pl;
@@ -177,23 +156,6 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
             !on(r.live) ? A.file(p?.file, r.event_id) : '',      // vorproduziert ohne passende Datei im Playout
         ].join('');
     }
-    function playHtml(r, skipPath) {
-        const f = [r.format, r.format_version, r.format_profile].filter(Boolean).join(' ').replace('MPEG Audio Version 1 Layer 3', 'MP3') + (r.format_settings ? ' ' + r.format_settings : '');
-        return [
-            r.errors ? `<b>${esc(L('audio_errors'))}</b>: ${esc(r.errors)}` : '',
-            A.dur(+r.duration, +r.event_duration, `${+(r.duration / 3600).toPrecision(1)} h`, `${Math.round(r.duration)} s`),
-            r.bitrate ? badge(r.bitrate < 192 ? 'error' : r.bitrate >= 200 ? 'warn' : 'ok', `${r.bitrate} kBit/s`) : '',
-            r.bitrate_mode ? badge(r.bitrate_mode === 'CBR' ? 'ok' : 'error', esc(r.bitrate_mode)) : '',
-            r.replay_gain ? `<b>${esc(L('audio_replay_gain'))}</b> ${(+r.replay_gain).toFixed(1)}` : '',
-            r.sampling_rate ? badge(+r.sampling_rate === 44100 ? 'ok' : 'error', `${r.sampling_rate} Hz`) : '',
-            r.channels ? badge(+r.channels === 2 ? 'ok' : 'error', `${r.channels} ch.`) : '',
-            r.stream_size ? nb(esc(L('audio_size')), Math.round(r.stream_size / 1048576) + 'MB') : '',
-            nb(esc(L('audio_format')), f.trim()), nb(esc(L('audio_library')), r.writing_library),
-            r.rms_left ? A.loud(r.rms_left, 'L: ') : '', r.rms_right ? A.loud(r.rms_right, 'R: ') : '',
-            skipPath ? '' : nb(esc(L('audio_path')), r.file), nb(esc(L('audio_updated_at')), r.updated_at), nb(esc(L('audio_modified_at')), r.modified_at),
-        ].join('');
-    }
-
     /* ============ Darstellung einzelner Einträge ============ */
     const freq = r => {
         const f = +r.frequency; if (r.period_type !== 'days' || !(f > 0)) return '';
@@ -325,7 +287,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
                 + `<div class="c-meta">${icons(it)}${audioLine(it)}${+r.comment_count ? ` <span title="${esc(L('label_comments'))}"><sprite-icon name="comment"></sprite-icon> ${+r.comment_count}</span>` : ''}</div>`;
         } else if (it.kind === 'schedule') { const f = freq(r); main = `<div class="c-title">${esc(title(it))}</div>${f ? `<div class="c-meta">(${f})</div>` : ''}`; }
         else if (it.kind === 'work') main = `<div class="c-title">${esc(title(it))}</div><div class="c-series">${esc(r.type)}</div>`;
-        else main = `<div class="c-series">${esc(L('label_playout'))}</div><div class="c-title c-file">${esc(r.file)}</div>${r.rms_image ? `<img class="c-rms" loading="lazy" src="/media/playout/${esc(r.rms_image)}">` : ''}<div class="c-meta">${playHtml(r, true)}</div>`;
+        else main = `<div class="c-series">${esc(L('label_playout'))}</div><div class="c-title c-file">${esc(r.file)}</div>${calcms.playout.rmsImg(r, 'c-rms', true)}<div class="c-meta">${playHtml(r, true)}</div>`;
         return `<div class="${cls(it)} ag-card" id="${it.id}" data-iid="${it.id}" start="${esc(r.start)}" title="${esc(tip(it))}">`
             + `<div class="c-time"><b>${hm(it.s)}</b><span>${hm(it.e)}</span><small>${dur} min</small></div>`
             + (it.kind === 'event' ? iconImg(r, 'c-icon') : '') + `<div class="c-main">${main}</div></div>`;
@@ -383,7 +345,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
 
     /* ---- Playout: Hover = schwebende Vorschau (nimmt keine Maus-Ereignisse an), Klick = Dialog ---- */
     const playRec = el => { const it = S.byId.get(el.dataset.play || el.dataset.iid); return it && (el.dataset.play ? it.pl : it.r); };
-    const rmsImg = (r, c = '') => r.rms_image ? `<img class="${c}" src="/media/playout/${esc(r.rms_image)}">` : '';
+    const rmsImg = r => calcms.playout.rmsImg(r);
     let tipEl = null;
     function hideTip() { if (tipEl) tipEl.hidden = true; }
     function showTip(el, e) {
@@ -397,17 +359,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     }
     function playDialog(r) {
         hideTip();
-        const buttons = {};
-        if (Context.can('update_event_status_playout'))
-            buttons[L('button_delete')] = () => confirmDelete(`${L('label_playout')}: ${r.file ?? DTF.datetime(r.start)}`, () => deletePlayout(r));
-        buttons[L('button_close')] = closeDialog;
-        showDialog({ width: 'min(940px, 94vw)', title: esc(DTF.datetime(r.start)), buttons,
-            content: `<div class="play-dialog">${rmsImg(r)}<div>${playHtml(r)}</div></div>` }).addClass('play-dialog-box');
-    }
-    async function deletePlayout(r) {
-        closeDialog();
-        await postJson('playout.cgi', { action: 'delete', project_id: r.project_id, studio_id: r.studio_id, start: r.start });
-        S.cache.clear(); show();
+        calcms.playout.dialog(r, () => { S.cache.clear(); show(); });
     }
 
     function bindCalendar() {

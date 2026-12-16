@@ -1,4 +1,5 @@
-/* Sendungsliste (list-events.cgi, js/list-events.js): Tabelle .list.events mit Abschnitten kommend/vergangen.
+/* Sendungsliste (list-events.cgi, js/list-events.js): eine Tabelle .list.events (kommende und vergangene Sendungen),
+   sortier- und filterbar per tablesorter; Playout-Einträge als Kindzeile tr.play unter ihrer Sendung.
    Farben je Art (Sendung, geplant, Entwurf ...) wie im Kalender: .cal-colors (css/default.css) */
 #event_list table { width: 100%; border-collapse: collapse; }
 #event_list tr { border-bottom: 1px solid var(--c-border); }
@@ -8,13 +9,31 @@
 #event_list td.time { font-variant-numeric: tabular-nums; }
 #event_list td.title { overflow: hidden; text-overflow: ellipsis; }
 
-/* Abschnitte: Überschriftzeile über kommenden und vergangenen Sendungen */
-#event_list tr.group-row { border-bottom: none; }
-#event_list tr.group-row th { padding-top: var(--space-md); font-size: var(--fs-md); background: var(--c-surface); }
 #event_list tr.past { opacity: .65; }
 #event_list tr.next { outline: 2px solid var(--c-accent); outline-offset: -2px; }
 
 /* Mauszeiger je Recht: css/default.css (Kalenderfarben) */
-#event_list tbody tr:not(.group-row, .empty) { transition: background-color var(--transition-fast); }
-#event_list tbody tr:not(.group-row, .empty):hover { filter: brightness(.95); }
+#event_list tbody tr:not(.empty) { transition: background-color var(--transition-fast); }
+#event_list tbody tr:not(.empty):hover { filter: brightness(.95); }
 #event_list.loading { opacity: .5; }
+
+/* von den Filtern der Seitenleiste bzw. der Suche ausgeblendet (die Filterzeile von tablesorter nutzt .filtered) */
+#event_list tr.le-hidden { display: none; }
+
+/* Playout-Zeile unter der Sendung (wie die Tagesansicht des Kalenders); Farbe .play aus .cal-colors (default.css) */
+#event_list tr.play { cursor: pointer; border-top: none; }
+#event_list tr.play > td { padding: var(--space-xs) var(--space-sm) var(--space-sm) calc(var(--space-sm) + 1.5rem); }
+#event_list .play-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); }
+#event_list .play-head { display: flex; flex-direction: column; min-width: 12rem; flex: 1 1 16rem; }
+#event_list .play-label { font-size: var(--fs-sm); opacity: .7; }
+#event_list .play-file { word-break: break-all; font-weight: 600; }
+#event_list .play-rms { display: block; height: 3rem; max-width: 20rem; object-fit: contain; border-radius: var(--radius-sm); }
+#event_list .play-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; flex: 1 1 100%; }
+
+/* Filter der Seitenleiste: Anzahl rechts */
+#content .sidebar label.filter .count { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--c-text-muted); }
+
+/* Playout-Dialog (calcms.playout.dialog, calendar-tools.js), wie css/calendar.css */
+#dialog.play-dialog-box { box-sizing: border-box; max-width: 94vw; max-height: 94vh; }
+#dialog .play-dialog { width: 100%; overflow: auto; max-height: calc(94vh - 8rem); text-align: left; }
+#dialog .play-dialog img { display: block; width: 100%; max-height: 50vh; object-fit: contain; margin: .4rem 0; padding: 0; }
