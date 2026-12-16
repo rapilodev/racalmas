@@ -78,7 +78,14 @@ function getBack() {
 // links to the editor (e.g. "new event" in the event list): add the origin before the click
 if (!window._backLinks) {
     window._backLinks = true;
-    const fix = e => { const a = e.target.closest?.('a[href]'); if (a) a.href = withBack(a.href); };
+    // nur Links zum Editor ändern; Anker (#…, z. B. Reiter von <tab-group>) und andere Links bleiben unberührt,
+    // sonst würde aus href="#tabs-events" eine absolute URL
+    const fix = e => {
+        const a = e.target.closest?.('a[href]');
+        if (!a || (a.getAttribute('href') || '').startsWith('#')) return;
+        const url = withBack(a.href);
+        if (url !== a.href) a.href = url;
+    };
     document.addEventListener('mousedown', fix, true);
     document.addEventListener('keydown', e => { if (e.key === 'Enter') fix(e); }, true);
 }

@@ -583,7 +583,7 @@ if (!customElements.get('tab-group')) {
                 if (ids.includes(h)) this.select(h);
             });
         }
-        #panelId(tab) { return tab.dataset.tab || (tab.getAttribute('href') || '').replace(/^#/, ''); }
+        #panelId(tab) { return tab.dataset.tab || (tab.getAttribute('href') || '').replace(/^[^#]*#/, ''); }   // auch absolute URL mit #bereich
         select(id, updateHash = false) {
             this._tabs.forEach(tab => {
                 const on = this.#panelId(tab) === id;
