@@ -49,8 +49,9 @@ sub main {
         $params = show_audio_recording($config, $request);
         print STDERR "$0 ERROR: " . $params->{error} . "\n"
             if $params->{error} ne '';
+        # series.po: Texte des Untermenues der Sendereihe (series-nav.html)
         $params->{loc} = localization::get($config,
-            {user => $params->{presets}->{user}, file => 'audio-recordings.po'});
+            {user => $params->{presets}->{user}, file => 'all,series.po,audio-recordings.po'});
         $out .= template::process($config, $params->{template}, $params);
         print STDERR "$0 ERROR2: " . $params->{action} . "\n$out";
         return $out;
@@ -266,6 +267,10 @@ sub show_audio_recording {
 
     $params->{event}            = $event;
     $params->{audio_recordings} = $audioRecordings;
+    # Untermenue der Sendereihe (series-nav.html): Aufnahmen gehoeren zu "Sendungen"
+    my $serie = series::get($config, { uac::set($params, 'project_id', 'studio_id', 'series_id') })->[0] // {};
+    $params->{has_single_events}  = $serie->{has_single_events} ? 1 : 0;
+    $params->{series_page_events} = 1;
     # Hochladen nur fuer Redaktion der Sendereihe oder Planung (wie upload_recording)
     $params->{can_upload} = series::can_user_upload_audio($request, { uac::set($params, 'project_id', 'studio_id', 'series_id') }) ? 1 : 0;
     return $params;

@@ -71,3 +71,6 @@ msgstr "File deleted"
 
 msgid "error_upload_not_allowed"
 msgstr "Only the editorial team of the series and the program planning may upload audio."
+
+msgid "button_show_event"
+msgstr "Back to event"

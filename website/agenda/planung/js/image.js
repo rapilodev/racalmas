@@ -90,6 +90,7 @@ class ImageManager {
         await loadLocalization("image");
 
         this.container.addEventListener("click", (e) => {
+            // "Zurück" (templates/image.html) schließt ohne Übernahme, in jedem Zustand
             if (e.target.closest("#abort-image-editor")) this.close();
             if (e.target.closest("#search-button")) this.handleSearch();
             if (e.target.closest("#sidebar-upload-btn")) this.prepareUpload();
@@ -224,7 +225,6 @@ class ImageManager {
 
         const tools = this.container.querySelector("#image-tools");
         if (tools) tools.innerHTML = "";
-        this.renderCancel();
 
         const saveBtn = this.container.querySelector("#save-image");
         if (saveBtn) {
@@ -332,22 +332,11 @@ class ImageManager {
         if (pubCheck) pubCheck.onchange = () => { image.public = pubCheck.checked ? 1 : 0; this.renderTools(image); };
     }
 
-    // Abbrechen schließt ohne Übernahme; steht in jedem Zustand bereit (auch im Upload-Modus)
-    renderCancel() {
-        const tools = this.container?.querySelector("#image-tools");
-        if (!tools) return;
-        const loc = getLocalization();
-        const cancel_button = this._btn("cancel", loc["button_cancel"] || "Cancel", () => this.close());
-        cancel_button.classList.add("primary");
-        tools.prepend(cancel_button);
-    }
-
     renderTools(image) {
         const tools = this.container.querySelector("#image-tools");
         if (!tools) return;
         tools.innerHTML = "";
         const loc = getLocalization();
-        this.renderCancel();
 
         if (image.public == 1 || image.public === "1") {
             let assign_btn =             this._btn("assign", loc["label_assign_to_" + this.target] || "Assign", () => { this.close(); this.commitHandler(image); });

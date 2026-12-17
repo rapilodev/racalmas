@@ -120,3 +120,9 @@ msgstr "Bild muss veröffentlicht werden, um es für Studio zu nutzen."
 
 msgid "label_warn_not_public_project"
 msgstr "Bild muss veröffentlicht werden, um es in Projekt zu nutzen."
+
+msgid "button_back_without_change"
+msgstr "Zurück"
+
+msgid "title_back_without_change"
+msgstr "Zurück zur vorigen Seite, ohne ein Bild zu übernehmen"

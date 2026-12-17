@@ -393,8 +393,6 @@ html.nav-dragging { cursor: col-resize; user-select: none; }
     box-shadow: none;
 }
 #calcms_nav .nav-tool:hover { background: var(--nav-active); box-shadow: none; }
-#nav-collapse sprite-icon { transition: transform .15s; }
-html.nav-collapsed #nav-collapse sprite-icon { transform: rotate(180deg); }
 
 /* group titles and collapsible summaries */
 #calcms_nav .nav-title, #calcms_nav summary {
@@ -1204,7 +1202,7 @@ div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ search-selec
     }
     #calcms_nav.open { visibility: visible; transform: none; box-shadow: var(--shadow-heavy); transition-delay: 0s; }
     body.nav-open::after { content: ""; position: fixed; inset: var(--topbar-h) 0 0 0; background: var(--c-overlay); z-index: calc(var(--z-nav) - 1); }
-    #nav-resizer, #nav-collapse, #page-actions { display: none; }
+    #nav-resizer, #page-actions { display: none; }
 
     body #content, main#content {
         flex-direction: column;

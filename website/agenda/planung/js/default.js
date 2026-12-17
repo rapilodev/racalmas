@@ -763,6 +763,7 @@ async function loadHtmlFragment ({url, selector = null, target = null } = {}) {
             if (response.status == 401) Session.expired();     // einmalig zum Anmelden
             throw new Error(`HTTP Error: ${response.status} ${response.statusText}`);
         }
+        console.log(response);
         const rawHtml = await response.text();
         let content = rawHtml;
         if (selector) {
@@ -896,6 +897,7 @@ async function fetchJson(url, options = {}) {
                 }
             }
         }
+        //console.log(["fetch",url, fetchOptions])
         const response = await fetch(url, fetchOptions);
 
         // Check authentication

@@ -8,6 +8,10 @@ Content-type:text/html; charset=utf8;
     data-region="<TMPL_VAR loc.region escape=js>"
 >
     <div id="image-list" class="sidebar nav">
+        <!-- zurueck zur aufrufenden Seite, ohne ein Bild zu uebernehmen (js/image.js: #abort-image-editor) -->
+        <button id="abort-image-editor" type="button" title="<TMPL_VAR .loc.title_back_without_change>">
+            <sprite-icon name="navigate-before"></sprite-icon><TMPL_VAR .loc.button_back_without_change>
+        </button>
         <div>
             <input id="search-field" placeholder="Suche">
             <button id="search-button" class="primary">
@@ -17,11 +21,11 @@ Content-type:text/html; charset=utf8;
             <div class="filter">
                 <label><input type="checkbox" id="filter-studio"> <TMPL_VAR .loc.label_filter_studio></label>
                 <label><input type="checkbox" id="filter-mine"> <TMPL_VAR .loc.label_filter_mine></label>
-            </div>            
+            </div>
         </div>
         <div class="images panel"></div>
     </div> <!--  image list -->
-    
+
     <div id="image-editor" class="editor panel">
         <form id="image-form" method="post" action="image.cgi" onsubmit="return false;"
         >

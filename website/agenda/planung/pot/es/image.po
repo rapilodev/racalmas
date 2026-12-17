@@ -123,3 +123,9 @@ msgstr "La imagen debe estar publicada para usarla en el proyecto."
 
 msgid "tab_upload_image"
 msgstr "Subir imagen"
+
+msgid "button_back_without_change"
+msgstr "Volver"
+
+msgid "title_back_without_change"
+msgstr "Volver a la página anterior sin usar ninguna imagen"

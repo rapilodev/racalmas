@@ -87,3 +87,6 @@ msgstr "Commentaires"
 
 msgid "my-overview"
 msgstr "Mon aperçu"
+
+msgid "nav_back"
+msgstr "Retour"

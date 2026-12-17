@@ -65,7 +65,6 @@ window.Nav = (function () {
   function setCollapsed(c, persist = true) {
     root.classList.toggle('nav-collapsed', c);
     if (persist) store.set('collapsed', c ? '1' : '0');
-    document.getElementById('nav-collapse')?.setAttribute('aria-expanded', String(!c));
     nav.querySelectorAll('details.nav-group').forEach(d => { d.open = c || wantOpen(d); });
     place();
   }
@@ -192,7 +191,8 @@ window.Nav = (function () {
       ctx.open = true;
     });
 
-    document.getElementById('nav-collapse')?.addEventListener('click', () => setCollapsed(!isCollapsed()));
+    // #nav-collapse ist der einheitliche Knopf "Zurück" (history.js); zusammenklappen nur noch über den Griff
+    document.getElementById('nav-collapse')?.addEventListener('click', () => goBack());
     initResizer();
 
     // sidebars: existing ones (also nested) and everything inserted later

@@ -72,3 +72,6 @@ msgstr "Fichier supprimé"
 
 msgid "error_upload_not_allowed"
 msgstr "Seules la rédaction de la série et la programmation peuvent envoyer de l’audio."
+
+msgid "button_show_event"
+msgstr "Retour à l’émission"

@@ -1,31 +1,49 @@
 if (window.namespace_history_js) throw "stop"; window.namespace_history_js = true;
 "use strict";
 
-// Only the current and the previous page are remembered (sessionStorage).
-// Navigation itself is done by the menu; this is needed for
-//  - getBack():          go back after the page itself vanished (event deleted, password changed)
-//  - comeFromCalendar(): keep "calendar" highlighted in the menu while editing an event
-//  - returnTarget():     back to calendar / event list after an event was created
-// The sendungs-editor (broadcast.cgi) gets its origin as URL parameter "back" (withBack, applied by
-// loadUrl and by links); that also works in a new tab. Without it the previous page is used.
+// Besuchte Seiten der Sitzung als Stapel (sessionStorage), oberste = aktuelle Seite.
+// Gebraucht für
+//  - goBack():           Knopf "Zurück" (#nav-collapse, nav.js) auf allen Seiten
+//  - getBack():          zurück, wenn die Seite selbst verschwunden ist (Sendung gelöscht, Passwort geändert)
+//  - comeFromCalendar(): "Kalender" im Menü markiert lassen, solange eine Sendung bearbeitet wird
+//  - returnTarget():     nach dem Anlegen einer Sendung zurück in Kalender / Sendungsliste
+// Gleiche Seite (gleiche Datei, action, series_id, event_id; z. B. Kalender mit anderem Datum) ersetzt den
+// obersten Eintrag. Eine Seite, die schon im Stapel liegt, kürzt ihn bis dorthin (kein Hin und Her).
+// Der Sendungs-Editor (broadcast.cgi) bekommt seine Herkunft zusätzlich als URL-Parameter "back" (withBack,
+// über loadUrl und Links); das gilt auch in einem neuen Tab, in dem der Stapel noch leer ist.
 var HKEY = 'calcms.history';
+var HISTORY_MAX = 30;
 
-function readHistory() {
-    try {
-        const h = JSON.parse(sessionStorage.getItem(HKEY));
-        return Array.isArray(h) ? {} : (h || {});    // old format was an array
-    } catch { return {}; }
-}
-function writeHistory(h) { try { sessionStorage.setItem(HKEY, JSON.stringify(h)); } catch {} }
 var controllerOf = url => (url || '').split('#')[0].split('?')[0].split('/').pop();
 
-// same controller (e.g. calendar with another date): replace, otherwise current becomes previous
+// Kennung einer Seite: Datei und die Werte, die eine andere Seite bedeuten
+function pageKey(url) {
+    try {
+        const u = new URL(url, window.location.href);
+        return [controllerOf(u.pathname), ...['action', 'series_id', 'event_id'].map(k => u.searchParams.get(k) ?? '')].join('|');
+    } catch { return controllerOf(url); }
+}
+
+function readHistory() {
+    let h = {};
+    try { h = JSON.parse(sessionStorage.getItem(HKEY)) || {}; } catch {}
+    if (Array.isArray(h)) h = {};                                   // sehr altes Format
+    if (!Array.isArray(h.stack)) h.stack = [h.prev, h.cur].filter(Boolean);   // altes Format { cur, prev }
+    const n = h.stack.length;
+    return { stack: h.stack, cur: h.stack[n - 1] ?? null, prev: h.stack[n - 2] ?? null };
+}
+function writeHistory(h) {
+    try { sessionStorage.setItem(HKEY, JSON.stringify({ stack: h.stack.slice(-HISTORY_MAX) })); } catch {}
+}
+
+// aktuelle Seite eintragen (beim Laden, nach pushState); zweites Argument wird nicht mehr gebraucht
 function appendHistory(url) {
     url ??= window.location.href;
     const h = readHistory();
-    if (h.cur === url) return;
-    if (h.cur && controllerOf(h.cur) !== controllerOf(url)) h.prev = h.cur;
-    h.cur = url;
+    const key = pageKey(url);
+    const i = h.stack.findIndex(u => pageKey(u) === key);
+    if (i >= 0) h.stack = h.stack.slice(0, i);                       // schon besucht (auch nach Zurück): bis dorthin kürzen
+    h.stack.push(url);
     writeHistory(h);
 }
 
@@ -65,9 +83,32 @@ function comeFromCalendar() {
     return controllerOf(backUrl() ?? readHistory().prev).startsWith('calendar');
 }
 
+// zur Seite url; liegt sie schon im Stapel, kürzt appendHistory ihn beim Laden bis dorthin
 function goTo(url) {
-    writeHistory({ cur: url });
     window.location.href = url;
+}
+
+// Ziel, wenn es keine vorige Seite gibt (neuer Tab): markierte Seite im Untermenü, sonst der aktive
+// Hauptmenüpunkt, sonst die Startseite - jeweils nur, wenn es nicht die aktuelle Seite ist
+function parentUrl() {
+    const here = pageKey(window.location.href);
+    const links = [
+        document.querySelector('#nav-sub a[aria-current="page"]'),
+        document.querySelector('#nav-main a.active'),
+    ];
+    for (const a of links) if (a?.href && pageKey(a.href) !== here) return a.href;
+    return controllerOf(window.location.pathname) === 'my-overview.cgi' ? null : 'my-overview.cgi';
+}
+
+// Knopf "Zurück" (#nav-collapse): erst Überlagerungen schließen (Bildverwaltung, Dialog), sonst zur vorigen
+// Seite. Ungespeicherte Änderungen meldet beim Verlassen page-leave-handler.js (beforeunload).
+function goBack() {
+    if (document.getElementById('image-manager') && window.ImageManager) return window.ImageManager.close();
+    const dlg = document.getElementById('dialog');
+    if (dlg && getComputedStyle(dlg).display !== 'none' && typeof closeDialog === 'function') return closeDialog();
+    const target = readHistory().prev ?? backUrl() ?? parentUrl();
+    if (!target) return;
+    goTo(target);
 }
 
 function getBack() {

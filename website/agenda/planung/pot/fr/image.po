@@ -123,3 +123,9 @@ msgstr "L’image doit être publiée pour être utilisée dans le projet."
 
 msgid "tab_upload_image"
 msgstr "Téléverser une image"
+
+msgid "button_back_without_change"
+msgstr "Retour"
+
+msgid "title_back_without_change"
+msgstr "Retour à la page précédente sans utiliser d’image"
