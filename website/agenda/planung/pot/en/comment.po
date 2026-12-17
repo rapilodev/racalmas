@@ -1,9 +1,6 @@
 msgid "label_events"
 msgstr "Events"
 
-msgid "label_comments"
-msgstr "Comments"
-
 msgid "label_no_comments_found"
 msgstr "no comments found"
 
@@ -36,4 +33,3 @@ msgstr "mark as unread"
 
 msgid "label_comments"
 msgstr "comments"
-

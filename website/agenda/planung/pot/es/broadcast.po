@@ -113,9 +113,6 @@ msgstr "en emisión (playout)"
 msgid "label_archived"
 msgstr "archivado"
 
-msgid "label_rerun"
-msgstr "reposición"
-
 msgid "label_no_sync"
 msgstr "sin importación de Google"
 

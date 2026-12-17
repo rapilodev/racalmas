@@ -37,9 +37,6 @@ msgstr "worktime"
 msgid "label_descriptions"
 msgstr "descriptions"
 
-msgid "label_playout"
-msgstr "playout"
-
 msgid "label_no_markup"
 msgstr "no filter"
 
@@ -276,3 +273,6 @@ msgstr "processing"
 
 msgid "label_event_error"
 msgstr "error"
+
+msgid "label_recurrence"
+msgstr "Rerun"

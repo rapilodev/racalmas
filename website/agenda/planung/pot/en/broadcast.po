@@ -140,9 +140,6 @@ msgid "button_copy_existing_event"
 msgstr "copy existing event"
 
 msgid "button_rerun"
-msgstr "rerun of ..."
-
-msgid "button_rerun"
 msgstr "rerun"
 
 msgid "label_rerun_select_old"

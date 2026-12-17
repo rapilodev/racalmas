@@ -40,17 +40,11 @@ msgstr "Studiodienst"
 msgid "label_descriptions"
 msgstr "Beschreibungen"
 
-msgid "label_playout"
-msgstr "Playout"
-
 msgid "label_no_markup"
 msgstr "kein Filter"
 
 msgid "label_conflicts"
 msgstr "Konflikte"
-
-msgid "label_rerun"
-msgstr "Wiederholung"
 
 msgid "label_archived"
 msgstr "archiviert"

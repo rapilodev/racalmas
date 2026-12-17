@@ -4,7 +4,8 @@
 #event_list table { width: 100%; border-collapse: collapse; }
 #event_list tr { border-bottom: 1px solid var(--c-border); }
 #event_list th, #event_list td { padding: var(--space-xs) var(--space-sm); text-align: left; vertical-align: middle; }
-#event_list td:is(.day_of_year, .date, .time, .episode, .status, .playout) { white-space: nowrap; }
+#event_list td:is(.day_of_year, .date, .time, .episode, .recurrence, .status, .playout) { white-space: nowrap; }
+#event_list td.recurrence { text-align: center; }
 #event_list td.day_of_year, #event_list td.episode { text-align: right; font-variant-numeric: tabular-nums; }
 #event_list td.time { font-variant-numeric: tabular-nums; }
 #event_list td.title { overflow: hidden; text-overflow: ellipsis; }

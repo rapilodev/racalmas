@@ -40,17 +40,11 @@ msgstr "Turno de estudio"
 msgid "label_descriptions"
 msgstr "Descripciones"
 
-msgid "label_playout"
-msgstr "Playout"
-
 msgid "label_no_markup"
 msgstr "sin filtro"
 
 msgid "label_conflicts"
 msgstr "Conflictos"
-
-msgid "label_rerun"
-msgstr "reposición"
 
 msgid "label_archived"
 msgstr "archivado"

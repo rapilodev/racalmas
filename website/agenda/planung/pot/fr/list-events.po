@@ -40,17 +40,11 @@ msgstr "Service studio"
 msgid "label_descriptions"
 msgstr "Descriptions"
 
-msgid "label_playout"
-msgstr "Playout"
-
 msgid "label_no_markup"
 msgstr "aucun filtre"
 
 msgid "label_conflicts"
 msgstr "Conflits"
-
-msgid "label_rerun"
-msgstr "rediffusion"
 
 msgid "label_archived"
 msgstr "archivé"
@@ -284,3 +278,6 @@ msgstr "Erreur"
 
 msgid "label_id"
 msgstr "N°"
+
+msgid "label_recurrence"
+msgstr "Redif."

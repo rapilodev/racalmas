@@ -34,6 +34,9 @@ const COLUMNS = [
     { key: 'series',      label: 'label_series',      on: true,  cell: r => esc(r.e.series_name) },
     { key: 'title',       label: 'label_title',       on: true,  cell: r => esc(r.title) },
     { key: 'episode',     label: 'label_episode',     on: true,  cell: r => esc(r.e.episode), sorter: 'digit' },
+    // Wiederholung: leer für die Erstsendung, sonst b, c, … (wie events.pm recurrence_count_alpha); kein Badge
+    { key: 'recurrence',  label: 'label_recurrence',  on: true,  cell: r => esc(recurrence(r.e)),
+      sort: r => recurrence(r.e).padStart(4, ' ') },
     { key: 'status',      label: 'label_status',      on: true,  cell: r => statusBadges(r) },
     { key: 'playout',     label: 'label_playout',     on: true,  cell: r => playoutBadge(r) },
 ];
@@ -55,6 +58,14 @@ function base26(n) {
     return s;
 }
 
+// Kennung der Wiederholung: leer für die Erstsendung, sonst base26(Anzahl + 1); eine Wiederholung ohne Zählung
+// (recurrence_count 0, z. B. aus einer anderen Sendereihe) ist mindestens die zweite Ausstrahlung: b
+const recurrence = e => {
+    const n = +e.recurrence_count || 0;
+    if (n > 0) return base26(n + 1);
+    return +e.rerun ? base26(2) : '';
+};
+
 const badge = (text, cls = '', title = '') =>
     `<span class="badge${cls ? ' ' + cls : ''}"${title ? ` title="${esc(title)}"` : ''}>${esc(text)}</span>`;
 
@@ -65,7 +76,6 @@ function statusBadges(r) {
     if (!e.schedule && (e.series_id ?? '-1') === '-1') out.push(badge(T('label_no_series'), 'badge-warn'));
     if (flag('draft')) out.push(badge(T('label_draft'), 'badge-warn'));
     if (flag('live')) out.push(badge(T('label_live')));
-    if (flag('rerun')) out.push(badge(T('label_rerun') + (e.recurrence_count > 0 ? ` [${base26(+e.recurrence_count + 1)}]` : '')));
     if (flag('published')) out.push(badge(T('label_published')));
     if (flag('archived')) out.push(badge(T('label_archived')));
     if (e.error) out.push(badge(T('label_event_error'), 'badge-danger', e.error));
@@ -109,7 +119,7 @@ function rowData(e, now) {
     // noch nichts für das Playout: weder geladen noch hochgeladen (vorproduziert, kommend); Regel im Server (event_status.pm)
     row.noPlayout = !e.schedule && flag('audio_missing');
     // Suchtext: sichtbare Texte der Zeile (und Datei des Playouts)
-    row.text = [a.date, a.time, b.time, e.series_name, title, e.episode, row.play?.file].join(' ').toLowerCase();
+    row.text = [a.date, a.time, b.time, e.series_name, title, recurrence(e), e.episode, row.play?.file].join(' ').toLowerCase();
     return row;
 }
 

@@ -49,20 +49,11 @@ msgstr "Elegir periodo"
 msgid "label_show_schedule"
 msgstr "Fechas planificadas"
 
-msgid "daily"
-msgstr "diario"
-
-msgid "weekly"
-msgstr "semanal"
-
 msgid "every_two_weeks"
 msgstr "cada 14 días"
 
 msgid "every_four_weeks"
 msgstr "cada 28 días"
-
-msgid "every_month"
-msgstr "mensual"
 
 msgid "schedule_start"
 msgstr "Inicio"

@@ -619,6 +619,17 @@ table.list tr.group-row th { padding-top: var(--space-md); color: var(--c-text-m
 table.list tr.group-row:hover { background: none; }
 #content tr.tablesorter-filter-row { background: var(--c-surface-sunken); }
 #content tr.tablesorter-filter-row input { height: var(--control-h-sm); color: var(--c-text); }
+/* Spaltenfilter (tablesorter): so breit wie die Spalte, ohne sie zu verbreitern (width 0 + min-width 100 %);
+   beim Bearbeiten über der Zelle breiter, ohne die Tabelle zu verschieben (feste Zeilenhöhe, absolut) */
+/* Platz für den Sortierpfeil (Hintergrundbild rechts, 21px), auch in schmalen Spalten */
+#content table thead th.tablesorter-header { padding-right: 22px; }
+#content tr.tablesorter-filter-row td { position: relative; height: calc(var(--control-h-sm) + 8px); }
+#content tr.tablesorter-filter-row input.tablesorter-filter { width: 0; min-width: 100%; margin: 0; box-sizing: border-box; }
+#content tr.tablesorter-filter-row input.tablesorter-filter:focus {
+    position: absolute; z-index: 5; top: 50%; left: 0; translate: 0 -50%;
+    width: max(100%, 12rem); background: var(--c-surface); box-shadow: var(--shadow-light);
+}
+#content tr.tablesorter-filter-row td:last-child:not(:first-child) input.tablesorter-filter:focus { left: auto; right: 0; }
 #content .select .option { font-size: var(--fs-md); line-height: 2rem; }
 /* klickbare Zeilen/Karten ([data-href] oder .clickable) */
 [data-href], tr.clickable, .clickable { cursor: pointer; }
