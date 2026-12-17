@@ -420,7 +420,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         $('#setToday').on({ click: () => go({ date: ymd(todayNo()) }), auxclick: e => alt(() => ({ date: null }), e) });
         // Datumsauswahl: #start_date ist nur Datenhalter und nie sichtbar, die angezeigte Spanne ist der Auslöser
         S.fp?.destroy();
-        S.fp = showDatePicker('#start_date', { config: { altInput: false, clickOpens: false, disableMobile: true, positionElement: document.getElementById('selectDate'),
+        S.fp = showDatePicker('#start_date', { eager: true, config: { altInput: false, clickOpens: false, disableMobile: true, positionElement: document.getElementById('selectDate'),
             onChange: d => d[0] && go({ date: formatDate(d[0]) }) } });
         let wasOpen = false;
         $('#selectDate').on({ mousedown: () => { wasOpen = S.fp.isOpen; }, click: () => { if (wasOpen) return S.fp.close(); S.fp.setDate(S.date, false); S.fp.open(); } });

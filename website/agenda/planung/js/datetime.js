@@ -22,6 +22,88 @@ function applyPickerOptions(defaults, options) {
     return defaults;
 }
 
+/* Picker erst beim ersten Zugriff anlegen (Fokus per Maus oder Tastatur), damit Seiten mit vielen Datumsfeldern
+   (Planlisten) schnell aufbauen. Bis dahin zeigt ein schlichtes Feld den Wert im Anzeigeformat (altFormat) an;
+   das Originalfeld (name, Wert im dateFormat) bleibt versteckt im Formular. Beim ersten Fokus ersetzt flatpickr
+   das Anzeigefeld und öffnet sich.
+   Sofort anlegen: options.eager (z. B. Picker, die per Knopf geöffnet werden) oder options.wrap.
+   Rückgabe: bei eager die flatpickr-Instanz(en), sonst null; Instanz später über el._flatpickr.
+   Wert per Code setzen: setPickerValue(el, wert) - gilt für angelegte und noch nicht angelegte Picker. */
+var PICKER_LAZY = Symbol('pickerLazy');
+
+function _pickerElements(selector) {
+    if (!selector) return [];
+    if (selector.jquery) return selector.get();
+    if (typeof selector === 'string') return [...document.querySelectorAll(selector)];
+    if (selector instanceof Element) return [selector];
+    return [...selector].filter(el => el instanceof Element);
+}
+
+function _pickerLocale(config) {
+    return typeof config.locale === 'object' ? config.locale : (window.flatpickr?.l10ns?.[config.locale] ?? window.flatpickr?.l10ns?.default);
+}
+
+// Wert im dateFormat -> Anzeige im altFormat (wie flatpickr, ohne Instanz)
+function _pickerDisplay(value, config) {
+    if (!value || !window.flatpickr) return value || '';
+    const date = flatpickr.parseDate(value, config.dateFormat);
+    return date ? flatpickr.formatDate(date, config.altFormat, _pickerLocale(config)) : value;
+}
+
+function _lazyPicker(selector, config, options) {
+    const elements = _pickerElements(selector);
+    if (!elements.length) return null;
+    if (options?.eager || config.wrap || !window.flatpickr) {
+        const fp = $(elements).flatpickr(config);
+        if (options?.date) [].concat(fp).forEach(f => f.setDate(options.date));
+        return fp;
+    }
+    elements.forEach(el => {
+        if (el._flatpickr || el[PICKER_LAZY]) return;
+        const date = options?.date instanceof Date ? options.date : parseDateTime(options?.date);
+        if (date) el.value = flatpickr.formatDate(date, config.dateFormat);
+        let stub = null;
+        if (config.altInput) {
+            // wie das Anzeigefeld von flatpickr: Klassen des Originals plus altInputClass, schreibgeschützt
+            stub = document.createElement('input');
+            stub.type = 'text';
+            stub.className = `${el.className} ${config.altInputClass ?? 'form-control input'}`.trim();
+            stub.placeholder = el.placeholder;
+            stub.required = el.required;
+            stub.disabled = el.disabled;
+            stub.readOnly = !config.allowInput;
+            stub.value = _pickerDisplay(el.value, config);
+            if (el.title) stub.title = el.title;
+            if (el.id) { stub.id = el.id + '-display'; document.querySelectorAll(`label[for="${CSS.escape(el.id)}"]`).forEach(l => { l.htmlFor = stub.id; }); }
+            el.type = 'hidden';
+            el.after(stub);
+        }
+        const target = stub ?? el;
+        const init = () => {
+            target.removeEventListener('focus', init);
+            delete el[PICKER_LAZY];
+            const labelled = stub?.id ? document.querySelectorAll(`label[for="${CSS.escape(stub.id)}"]`) : [];
+            stub?.remove();
+            const fp = flatpickr(el, config);
+            const input = fp.altInput ?? el;
+            labelled.forEach(l => { if (!input.id) input.id = stub.id; l.htmlFor = input.id; });
+            input.focus();
+            if (config.clickOpens !== false) fp.open();
+        };
+        target.addEventListener('focus', init);
+        el[PICKER_LAZY] = { stub, config };
+    });
+    return null;
+}
+
+// Wert eines Datumsfelds per Code setzen (Picker angelegt oder noch nicht)
+function setPickerValue(el, value) {
+    if (el._flatpickr) return el._flatpickr.setDate(value, false);
+    el.value = value ?? '';
+    const lazy = el[PICKER_LAZY];
+    if (lazy?.stub) lazy.stub.value = _pickerDisplay(el.value, lazy.config);
+}
+
 function showDateTimePicker(selector, options){
     const defaults = applyPickerOptions({
         locale: getPickerLocale(),
@@ -31,9 +113,7 @@ function showDateTimePicker(selector, options){
         altInput: true,
         altFormat: "D, d.m.Y H:i"
     }, options);
-    const elem = $(selector).flatpickr(defaults);
-    if (options && options.date) elem.setDate(options.date);
-    return elem;
+    return _lazyPicker(selector, defaults, options);
 }
 
 function showDatePicker(selector, options){
@@ -43,10 +123,10 @@ function showDatePicker(selector, options){
         altInput: true,
         altFormat: "D, d.m.Y"
     }, options);
-    return $(selector).flatpickr(defaults);
+    return _lazyPicker(selector, defaults, options);
 }
 
-// nur Uhrzeit (HH:MM), gleiche Bedienung wie die Datumsfelder
+// nur Uhrzeit (HH:MM), gleiche Bedienung wie die Datumsfelder; bis zum ersten Fokus ein normales Textfeld
 function showTimePicker(selector, options){
     const defaults = applyPickerOptions({
         locale: getPickerLocale(),
@@ -56,7 +136,7 @@ function showTimePicker(selector, options){
         dateFormat: "H:i",
         allowInput: true
     }, options);
-    return $(selector).flatpickr(defaults);
+    return _lazyPicker(selector, defaults, options);
 }
 
 /* ============ Parsen ============ */

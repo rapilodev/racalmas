@@ -249,7 +249,7 @@ async function openExtendSchedules(kind, end = '') {
         },
     }, form => runExtend(form));
     showDatePicker(form.elements.new_end);
-    const setNewEnd = value => { const fp = form.elements.new_end._flatpickr; fp ? fp.setDate(value, false) : (form.elements.new_end.value = value); };
+    const setNewEnd = value => setPickerValue(form.elements.new_end, value);
     const extendButton = dlg.find('#buttons button').get(0);
     extendButton.classList.add('primary');
     const preview = form.querySelector('.extend-preview');
