@@ -251,6 +251,12 @@ Content-type:text/html
         transition: all 0.1s ease;
     }
 
+    #login_form .actions{
+        display:flex;
+        flex-direction:row-reverse;
+        justify-content:center;
+    }
+
     #login_form .field{
         width:8rem;
         float:left;
@@ -316,9 +322,11 @@ Content-type:text/html
                 <div class="field">$loc->{password}</div>
                 <input type="password" name="password"><br/>
             </div>
-            <div class="row">
-                <button class="button" type="submit" name="authAction" value="logout" style="opacity:0.5">$loc->{logout}</button>
+            <!-- Anmelden steht im Quelltext zuerst: Enter sendet den ersten Absende-Knopf. Anzeige wie bisher
+                 (Abmelden links) über row-reverse -->
+            <div class="row actions">
                 <button class="button" type="submit" name="authAction" value="login">$loc->{login}</button>
+                <button class="button" type="submit" name="authAction" value="logout" style="opacity:0.5">$loc->{logout}</button>
             </div>
             <input type="hidden" name="uri" value="$uri">
         </form>
