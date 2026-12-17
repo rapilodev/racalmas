@@ -134,11 +134,13 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         for (const k in S.data) for (const r of S.data[k] || []) { const it = norm(k, r); if (it) all.push(it); }
         const ev = all.filter(i => i.kind === 'event'), sc = all.filter(i => i.kind === 'schedule');
         const pl = new Map(all.filter(i => i.kind === 'play').map(i => [i.r.start, i.r]));
-        const have = new Set(ev.map(e => `${e.series_id}|${e.s}|${e.e}`));
-        sc.forEach(s => { if (have.has(`${s.series_id}|${s.s}|${s.e}`)) s.hidden = true; });   // Plantermin bereits als Sendung angelegt
+        // Plantermin bereits als Sendung angelegt: wird immer gezeigt, liegt aber genau unter der Sendung und ist bei
+        // eingeblendeten Sendungen verdeckt (CSS .covered); ohne Sendungsfilter sieht man so den ganzen Sendeplan
+        const have = new Map(ev.map(e => [`${e.series_id}|${e.s}|${e.e}`, e]));
+        sc.forEach(s => { s.covered = have.get(`${s.series_id}|${s.s}|${s.e}`) ?? null; });
         ev.forEach(e => { e.pl = pl.get(e.r.start); e.plPending = plPending; e.running = e.s <= now && now < e.e; });
         // Konflikte: echte Überschneidung von Sendungen/Planterminen (Entwürfe ausgenommen)
-        const c = [...ev.filter(e => !on(e.r.draft)), ...sc.filter(s => !s.hidden)].sort((a, b) => a.s - b.s || a.e - b.e);
+        const c = [...ev.filter(e => !on(e.r.draft)), ...sc.filter(s => !s.covered)].sort((a, b) => a.s - b.s || a.e - b.e);
         for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length && c[j].s < c[i].e; j++) c[i].error = c[j].error = true;
         S.byId = new Map(all.map(i => [i.id, i]));
         return { days, all };
@@ -164,7 +166,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     const schedTitle = r => [r.series_name === '_single_' ? L('single_events') : r.series_name, r.title].filter(Boolean).join(' – ');
     const title = it => it.kind === 'event' ? (it.r.full_title_no_series || it.r.title || '') : it.kind === 'schedule' ? schedTitle(it.r) : (it.r.title || it.r.type || '');
     const tip = it => `${hm(it.s)}–${hm(it.e)} ${it.kind === 'event' ? [it.r.series_name, title(it)].filter(Boolean).join(' – ') : title(it)}`
-        + ({ event: L('label_edit_show'), schedule: L('label_create_show'), grid: L('label_free_slot') }[it.kind] ? '\n' + L({ event: 'label_edit_show', schedule: 'label_create_show', grid: 'label_free_slot' }[it.kind]) : '');
+        + ({ event: L('label_edit_show'), schedule: L('label_create_show'), grid: L('label_free_slot') }[it.kind] ? '\n' + L(it.covered ? 'label_edit_show' : { event: 'label_edit_show', schedule: 'label_create_show', grid: 'label_free_slot' }[it.kind]) : '');
 
     function cls(it) {
         const r = it.r, c = [it.kind];
@@ -173,6 +175,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
             for (const k of ['rerun', 'archived', 'playout', 'published', 'live', 'disable_event_sync', 'draft']) if (on(r[k])) c.push(k);
             if (!on(r.live)) c.push('preproduced'); if (!on(r.playout)) c.push('no_playout'); if (!on(r.rerun)) c.push('no_rerun');
             if (it.error) c.push('error');
+            if (it.covered) c.push('covered');
             if (it.running) c.push('running');
         }
         if (it.kind === 'play' && it.e <= nowMin()) c.push('past');
@@ -188,6 +191,8 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         if (on(r.draft)) o.push(i('draft', L('label_draft')));
         return o.join('');
     }
+    // angelegter Plantermin: Klick öffnet die Sendung statt "Sendung anlegen" (calendar-tools.js)
+    const coveredBy = it => it.covered ? ` data-event="${esc(it.covered.id)}"` : '';
     const iconImg = (r, c) => r.series_icon_url ? `<img class="${c}" loading="lazy" src="${esc(r.series_icon_url)}">` : '';
 
     function inner(it) {   // Inhalt in der Wochenansicht
@@ -201,8 +206,9 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
 
     /* ============ Wochen-/Mehrtagesansicht ============ */
     // überlappende Einträge einer Spalte nebeneinander (Lanes)
+    // Plantermine, die als Sendung angelegt sind (covered), bekommen keine eigene Lane, sondern die ihrer Sendung
     function layout(segs) {
-        const act = segs.filter(s => s.it.kind === 'event' || s.it.kind === 'schedule').sort((a, b) => a.from - b.from || b.to - a.to);
+        const act = segs.filter(s => s.it.kind === 'event' || (s.it.kind === 'schedule' && !s.it.covered)).sort((a, b) => a.from - b.from || b.to - a.to);
         let cluster = [], end = -1, lanes = [];
         const flush = () => { cluster.forEach(s => s.n = lanes.length); cluster = []; lanes = []; };
         for (const s of act) {
@@ -213,6 +219,11 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
             end = cluster.length === 1 ? s.to : Math.max(end, s.to);
         }
         flush();
+        const bySeg = new Map(act.map(s => [s.it, s]));
+        segs.forEach(s => {
+            const ev = s.it.covered && bySeg.get(s.it.covered);
+            if (ev) { s.lane = ev.lane; s.n = ev.n; }
+        });
     }
 
     function renderGrid(m, sc) {
@@ -249,7 +260,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
                 const it = s.it, y = (s.from - c.cs - top * 60) * hh / 60, h = Math.max((s.to - s.from) * hh / 60, 12);
                 const pos = s.n ? `;left:${(100 * s.lane / s.n).toFixed(2)}%;width:${(100 / s.n).toFixed(2)}%` : '';
                 const cont = (s.from > it.s ? ' cu' : '') + (s.to < it.e ? ' cd' : '');
-                return `<div class="${cls(it)} it${cont}" id="${it.id}${s.from > it.s ? '_' + c.d : ''}" data-iid="${it.id}" start="${esc(it.r.start)}" `
+                return `<div class="${cls(it)} it${cont}" id="${it.id}${s.from > it.s ? '_' + c.d : ''}" data-iid="${it.id}"${coveredBy(it)} start="${esc(it.r.start)}" `
                     + `style="top:${y.toFixed(1)}px;height:${h.toFixed(1)}px;--h:${h.toFixed(1)}px${pos}" title="${esc(tip(it))}">${inner(it)}</div>`;
             };
             return `<div class="cal-col${c.d === tn ? ' today' : ''}" data-d="${c.d}" data-cs="${c.cs}">${c.segs.filter(s => !s.n).map(seg).join('')}`
@@ -289,7 +300,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         } else if (it.kind === 'schedule') { const f = freq(r); main = `<div class="c-title">${esc(title(it))}</div>${f ? `<div class="c-meta">(${f})</div>` : ''}`; }
         else if (it.kind === 'work') main = `<div class="c-title">${esc(title(it))}</div><div class="c-series">${esc(r.type)}</div>`;
         else main = `<div class="c-series">${esc(L('label_playout'))}</div><div class="c-title c-file">${esc(r.file)}</div>${calcms.playout.rmsImg(r, 'c-rms', true)}<div class="c-meta">${playHtml(r, true)}</div>`;
-        return `<div class="${cls(it)} ag-card" id="${it.id}" data-iid="${it.id}" start="${esc(r.start)}" title="${esc(tip(it))}">`
+        return `<div class="${cls(it)} ag-card" id="${it.id}" data-iid="${it.id}"${coveredBy(it)} start="${esc(r.start)}" title="${esc(tip(it))}">`
             + `<div class="c-time"><b>${hm(it.s)}</b><span>${hm(it.e)}</span><small>${dur} min</small></div>`
             + (it.kind === 'event' ? iconImg(r, 'c-icon') : '') + `<div class="c-main">${main}</div></div>`;
     }

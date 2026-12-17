@@ -9,6 +9,8 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
     &:not(.hide-play) { --lane-r: 12px; }
     /* Filter gelten für Wochenraster (.it) und Tagesansicht (.ag-card) */
     &.hide-event .event, &.hide-schedule .schedule, &.hide-work .work, &.hide-play .play { display: none; }
+    /* als Sendung angelegter Plantermin: liegt unter der Sendung; sichtbar nur, wenn Sendungen ausgeblendet sind */
+    &:not(.hide-event) .schedule.covered { display: none; }
 
     & .cal-scroll { height: 100%; overflow: auto; position: relative; --hh: 90px; }
 

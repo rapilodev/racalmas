@@ -693,6 +693,9 @@ sub is_event_older_than_days ($$) {
     return 0;
 }
 
+# nächste Folgennummer einer Sendereihe: höchste Nummer (Feld episode oder "#n" im Titel) + 1.
+# Ohne "Folgen zählen" (count_episodes) 0, außer mit always => 1 (Vorschlag im Editor, broadcast.cgi).
+# exclude_event_id: diese Sendung nicht mitzählen (ihr eigenes Feld wird gerade bearbeitet)
 sub get_next_episode($$) {
     my ($config, $options) = @_;
 
@@ -710,7 +713,7 @@ sub get_next_episode($$) {
     my $dbh         = db::connect($config);
     my $results     = db::get($dbh, $query, $bind_values);
     return 0 if (@$results != 1);
-    return 0 if ($results->[0]->{count_episodes} eq '0');
+    return 0 if ($results->[0]->{count_episodes} eq '0') && !$options->{always};
 
     #get all
     $query = q{
@@ -718,6 +721,10 @@ sub get_next_episode($$) {
         where se.project_id=? and se.studio_id=? and se.series_id=? and se.event_id=e.id
     };
     $bind_values = [ $options->{project_id}, $options->{studio_id}, $options->{series_id} ];
+    if ($options->{exclude_event_id}) {
+        $query .= ' and e.id <> ?';
+        push @$bind_values, $options->{exclude_event_id};
+    }
     $results = db::get($dbh, $query, $bind_values);
 
     my $max = 0;

@@ -44,6 +44,8 @@ function setup_actions() {
         handleUnassignedEvent($(this).attr("id"));
     });
     base.on("mousedown", ".schedule", function(e) {
+        // bereits als Sendung angelegter Plantermin (sichtbar ohne Sendungsfilter): die Sendung öffnen
+        if (this.dataset.event) return handleEvent(this.dataset.event, e);
         handleSchedule($(this).attr("id"), $(this).attr("start"), e);
     });
     base.on("click", ".grid", function() {
@@ -51,7 +53,7 @@ function setup_actions() {
     });
     base.on("mousedown", ".work", function(e) {
         handleWorktime($(this).attr("id"), e, $(this).attr("start"));
-    });    
+    });
 }
 
 function handleEvent(id, event) {
