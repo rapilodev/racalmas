@@ -277,7 +277,7 @@ summary, time, mark, audio, video {
 tr, td, th { border-radius: 0; }
 
 /* 4. LAYOUT ------------------------------------------------------------- */
-/* body (row): [#bars] nav | #nav-resizer | main#content | aside#page-actions */
+/* body (row): [#bars] nav | #nav-resizer | main#content | #actions-resizer | aside#page-actions */
 html, body {
     display: flex;
     flex-direction: row;
@@ -348,8 +348,8 @@ nav, nav * {
 html.nav-dragging #calcms_nav { transition: none; }
 html.nav-dragging { cursor: col-resize; user-select: none; }
 
-/* drag handle */
-#nav-resizer {
+/* drag handles: menu (right of it) and action column (left of it), both from nav.js */
+#nav-resizer, #actions-resizer {
     flex: 0 0 5px;
     width: 5px;
     cursor: col-resize;
@@ -359,7 +359,9 @@ html.nav-dragging { cursor: col-resize; user-select: none; }
     z-index: calc(var(--z-nav) + 1);
     transition: background .15s;
 }
-#nav-resizer:hover, #nav-resizer:focus-visible, html.nav-dragging #nav-resizer { background: var(--nav-hover-bg); }
+#nav-resizer:hover, #nav-resizer:focus-visible, html.nav-dragging #nav-resizer,
+#actions-resizer:hover, #actions-resizer:focus-visible { background: var(--nav-hover-bg); }
+#actions-resizer[hidden] { display: none; }
 
 /* head: breadcrumb + collapse + project/studio */
 #nav-head { flex-shrink: 0; }
@@ -528,10 +530,9 @@ html.nav-dragging { cursor: col-resize; user-select: none; }
     overflow-x: hidden;
     overflow-y: auto;
     text-align: left;
-    border-left: 1px solid var(--c-border);
-    border-radius: 0;
+    border-radius: 0;       /* Trennlinie: #actions-resizer */
 }
-#page-actions[hidden], body:has(#image-manager) #page-actions { display: none; }
+#page-actions[hidden], body:has(#image-manager) #page-actions, body:has(#image-manager) #actions-resizer { display: none; }
 #page-actions:not(:has(> .sidebar > *)) { display: none; }
 .sidebar:not(:has(*)) { display: none !important; }
 #nav-sub:not(:has(> .sidebar > *)) { display: none; }
@@ -1221,7 +1222,7 @@ div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ search-selec
     }
     #calcms_nav.open { visibility: visible; transform: none; box-shadow: var(--shadow-heavy); transition-delay: 0s; }
     body.nav-open::after { content: ""; position: fixed; inset: var(--topbar-h) 0 0 0; background: var(--c-overlay); z-index: calc(var(--z-nav) - 1); }
-    #nav-resizer, #page-actions { display: none; }
+    #nav-resizer, #actions-resizer, #page-actions { display: none; }
 
     body #content, main#content {
         flex-direction: column;
@@ -1233,7 +1234,7 @@ div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ search-selec
 
 /* 14. PRINT ------------------------------------------------------------- */
 @media print {
-    #calcms_nav, #nav-resizer, #page-actions, .nav-toggle, body::before { display: none !important; }
+    #calcms_nav, #nav-resizer, #actions-resizer, #page-actions, .nav-toggle, body::before { display: none !important; }
     html, body { height: auto; overflow: visible; }
     body #content, main#content { height: auto; overflow: visible; margin: 0; }
 }

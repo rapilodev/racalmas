@@ -16,7 +16,7 @@ window.Nav = (function () {
   const KEY = 'calcms.nav.';
   const WIDTH = { def: 256, min: 180, max: 480, snap: 120 };
   const MIN_CONTENT = 700;   // px the page content needs
-  const ACTIONS = 250;       // px of the right action column
+  const ACTIONS = { def: 250, min: 180, max: 480 };   // px of the right action column (--actions-width)
   const root = document.documentElement;
   const mobile = window.matchMedia('(max-width: 960px)');
   const store = {
@@ -24,11 +24,14 @@ window.Nav = (function () {
     set(k, v)        { prefStore('')(KEY + k, v); },
   };
   const bars = new Set();    // all page sidebars
-  let nav, main, sub, actions, toggle, raf = 0;
+  let nav, main, sub, actions, actionsBar, toggle, raf = 0;
 
   const storedWidth = parseInt(store.get('width'), 10);
   if (storedWidth >= WIDTH.min && storedWidth <= WIDTH.max) root.style.setProperty('--nav-width', storedWidth + 'px');
   if (store.get('collapsed') === '1') root.classList.add('nav-collapsed');
+  const storedActions = parseInt(store.get('actions_width'), 10);
+  if (storedActions >= ACTIONS.min && storedActions <= ACTIONS.max) root.style.setProperty('--actions-width', storedActions + 'px');
+  const actionsWidth = () => parseInt(getComputedStyle(root).getPropertyValue('--actions-width'), 10) || ACTIONS.def;
 
   const isCollapsed = () => root.classList.contains('nav-collapsed') && !mobile.matches;
   const isNavBar = el => el.classList.contains('nav');     // .sidebar.nav = navigation, everything else = actions
@@ -105,6 +108,43 @@ window.Nav = (function () {
     });
   }
 
+  // ---- right action column: same handle as the menu (drag, double click = default, arrow keys) ----
+  function setActionsWidth(w, persist) {
+    w = Math.round(Math.min(ACTIONS.max, Math.max(ACTIONS.min, w)));
+    root.style.setProperty('--actions-width', w + 'px');
+    if (persist) store.set('actions_width', w);
+    queuePlace();                                   // less room for the content: maybe move actions into the menu
+  }
+
+  function initActionsResizer() {
+    const bar = actionsBar;
+    bar.addEventListener('pointerdown', e => {
+      if (mobile.matches) return;
+      e.preventDefault();
+      bar.setPointerCapture(e.pointerId);
+      root.classList.add('nav-dragging');
+      const right = actions.getBoundingClientRect().right;
+      const move = ev => setActionsWidth(right - ev.clientX, false);
+      const up = () => {
+        bar.removeEventListener('pointermove', move);
+        bar.removeEventListener('pointerup', up);
+        bar.removeEventListener('pointercancel', up);
+        root.classList.remove('nav-dragging');
+        store.set('actions_width', actionsWidth());
+      };
+      bar.addEventListener('pointermove', move);
+      bar.addEventListener('pointerup', up);
+      bar.addEventListener('pointercancel', up);
+    });
+    bar.addEventListener('dblclick', () => setActionsWidth(ACTIONS.def, true));
+    bar.addEventListener('keydown', e => {
+      const d = { ArrowLeft: 16, ArrowRight: -16 }[e.key];      // left = wider (handle is on the left side)
+      if (!d) return;
+      e.preventDefault();
+      setActionsWidth(actionsWidth() + d, true);
+    });
+  }
+
   // ---- page sidebars ----------------------------------------------------
   // keep `list` in `host` in exactly this order (moves only when needed; handlers survive)
   function put(host, list, section) {
@@ -122,7 +162,7 @@ window.Nav = (function () {
     const acts = all.filter(e => !isNavBar(e));
 
     const room = !mobile.matches
-      && (isCollapsed() || window.innerWidth - nav.offsetWidth >= MIN_CONTENT + ACTIONS);
+      && (isCollapsed() || window.innerWidth - nav.offsetWidth >= MIN_CONTENT + actionsWidth());
     const menuVisible = !isCollapsed();                  // icon-only menu cannot show sections
 
     const right = room ? (menuVisible ? acts : [...navs, ...acts]) : [];
@@ -131,6 +171,7 @@ window.Nav = (function () {
 
     put(sub, menu, true);
     put(actions, right, false);
+    if (actionsBar) actionsBar.hidden = getComputedStyle(actions).display === 'none';   // handle only with the column
   }
 
   const queuePlace = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(place); };
@@ -167,7 +208,11 @@ window.Nav = (function () {
 
     actions = document.createElement('aside');
     actions.id = 'page-actions';
-    main.after(actions);
+    actionsBar = Object.assign(document.createElement('div'), { id: 'actions-resizer', tabIndex: 0, hidden: true });
+    actionsBar.setAttribute('role', 'separator');
+    actionsBar.setAttribute('aria-orientation', 'vertical');
+    main.after(actionsBar, actions);
+    initActionsResizer();
 
     const key = activeKey();
     const link = key && nav.querySelector(`#nav-main a[data-nav="${key}"], #nav-account a[data-nav="${key}"]`);
