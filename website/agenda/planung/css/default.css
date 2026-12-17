@@ -741,6 +741,9 @@ a.badge:hover, #content a.badge:hover { text-decoration: none; background: var(-
 .thumb [hidden] { display: none !important; }
 /* Bildfeld im Formular (forms.js: imageFieldHtml) */
 .image-field { display: flex; flex-direction: column; gap: var(--space-xs); }
+/* Vorschau im Bildfeld (Dialoge Projekt/Studio): groß genug zum Erkennen, Logos nicht beschneiden */
+.image-field .thumb { width: 10rem; height: 10rem; }
+.image-field .thumb img, #dialog .image-field .thumb img { object-fit: contain; }
 .image-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
 .image-row button[hidden] { display: none !important; }
 

@@ -477,7 +477,7 @@ function thumbHtml(ctx, filename, name, type = 'thumbs') {
 // Bildfeld im Formular: Vorschau, "wählen", "entfernen" und verstecktes Feld <name>
 function imageFieldHtml(ctx, name, label, filename, title, readonly = false) {
     return `<div class="image-field"><span class="field-label">${escapeHtml(label)}</span>`
-        + `<div class="image-row">${thumbHtml(ctx, filename, title, 'icons')}`
+        + `<div class="image-row">${thumbHtml(ctx, filename, title, 'images')}`      // groß (600 px), Anzeige per CSS
         + (readonly ? '' :
             `<button type="button" class="select-image-field"><sprite-icon name="image"></sprite-icon>${escapeHtml(tr('button_select_image'))}</button>`
             + `<button type="button" class="remove-image-field"${filename ? '' : ' hidden'}><sprite-icon name="delete"></sprite-icon>${escapeHtml(tr('button_remove_image'))}</button>`)
@@ -493,7 +493,7 @@ function bindImageField(ui, ctx, { name = 'image', target, titleField = 'name' }
     const title = () => form.elements[titleField]?.value || '';
     const setImage = filename => {
         input.value = filename || '';
-        form.querySelector('.image-field .thumb').outerHTML = thumbHtml(ctx, filename, title(), 'icons');
+        form.querySelector('.image-field .thumb').outerHTML = thumbHtml(ctx, filename, title(), 'images');
         if (removeBtn) removeBtn.hidden = !filename;
     };
     form.querySelector('.select-image-field')?.addEventListener('click', () => {
