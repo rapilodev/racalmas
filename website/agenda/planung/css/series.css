@@ -64,11 +64,8 @@ div#tabs > div {
 #content #series-template .image-cell button.select-image { padding: 0; background: none; border: none; cursor: pointer; }
 #content #series-template .image-cell img.cover-art { display: block; width: 8rem; height: 8rem; object-fit: cover; border-radius: var(--radius-md); }
 #content #series-template .template-fields { display: flex; flex-direction: column; gap: var(--space-sm); flex: 1; min-width: 0; }
-#content #series-template .counter { text-align: right; }
 .sidebar #save_series.dirty::after { content: " •"; }
 .sidebar .modified { margin-top: var(--space-md); }
 
 
 /* Sendungen */
-
-

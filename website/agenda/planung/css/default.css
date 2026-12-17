@@ -293,7 +293,7 @@ html, body {
 body #content, main#content {
     position: relative !important;
     flex: 1 1 0;
-    min-width: 0;
+    min-width: 640px;          /* schmaler wird der Inhalt nicht; Handy: siehe @media (max-width: 960px) */
     max-width: none;
     height: 100vh;
     height: 100dvh;
@@ -1186,6 +1186,7 @@ div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ search-selec
 }
 
 @media (max-width: 960px) {
+    body #content, main#content { min-width: 0; }    /* Handy/Tablet: Inhalt so breit wie der Bildschirm */
     :root { --control-h: 2.75rem; --control-h-sm: 2.25rem; }   /* größere Tippflächen */
     div.scrollable { overflow: auto; }
 

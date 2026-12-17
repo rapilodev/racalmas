@@ -43,12 +43,6 @@ function initTemplateForm() {
     form.dataset.name = form.elements.series_name?.value ?? '';
     form.dataset.title = form.elements.title?.value ?? '';
 
-    const excerpt = form.elements.excerpt;
-    const counter = document.getElementById('excerpt_length');
-    const count = () => { if (excerpt && counter) counter.textContent = excerpt.value.length; };
-    excerpt?.addEventListener('input', count);
-    count();
-
     const mark = () => setDirty('template', true);
     form.addEventListener('input', mark);
     form.addEventListener('change', mark);
