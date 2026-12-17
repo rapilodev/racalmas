@@ -159,10 +159,9 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         ].join('');
     }
     /* ============ Darstellung einzelner Einträge ============ */
-    const freq = r => {
-        const f = +r.frequency; if (r.period_type !== 'days' || !(f > 0)) return '';
-        return f >= 7 && f % 7 === 0 ? (f / 7 === 1 ? '1 week' : `${f / 7} weeks`) : (f === 1 ? '1 day' : `${f} days`);
-    };
+    // Rhythmus des Sendeplans in der Sprache des Nutzers, wie in der Liste der Pläne (datetime.js scheduleRhythm)
+    const freq = r => scheduleRhythm({ period_type: r.period_type, frequency: r.frequency, week_of_month: r.week_of_month,
+                                       weekday: r.schedule_weekday, month: r.schedule_month });
     const schedTitle = r => [r.series_name === '_single_' ? L('single_events') : r.series_name, r.title].filter(Boolean).join(' – ');
     const title = it => it.kind === 'event' ? (it.r.full_title_no_series || it.r.title || '') : it.kind === 'schedule' ? schedTitle(it.r) : (it.r.title || it.r.type || '');
     const tip = it => `${hm(it.s)}–${hm(it.e)} ${it.kind === 'event' ? [it.r.series_name, title(it)].filter(Boolean).join(' – ') : title(it)}`
@@ -465,7 +464,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     /* ============ Start ============ */
     window.calcms ??= {};
     window.calcms.init_calendar = async function () {
-        await loadLocalization('calendar');
+        await loadLocalization('calendar,extend-schedules');     // extend-schedules: Rhythmus der Plantermine
         await Context.permissions();
         // Ansichtseinstellungen des Nutzers (user_settings.pm): Spalte "Tag im Jahr" der Sendungsliste gilt auch hier
         const pref = await getJson('user-settings.cgi', { action: 'get_pref', name: 'event_list', ...contextIds() }, { showErrors: false });

@@ -151,6 +151,30 @@ function showTimePicker(selector, options){
     return _lazyPicker(selector, defaults, options);
 }
 
+/* ============ Rhythmus von Plänen ============ */
+var _weekdayNames = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { weekday: 'short' });
+function weekdayName(n) {   // 1 = Montag
+    return _weekdayNames.format(new Date(2024, 0, n));   // 01.01.2024 war ein Montag
+}
+
+/* Rhythmus eines Plans in Worten, in der Sprache des Nutzers (Texte aus extend-schedules.po):
+   "wöchentlich", "alle 2 Wochen", "täglich", "alle 3 Tage", "2. Di", "2. Di, jeden 3. Monat"; einmalig: ''.
+   s: period_type, frequency, week_of_month, weekday (1 = Montag), month. Gebraucht von der Liste der Pläne
+   (describeSchedule, schedule-tools.js) und vom Kalender (Plantermine). */
+function scheduleRhythm(s) {
+    if (s.period_type === 'week_of_month') {
+        const month = +s.month > 1 ? ', ' + tr('extend_label_every_nth_month', s.month) : '';
+        return +s.week_of_month && +s.weekday ? `${s.week_of_month}. ${weekdayName(+s.weekday)}${month}` : '';
+    }
+    if (s.period_type !== 'days') return '';
+    const freq = +s.frequency || 0;
+    if (freq <= 0) return '';
+    return freq === 1 ? tr('extend_label_daily')
+        : freq === 7 ? tr('extend_label_weekly')
+        : freq % 7 === 0 ? tr('extend_label_every_weeks', freq / 7)
+        : tr('extend_label_every_days', freq);
+}
+
 /* ============ Parsen ============ */
 
 // "YYYY-MM-DD[ T]HH:MM[:SS]" oder "YYYY-MM-DD" -> lokales Date (oder null)

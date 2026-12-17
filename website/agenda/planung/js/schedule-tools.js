@@ -181,12 +181,7 @@ function addYearToDate(date) {
     return `${+m[1] + 1}-${m[2]}-${day}`;
 }
 
-var _weekdayNames = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { weekday: 'short' });
-function weekdayName(n) {   // 1 = Montag
-    return _weekdayNames.format(new Date(2024, 0, n));   // 01.01.2024 war ein Montag
-}
-
-// Rhythmus eines Plans in Worten: "Di 20:00, wöchentlich" / "2. Di 20:00"; Studiozeiten mit Endzeit
+// Plan in Worten: "Di 20:00, wöchentlich" / "2. Di 20:00"; Studiozeiten mit Endzeit (Rhythmus: scheduleRhythm)
 function describeSchedule(s) {
     const start = String(s.start || '');
     const end = String(s.end || '');
@@ -197,11 +192,7 @@ function describeSchedule(s) {
         return `${s.week_of_month}. ${weekdayName(+s.weekday)} ${time}${month}`;
     }
     const day = DTF.date(start.slice(0, 10)).split(',')[0];
-    const rhythm = freq === 1 ? tr('extend_label_daily')
-        : freq === 7 ? tr('extend_label_weekly')
-        : freq % 7 === 0 ? tr('extend_label_every_weeks', freq / 7)
-        : tr('extend_label_every_days', freq);
-    return `${day} ${time}, ${rhythm}`;
+    return `${day} ${time}, ${scheduleRhythm({ period_type: 'days', frequency: freq })}`;      // datetime.js
 }
 
 function _extendRowsHtml(kind, rows, off) {

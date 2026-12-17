@@ -230,7 +230,13 @@ sub get_series($;$) {
                 ,s.series_name
                 ,s.title
                 ,s.has_single_events
-        from     calcms_series_dates d, calcms_series s
+                ,ss.period_type        -- Rhythmus des Sendeplans (Kalender: scheduleRhythm in js/datetime.js)
+                ,ss.frequency
+                ,ss.week_of_month
+                ,ss.weekday            schedule_weekday
+                ,ss.month              schedule_month
+        from     calcms_series s, calcms_series_dates d
+        left join calcms_series_schedule ss on ss.id = d.series_schedule_id
         $conditions
         order by start
     };
@@ -547,7 +553,3 @@ sub getDatesWithoutEvent ($$) {
 
 #do not delete last line!
 1;
-
-
-
-
