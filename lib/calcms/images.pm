@@ -5,6 +5,8 @@ use warnings;
 no warnings 'redefine';
 
 use config();
+use db();
+use time();
 
 our @EXPORT_OK = qw(get insert update insert_or_update delete delete_files);
 
@@ -58,6 +60,12 @@ sub get($$) {
         push @cond,         'public = ?';
         push @$bind_values, $options->{public};
     }
+    # nur diese Dateien (z. B. Bilder einer Sendereihe, series_filenames); leere Liste = kein Treffer
+    if (ref $options->{filenames} eq 'ARRAY') {
+        my @f = @{ $options->{filenames} };
+        push @cond, @f ? 'filename in (' . join(',', ('?') x @f) . ')' : '0';
+        push @$bind_values, @f;
+    }
 
     if ((defined $options->{search}) && ($options->{search} ne '')) {
         push @cond,
@@ -77,13 +85,14 @@ sub get($$) {
     my $limit = '';
     if ((defined $options->{limit}) && ($options->{limit} =~ /(\d+)/)) {
         $limit = ' limit ' . $1;
+        $limit .= ' offset ' . $1 if ($options->{offset} // '') =~ /^(\d+)$/;
     }
 
     my $query = qq{
         select    *
         from     calcms_images
         $where
-        order by created_at desc
+        order by created_at desc, id desc
         $limit
     };
 
@@ -92,6 +101,84 @@ sub get($$) {
 
     #print STDERR @$results."\n";
     return $results;
+}
+
+# Dateinamen der Bilder einer Sendereihe: Bild der Vorlage und Bilder ihrer Sendungen (Filter der Bildverwaltung)
+sub series_filenames($$) {
+    my ($config, $o) = @_;
+    my $dbh = db::connect($config);
+    my $rows = db::get($dbh, q{
+        select e.image from calcms_events e
+        join   calcms_series_events se on se.event_id = e.id
+        where  se.project_id = ? and se.studio_id = ? and se.series_id = ? and e.image is not null and e.image <> ''
+        union
+        select s.image from calcms_series s
+        where  s.id = ? and s.image is not null and s.image <> ''
+    }, [ $o->{project_id}, $o->{studio_id}, $o->{series_id}, $o->{series_id} ]);
+    my %seen;
+    return [ grep { !$seen{$_}++ } map { (my $f = $_->{image}) =~ s{.*/}{}; $f } @$rows ];
+}
+
+# Wo wird ein Bild verwendet? { events => n, series => n, studios => n, projects => n } (Hinweis vor dem Depublizieren)
+# Sendungen und Sendereihen zählen im Projekt des Bildes (siehe _project_scope), Studios und Projekte überall.
+sub usage($$;$) {
+    my ($config, $filename, $project_id) = @_;
+    my $dbh = db::connect($config);
+    my %usage;
+    my ($match, @mb) = _image_match('e.image', $filename);
+    my ($scope, @sb) = defined $project_id ? _project_scope($project_id, $filename) : ('1');
+    $usage{events} = db::get($dbh, qq{select count(distinct e.id) n from calcms_events e
+        join calcms_series_events se on se.event_id = e.id where $match and $scope}, [ @mb, @sb ])->[0]->{n} // 0;
+    ($match, @mb) = _image_match('s.image', $filename);
+    $usage{series} = db::get($dbh, qq{select count(distinct s.id) n from calcms_series s
+        join calcms_project_series se on se.series_id = s.id where $match and $scope}, [ @mb, @sb ])->[0]->{n} // 0;
+    for my $t ([ studios => 'calcms_studios' ], [ projects => 'calcms_projects' ]) {
+        my ($key, $table) = @$t;
+        ($match, @mb) = _image_match('image', $filename);
+        $usage{$key} = db::get($dbh, "select count(*) n from $table where $match", \@mb)->[0]->{n} // 0;
+    }
+    return \%usage;
+}
+
+# Ist die Datei in irgendeinem Projekt veröffentlicht? (die öffentliche Datei gibt es nur einmal)
+sub is_public_anywhere($$) {
+    my ($config, $filename) = @_;
+    my $dbh = db::connect($config);
+    return db::get($dbh, 'select 1 from calcms_images where filename = ? and public = 1 limit 1', [$filename])->[0] ? 1 : 0;
+}
+
+# Bei der Übernahme einer Sendung aus einem anderen Projekt: ihre Bilder als eigene Einträge ins Zielprojekt kopieren
+# (Titel, Beschreibung, Lizenz, Status). Die Datei bleibt dieselbe. Vorhandene Einträge im Zielprojekt bleiben unverändert.
+# Danach findet die Bildsuche des Zielprojekts nur diese übernommenen Bilder, nicht die übrigen des Quellprojekts.
+sub copy_to_project($$) {
+    my ($config, $o) = @_;
+    for ('project_id', 'studio_id', 'source_project_id', 'user') {
+        ParamError->throw(error => "copy_to_project: missing $_") unless defined $o->{$_};
+    }
+    return 0 if $o->{project_id} == $o->{source_project_id};
+    my $copied = 0;
+    my %seen;
+    for my $file (@{ $o->{filenames} // [] }) {
+        (my $filename = $file // '') =~ s{.*/}{};
+        next if $filename eq '' || $seen{$filename}++;
+        my $rows = get($config, { filename => $filename });
+        next if !@$rows || grep { ($_->{project_id} // '') eq $o->{project_id} } @$rows;
+        my ($src) = grep { ($_->{project_id} // '') eq $o->{source_project_id} } @$rows;
+        $src //= $rows->[-1];    # sonst der älteste Eintrag
+        insert($config, {
+            filename    => $filename,
+            project_id  => $o->{project_id},
+            studio_id   => $o->{studio_id},
+            name        => $src->{name},
+            description => $src->{description},
+            licence     => $src->{licence} // '',
+            public      => $src->{public},
+            created_by  => $src->{created_by},
+            modified_by => $o->{user},
+        });
+        $copied++;
+    }
+    return $copied;
 }
 
 sub insert_or_update($$) {
@@ -114,6 +201,7 @@ sub insert ($$) {
     };
 
     $image->{modified_at} = time::time_to_datetime();
+    $image->{created_at} //= $image->{modified_at};
     for my $attr ('public') {
         $image->{$attr} = 0 unless (defined $image->{$attr}) && ($image->{$attr} eq '1');
     }
@@ -423,42 +511,43 @@ sub checkLicence ($$) {
     }
 }
 
-sub setEventLabels($$) {
-    my ($config, $image) = @_;
-
-    for ('licence', 'filename') {
-        ParamError->throw(error => "missing $_") unless defined $image->{$_}
-    };
-    my $query = qq{
-        update calcms_events
-        set    image_label=?
-        where  image=?
-    };
-    my $bind_values = [ $image->{licence}, $image->{filename} ];
-    local $config->{access}->{write} = 1;
-    my $dbh = db::connect($config);
-    my $results = db::put($dbh, $query, $bind_values);
-    return $results;
+# Sendungen, die ein Bild verwenden: Spalte enthält den Dateinamen oder einen Pfad davor (/media/images/x.jpg)
+sub _image_match($$) {
+    my ($column, $filename) = @_;
+    (my $like = $filename) =~ s/([\\%_])/\\$1/g;
+    return ("($column = ? or $column like ?)", $filename, '%/' . $like);
 }
 
-sub setSeriesLabels($$) {
-    my ($config, $image) = @_;
+# Bedingung "Sendung gehört zum Projekt des Bildes": Sendungen des Projekts und Sendungen in Projekten ohne eigenen
+# Eintrag für diese Datei (z. B. vor copy_to_project übernommen). Projekte mit eigener Kopie pflegen ihre Lizenz selbst.
+sub _project_scope($$) {
+    my ($project_id, $filename) = @_;
+    return ('(se.project_id = ? or not exists (select 1 from calcms_images i where i.filename = ? and i.project_id = se.project_id))',
+        $project_id, $filename);
+}
 
-    for ('licence', 'filename') {
+# Lizenz als Bildunterschrift (image_label bzw. series_image_label) in die Sendungen schreiben
+sub _set_labels($$$) {
+    my ($config, $image, $column) = @_;
+    for ('licence', 'filename', 'project_id') {
         ParamError->throw(error => "missing $_") unless defined $image->{$_}
     };
-
+    my ($match, @mb) = _image_match("e.$column", $image->{filename});
+    my ($scope, @sb) = _project_scope($image->{project_id}, $image->{filename});
     my $query = qq{
-        update calcms_events
-        set    series_image_label=?
-        where  series_image=?
+        update calcms_events e
+        join   calcms_series_events se on se.event_id = e.id
+        set    e.${column}_label = ?
+        where  $match and $scope
     };
-    my $bind_values = [ $image->{licence}, $image->{filename} ];
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
-    my $results = db::put($dbh, $query, $bind_values);
-    return $results;
+    return db::put($dbh, $query, [ $image->{licence}, @mb, @sb ]);
 }
+
+sub setEventLabels($$) { return _set_labels($_[0], $_[1], 'image') }
+
+sub setSeriesLabels($$) { return _set_labels($_[0], $_[1], 'series_image') }
 
 #do not delete last line!
 1;

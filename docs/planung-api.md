@@ -97,11 +97,13 @@ change data.
 | `help.cgi` | – | help page |
 | `help-texts.cgi` | – (page), `get`, `list` | `table` (`calcms_events`, `calcms_series`, `calcms_series_schedule`); the page shows one editor and is linked from the submenu of that editor |
 | | **POST** `save`, `delete` | `table`, `column`, `text` |
-| `image.cgi` | `show`, `get` | `filename`, `search`, `pid`, `sid` (images of another studio), `series_id`, `mine`, `public`, `limit`, `target` |
-| | **POST** `save` | `filename`, `name`, `description`, `licence`, `public` |
+| `image.cgi` | `show`, `get` | `get` searches all images of the current project (every studio, so images of taken-over shows are found too); `filename` (one image, also from another project with `read_image` there), `search`, `sid` (only this studio), `in_series` + `series_id` (images of the series template and its shows), `mine`, `public_only`, `limit` (max 100, default 60), `offset`, `target`; answer `images`, `more` (further pages), `assign` (user may edit the `target`) |
+| | `usage` | `filename`; answer `usage.events`, `usage.series` (in the current project and in projects without an own entry of the file), `usage.studios`, `usage.projects` (shown before unpublishing) |
+| | **POST** `save` | `filename`, `name` (required), `description`, `licence`, `public` (publishing requires `licence`); needs the right to update the image; changes the entry of the current project; answer `still_public` (unpublished here, but another project keeps the file public) |
+| | **POST** `assign` | `filename`, `target` (`broadcast`, `event`, `series`, `studio`, `project`), `licence`; whoever may edit the target adds a missing licence, the image is published; an image of another project is first copied into the current project (`images::copy_to_project`); answer `image`. The editor of the target stores the filename |
 | | **POST** `delete` | `filename` |
 | `image-upload.cgi` | `show` | – |
-| | **POST** `upload`, `delete` | `upload` (file), `name`, `description`, `licence` |
+| | **POST** `upload`, `delete` | `upload` (file), `name` (required), `description`, `licence`; answer `filename`, `image_id`, `existing` (same file was already there, its details are kept) |
 | `list-events.cgi` | `list`, `search` | `series_id` or `search`; events carry `audio_missing` (rule in `event_status.pm`) |
 | `localization.cgi` | – | `usecase` |
 | `logout.cgi` | – | ends the session |

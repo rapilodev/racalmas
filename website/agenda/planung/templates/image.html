@@ -7,55 +7,89 @@ Content-type:text/html; charset=utf8;
     title="<TMPL_VAR .loc.title>"
     data-region="<TMPL_VAR loc.region escape=js>"
 >
+    <!-- 1. finden: Suche, Filter, Trefferliste -->
     <div id="image-list" class="sidebar nav">
-        <div>
-            <input id="search-field" placeholder="Suche">
-            <button id="search-button" class="primary">
-                <sprite-icon name="search"></sprite-icon>
-                <TMPL_VAR .loc.button_search_image>
-            </button>
-            <div class="filter">
+        <TMPL_IF .allow.create_image>
+        <button type="button" id="new-image" class="primary">
+            <sprite-icon name="upload"></sprite-icon> <TMPL_VAR .loc.button_new_image>
+        </button>
+        </TMPL_IF>
+        <div class="image-search">
+            <input id="search-field" type="search" autocomplete="off"
+                placeholder="<TMPL_VAR .loc.label_search_placeholder>"
+                aria-label="<TMPL_VAR .loc.button_search_image>">
+            <div class="filter" role="group" aria-label="<TMPL_VAR .loc.label_filter>">
                 <label><input type="checkbox" id="filter-studio"> <TMPL_VAR .loc.label_filter_studio></label>
+                <label id="filter-series-label" hidden><input type="checkbox" id="filter-series"> <TMPL_VAR .loc.label_filter_series></label>
                 <label><input type="checkbox" id="filter-mine"> <TMPL_VAR .loc.label_filter_mine></label>
+                <label><input type="checkbox" id="filter-public"> <TMPL_VAR .loc.label_filter_public></label>
             </div>
+            <div id="search-hits" class="hint" aria-live="polite"></div>
         </div>
-        <div class="images panel"></div>
-    </div> <!--  image list -->
+        <div class="images" role="listbox" aria-label="<TMPL_VAR .loc.label_search_hits>"></div>
+        <button type="button" id="more-images" class="text" hidden>
+            <TMPL_VAR .loc.button_more_images>
+        </button>
+    </div>
 
+    <!-- 2. pruefen und ergaenzen: Bild, Angaben, Voraussetzungen fuer die Uebernahme -->
     <div id="image-editor" class="editor panel">
-        <form id="image-form" method="post" action="image.cgi" onsubmit="return false;" data-limits="calcms_images"
-        >
-            <input id="project_id" type="hidden" name="project_id" value="<TMPL_VAR .project_id>">
-            <input id="studio_id" type="hidden" name="studio_id" value="<TMPL_VAR .studio_id>">
-            <input id="public" type="hidden" class="public" name="public" <TMPL_IF public>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> /><br>
-            <input id="filename" type="hidden" class="filename" name="filename" value="<TMPL_VAR filename>"/><br>
+        <div id="image-detail" hidden>
+            <div class="image-preview"><img id="image-large" alt=""></div>
+            <ul id="image-steps" class="image-steps" aria-label="<TMPL_VAR .loc.step_heading>"></ul>
+            <form id="image-form" method="post" action="image.cgi" onsubmit="return false;" data-limits="calcms_images">
+                <input id="filename" type="hidden" name="filename">
+                <div class="image-form">
+                    <div>
+                        <label for="name"><TMPL_VAR .loc.label_name></label>
+                        <input id="name" name="name" class="field" required
+                            placeholder=" ">
+                    </div>
+                    <div>
+                        <label for="licence"><TMPL_VAR .loc.label_author>/<TMPL_VAR .loc.label_licence></label>
+                        <input id="licence" name="licence" class="field"
+                            placeholder=" ">
+                    </div>
+                    <div>
+                        <label for="description"><TMPL_VAR .loc.label_description></label>
+                        <textarea id="description" name="description" rows="4" placeholder=" "></textarea>
+                    </div>
+                </div>
+            </form>
+            <div id="image-properties" class="hint"></div>
+        </div>
+
+        <!-- neues Bild: Datei, Titel (Pflicht), Lizenz und Beschreibung (optional) -->
+        <form id="upload-form" hidden onsubmit="return false;" data-limits="calcms_images">
+            <h3><TMPL_VAR .loc.label_upload_title></h3>
+            <p class="hint"><TMPL_VAR .loc.hint_upload></p>
+            <input id="upload-file" type="file" accept="image/*" hidden>
+            <div id="drop-zone" class="drop-zone" role="button" tabindex="0">
+                <img id="upload-preview" alt="" hidden>
+                <span id="upload-file-label"><sprite-icon name="upload"></sprite-icon> <TMPL_VAR .loc.label_choose_file></span>
+            </div>
             <div class="image-form">
                 <div>
-                <label for="name"><TMPL_VAR .loc.label_name></label>
-                <input id="name" name="name" value="<TMPL_VAR name escape=none>" class="field" size="40" placeholder="<TMPL_VAR .loc.label_mandatory_field>"><br>
+                    <label for="upload-name"><TMPL_VAR .loc.label_name></label>
+                    <input id="upload-name" name="name" class="field" required
+                        placeholder=" ">
                 </div>
-
                 <div>
-                <label for="license"><TMPL_VAR .loc.label_author>/<TMPL_VAR .loc.label_licence></label>
-                <input id="licence" name="licence" value="<TMPL_VAR licence>" class="field<TMPL_IF missing_licence> error</TMPL_IF>" size="40" placeholder="<TMPL_VAR .loc.label_mandatory_field_licence>" required/><br>
+                    <label for="upload-licence"><TMPL_VAR .loc.label_author>/<TMPL_VAR .loc.label_licence></label>
+                    <input id="upload-licence" name="licence" class="field"
+                        placeholder=" ">
                 </div>
-
                 <div>
-                <label for="description"><TMPL_VAR .loc.label_description></label>
-                <textarea id="description" name="description" cols="50" rows="5"><TMPL_VAR description escape=none></textarea><br>
+                    <label for="upload-description"><TMPL_VAR .loc.label_description></label>
+                    <textarea id="upload-description" name="description" rows="4"
+                        placeholder=" "></textarea>
                 </div>
             </div>
         </form>
+        <p id="image-empty" class="hint" hidden><TMPL_VAR .loc.label_no_images></p>
+    </div>
 
-        <TMPL_IF name="allow.update_image">
-            <div id="save-image" class="primary">
-            <sprite-icon name="save"></sprite-icon>
-            <TMPL_VAR .loc.button_save_image>
-            </div>
-        </TMPL_IF>
-
-        <div id="image-properties"></div>
-    </div><!--  editor -->
+    <!-- 3. handeln: uebernehmen, speichern, veroeffentlichen, depublizieren, loeschen -->
     <div id="image-tools" class="sidebar action"></div>
 </main>
 </TMPL_IF>

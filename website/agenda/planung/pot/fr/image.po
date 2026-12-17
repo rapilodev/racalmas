@@ -35,7 +35,7 @@ msgid "label_warn_unknown_licence"
 msgstr "Indiquer la licence permet de publier l’image."
 
 msgid "label_name"
-msgstr "Nom"
+msgstr "Titre"
 
 msgid "label_description"
 msgstr "Description"
@@ -101,7 +101,7 @@ msgid "label_assign_to_projects"
 msgstr "Utiliser cette image pour le projet"
 
 msgid "label_filter_studio"
-msgstr "Studio"
+msgstr "Ce studio"
 
 msgid "label_filter_mine"
 msgstr "Mes images"
@@ -124,8 +124,122 @@ msgstr "L’image doit être publiée pour être utilisée dans le projet."
 msgid "tab_upload_image"
 msgstr "Téléverser une image"
 
-msgid "button_back_without_change"
-msgstr "Retour"
+msgid "label_search_placeholder"
+msgstr "Titre, description, fichier ou nom"
 
-msgid "title_back_without_change"
-msgstr "Retour à la page précédente sans utiliser d’image"
+msgid "label_filter"
+msgstr "Affiner la recherche"
+
+msgid "label_filter_series"
+msgstr "Cette série"
+
+msgid "label_filter_public"
+msgstr "Publiées seulement"
+
+msgid "label_hits"
+msgstr "{0} résultats"
+
+msgid "button_more_images"
+msgstr "Charger plus d’images"
+
+msgid "label_no_images"
+msgstr "Aucune image trouvée. Assouplissez les filtres ou téléversez une nouvelle image."
+
+msgid "button_new_image"
+msgstr "Téléverser une nouvelle image"
+
+msgid "label_current_image"
+msgstr "Actuelle"
+
+msgid "status_public"
+msgstr "Publiée"
+
+msgid "status_private"
+msgstr "Non publiée"
+
+msgid "status_no_licence"
+msgstr "Licence manquante"
+
+msgid "step_heading"
+msgstr "Conditions pour utiliser l’image"
+
+msgid "step_title"
+msgstr "Titre"
+
+msgid "step_licence"
+msgstr "Auteur/licence"
+
+msgid "step_public"
+msgstr "Publiée"
+
+msgid "step_public_todo"
+msgstr "Publiée (se fait lors de l’utilisation)"
+
+msgid "hint_no_assign_right"
+msgstr "Vous ne pouvez pas modifier la cible. L’image peut seulement être consultée ici."
+
+msgid "hint_need_licence"
+msgstr "Indiquez l’auteur et la licence pour utiliser l’image."
+
+msgid "hint_licence_by_owner"
+msgstr "Sans licence, l’image ne peut pas être utilisée. Seule une personne autorisée à modifier l’image peut ajouter la licence."
+
+msgid "hint_assign_publishes"
+msgstr "En utilisant l’image, elle est publiée avec cette licence."
+
+msgid "ask_publish_assign"
+msgstr "L’image sera publiée avec la licence « {0} » et utilisée."
+
+msgid "button_publish_assign"
+msgstr "Publier et utiliser"
+
+msgid "ask_depublish_used"
+msgstr "L’image est utilisée dans : {0}. Après dépublication, elle n’y sera plus affichée sur le site."
+
+msgid "ask_depublish_unused"
+msgstr "L’image n’est pas utilisée actuellement. Après dépublication, elle ne pourra être utilisée qu’une fois republiée."
+
+msgid "usage_events"
+msgstr "{0} émissions"
+
+msgid "usage_series"
+msgstr "{0} séries"
+
+msgid "usage_studios"
+msgstr "{0} studios"
+
+msgid "usage_projects"
+msgstr "{0} projets"
+
+msgid "label_upload_title"
+msgstr "Téléverser une nouvelle image"
+
+msgid "hint_upload"
+msgstr "Le titre est obligatoire. Auteur/licence et description peuvent être ajoutés plus tard ; sans licence, l’image ne peut pas être publiée. Si le fichier existe déjà, l’image existante est sélectionnée."
+
+msgid "label_choose_file"
+msgstr "Choisissez un fichier ou déposez-le ici"
+
+msgid "hint_choose_file"
+msgstr "Choisissez d’abord un fichier image."
+
+msgid "label_upload_existing"
+msgstr "Cette image existe déjà et a été sélectionnée. Ses informations sont conservées."
+
+msgid "label_uploaded"
+msgstr "Image téléversée"
+
+msgid "error_title_missing"
+msgstr "Veuillez saisir un titre."
+
+msgid "error_licence_missing"
+msgstr "Sans auteur/licence, l’image ne peut pas être publiée."
+
+msgid "error_not_allowed"
+msgstr "Vous n’avez pas l’autorisation de le faire."
+
+msgid "error_not_an_image"
+msgstr "Le fichier n’est pas une image."
+
+msgid "label_still_public"
+msgstr "Enregistré. Un autre projet a publié cette image, elle reste donc visible sur le site."

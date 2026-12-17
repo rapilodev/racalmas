@@ -33,12 +33,16 @@ sub main {
 
     if ($params->{action} eq 'upload') {
         uac::require_permission($request, 'create_image');
+        # Titel ist Pflicht (gleiche Regel wie im Browser), vor der Verarbeitung der Datei prüfen
+        uac::fail(localization::for_request($config, $request, 'image.po'), 'error_title_missing')
+            unless ($params->{name} // '') =~ /\S/;
         my $file_info= upload_file($config, $request, $session->{user}, $fh);
         my $result = update_database($config, $params, $file_info, $session->{user});
         return uac::json {
             status   => 'uploaded',
             filename => $result->{filename},
             image_id => $result->{image_id},
+            existing => $result->{existing} ? 1 : 0,   # gleiche Datei war schon vorhanden (Name = MD5 des Inhalts)
         };
     }
     ActionError->throw(error => "invalid action");
@@ -76,7 +80,6 @@ sub update_database {
     $params->{local_media_url} = $config->{locations}->{local_media_url};
 
     my $name = $params->{name} // '';
-    $name = 'neu' unless $name =~ /\S/;
 
     my $image = {
         filename    => $params->{filename},
@@ -92,6 +95,7 @@ sub update_database {
     my $entries = images::get($config, { filename => $image->{filename} });
     if (@$entries) {
         $params->{image_id} = $entries->[0]->{id};
+        $params->{existing} = 1;
     } else {
         $image->{created_by} = $user;
         $params->{image_id} = images::insert($config, $image);

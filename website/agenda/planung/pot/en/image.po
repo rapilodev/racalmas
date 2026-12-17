@@ -36,7 +36,7 @@ msgid "label_warn_unknown_licence"
 msgstr "Cannot be pusblished without setting a licence"
 
 msgid "label_name"
-msgstr "name"
+msgstr "Title"
 
 msgid "label_description"
 msgstr "description"
@@ -102,10 +102,10 @@ msgid "label_assign_to_projects"
 msgstr "use image for project"
 
 msgid "label_filter_studio"
-msgstr "Studio"
+msgstr "This studio"
 
 msgid "label_filter_mine"
-msgstr "mine"
+msgstr "My images"
 
 msgid "label_warn_not_public_broadcast"
 msgstr "image must has been published before assigning to event"
@@ -121,3 +121,123 @@ msgstr "image must has been published before assigning to studio"
 
 msgid "label_warn_not_public_project"
 msgstr "image must has been published before assigning to project"
+
+msgid "label_search_placeholder"
+msgstr "Title, description, file or name"
+
+msgid "label_filter"
+msgstr "Narrow down the search"
+
+msgid "label_filter_series"
+msgstr "This series"
+
+msgid "label_filter_public"
+msgstr "Published only"
+
+msgid "label_hits"
+msgstr "{0} hits"
+
+msgid "button_more_images"
+msgstr "Load more images"
+
+msgid "label_no_images"
+msgstr "No images found. Relax the filters or upload a new image."
+
+msgid "button_new_image"
+msgstr "Upload new image"
+
+msgid "label_current_image"
+msgstr "Current"
+
+msgid "status_public"
+msgstr "Published"
+
+msgid "status_private"
+msgstr "Not published"
+
+msgid "status_no_licence"
+msgstr "Licence missing"
+
+msgid "step_heading"
+msgstr "Requirements for using the image"
+
+msgid "step_title"
+msgstr "Title"
+
+msgid "step_licence"
+msgstr "Author/licence"
+
+msgid "step_public"
+msgstr "Published"
+
+msgid "step_public_todo"
+msgstr "Published (happens when using the image)"
+
+msgid "hint_no_assign_right"
+msgstr "You may not edit the target. The image can only be viewed here."
+
+msgid "hint_need_licence"
+msgstr "Enter author and licence to use the image."
+
+msgid "hint_licence_by_owner"
+msgstr "The image cannot be used without a licence. Only users who may edit the image can add the licence."
+
+msgid "hint_assign_publishes"
+msgstr "Using the image publishes it with this licence."
+
+msgid "ask_publish_assign"
+msgstr "The image will be published with the licence “{0}” and used."
+
+msgid "button_publish_assign"
+msgstr "Publish and use"
+
+msgid "ask_depublish_used"
+msgstr "The image is used in: {0}. After unpublishing it will no longer be shown there on the website."
+
+msgid "ask_depublish_unused"
+msgstr "The image is currently not used. After unpublishing it can only be used again once it is published."
+
+msgid "usage_events"
+msgstr "{0} shows"
+
+msgid "usage_series"
+msgstr "{0} series"
+
+msgid "usage_studios"
+msgstr "{0} studios"
+
+msgid "usage_projects"
+msgstr "{0} projects"
+
+msgid "label_upload_title"
+msgstr "Upload new image"
+
+msgid "hint_upload"
+msgstr "A title is required. You can add author/licence and description later; without a licence the image cannot be published. If the file already exists, the existing image is selected."
+
+msgid "label_choose_file"
+msgstr "Choose a file or drop it here"
+
+msgid "hint_choose_file"
+msgstr "Choose an image file first."
+
+msgid "label_upload_existing"
+msgstr "This image already exists and has been selected. Its existing details are kept."
+
+msgid "label_uploaded"
+msgstr "Image uploaded"
+
+msgid "error_title_missing"
+msgstr "Please enter a title."
+
+msgid "error_licence_missing"
+msgstr "The image cannot be published without author/licence."
+
+msgid "error_not_allowed"
+msgstr "You do not have permission to do this."
+
+msgid "error_not_an_image"
+msgstr "The file is not an image."
+
+msgid "label_still_public"
+msgstr "Saved. Another project has published this image, so it stays visible on the website."

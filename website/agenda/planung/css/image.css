@@ -1,69 +1,173 @@
 @charset "UTF-8";
 
+/* Bildverwaltung: links finden, Mitte pruefen, rechts handeln (image.js) */
 #image-list {
-  flex-direction: column;
-  gap: 1rem;
-  flex-grow:1;
+    flex-direction: column;
+    gap: var(--space-sm);
+    flex-grow: 1;
+    min-height: 0;
 }
 
+/* nur die Trefferliste schrumpft und rollt, Knopf und Suche behalten ihre Hoehe */
+#image-list > :not(.images) { flex: none; }
+
+#image-list .image-search {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+}
+
+/* volle Breite: default.js (setInputAutoWidth) setzt sonst beim Tippen die Breite nach dem Inhalt */
+#image-manager #search-field,
+#image-manager .image-form input { width: 100% !important; max-width: none; }
+
+#image-list .filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+}
+
+#image-list .filter label[hidden] { display: none; }
+
 #content #image-list div.images {
-    max-height: 100%;
-    overflow-y: scroll;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: grid;
+    /* Kacheln hoechstens 150 px; Zeilen nach Inhalt, damit viele Bilder nicht zu Streifen gestaucht werden */
+    grid-template-columns: repeat(auto-fill, minmax(84px, 150px));
+    grid-auto-rows: max-content;
+    gap: .5rem;
+    align-content: start;
 }
 
 #image-manager div.image {
-    display: inline-block;
-    vertical-align: top;
+    position: relative;
+    display: flex;
+    flex-direction: column;
     border: 1px solid var(--c-border);
-    margin: 6px;
-    padding: 0;
-    text-align: left;
-    background-repeat: no-repeat;
-    width: 150px;
-    height: 150px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    cursor: pointer;
+    background: var(--c-surface);
 }
 
-#image-manager div.image:hover {
-    cursor: pointer;
-    background-color: var(--c-hover);
-    box-shadow: var(--shadow-hover);
+#image-manager div.image img {
+    flex: none;
+    width: 100%;
+    max-width: 150px;
+    max-height: 150px;
+    aspect-ratio: 1;
+    object-fit: cover;
+    display: block;
+    background: var(--c-surface-sunken);
 }
+
+#image-manager div.image .image-name {
+    padding: .2rem .4rem 0;
+    font-size: .85em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#image-manager div.image .image-status {
+    padding: 0 .4rem .3rem;
+    font-size: .75em;
+    color: var(--c-text-muted);
+}
+
+#image-manager div.image .image-status.no-licence { color: var(--c-danger); }
+#image-manager div.image .image-status.public { color: var(--c-ok); }
+
+#image-manager div.image .image-current {
+    position: absolute;
+    top: .3rem;
+    left: .3rem;
+    padding: 0 .4rem;
+    font-size: .75em;
+    border-radius: var(--radius-md);
+    background: var(--c-accent);
+    color: var(--c-accent-text);
+}
+
+#image-manager div.image:hover { box-shadow: var(--shadow-hover); }
 
 #image-manager div.image.active {
-    border: 1px solid var(--c-accent);
-    box-shadow: var(--shadow-button);
-}
-
-#image-manager div.image.inactive {
-    opacity: 0.5;
+    outline: 2px solid var(--c-accent);
+    outline-offset: -2px;
 }
 
 #image-editor {
-    overflow-y: scroll;
+    overflow-y: auto;
     padding: 1rem;
     min-width: 20rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
 }
 
-#image-editor-container {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: var(--c-surface);
+#image-editor [hidden] { display: none !important; }
+
+#image-detail, #upload-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
 }
+
+/* grosses Bild hoechstens 300 x 300 px */
+#image-editor .image-preview img,
+#image-editor #upload-preview {
+    max-width: min(100%, 300px);
+    max-height: 300px;
+    object-fit: contain;
+    display: block;
+}
+
+/* Voraussetzungen fuer die Uebernahme */
+#image-editor .image-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1.25rem;
+}
+
+#image-editor .image-steps .steps-head { flex-basis: 100%; font-weight: bold; }
+#image-editor .image-steps li.done::before { content: "\2713\00a0"; color: var(--c-ok); }
+#image-editor .image-steps li.open::before { content: "\25CB\00a0"; color: var(--c-danger); }
+
+#image-editor .drop-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    min-height: 8rem;
+    padding: 1rem;
+    border: 2px dashed var(--c-border);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+}
+
+#image-editor .drop-zone.drag,
+#image-editor .drop-zone:focus-visible { border-color: var(--c-accent); }
 
 .image-form {
-  display: flex;
-  gap: 1em;
-  flex-direction: column;
+    display: flex;
+    gap: 1em;
+    flex-direction: column;
 }
 
 #content .field,
-.image-form {
-    width:100%;
+.image-form { width: 100%; }
+
+#image-tools .hint { margin: 0; font-size: .9em; }
+#image-tools .hint.error { color: var(--c-danger); }
+
+/* schreibgeschuetzt (kein Recht am Bild): nicht wie ein Eingabefeld aussehen */
+#image-editor :is(input, textarea)[readonly] {
+    background: transparent !important;
+    border-color: var(--c-border-subtle) !important;
 }
-
-
-#image-manager .upload-placeholder { background-color: var(--c-surface-sunken); }
-#image-manager .upload-placeholder sprite-icon { margin: auto; }

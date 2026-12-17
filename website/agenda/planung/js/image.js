@@ -2,61 +2,66 @@ if (window.namespace_image_js) throw "stop";
 window.namespace_image_js = true;
 "use strict";
 
+/* Bildverwaltung: ein Bild finden oder hochladen und an ein Objekt hängen (Sendung, Sendereihe, Studio, Projekt).
+   Ablauf, links nach rechts:
+     1. finden     Suche über alle Bilder des Projekts; Filter Studio, Sendereihe, eigene, veröffentlichte
+                   oder "Neues Bild hochladen" (Titel Pflicht, Lizenz und Beschreibung optional)
+     2. prüfen     Vorschau, Angaben, Voraussetzungen: Titel, Urheber/Lizenz, veröffentlicht
+     3. handeln    "Übernehmen": wer das Ziel bearbeiten darf, trägt dabei eine fehlende Lizenz nach;
+                   das Bild wird veröffentlicht und übernommen (image.cgi action=assign).
+                   Speichern, Veröffentlichen, Depublizieren, Löschen nur mit dem Recht am Bild.
+   Doppelte Dateien gibt es nicht: der Dateiname ist die Prüfsumme des Inhalts (image-upload.cgi). */
 class ImageManager {
     constructor() {
         this.commitHandler = null;
-        this.target = null;
-        this.permissions = {};
+        this.closeHandler = null;
         this.container = null;
-        this.projectId = null;
-        this.studioId = null;
         this.isLoading = false;
-        this.initialFilename = null;
-        this.isUploadMode = false;
-        this.currentSearchQuery = "";
+        this.images = [];
+        this.current = null;     // ausgewähltes Bild
+        this.offset = 0;
+        this.canAssign = false;  // Recht, das Ziel zu bearbeiten (vom Server)
     }
 
-    // --- Factory Helpers ---
-    _el(tag, props = {}, children = []) {
-        const el = document.createElement(tag);
-        const { dataset, style, ...rest } = props;
-        Object.assign(el, rest);
-        if (dataset) Object.assign(el.dataset, dataset);
-        if (style) Object.assign(el.style, style);
-        children.forEach(child => {
-            if (!child) return;
-            if (typeof child === "string") el.insertAdjacentHTML("beforeend", child);
-            else el.appendChild(child);
-        });
-        return el;
-    }
+    $(sel) { return this.container?.querySelector(sel); }
 
     _btn(icon, text, cb, cls = "") {
-        return this._el("button", {
-            type: "button",
-            className: cls,
-            onclick: (e) => { e.preventDefault(); cb(e); }
-        }, [`<sprite-icon name='${icon}'></sprite-icon> ${text}`]);
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = cls;
+        b.innerHTML = `<sprite-icon name="${icon}"></sprite-icon> `;
+        b.append(document.createTextNode(text));
+        b.addEventListener("click", e => { e.preventDefault(); cb(e); });
+        return b;
     }
 
-    // --- Core Logic ---
+    ctx(extra = {}) { return { project_id: this.projectId, studio_id: this.studioId, ...extra }; }
+
+    thumbUrl(filename, type = "thumbs") {
+        return `show-image.cgi?project_id=${this.projectId}&studio_id=${this.studioId}&type=${type}&filename=${encodeURIComponent(filename)}`;
+    }
+
+    isPublic(image) { return image?.public == 1; }
+    hasLicence(image) { return (image?.licence ?? "").trim().length > 0; }
+
+    // --- öffnen und schließen ---
     async open(options, callback) {
         if (this.isLoading) return;
         this.isLoading = true;
-
         this.commitHandler = callback;
         this.closeHandler = typeof options.onClose === "function" ? options.onClose : null;   // z.B. Dialog wieder einblenden
         this.target = options.target;
         this.projectId = options.project_id;
         this.studioId = options.studio_id;
+        this.seriesId = options.series_id || "";
         this.initialFilename = options.filename || null;
-        this.currentSearchQuery = options.search || "";
-        this.isUploadMode = false;
+        this.images = [];
+        this.current = null;
 
         const mainContent = document.querySelector("body > #content");
         if (mainContent) mainContent.style.display = "none";
-
-        this.container = this._el("div", { id: "image-manager" });
+        this.container = document.createElement("div");
+        this.container.id = "image-manager";
         document.body.appendChild(this.container);
         this.onKey = (e) => {
             const dlg = document.getElementById("dialog");    // sichtbarer Dialog (z. B. Rückfrage) hat Vorrang
@@ -65,7 +70,7 @@ class ImageManager {
         document.addEventListener("keydown", this.onKey);
 
         try {
-            await this.init(options);
+            await this.init();
         } catch (err) {
             console.error("Image Manager failed:", err);
             this.close();
@@ -77,7 +82,7 @@ class ImageManager {
     close() {
         const mainContent = document.querySelector("body > #content");
         if (mainContent) mainContent.style.display = "flex";
-        if (this.container) this.container.remove();
+        this.container?.remove();
         this.container = null;
         if (this.onKey) document.removeEventListener("keydown", this.onKey);
         this.onKey = null;
@@ -86,319 +91,409 @@ class ImageManager {
         if (onClose) onClose();
     }
 
-    async init(options) {
+    async init() {
         await loadLocalization("image");
-
-        this.container.addEventListener("click", (e) => {
-            // "Zurück" (templates/image.html) schließt ohne Übernahme, in jedem Zustand
-            if (e.target.closest("#abort-image-editor")) this.close();
-            if (e.target.closest("#search-button")) this.handleSearch();
-            if (e.target.closest("#sidebar-upload-btn")) this.prepareUpload();
-        });
-
-        this.container.addEventListener("change", (e) => {
-            if (e.target.matches("#filter-studio, #filter-mine")) this.handleSearch();
-        });
-
-        const urlParams = new URLSearchParams({
-            action: "show", project_id: this.projectId, studio_id: this.studioId
-        }).toString();
-
         const [perms] = await Promise.all([
-            getJson("permissions.cgi", { project_id: this.projectId, studio_id: this.studioId }),
-            loadHtmlFragment({ url: "image.cgi?" + urlParams, target: "#image-manager" })
+            getJson("permissions.cgi", this.ctx()),
+            loadHtmlFragment({ url: "image.cgi?" + new URLSearchParams({ action: "show", ...this.ctx() }), target: "#image-manager" })
         ]);
-        this.permissions = perms;
-
-        const searchInput = this.container.querySelector("input#search-field");
-        if (searchInput) {
-            searchInput.value = this.currentSearchQuery;
-            searchInput.addEventListener('keypress', (event) => {
-                if (event.key === 'Enter') {
-                    event.preventDefault();
-                    this.handleSearch();
-                }
-            });
-        }
-
-        await this.loadData(this.currentSearchQuery);
-    }
-
-    async handleSearch() {
-        const searchInput = this.container.querySelector("input#search-field");
-        this.currentSearchQuery = searchInput ? searchInput.value.trim() : "";
-        await this.loadData(this.currentSearchQuery);
-    }
-
-    async loadData(query) {
-        const params = { action: "get", project_id: this.projectId, studio_id: this.studioId, limit: 100 };
-        // project/studio only as optional pre-filter, all images are visible
-        if (this.container.querySelector("#filter-studio")?.checked) { params.pid = this.projectId; params.sid = this.studioId; }
-        if (this.container.querySelector("#filter-mine")?.checked) params.mine = 1;
-        if (query) params.search = query;
-        const json = await getJson("image.cgi", params);
+        this.permissions = perms ?? {};
         if (!this.container) return;
-        await this.processAndRender(json);
+        this.bindSearch();
+        this.bindUpload();
+        // mit Sendereihe: zuerst ihre Bilder zeigen (statt einer Textsuche nach dem Namen)
+        if (this.seriesId) {
+            this.$("#filter-series-label").hidden = false;
+            this.$("#filter-series").checked = true;
+        }
+        await this.search();
+        // nichts in der Sendereihe: Filter lösen, damit die Liste nicht leer startet
+        if (this.seriesId && this.images.length <= (this.initialFilename ? 1 : 0)) {
+            this.$("#filter-series").checked = false;
+            await this.search();
+        }
     }
 
-    async processAndRender(json) {
-        let images = (json && json.images) ? json.images : [];
-        images = [...new Map(images.map(item => [item.filename, item])).values()];
+    // --- 1. finden ---
+    bindSearch() {
+        const field = this.$("#search-field");
+        let timer;
+        field.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => this.search(), 300); });
+        field.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(timer); this.search(); } });
+        this.$(".filter").addEventListener("change", () => this.search());
+        this.$("#more-images").addEventListener("click", () => this.search(true));
+        this.$("#new-image")?.addEventListener("click", () => this.showUpload());
+        this.$(".images").addEventListener("keydown", e => {
+            if (!["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"].includes(e.key)) return;
+            const items = [...this.container.querySelectorAll(".images .image")];
+            const i = items.indexOf(document.activeElement);
+            const next = items[i + (["ArrowDown", "ArrowRight"].includes(e.key) ? 1 : -1)];
+            if (next) { e.preventDefault(); next.focus(); next.click(); }
+        });
+    }
 
-        if (this.initialFilename) {
-            const index = images.findIndex(img => img.filename === this.initialFilename);
-            if (index > -1) {
-                images.unshift(images.splice(index, 1)[0]);
-            } else {
-                const singleJson = await getJson("image.cgi", {
-                    action: "get", project_id: this.projectId, studio_id: this.studioId, filename: this.initialFilename
-                });
-                if (singleJson?.images?.[0]) images.unshift(singleJson.images[0]);
+    searchParams() {
+        const q = this.$("#search-field").value.trim();
+        const p = { action: "get", ...this.ctx(), target: this.target ?? "", limit: 60 };
+        if (q) p.search = q;
+        if (this.$("#filter-studio").checked) p.sid = this.studioId;
+        if (this.$("#filter-series").checked && this.seriesId) { p.in_series = 1; p.series_id = this.seriesId; }
+        if (this.$("#filter-mine").checked) p.mine = 1;
+        if (this.$("#filter-public").checked) p.public_only = 1;
+        return p;
+    }
+
+    async search(more = false) {
+        const seq = this.searchSeq = (this.searchSeq ?? 0) + 1;
+        if (!more) this.offset = 0;
+        const json = await getJson("image.cgi", { ...this.searchParams(), offset: this.offset });
+        if (!this.container || seq !== this.searchSeq) return;
+        this.canAssign = !!json?.assign;
+        let found = json?.images ?? [];
+        this.offset += found.length;
+        found = [...new Map(found.map(i => [i.filename, i])).values()];   // alte Doppelzeilen je Datei
+        if (more) {
+            const known = new Set(this.images.map(i => i.filename));
+            found = found.filter(i => !known.has(i.filename));
+            this.images.push(...found);
+        } else {
+            this.images = found;
+            // aktuelles Bild des Objekts steht vorn, auch wenn es nicht zum Filter passt
+            if (this.initialFilename && !this.images.some(i => i.filename === this.initialFilename)) {
+                const one = await getJson("image.cgi", { action: "get", ...this.ctx(), filename: this.initialFilename });
+                if (!this.container) return;
+                if (one?.images?.[0]) this.images.unshift({ ...one.images[0], _current: true, _extra: true });
             }
         }
-
-        if (this.permissions.create_image) {
-            images.unshift({ filename: "__NEW__", id: "new", name: "New Upload" });
+        this.images.forEach(i => { if (i.filename === this.initialFilename) i._current = true; });
+        this.$("#more-images").hidden = !json?.more;
+        this.renderList(more ? found : this.images, more);
+        // Treffer ohne das vorangestellte aktuelle Bild, das nicht zur Suche passt
+        const hits = this.images.filter(i => !i._extra).length;
+        this.$("#search-hits").textContent = tr("label_hits", hits + (json?.more ? "+" : ""));
+        if (!more) {
+            const keep = this.current && this.images.find(i => i.filename === this.current.filename);
+            const first = keep ?? this.images.find(i => i._current) ?? this.images[0];
+            if (first) this.select(first);
+            else if (this.$("#upload-form").hidden) this.showEmpty();   // Hochladen bleibt sonst offen
         }
-
-        this.renderImageList(images);
     }
 
-    renderImageList(images) {
-        const listContainer = this.container.querySelector("div.images");
-        if (!listContainer) return;
-        listContainer.innerHTML = "";
+    statusOf(image) {
+        if (this.isPublic(image)) return ["public", tr("status_public")];
+        if (!this.hasLicence(image)) return ["no-licence", tr("status_no_licence")];
+        return ["private", tr("status_private")];
+    }
 
-        let targetThumbnail = null;
-
+    renderList(images, append) {
+        const list = this.$(".images");
+        if (!append) list.innerHTML = "";
         images.forEach(image => {
-            const isNew = image.filename === "__NEW__";
-            const url = `show-image.cgi?project_id=${this.projectId}&studio_id=${this.studioId}&type=thumbs&filename=${encodeURIComponent(image.filename)}`;
-
-            const div = this._el("div", {
-                id: "img_" + image.id,
-                className: `image inactive ${isNew ? "upload-placeholder" : ""}`,
-                dataset: { filename: image.filename },
-                style: isNew
-                    ? { display: "flex" }
-                    : { backgroundImage: `url('${url}')` },
-                onclick: () => {
-                    this.setActiveThumbnail(div);
-                    isNew ? this.prepareUpload() : this.loadImageEditor(image.filename);
-                }
-            }, isNew ? ["<sprite-icon name='upload'></sprite-icon>"] : []);
-
-            if ((this.isUploadMode && isNew) || (!this.isUploadMode && image.filename === this.initialFilename)) {
-                targetThumbnail = div;
-            }
-            listContainer.append(div);
-        });
-
-        if (this.isUploadMode) this.toggleImageIconsVisibility(false);
-        if (!targetThumbnail) targetThumbnail = listContainer.querySelector(".image:not(.upload-placeholder)") || listContainer.firstChild;
-        if (targetThumbnail) targetThumbnail.click();
-    }
-
-    setActiveThumbnail(elem) {
-        this.container.querySelectorAll("div.image").forEach(img => {
-            img.classList.replace("active", "inactive");
-        });
-        elem.classList.replace("inactive", "active");
-    }
-
-    prepareUpload() {
-        this.isUploadMode = true;
-        const loc = getLocalization();
-        this.toggleSearchVisibility(false);
-        this.toggleImageIconsVisibility(false);
-        this.setFormData({ name: "", description: "", licence: "", public: 0 });
-
-        const props = this.container.querySelector("#image-properties");
-        if (props) {
-            props.innerHTML = "";
-            props.append(
-                this._el("b", { innerText: loc.label_new_upload || "New Image Upload" }),
-                this._el("br"),
-                this._el("span", { innerText: loc.label_select_file_hint || "Select a file using the button below" })
-            );
-        }
-
-        const tools = this.container.querySelector("#image-tools");
-        if (tools) tools.innerHTML = "";
-
-        const saveBtn = this.container.querySelector("#save-image");
-        if (saveBtn) {
-            saveBtn.innerHTML = "";
-            saveBtn.append(
-                this._btn("upload", loc.button_upload_image || "Upload", () => this.triggerFilePicker(), "primary"),
-                this._el("span", { style: { marginLeft: "10px" } }),
-                this._btn("close", loc.button_cancel || "Cancel", () => {
-                    this.isUploadMode = false;
-                    this.toggleImageIconsVisibility(true);
-                    const firstImg = this.container.querySelector(".image:not(.upload-placeholder)");
-                    this.initialFilename ? this.loadImageEditor(this.initialFilename) : firstImg?.click();
-                })
-            );
-        }
-    }
-
-    toggleSearchVisibility(visible) {
-        const field = this.container.querySelector("#search-field")?.parentElement;
-        const btn = this.container.querySelector("#search-button");
-        if (field) field.style.display = visible ? "" : "none";
-        if (btn) btn.style.display = visible ? "" : "none";
-    }
-
-    toggleImageIconsVisibility(visible) {
-        this.container.querySelectorAll(".image:not(.upload-placeholder)").forEach(icon => {
-            icon.style.display = visible ? "" : "none";
+            const [cls, label] = this.statusOf(image);
+            const item = document.createElement("div");
+            item.className = "image";
+            item.tabIndex = -1;
+            item.setAttribute("role", "option");
+            item.dataset.filename = image.filename;
+            item.title = image.name ?? "";
+            item.innerHTML = `<img src="${escapeHtml(this.thumbUrl(image.filename))}" alt="" loading="lazy">`
+                + `<span class="image-name">${escapeHtml(image.name ?? "")}</span>`
+                + `<span class="image-status ${cls}">${escapeHtml(label)}</span>`
+                + (image._current ? `<span class="image-current">${escapeHtml(tr("label_current_image"))}</span>` : "");
+            item.addEventListener("click", () => this.select(image));
+            list.append(item);
         });
     }
 
-    triggerFilePicker() {
-        let input = document.getElementById("hidden-upload-input");
-        if (!input) {
-            input = this._el("input", { type: "file", id: "hidden-upload-input", accept: "image/*", style: { display: "none" } });
-            document.body.appendChild(input);
-        }
-        input.onchange = (e) => {
-            if (e.target.files?.[0]) this.processUpload(e.target.files[0]);
-            input.value = "";
+    markActive(filename) {
+        this.container.querySelectorAll(".images .image").forEach(el => {
+            const on = el.dataset.filename === filename;
+            el.classList.toggle("active", on);
+            el.setAttribute("aria-selected", on ? "true" : "false");
+            el.tabIndex = on ? 0 : -1;
+        });
+    }
+
+    showEmpty() {
+        this.current = null;
+        this.$("#image-detail").hidden = true;
+        this.$("#upload-form").hidden = true;
+        this.$("#image-empty").hidden = false;
+        this.renderTools();
+    }
+
+    // --- 2. prüfen ---
+    select(image) {
+        this.current = image;
+        this.markActive(image.filename);
+        this.$("#upload-form").hidden = true;
+        this.$("#image-empty").hidden = true;
+        this.$("#image-detail").hidden = false;
+        this.$("#image-large").src = this.thumbUrl(image.filename, "images");
+        this.$("#image-large").alt = image.name ?? "";
+        this.$("#filename").value = image.filename;
+        this.$("#name").value = image.name ?? "";
+        this.$("#licence").value = image.licence ?? "";
+        this.$("#description").value = image.description ?? "";
+
+        const canEdit = !!image.permissions?.update_image;
+        // fehlende Lizenz darf auch nachtragen, wer das Ziel bearbeiten darf (wird beim Übernehmen gespeichert)
+        const canLicence = canEdit || (this.canAssign && !this.hasLicence(image));
+        this.$("#name").readOnly = !canEdit;
+        this.$("#description").readOnly = !canEdit;
+        this.$("#licence").readOnly = !canLicence;
+
+        const props = this.$("#image-properties");
+        props.innerHTML = `${escapeHtml(tr("label_created_at"))} <span class="fmt-datetime">${escapeHtml(image.created_at ?? "")}</span> `
+            + `${escapeHtml(tr("label_created_by"))} ${escapeHtml(image.created_by ?? "")}<br>`
+            + `${escapeHtml(tr("label_modified_at"))} <span class="fmt-datetime">${escapeHtml(image.modified_at ?? "")}</span> `
+            + `${escapeHtml(tr("label_modified_by"))} ${escapeHtml(image.modified_by ?? "")}<br>`
+            + `${escapeHtml(tr("label_link"))} <copyable-id>{{${escapeHtml(image.filename)}|${escapeHtml(image.name ?? "")}}}</copyable-id>`;
+        if (typeof formatDates === "function") formatDates(props);
+
+        const form = this.$("#image-form");
+        form.oninput = () => { this.renderSteps(); this.renderTools(); };
+        this.renderSteps();
+        this.renderTools();
+    }
+
+    // Formularwerte (bei schreibgeschützten Feldern die gespeicherten)
+    values() {
+        return {
+            name: this.$("#name").value.trim(),
+            licence: this.$("#licence").value.trim(),
+            description: this.$("#description").value,
         };
-        input.click();
     }
 
-    async processUpload(file) {
-        if (!file.type.startsWith("image/")) return showError("Not an image");
-        const nameField = this.getField("name");
-        const fd = new FormData();
-        fd.append("project_id", this.projectId);
-        fd.append("studio_id", this.studioId);
-        fd.append("action", "upload");
-        fd.append("json", "1");
-        fd.append("name",       nameField?.value || file.name.replace(/\.[^.]+$/, ""));
-        fd.append("licence",    this.getField("licence")?.value || "");
-        fd.append("description",this.getField("description")?.value || "");
-        fd.append("upload",     file, file.name);
-
-        const res = await fetch("image-upload.cgi", { method: "POST", body: fd });
-        const result = await res.json().catch(() => ({}));
-        if (!res.ok || result.error) {
-            showError(result.error || res.statusText);
-            return;
-        }
-        this.isUploadMode = false;
-        this.initialFilename = result.filename || file.name;
-        await this.loadData(this.currentSearchQuery);
+    isDirty() {
+        const c = this.current, v = this.values();
+        return !!c && (v.name !== (c.name ?? "").trim() || v.licence !== (c.licence ?? "").trim()
+            || v.description !== (c.description ?? ""));
     }
 
-    async loadImageEditor(filename) {
-        this.toggleSearchVisibility(true);
-        this.toggleImageIconsVisibility(true);
-
-        const data = await getJson("image.cgi", {
-            action: "get", project_id: this.projectId, studio_id: this.studioId, filename: filename
-        });
-
-        if (!this.container) return;            // inzwischen abgebrochen/geschlossen
-        if (!data?.images?.[0]) return;
-        const image = data.images[0];
-
-        this.setFormData(image);
-        this.renderTools(image);
-        this.attachLiveValidation(image);
-
-        const loc = getLocalization();
-        const props = this.container.querySelector("#image-properties");
-        if (props) {
-            props.innerHTML = `${loc.label_created_at} <span class="fmt-datetime">${image.created_at}</span> ${loc.label_created_by} ${image.created_by}<br>` +
-                `${loc.label_modified_at} <span class="fmt-datetime">${image.modified_at}</span> ${loc.label_modified_by} ${image.modified_by}<br>` +
-                `${loc.label_link} <copyable-id>{{${image.filename}|${image.name}}}</copyable-id><br>`;
-            formatDates(props);
-        }
-
-        const saveBtn = this.container.querySelector("#save-image");
-        if (saveBtn) {
-            saveBtn.innerHTML = "";
-            if (image.permissions?.update_image)
-                saveBtn.append(this._btn("save", loc.button_save_image || "Save", () => this.saveImage(this.getFormData())));
-        }
+    // Voraussetzungen für die Übernahme als Liste mit Haken
+    renderSteps() {
+        const ul = this.$("#image-steps");
+        const c = this.current, v = this.values();
+        if (!c) { ul.innerHTML = ""; return; }
+        const steps = [
+            [!!v.name, "step_title"],
+            [!!v.licence, "step_licence"],
+            [this.isPublic(c), this.isPublic(c) ? "step_public" : "step_public_todo"],
+        ];
+        ul.innerHTML = `<li class="steps-head">${escapeHtml(tr("step_heading"))}</li>` + steps.map(([ok, key]) =>
+            `<li class="${ok ? "done" : "open"}">${escapeHtml(tr(key))}</li>`).join("");
     }
 
-    attachLiveValidation(image) {
-        const licInput = this.getField("licence");
-        const pubCheck = this.getField("public");
-        if (licInput) licInput.oninput = () => { image.licence = licInput.value; this.renderTools(image); };
-        if (pubCheck) pubCheck.onchange = () => { image.public = pubCheck.checked ? 1 : 0; this.renderTools(image); };
-    }
-
-    renderTools(image) {
-        const tools = this.container.querySelector("#image-tools");
+    // --- 3. handeln ---
+    renderTools() {
+        const tools = this.$("#image-tools");
         if (!tools) return;
         tools.innerHTML = "";
-        const loc = getLocalization();
-
-        if (image.public == 1 || image.public === "1") {
-            let assign_btn =             this._btn("assign", loc["label_assign_to_" + this.target] || "Assign", () => { this.close(); this.commitHandler(image); });
-            assign_btn.classList.add("primary");
-            tools.append(assign_btn,
-                this._btn("private", loc.button_depublish_image, () => this.togglePublish(image, 0))
-            );
-        } else if (image.licence?.trim().length > 0) {
-            let publish_button = this._btn("public", loc.button_publish_image, () => this.togglePublish(image, 1));
-            publish_button.classList.add("primary");
-            tools.append(publish_button);
-        }
-
-        if (this.permissions.create_image && !this.isUploadMode) {
-            tools.append(this._btn("upload", loc.button_upload_image || "Upload New Image", () => this.prepareUpload(), "width-full"));
-        }
-
-        if (image.permissions?.delete_image) {
-            let btn = this._btn("delete", loc.button_delete_image || "Delete", () => {
-                confirmDelete(image.name || image.filename, () => this.deleteImage(image.filename));
-            });
-            btn.classList.add('delete');
-            tools.append(btn);
-        }
-    }
-
-    getField(id) { return this.container.querySelector("#" + id) || this.container.querySelector("[name='" + id + "']"); }
-
-    setFormData(image) {
-        const fields = ["name", "description", "licence", "filename"];
-        fields.forEach(id => { if (this.getField(id)) this.getField(id).value = image[id] || ""; });
-        if (this.getField("public")) this.getField("public").checked = (image.public == 1 || image.public === "1");
-    }
-
-    getFormData() {
-        const f = (id) => this.getField(id);
-        return {
-            project_id: this.projectId, studio_id: this.studioId,
-            name: f("name")?.value || "", description: f("description")?.value || "",
-            licence: f("licence")?.value || "", public: f("public")?.checked ? 1 : 0,
-            filename: f("filename")?.value || ""
+        const c = this.current;
+        const hint = (key, cls = "") => {
+            const p = document.createElement("p");
+            p.className = "hint " + cls;
+            p.textContent = tr(key);
+            tools.append(p);
         };
-    }
 
-    async togglePublish(image, status) {
-        const data = this.getFormData();
-        data.public = status;
-        await this.saveImage(data);
-    }
+        if (c) {
+            const v = this.values();
+            const canEdit = !!c.permissions?.update_image;
+            const assign = this._btn("assign", tr("label_assign_to_" + this.target), () => this.assign(), "primary");
+            tools.append(assign);
+            if (!this.canAssign) { assign.disabled = true; hint("hint_no_assign_right"); }
+            else if (!v.name) { assign.disabled = true; hint("error_title_missing", "error"); }
+            else if (!this.isPublic(c) && !v.licence) {
+                assign.disabled = true;
+                hint(this.$("#licence").readOnly ? "hint_licence_by_owner" : "hint_need_licence", "error");
+            }
+            else if (!this.isPublic(c)) hint("hint_assign_publishes");
 
-    async saveImage(image) {
-        image.action = "save";
-        const res = await postJson("image.cgi", image);
-        if (res) {
-            if (typeof showInfo === "function") showInfo(getLocalization().label_saved);
-            await this.loadImageEditor(image.filename);
+            if (canEdit) {
+                const save = this._btn("save", tr("button_save_image"), () => this.save());
+                save.disabled = !this.isDirty() || !v.name;
+                tools.append(save);
+                if (this.isPublic(c)) {
+                    tools.append(this._btn("private", tr("button_depublish_image"), () => this.depublish()));
+                } else {
+                    const pub = this._btn("public", tr("button_publish_image"), () => this.publish());
+                    pub.disabled = !v.licence || !v.name;
+                    tools.append(pub);
+                }
+            }
+            if (c.permissions?.delete_image) {
+                tools.append(this._btn("delete", tr("button_delete_image"),
+                    () => confirmDelete(c.name || c.filename, () => this.remove(c.filename)), "delete"));
+            }
         }
+        tools.append(this._btn("cancel", tr("button_cancel"), () => this.close(), "text cancel"));
     }
 
-    async deleteImage(filename) {
-        await postJson("image.cgi", { action: "delete", project_id: this.projectId, studio_id: this.studioId, filename: filename });
-        await this.loadData(this.currentSearchQuery);
+    async post(params) {
+        return postJson("image.cgi", { ...this.ctx(), ...params });
+    }
+
+    // nach dem Speichern: Bild neu laden und in der Liste ersetzen
+    async reload(filename) {
+        const json = await getJson("image.cgi", { action: "get", ...this.ctx(), filename });
+        const image = json?.images?.[0];
+        if (!image || !this.container) return null;
+        const i = this.images.findIndex(x => x.filename === filename);
+        if (i > -1) { Object.assign(image, { _current: this.images[i]._current, _extra: this.images[i]._extra }); this.images[i] = image; }
+        else this.images.unshift(image);
+        this.renderList(this.images);
+        this.select(image);
+        return image;
+    }
+
+    async save(extra = {}) {
+        const v = this.values();
+        const res = await this.post({ action: "save", filename: this.current.filename, ...v,
+            public: this.isPublic(this.current) ? 1 : 0, ...extra });
+        if (!res) return false;
+        // depubliziert, aber ein anderes Projekt hat das Bild veröffentlicht: die Datei bleibt online
+        showInfo(tr(res.still_public ? "label_still_public" : "label_saved"));
+        await this.reload(this.current.filename);
+        return true;
+    }
+
+    publish() { return this.save({ public: 1 }); }
+
+    // vor dem Depublizieren zeigen, wo das Bild verwendet wird
+    async depublish() {
+        const c = this.current;
+        const json = await getJson("image.cgi", { action: "usage", ...this.ctx(), filename: c.filename });
+        const u = json?.usage ?? {};
+        const used = ["events", "series", "studios", "projects"].filter(k => +u[k] > 0)
+            .map(k => tr("usage_" + k, u[k])).join(", ");
+        showDialog({
+            title: '<div class="commit-ask"><sprite-icon name="private"></sprite-icon><div>'
+                + `<b>${escapeHtml(c.name || c.filename)}</b><br>`
+                + escapeHtml(used ? tr("ask_depublish_used", used) : tr("ask_depublish_unused")) + "</div></div>",
+            role: "alertdialog",
+            buttons: {
+                [tr("button_depublish_image")]: async () => { closeDialog(); await this.save({ public: 0 }); },
+                [tr("button_cancel")]: () => closeDialog(),
+            },
+        });
+    }
+
+    // Übernehmen: fehlende Lizenz nachtragen und veröffentlichen (Rückfrage), dann ans Objekt hängen
+    async assign() {
+        const c = this.current, v = this.values();
+        const run = async () => {
+            if (c.permissions?.update_image && this.isDirty()) {
+                if (!await this.save()) return;
+            }
+            const res = await this.post({ action: "assign", filename: c.filename, target: this.target, licence: v.licence });
+            if (!res?.image) return;
+            const commit = this.commitHandler;
+            this.close();
+            commit?.(res.image);
+        };
+        if (this.isPublic(c)) return run();
+        showDialog({
+            title: '<div class="commit-ask"><sprite-icon name="public"></sprite-icon><div>'
+                + `<b>${escapeHtml(v.name || c.filename)}</b><br>`
+                + escapeHtml(tr("ask_publish_assign", v.licence)) + "</div></div>",
+            role: "alertdialog",
+            buttons: {
+                [tr("button_publish_assign")]: async () => { closeDialog(); await run(); },
+                [tr("button_cancel")]: () => closeDialog(),
+            },
+            icons: { [tr("button_publish_assign")]: "assign" },
+        });
+    }
+
+    async remove(filename) {
+        const res = await this.post({ action: "delete", filename });
+        if (!res) return;
+        this.current = null;
+        await this.search();
+    }
+
+    // --- neues Bild ---
+    bindUpload() {
+        const form = this.$("#upload-form");
+        const input = this.$("#upload-file");
+        const zone = this.$("#drop-zone");
+        const setFile = file => {
+            if (!file) return;
+            if (!file.type.startsWith("image/")) { showError(tr("error_not_an_image")); return; }
+            this.file = file;
+            const img = this.$("#upload-preview");
+            img.src = URL.createObjectURL(file);
+            img.hidden = false;
+            this.$("#upload-file-label").textContent = file.name;
+            this.renderUploadTools();
+            this.$("#upload-name").focus();
+        };
+        input.addEventListener("change", () => { setFile(input.files?.[0]); input.value = ""; });
+        zone.addEventListener("click", () => input.click());
+        zone.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
+        zone.addEventListener("dragover", e => { e.preventDefault(); zone.classList.add("drag"); });
+        zone.addEventListener("dragleave", () => zone.classList.remove("drag"));
+        zone.addEventListener("drop", e => { e.preventDefault(); zone.classList.remove("drag"); setFile(e.dataTransfer?.files?.[0]); });
+        form.addEventListener("input", () => this.renderUploadTools());
+    }
+
+    showUpload() {
+        this.current = null;
+        this.markActive(null);
+        this.file = null;
+        const form = this.$("#upload-form");
+        form.reset();
+        this.$("#upload-preview").hidden = true;
+        this.$("#upload-file-label").innerHTML = `<sprite-icon name="upload"></sprite-icon> ${escapeHtml(tr("label_choose_file"))}`;
+        this.$("#image-detail").hidden = true;
+        this.$("#image-empty").hidden = true;
+        form.hidden = false;
+        this.$("#drop-zone").focus();
+        this.renderUploadTools();
+    }
+
+    renderUploadTools() {
+        const tools = this.$("#image-tools");
+        tools.innerHTML = "";
+        const name = this.$("#upload-name").value.trim();
+        const up = this._btn("upload", tr("button_upload_image"), () => this.upload(), "primary");
+        up.disabled = !this.file || !name;
+        tools.append(up);
+        if (!this.file || !name) {
+            const p = document.createElement("p");
+            p.className = "hint";
+            p.textContent = tr(!this.file ? "hint_choose_file" : "error_title_missing");
+            tools.append(p);
+        }
+        tools.append(this._btn("cancel", tr("button_cancel"), () => {
+            this.$("#upload-form").hidden = true;
+            const back = this.images.find(i => i._current) ?? this.images[0];
+            back ? this.select(back) : this.showEmpty();
+        }, "text cancel"));
+    }
+
+    async upload() {
+        const name = this.$("#upload-name").value.trim();
+        if (!this.file || !name) return;
+        const fd = new FormData();
+        Object.entries({ ...this.ctx(), action: "upload", json: 1, name,
+            licence: this.$("#upload-licence").value.trim(), description: this.$("#upload-description").value })
+            .forEach(([k, v]) => fd.append(k, v));
+        fd.append("upload", this.file, this.file.name);
+        const res = await fetch("image-upload.cgi", { method: "POST", body: fd });
+        const result = await res.json().catch(() => ({}));
+        if (!res.ok || result.error) { showError(result.error || res.statusText); return; }
+        showInfo(tr(result.existing ? "label_upload_existing" : "label_uploaded"));
+        this.$("#upload-form").hidden = true;
+        // Filter zurücksetzen, damit das Bild in der Liste steht, und es auswählen
+        this.$("#search-field").value = "";
+        this.container.querySelectorAll(".filter input").forEach(el => { el.checked = false; });
+        this.current = { filename: result.filename };
+        await this.search();
+        if (!this.images.some(i => i.filename === result.filename)) await this.reload(result.filename);
     }
 }
 
@@ -414,7 +509,7 @@ function registerImageHandler() {
                 const hiddenInput = parent.querySelector("input.image");
                 const previewImg = parent.querySelector("#imagePreview");
                 if (hiddenInput) hiddenInput.value = image.filename;
-                if (previewImg) previewImg.src = `show-image.cgi?project_id=${image.project_id}&studio_id=${image.studio_id}&filename=${image.filename}&type=thumbs`;
+                if (previewImg) previewImg.src = `show-image.cgi?project_id=${btn.dataset.project_id}&studio_id=${btn.dataset.studio_id}&filename=${encodeURIComponent(image.filename)}&type=thumbs`;
                 btn.dataset.filename = image.filename;
             });
         });

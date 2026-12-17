@@ -35,7 +35,7 @@ msgid "label_warn_unknown_licence"
 msgstr "Indicar la licencia permite publicar la imagen."
 
 msgid "label_name"
-msgstr "Nombre"
+msgstr "Título"
 
 msgid "label_description"
 msgstr "Descripción"
@@ -101,7 +101,7 @@ msgid "label_assign_to_projects"
 msgstr "Usar esta imagen para el proyecto"
 
 msgid "label_filter_studio"
-msgstr "Estudio"
+msgstr "Este estudio"
 
 msgid "label_filter_mine"
 msgstr "Mis imágenes"
@@ -124,8 +124,122 @@ msgstr "La imagen debe estar publicada para usarla en el proyecto."
 msgid "tab_upload_image"
 msgstr "Subir imagen"
 
-msgid "button_back_without_change"
-msgstr "Volver"
+msgid "label_search_placeholder"
+msgstr "Título, descripción, archivo o nombre"
 
-msgid "title_back_without_change"
-msgstr "Volver a la página anterior sin usar ninguna imagen"
+msgid "label_filter"
+msgstr "Acotar la búsqueda"
+
+msgid "label_filter_series"
+msgstr "Esta serie"
+
+msgid "label_filter_public"
+msgstr "Solo publicadas"
+
+msgid "label_hits"
+msgstr "{0} resultados"
+
+msgid "button_more_images"
+msgstr "Cargar más imágenes"
+
+msgid "label_no_images"
+msgstr "No se encontraron imágenes. Afloje los filtros o suba una imagen nueva."
+
+msgid "button_new_image"
+msgstr "Subir imagen nueva"
+
+msgid "label_current_image"
+msgstr "Actual"
+
+msgid "status_public"
+msgstr "Publicada"
+
+msgid "status_private"
+msgstr "No publicada"
+
+msgid "status_no_licence"
+msgstr "Falta la licencia"
+
+msgid "step_heading"
+msgstr "Requisitos para usar la imagen"
+
+msgid "step_title"
+msgstr "Título"
+
+msgid "step_licence"
+msgstr "Autor/licencia"
+
+msgid "step_public"
+msgstr "Publicada"
+
+msgid "step_public_todo"
+msgstr "Publicada (se hace al usarla)"
+
+msgid "hint_no_assign_right"
+msgstr "No puede editar el destino. Aquí solo puede ver la imagen."
+
+msgid "hint_need_licence"
+msgstr "Indique autor y licencia para usar la imagen."
+
+msgid "hint_licence_by_owner"
+msgstr "Sin licencia la imagen no se puede usar. Solo quien puede editar la imagen puede añadir la licencia."
+
+msgid "hint_assign_publishes"
+msgstr "Al usar la imagen se publica con esta licencia."
+
+msgid "ask_publish_assign"
+msgstr "La imagen se publicará con la licencia «{0}» y se usará."
+
+msgid "button_publish_assign"
+msgstr "Publicar y usar"
+
+msgid "ask_depublish_used"
+msgstr "La imagen se usa en: {0}. Tras despublicarla ya no se mostrará allí en la web."
+
+msgid "ask_depublish_unused"
+msgstr "La imagen no se usa actualmente. Tras despublicarla solo podrá usarse cuando se publique de nuevo."
+
+msgid "usage_events"
+msgstr "{0} programas"
+
+msgid "usage_series"
+msgstr "{0} series"
+
+msgid "usage_studios"
+msgstr "{0} estudios"
+
+msgid "usage_projects"
+msgstr "{0} proyectos"
+
+msgid "label_upload_title"
+msgstr "Subir imagen nueva"
+
+msgid "hint_upload"
+msgstr "El título es obligatorio. Autor/licencia y descripción pueden añadirse más tarde; sin licencia la imagen no se puede publicar. Si el archivo ya existe, se selecciona la imagen existente."
+
+msgid "label_choose_file"
+msgstr "Elija un archivo o arrástrelo aquí"
+
+msgid "hint_choose_file"
+msgstr "Elija primero un archivo de imagen."
+
+msgid "label_upload_existing"
+msgstr "Esta imagen ya existe y ha sido seleccionada. Se conservan sus datos."
+
+msgid "label_uploaded"
+msgstr "Imagen subida"
+
+msgid "error_title_missing"
+msgstr "Indique un título."
+
+msgid "error_licence_missing"
+msgstr "Sin autor/licencia la imagen no se puede publicar."
+
+msgid "error_not_allowed"
+msgstr "No tiene permiso para hacerlo."
+
+msgid "error_not_an_image"
+msgstr "El archivo no es una imagen."
+
+msgid "label_still_public"
+msgstr "Guardado. Otro proyecto ha publicado esta imagen, por eso sigue visible en la web."

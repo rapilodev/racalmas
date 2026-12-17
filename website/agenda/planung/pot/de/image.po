@@ -35,7 +35,7 @@ msgid "label_warn_unknown_licence"
 msgstr "Angabe der Lizenz ermöglicht Veröffentlichung des Bildes."
 
 msgid "label_name"
-msgstr "Name"
+msgstr "Titel"
 
 msgid "label_description"
 msgstr "Beschreibung"
@@ -59,7 +59,7 @@ msgid "label_search_hits"
 msgstr "Treffer"
 
 msgid "label_author"
-msgstr "Author"
+msgstr "Urheber"
 
 msgid "label_licence"
 msgstr "Lizenz"
@@ -101,10 +101,10 @@ msgid "label_assign_to_projects"
 msgstr "Dieses Bild für Projekt nutzen"
 
 msgid "label_filter_studio"
-msgstr "Studio"
+msgstr "Dieses Studio"
 
 msgid "label_filter_mine"
-msgstr "Meine"
+msgstr "Eigene Bilder"
 
 msgid "label_warn_not_public_broadcast"
 msgstr "Bild muss veröffentlicht werden, um es in Sendebeschreibung zu nutzen."
@@ -121,8 +121,122 @@ msgstr "Bild muss veröffentlicht werden, um es für Studio zu nutzen."
 msgid "label_warn_not_public_project"
 msgstr "Bild muss veröffentlicht werden, um es in Projekt zu nutzen."
 
-msgid "button_back_without_change"
-msgstr "Zurück"
+msgid "label_search_placeholder"
+msgstr "Titel, Beschreibung, Datei oder Name"
 
-msgid "title_back_without_change"
-msgstr "Zurück zur vorigen Seite, ohne ein Bild zu übernehmen"
+msgid "label_filter"
+msgstr "Suche eingrenzen"
+
+msgid "label_filter_series"
+msgstr "Diese Sendereihe"
+
+msgid "label_filter_public"
+msgstr "Nur veröffentlichte"
+
+msgid "label_hits"
+msgstr "{0} Treffer"
+
+msgid "button_more_images"
+msgstr "Weitere Bilder laden"
+
+msgid "label_no_images"
+msgstr "Keine Bilder gefunden. Lockern Sie die Filter oder laden Sie ein neues Bild hoch."
+
+msgid "button_new_image"
+msgstr "Neues Bild hochladen"
+
+msgid "label_current_image"
+msgstr "Aktuell"
+
+msgid "status_public"
+msgstr "Veröffentlicht"
+
+msgid "status_private"
+msgstr "Nicht veröffentlicht"
+
+msgid "status_no_licence"
+msgstr "Lizenz fehlt"
+
+msgid "step_heading"
+msgstr "Voraussetzungen für die Übernahme"
+
+msgid "step_title"
+msgstr "Titel"
+
+msgid "step_licence"
+msgstr "Urheber/Lizenz"
+
+msgid "step_public"
+msgstr "Veröffentlicht"
+
+msgid "step_public_todo"
+msgstr "Veröffentlicht (geschieht beim Übernehmen)"
+
+msgid "hint_no_assign_right"
+msgstr "Sie dürfen das Ziel nicht bearbeiten. Das Bild kann hier nur angesehen werden."
+
+msgid "hint_need_licence"
+msgstr "Tragen Sie Urheber und Lizenz ein, um das Bild zu übernehmen."
+
+msgid "hint_licence_by_owner"
+msgstr "Ohne Lizenz kann das Bild nicht übernommen werden. Die Lizenz kann nur nachtragen, wer das Bild bearbeiten darf."
+
+msgid "hint_assign_publishes"
+msgstr "Beim Übernehmen wird das Bild mit dieser Lizenz veröffentlicht."
+
+msgid "ask_publish_assign"
+msgstr "Das Bild wird mit der Lizenz „{0}“ veröffentlicht und übernommen."
+
+msgid "button_publish_assign"
+msgstr "Veröffentlichen und übernehmen"
+
+msgid "ask_depublish_used"
+msgstr "Das Bild wird verwendet in: {0}. Nach dem Depublizieren wird es dort auf der Webseite nicht mehr angezeigt."
+
+msgid "ask_depublish_unused"
+msgstr "Das Bild wird derzeit nicht verwendet. Nach dem Depublizieren kann es erst nach erneutem Veröffentlichen übernommen werden."
+
+msgid "usage_events"
+msgstr "{0} Sendungen"
+
+msgid "usage_series"
+msgstr "{0} Sendereihen"
+
+msgid "usage_studios"
+msgstr "{0} Studios"
+
+msgid "usage_projects"
+msgstr "{0} Projekten"
+
+msgid "label_upload_title"
+msgstr "Neues Bild hochladen"
+
+msgid "hint_upload"
+msgstr "Ein Titel ist Pflicht. Urheber/Lizenz und Beschreibung können Sie auch später eintragen; ohne Lizenz kann das Bild nicht veröffentlicht werden. Ist die Datei schon vorhanden, wird das vorhandene Bild ausgewählt."
+
+msgid "label_choose_file"
+msgstr "Datei wählen oder hierher ziehen"
+
+msgid "hint_choose_file"
+msgstr "Wählen Sie zuerst eine Bilddatei."
+
+msgid "label_upload_existing"
+msgstr "Dieses Bild ist bereits vorhanden und wurde ausgewählt. Seine bisherigen Angaben bleiben erhalten."
+
+msgid "label_uploaded"
+msgstr "Bild hochgeladen"
+
+msgid "error_title_missing"
+msgstr "Bitte einen Titel eintragen."
+
+msgid "error_licence_missing"
+msgstr "Ohne Urheber/Lizenz kann das Bild nicht veröffentlicht werden."
+
+msgid "error_not_allowed"
+msgstr "Dazu fehlt Ihnen die Berechtigung."
+
+msgid "error_not_an_image"
+msgstr "Die Datei ist kein Bild."
+
+msgid "label_still_public"
+msgstr "Gespeichert. Ein anderes Projekt hat dieses Bild veröffentlicht, daher bleibt es auf der Webseite sichtbar."

@@ -10,6 +10,7 @@ use uac();
 use project();
 use studios();
 use series();
+use images();
 use series_events();
 use eventOps();
 use audio_recordings();
@@ -368,6 +369,12 @@ sub apply($$$) {
                     recurrence => $recurrence, recurrence_count => 1, rerun => 1 });
                 $result{updated}++;
             }
+            # Bilder aus einem anderen Projekt als eigene Einträge ins Zielprojekt übernehmen (images::copy_to_project)
+            images::copy_to_project($config, {
+                project_id => $c->{project_id}, studio_id => $c->{studio_id}, user => $user,
+                source_project_id => $src_ctx->{project_id},
+                filenames => [ grep { defined && /\S/ } @$source_event{qw(image series_image)} ],
+            }) if $action eq 'create' || $action eq 'update';
 
             my $entry = {
                 event_id           => $event_id,
