@@ -178,6 +178,8 @@ sub insert_user($$) {
     $entry->{modified_at} = time::time_to_datetime(time());
 
     my $dbh = db::connect($config);
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
+    db::check_lengths($dbh, 'calcms_users', $entry);
     db::insert($dbh, 'calcms_users', $entry);
 }
 
@@ -186,6 +188,8 @@ sub update_user($$) {
 
     $entry->{modified_at} = time::time_to_datetime(time());
 
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
+    db::check_lengths(db::connect($config), 'calcms_users', $entry);
     my @keys = sort keys %$entry;
     my $values = join(",", map { $_ . '=?' } @keys);
     my @bind_values = map { $entry->{$_} } @keys;
@@ -303,6 +307,8 @@ sub insert_role ($$) {
     for my $column (keys %$columns) {
         $role->{$column} = $entry->{$column} if defined $entry->{$column};
     }
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
+    db::check_lengths($dbh, 'calcms_roles', $role);
     db::insert($dbh, 'calcms_roles', $role);
 }
 
@@ -315,6 +321,8 @@ sub update_role($$) {
     $entry->{modified_at} = time::time_to_datetime(time());
 
     my $dbh         = db::connect($config);
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
+    db::check_lengths($dbh, 'calcms_roles', $entry);
     my $columns     = db::get_columns_hash($dbh, 'calcms_roles');
     my @keys        = grep {defined $entry->{$_}} sort keys %$columns;
     my $values      = join(",", map { $_ . '=?' } @keys);
@@ -966,9 +974,10 @@ sub error_handler {
 sub init{
     my ($r, $check_params, $main, $options) = @_;
     $options //= {};
+    my ($config, $request);     # auch im catch: Meldungen in der Sprache des Nutzers
     try {
         my ($params, $fh) = params::get($r, $options);
-        my $config = config::get('../config/config.cgi');
+        $config = config::get('../config/config.cgi');
         my $error ;
         my $session = try {
             return auth::get_session($config, $params);
@@ -1026,7 +1035,7 @@ sub init{
             $checked->{context_mode} = $user_presets->{context_mode};
         }
 
-        my $request = {
+        $request = {
             url    => $ENV{QUERY_STRING} || '',
             params => { original => $params, checked => $checked },
         };
@@ -1035,6 +1044,12 @@ sub init{
     } catch {
         my $e = $_;
         return context::error_response($e) if blessed $e && $e->isa('ContextError');
+        # Text länger als die Spalte (db::check_lengths): Meldung über po-Schlüssel
+        if (blessed $e && $e->isa('LengthError') && $config && $request) {
+            my $loc = try { localization::for_request($config, $request) } catch { +{} };
+            my $message = localization::text($loc, 'error_field_too_long', $e->column, $e->max);
+            @_ = (\$message);     # error_handler: Text als Skalar-Referenz
+        }
         print STDERR uac::error_handler(@_);
         exit if blessed($e) && $e->isa("APR::Error");
         print uac::error_handler(@_);

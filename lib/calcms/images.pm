@@ -118,6 +118,8 @@ sub insert ($$) {
         $image->{$attr} = 0 unless (defined $image->{$attr}) && ($image->{$attr} eq '1');
     }
 
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength); Dateiname vergibt der Server
+    db::check_lengths(db::connect($config), 'calcms_images', $image, qw(name licence description));
     my @sql_columns = sort keys %{get_columns($config)};
     my $query = q{
         insert into calcms_images(
@@ -147,6 +149,8 @@ sub update($$) {
         $image->{$attr} = 0 unless (defined $image->{$attr}) && ($image->{$attr} eq '1');
     }
 
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
+    db::check_lengths(db::connect($config), 'calcms_images', $image);
     my @sql_columns = sort keys %{get_columns($config)};
     my @set         = ();
     my $bind_values = [];

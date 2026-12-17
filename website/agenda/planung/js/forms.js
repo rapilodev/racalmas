@@ -95,7 +95,8 @@ function formCheck(name, label, checked, attrs = '') {
 }
 
 /* ------------------------------------------------------------ Formular-Dialog
-   options: wie showDialog (title, width, buttons, danger) plus content (Felder) und tabs:
+   options: wie showDialog (title, width, buttons, danger) plus content (Felder), limits (Tabelle für die
+   Feldlängen, z. B. 'calcms_projects') und tabs:
    tabs = [{ key, label, content }] -> Reiterleiste, content wird je Reiter gezeigt.
    onSubmit(form) wird nur bei gültigem Formular aufgerufen (Enter oder submit()). */
 /* ------------------------------------------------------------ Prüfung im Browser
@@ -193,7 +194,9 @@ function showFormDialog(options, onSubmit) {
     }
     const dlg = showDialog({
         ...options,
-        content: `<form autocomplete="off" novalidate><div class="editor">${content}</div><button type="submit" hidden></button></form>`,
+        // options.limits: Tabelle(n) für die Feldlängen (applyFieldLimits)
+        content: `<form autocomplete="off" novalidate${options.limits ? ` data-limits="${escapeHtml(options.limits)}"` : ''}>`
+            + `<div class="editor">${content}</div><button type="submit" hidden></button></form>`,
     });
     const form = dlg.find('form').get(0);
 
@@ -232,6 +235,75 @@ function showFormDialog(options, onSubmit) {
     initCheckLists(form);
     form.querySelector('input:not([disabled]):not([type=hidden]):not([type=checkbox]):not(.check-filter), textarea:not([disabled])')?.focus();
     return { dlg, form, submit, showTab };
+}
+
+/* ------------------------------------------------------------ Feldlängen aus der Datenbank
+   Ein Container mit data-limits="calcms_events" (mehrere Tabellen durch Komma) begrenzt seine Textfelder auf die
+   Länge der Spalte ihres Namens (oder von data-column): maxlength aus field-limits.cgi, die Werte liest der Server
+   aus der Datenbank (db::text_limits) und prüft beim Speichern dieselben Grenzen (db::check_lengths).
+   Eine kleinere maxlength im Markup bleibt (fachliche Grenze, z. B. Auszug). Neue Inhalte (Dialoge, nachgeladene
+   Formulare) werden automatisch erfasst. Ist ein Feld voll, steht darunter ein Hinweis (.field-full). */
+var _fieldLimits = {};          // Tabelle -> Promise { spalte: zeichen }
+var _FIELD_LIMIT_TYPES = ['text', 'email', 'url', 'search', 'tel'];
+
+function _loadFieldLimits(tables) {
+    const missing = tables.filter(t => !(t in _fieldLimits));
+    if (missing.length) {
+        const all = getJson('field-limits.cgi', { tables: missing.join(',') }, { showErrors: false })
+            .then(json => json?.limits ?? {}).catch(() => ({}));
+        missing.forEach(t => { _fieldLimits[t] = all.then(limits => limits[t] ?? {}); });
+    }
+    return Promise.all(tables.map(t => _fieldLimits[t])).then(list => Object.assign({}, ...list));
+}
+
+async function applyFieldLimits(root = document) {
+    const boxes = [...(root.matches?.('[data-limits]') ? [root] : []), ...(root.querySelectorAll?.('[data-limits]') ?? [])];
+    for (const box of boxes) {
+        const limits = await _loadFieldLimits(box.dataset.limits.split(',').map(t => t.trim()).filter(Boolean));
+        box.querySelectorAll('input[name], textarea[name]').forEach(el => {
+            if (el.tagName === 'INPUT' && !_FIELD_LIMIT_TYPES.includes(el.type)) return;
+            const max = +limits[el.dataset.column || el.name];
+            if (max > 0 && !(el.maxLength > 0 && el.maxLength <= max)) el.maxLength = max;
+        });
+    }
+}
+
+// Hinweis unter dem Feld, solange es voll ist (auch wenn weitere Eingaben abgewiesen werden)
+function _showFieldFull(el, full) {
+    const id = `${el.id || `${el.form?.id || 'form'}-${el.name}`}-full`;
+    let box = document.getElementById(id);
+    if (!full) { box?.remove(); return; }
+    if (!box) {
+        box = Object.assign(document.createElement('div'), { id, className: 'field-full' });
+        box.setAttribute('aria-live', 'polite');
+        (el.closest('div.editor > div, label') ?? el).after(box);
+    }
+    box.textContent = uiText('field_full', el.maxLength);
+}
+
+if (!window._fieldLimitsInit) {
+    window._fieldLimitsInit = true;
+    const isLimited = el => el?.matches?.('input[maxlength], textarea[maxlength]') && el.maxLength > 0;
+    document.addEventListener('input', e => {
+        if (isLimited(e.target)) _showFieldFull(e.target, e.target.value.length >= e.target.maxLength);
+    });
+    // weitere Zeichen in ein volles Feld: maxlength weist sie ab, ohne input-Ereignis
+    document.addEventListener('beforeinput', e => {
+        const el = e.target;
+        if (isLimited(el) && e.inputType.startsWith('insert') && el.value.length >= el.maxLength
+            && el.selectionStart === el.selectionEnd) _showFieldFull(el, true);
+    });
+    const apply = node => {
+        const box = node.closest?.('[data-limits]');
+        if (box) applyFieldLimits(box); else if (node.querySelector?.('[data-limits]')) applyFieldLimits(node);
+    };
+    const start = () => {
+        applyFieldLimits(document);
+        new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) apply(n); })))
+            .observe(document.body, { childList: true, subtree: true });
+    };
+    // erst nach allen Skripten (getJson steht in default.js, das nach forms.js geladen wird)
+    if (document.readyState === 'complete') start(); else document.addEventListener('DOMContentLoaded', start, { once: true });
 }
 
 // alle Felder eines Formulars als Objekt (ohne die angegebenen Namen)

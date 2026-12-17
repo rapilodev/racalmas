@@ -110,3 +110,6 @@ msgstr "No permission to read events in this studio."
 
 msgid "error_event_not_in_series"
 msgstr "The event does not belong to this series in the selected studio."
+
+msgid "error_field_too_long"
+msgstr "Input too long: {0} has at most {1} characters."

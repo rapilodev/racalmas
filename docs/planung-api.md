@@ -93,6 +93,7 @@ change data.
 | `event-history.cgi` | `show`, `diff` | `series_id`, `event_id`, `v1`, `v2` |
 | `extend-schedules.cgi` | `end_dates`, `preview` | `kind` (`series`, `timeslots`), `end` |
 | | **POST** `extend` | `kind`, `end`, `new_end`, `schedule_ids` |
+| `field-limits.cgi` | – | `tables` (comma separated: `calcms_events`, `calcms_series`, `calcms_images`, `calcms_studios`, `calcms_projects`, `calcms_roles`, `calcms_work_schedule`); answer `limits.<table>.<column>` = maximum characters of the text columns from the database (`db::text_limits`), used as `maxlength` (`data-limits`, js/forms.js) |
 | `help.cgi` | – | help page |
 | `help-texts.cgi` | – (page), `get`, `list` | `table` (`calcms_events`, `calcms_series`, `calcms_series_schedule`); the page shows one editor and is linked from the submenu of that editor |
 | | **POST** `save`, `delete` | `table`, `column`, `text` |

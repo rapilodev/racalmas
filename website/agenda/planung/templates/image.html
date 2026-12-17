@@ -8,10 +8,6 @@ Content-type:text/html; charset=utf8;
     data-region="<TMPL_VAR loc.region escape=js>"
 >
     <div id="image-list" class="sidebar nav">
-        <!-- zurueck zur aufrufenden Seite, ohne ein Bild zu uebernehmen (js/image.js: #abort-image-editor) -->
-        <button id="abort-image-editor" type="button" title="<TMPL_VAR .loc.title_back_without_change>">
-            <sprite-icon name="navigate-before"></sprite-icon><TMPL_VAR .loc.button_back_without_change>
-        </button>
         <div>
             <input id="search-field" placeholder="Suche">
             <button id="search-button" class="primary">
@@ -27,7 +23,7 @@ Content-type:text/html; charset=utf8;
     </div> <!--  image list -->
 
     <div id="image-editor" class="editor panel">
-        <form id="image-form" method="post" action="image.cgi" onsubmit="return false;"
+        <form id="image-form" method="post" action="image.cgi" onsubmit="return false;" data-limits="calcms_images"
         >
             <input id="project_id" type="hidden" name="project_id" value="<TMPL_VAR .project_id>">
             <input id="studio_id" type="hidden" name="studio_id" value="<TMPL_VAR .studio_id>">
@@ -36,7 +32,7 @@ Content-type:text/html; charset=utf8;
             <div class="image-form">
                 <div>
                 <label for="name"><TMPL_VAR .loc.label_name></label>
-                <input id="name" name="name" value="<TMPL_VAR name escape=none>" class="field" size="40" maxlength="100" placeholder="<TMPL_VAR .loc.label_mandatory_field>"><br>
+                <input id="name" name="name" value="<TMPL_VAR name escape=none>" class="field" size="40" placeholder="<TMPL_VAR .loc.label_mandatory_field>"><br>
                 </div>
 
                 <div>

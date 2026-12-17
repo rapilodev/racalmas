@@ -142,6 +142,8 @@ sub insert ($$) {
 
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
+    db::check_lengths($dbh, 'calcms_series', $entry);
     my $series_id = db::insert($dbh, 'calcms_series', $entry);
 
     return undef unless defined $series_id;
@@ -179,6 +181,8 @@ sub update ($$) {
     $entry->{id}          = $series->{series_id};
     $entry->{modified_at} = time::time_to_datetime(time());
 
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
+    db::check_lengths(db::connect($config), 'calcms_series', $entry);
     my @keys = keys %$entry;
     my $values = join(",", map { $_ . '=?' } @keys);
     my @bind_values = map { $entry->{$_} } @keys;

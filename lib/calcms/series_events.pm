@@ -63,6 +63,9 @@ sub save_content($$) {
         }
     }
 
+    # Eingaben aus dem Editor nicht länger als die Spalten (db.pm, Browser: maxlength); nur die Felder des Editors,
+    # nicht die aus der Sendereihe übernommenen (series_name u. a.)
+    db::check_lengths(db::connect($config), 'calcms_events', $entry, qw(title user_title podcast_url archive_url));
     $entry->{modified_at} = time::time_to_datetime(time());
     #update only existing atributes
 

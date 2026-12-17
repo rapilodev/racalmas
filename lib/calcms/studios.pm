@@ -87,6 +87,8 @@ sub insert ($$) {
     $entry->{image}       = images::normalizeName($entry->{image}) if defined $entry->{image};
 
     my $dbh = db::connect($config);
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
+    db::check_lengths($dbh, 'calcms_studios', $entry);
     my $id = db::insert($dbh, 'calcms_studios', $entry);
     return $id;
 }
@@ -103,6 +105,8 @@ sub update ($$) {
     }
     $entry->{image} = images::normalizeName($entry->{image}) if defined $entry->{image};
 
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
+    db::check_lengths(db::connect($config), 'calcms_studios', $entry);
     my @keys = sort keys %$entry;
     my $values = join(",", map { $_ . '=?' } @keys);
     my @bind_values = map { $entry->{$_} } @keys;

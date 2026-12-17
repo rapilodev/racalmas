@@ -121,9 +121,3 @@ msgstr "image must has been published before assigning to studio"
 
 msgid "label_warn_not_public_project"
 msgstr "image must has been published before assigning to project"
-
-msgid "button_back_without_change"
-msgstr "Back"
-
-msgid "title_back_without_change"
-msgstr "Back to the previous page without using an image"

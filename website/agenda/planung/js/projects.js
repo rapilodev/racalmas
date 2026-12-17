@@ -142,7 +142,7 @@ window.calcms ??= {};
         buttons[tr(editable ? 'button_cancel' : 'button_close')] = closeDialog;
 
         const ui = showFormDialog({
-            title: esc(tr(ro ? 'title_view_project' : 'title_edit_project', p.title || p.name)),
+            title: esc(tr(ro ? 'title_view_project' : 'title_edit_project', p.title || p.name)), limits: 'calcms_projects',
             width: 'min(36rem, 94vw)', buttons, danger: [tr('button_delete')],
             tabs: [
                 { key: 'project', label: tr('label_tab_project'), content: projectFields(p, ro) },
@@ -170,7 +170,7 @@ window.calcms ??= {};
         const p = { pid: null, name: '', title: '', subtitle: '', start_date: today(), end_date: '', email: '', image: '',
                     studios: [], can_update: 1, can_assign: !!(S.data.studios.length && S.data.can.assign_project_studio) };
         const ui = showFormDialog({
-            title: esc(tr('title_new_project')), width: 'min(36rem, 94vw)',
+            title: esc(tr('title_new_project')), width: 'min(36rem, 94vw)', limits: 'calcms_projects',
             tabs: [
                 { key: 'project', label: tr('label_tab_project'), content: projectFields(p, false) },
                 ...(p.can_assign ? [{ key: 'studios', label: tr('label_studios'), content: studiosHtml(p) }] : []),

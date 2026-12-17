@@ -85,7 +85,7 @@ window.calcms ??= {};
         buttons[tr(ro ? 'button_close' : 'button_cancel')] = closeDialog;
 
         const ui = showFormDialog({
-            title: esc(tr(ro ? 'title_view_studio' : 'title_edit_studio', s.name)),
+            title: esc(tr(ro ? 'title_view_studio' : 'title_edit_studio', s.name)), limits: 'calcms_studios',
             width: 'min(34rem, 94vw)', buttons, danger: [tr('button_delete')],
             content: fields(s),
         }, async form => {
@@ -110,7 +110,7 @@ window.calcms ??= {};
         if (!S.data?.can.create_studio) return;
         const s = { name: '', description: '', location: '', stream: '', image: '', can_update: 1 };
         const ui = showFormDialog({
-            title: esc(tr('title_new_studio')), width: 'min(34rem, 94vw)',
+            title: esc(tr('title_new_studio')), width: 'min(34rem, 94vw)', limits: 'calcms_studios',
             content: fields(s),
             buttons: { [tr('button_create')]: () => ui.submit(), [tr('button_cancel')]: closeDialog },
         }, async form => {

@@ -1,5 +1,5 @@
 <!-- ein Arbeitszeit-Plan (bestehend oder neu); Kontext: Eintrag aus "schedule" bzw. "new_schedule"; Logik: js/schedule-form.js -->
-<form class="schedule-form<TMPL_IF is_new> new</TMPL_IF><TMPL_IF exclude> is-exclude</TMPL_IF><TMPL_IF selected> selected</TMPL_IF>"
+<form data-limits="calcms_work_schedule" class="schedule-form<TMPL_IF is_new> new</TMPL_IF><TMPL_IF exclude> is-exclude</TMPL_IF><TMPL_IF selected> selected</TMPL_IF>"
     <TMPL_IF schedule_id>id="schedule_<TMPL_VAR schedule_id>" data-schedule-id="<TMPL_VAR schedule_id>"<TMPL_ELSE>id="schedule_add"</TMPL_IF>
     autocomplete="off"
 >
@@ -19,7 +19,7 @@
 
         <div class="cell title">
             <label><TMPL_VAR .loc.schedule_title></label>
-            <input name="title" value="<TMPL_VAR title>" maxlength="200" placeholder=" ">
+            <input name="title" value="<TMPL_VAR title>" placeholder=" ">
         </div>
 
         <div class="cell start">

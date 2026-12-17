@@ -9,6 +9,7 @@ use DBD::mysql();
 use Digest::MD5 qw();
 use Try::Tiny;
 use Scalar::Util qw(blessed);
+use Exception::Class ('LengthError' => { fields => [ 'table', 'column', 'max' ] });
 
 our @EXPORT_OK = qw(
   connect
@@ -16,6 +17,7 @@ our @EXPORT_OK = qw(
   next_id get_max_id
   shift_date_by_hours shift_datetime_by_minutes
   get_columns get_columns_hash
+  text_limits check_lengths
   $write
   $read
 );
@@ -90,6 +92,55 @@ sub get_columns_hash($$) {
     my ($dbh, $table) = @_;
     my $columns = get_columns($dbh, $table);
     return { map { $_ => 1 } @$columns };
+}
+
+# Höchstlänge (Zeichen) der Textspalten einer Tabelle aus der Datenbank: { spalte => zeichen }.
+# char/varchar: Zeichenzahl der Spalte; tinytext/text: Bytes geteilt durch die Bytes je Zeichen des Zeichensatzes.
+# mediumtext/longtext sind praktisch unbegrenzt und fehlen. Je Prozess und Tabelle nur einmal gelesen.
+state $text_limits = {};
+sub text_limits($$) {
+    my ($dbh, $table) = @_;
+    return $text_limits->{"$database.$table"} //= do {
+        my $rows = db::get($dbh, q{
+            select c.column_name name, c.data_type type, c.character_maximum_length chars,
+                   c.character_octet_length octets, cs.maxlen maxlen
+            from information_schema.columns c
+            left join information_schema.character_sets cs on cs.character_set_name = c.character_set_name
+            where c.table_schema = ? and c.table_name = ?
+              and c.data_type in ('char', 'varchar', 'tinytext', 'text')
+        }, [ $database, $table ]);
+        my %limits;
+        for my $row (@$rows) {
+            my %r = map { lc($_) => $row->{$_} } keys %$row;     # Spaltennamen je nach Server groß oder klein
+            $limits{ $r{name} } = $r{type} =~ /char/ ? $r{chars} : int(($r{octets} // 0) / ($r{maxlen} || 1));
+        }
+        \%limits;
+    };
+}
+
+# Zeichenzahl eines Werts (Parameter kommen als UTF-8-Bytes oder als Zeichen)
+sub _char_length($) {
+    my ($value) = @_;
+    return length $value if utf8::is_utf8($value);
+    my $chars = $value;
+    utf8::decode($chars);
+    return length $chars;
+}
+
+# Werte eines Eintrags gegen die Spaltenlängen prüfen; zu lang -> LengthError (uac::init macht daraus
+# die Meldung error_field_too_long in der Sprache des Nutzers). Dieselbe Grenze setzt der Browser als maxlength.
+# Nur für Eingaben aus Formularen aufrufen (nicht für kopierte Werte); optional nur die genannten Spalten.
+sub check_lengths($$$;@) {
+    my ($dbh, $table, $entry, @columns) = @_;
+    my $limits = text_limits($dbh, $table);
+    for my $column (@columns ? @columns : sort keys %$entry) {
+        my $max = $limits->{$column} or next;
+        my $value = $entry->{$column};
+        next if !defined $value || ref $value;
+        LengthError->throw(error => "$table.$column: more than $max characters", table => $table, column => $column, max => $max)
+            if _char_length($value) > $max;
+    }
+    return 1;
 }
 
 #returns last inserted id

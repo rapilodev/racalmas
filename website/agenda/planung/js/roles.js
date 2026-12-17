@@ -217,7 +217,7 @@ window.calcms ??= {};
         const r = roleById(id);
         if (!r) return;
         const ui = showFormDialog({
-            title: esc(tr('title_edit_role', r.role)),
+            title: esc(tr('title_edit_role', r.role)), limits: 'calcms_roles',
             width: 'min(32rem, 94vw)', danger: [tr('button_delete')],
             buttons: {
                 [tr('button_save')]: () => ui.submit(),
@@ -252,7 +252,7 @@ window.calcms ??= {};
         if (!S.data?.can.create) return;
         const r = { id: null, role: '', permissions: [] };
         const ui = showFormDialog({
-            title: esc(tr('title_new_role')), width: 'min(32rem, 94vw)',
+            title: esc(tr('title_new_role')), width: 'min(32rem, 94vw)', limits: 'calcms_roles',
             content: roleFields(r),
             buttons: { [tr('button_create')]: () => ui.submit(), [tr('button_cancel')]: closeDialog },
         }, async form => {

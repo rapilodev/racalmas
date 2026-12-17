@@ -1234,3 +1234,5 @@ div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ search-selec
 /* Prüfung im Browser (forms.js checkForm): Feld markiert, Meldung darunter */
 :is(input, textarea, select)[aria-invalid="true"] { border-color: var(--c-danger) !important; outline-color: var(--c-danger); }
 .field-error { margin: .15rem 0 .35rem; font-size: .8rem; color: var(--c-danger); }
+/* Hinweis "Feld ist voll" (js/forms.js, maxlength aus der Datenbank) */
+.field-full { width: fit-content; margin: .15rem 0 .35rem; padding: .05rem .4rem; font-size: .8rem; color: var(--c-text); background: var(--c-warn-soft); border-radius: var(--radius-sm); }

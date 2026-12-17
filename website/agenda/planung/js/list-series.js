@@ -16,8 +16,9 @@ function addSeries() {
     const ui = showFormDialog({
         title: escapeHtml(tr('title_new_series')),
         width: 'min(48rem, 94vw)',
-        content: formField('series_name', tr('label_name'), '', 'required maxlength="100"')
-            + formField('title', tr('label_title'), '', 'maxlength="100"')
+        limits: 'calcms_series',
+        content: formField('series_name', tr('label_name'), '', 'required')
+            + formField('title', tr('label_title'), '')
             + `<div class="takeover-option"><label><input type="checkbox" name="takeover" value="1"> ${escapeHtml(tr('label_create_as_takeover'))}</label></div>`
             + `<div id="series-source" hidden></div><input type="hidden" id="seriesSourceId" value="-1">`,
         buttons: { [tr('button_create')]: () => ui.submit(), [tr('button_cancel')]: closeDialog },

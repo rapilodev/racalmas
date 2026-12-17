@@ -110,3 +110,6 @@ msgstr "Pas d’autorisation de lire les émissions de ce studio."
 
 msgid "error_event_not_in_series"
 msgstr "L’émission n’appartient pas à cette série dans le studio choisi."
+
+msgid "error_field_too_long"
+msgstr "Saisie trop longue : {0} accepte au plus {1} caractères."

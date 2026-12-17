@@ -86,6 +86,8 @@ sub insert ($$) {
     };
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
+    db::check_lengths($dbh, 'calcms_work_schedule', $entry);
     return db::insert($dbh, 'calcms_work_schedule', $entry);
 }
 
@@ -98,6 +100,8 @@ sub update ($$) {
     };
     local $config->{access}->{write} = 1;
     my $dbh         = db::connect($config);
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
+    db::check_lengths(db::connect($config), 'calcms_work_schedule', $entry);
     my @keys        = sort keys %$entry;
     my $values      = join(",", map { $_ . '=?' } @keys);
     my @bind_values = map { $entry->{$_} } @keys;

@@ -18,7 +18,8 @@
 <!-- Vorlage der Sendereihe; ohne Recht zum Bearbeiten nur lesen -->
 <TMPL_IF .allow.update_series_template>
 <div id="series-template" class="panel container scrollable">
-<form id="edit_series" autocomplete="off">
+<!-- data-limits: Feldlaengen aus der Datenbank (js/forms.js applyFieldLimits) -->
+<form id="edit_series" autocomplete="off" data-limits="calcms_series">
 <div id="edit_<TMPL_VAR .series_id>" class="editor">
     <input type="hidden" name="project_id" value="<TMPL_VAR .project_id>">
     <input type="hidden" name="studio_id"  value="<TMPL_VAR .studio_id>">
@@ -51,14 +52,14 @@
             <TMPL_UNLESS has_single_events>
             <div>
                 <label><TMPL_VAR .loc.template_series></label>
-                <input name="series_name" value="<TMPL_VAR series_name>" placeholder=" " maxlength="100">
+                <input name="series_name" value="<TMPL_VAR series_name>" placeholder=" ">
             </div>
             <TMPL_ELSE>
                 <input type="hidden" name="series_name" value="_single_">
             </TMPL_UNLESS>
             <div>
                 <label><TMPL_VAR .loc.template_title></label>
-                <input name="title" value="<TMPL_VAR title>" placeholder=" " maxlength="100">
+                <input name="title" value="<TMPL_VAR title>" placeholder=" ">
             </div>
             <div>
                 <label><TMPL_VAR .loc.template_duration> (<TMPL_VAR .loc.minutes>)</label>
