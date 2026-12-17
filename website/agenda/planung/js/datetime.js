@@ -25,11 +25,18 @@ function applyPickerOptions(defaults, options) {
 /* Picker erst beim ersten Zugriff anlegen (Fokus per Maus oder Tastatur), damit Seiten mit vielen Datumsfeldern
    (Planlisten) schnell aufbauen. Bis dahin zeigt ein schlichtes Feld den Wert im Anzeigeformat (altFormat) an;
    das Originalfeld (name, Wert im dateFormat) bleibt versteckt im Formular. Beim ersten Fokus ersetzt flatpickr
-   das Anzeigefeld und öffnet sich.
+   das Anzeigefeld; aufgeklappt wird es nur, wenn der Fokus von einem Klick kommt (wie bei flatpickr selbst).
    Sofort anlegen: options.eager (z. B. Picker, die per Knopf geöffnet werden) oder options.wrap.
    Rückgabe: bei eager die flatpickr-Instanz(en), sonst null; Instanz später über el._flatpickr.
    Wert per Code setzen: setPickerValue(el, wert) - gilt für angelegte und noch nicht angelegte Picker. */
 var PICKER_LAZY = Symbol('pickerLazy');
+
+// letzte Nutzeraktion: der Picker öffnet sich beim ersten Fokus nur nach einem Klick aufs Feld oder sein Label
+// bzw. nach Tab (wie flatpickr selbst danach) - nicht beim Fokus per Code (Dialog fokussiert sein erstes Feld)
+var _pickerPointer = { el: null, time: 0 };
+var _pickerKey = 0;
+document.addEventListener('pointerdown', e => { _pickerPointer = { el: e.target, time: performance.now() }; }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Tab') _pickerKey = performance.now(); }, true);
 
 function _pickerElements(selector) {
     if (!selector) return [];
@@ -87,8 +94,13 @@ function _lazyPicker(selector, config, options) {
             const fp = flatpickr(el, config);
             const input = fp.altInput ?? el;
             labelled.forEach(l => { if (!input.id) input.id = stub.id; l.htmlFor = input.id; });
-            input.focus();
-            if (config.clickOpens !== false) fp.open();
+            const { el: down, time } = _pickerPointer;
+            const now = performance.now();
+            const byUser = now - _pickerKey < 1000 || (now - time < 1000
+                && (down === target || (target.id && down?.closest?.('label')?.htmlFor === target.id)));
+            input.focus();                                   // flatpickr öffnet beim Fokus selbst (clickOpens)
+            if (!byUser) fp.close();
+            else if (config.clickOpens !== false && !fp.isOpen) fp.open();
         };
         target.addEventListener('focus', init);
         el[PICKER_LAZY] = { stub, config };

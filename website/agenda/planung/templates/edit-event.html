@@ -136,7 +136,10 @@ document.addEventListener("DOMContentLoaded",
                 <TMPL_UNLESS has_single_events>
                 <label><TMPL_VAR .loc.label_episode></label>
                 <TMPL_IF .allow.update_event_field_episode>
-                    <input name="episode" value="<TMPL_VAR episode>" class="episode" placeholder=" " />
+                    <!-- kein Formularverlauf des Browsers; Vorschlag naechste freie Folge (broadcast.cgi next_episode), bei leerem Feld
+                         oeffnet js/edit-event.js die Auswahl beim Klick -->
+                    <input name="episode" value="<TMPL_VAR episode>" class="episode" placeholder=" " autocomplete="off"<TMPL_IF next_episode> list="next_episode_<TMPL_VAR event_id>"</TMPL_IF> />
+                    <TMPL_IF next_episode><datalist id="next_episode_<TMPL_VAR event_id>"><option value="<TMPL_VAR next_episode>"><TMPL_VAR .loc.label_next_episode></option></datalist></TMPL_IF>
                 <TMPL_ELSE>
                     <span><TMPL_VAR episode></span>
                 </TMPL_IF>

@@ -218,8 +218,19 @@ sub show_event {
         $params->{takeover_locked}       = $takeover->{locked};
     }
     $params->{series_page_events} = 1;    # Navigation (series-nav.html): die Sendung gehört zu "Sendungen"
+    set_next_episode($config, $params) unless $view;
     return template::process($config, template::check($config, $view ? 'show-event' : 'edit-event'),
         $params);
+}
+
+# Vorschlag für das Folgenfeld im Editor (datalist in edit-event.html, js/edit-event.js zeigt ihn bei leerem Feld):
+# nächste freie Nummer der Sendereihe ohne diese Sendung - auch wenn das Feld gefüllt ist, man kann es leeren
+sub set_next_episode {
+    my ($config, $params) = @_;
+    return if $params->{has_single_events} || !$params->{series_id};
+    my $next = series::get_next_episode($config, { always => 1, exclude_event_id => $params->{event_id},
+        uac::set($params, 'project_id', 'studio_id', 'series_id') });
+    $params->{next_episode} = $next if $next;
 }
 
 # darf der Nutzer die Sendung bearbeiten? (Studio, Sendereihe, Redaktion oder update_event_of_others)
@@ -416,6 +427,7 @@ sub show_new_event {
         localization::get($config,
         { user => $params->{presets}->{user}, file => 'all,broadcast.po,comment.po,image.po' });
     $params->{series_page_events} = 1;    # Navigation (series-nav.html): die Sendung gehört zu "Sendungen"
+    set_next_episode($config, $params);
     return template::process($config, template::check($config, 'edit-event'),
         $params);
 }
@@ -753,6 +765,8 @@ sub check_params {
     ]);
 
     entry::set_numbers($checked, $params, [ 'duration', 'recurrence' ]);
+    # leeres Folgenfeld im Editor: Folge löschen (0 speichert series_events::save_content als NULL)
+    $checked->{episode} = 0 if defined $params->{episode} && $params->{episode} =~ /^\s*$/;
 
     entry::set_bools($checked, $params, [
         'live',  'published', 'playout',            'archived',

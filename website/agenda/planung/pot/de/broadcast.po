@@ -224,3 +224,6 @@ msgstr "Du kannst diese Sendung lesen, aber nicht bearbeiten."
 
 msgid "button_show_audio_recordings"
 msgstr "Vorproduktionen"
+
+msgid "label_next_episode"
+msgstr "nächste freie Folge"

@@ -1068,6 +1068,8 @@ div.editor div:has(> label ~ *:not(input[type="hidden"]):is(:focus, :not(:placeh
     color: var(--label-color-focus);
     transform: none;
 }
+/* Vorschlagslisten (datalist) zeigt nur der Browser als Auswahl, nie als Kasten (die Regel darunter setzt display) */
+div.editor datalist { display: none !important; }
 div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ *:not(input[type="hidden"]) {
     position: relative;
     z-index: 0;

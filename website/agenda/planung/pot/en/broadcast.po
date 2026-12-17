@@ -221,3 +221,6 @@ msgstr "Pre-productions"
 
 msgid "label_comments"
 msgstr "Comments"
+
+msgid "label_next_episode"
+msgstr "next free episode"

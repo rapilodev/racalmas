@@ -227,3 +227,6 @@ msgstr "Tu peux lire cette émission, mais pas la modifier."
 
 msgid "button_show_audio_recordings"
 msgstr "Préproductions"
+
+msgid "label_next_episode"
+msgstr "prochain épisode libre"

@@ -259,7 +259,10 @@ function deleteFromSchedule(project_id, studio_id, series_id, start) {
     }).toString());
 }
 
-async function loadEvent(projectId,studioId,seriesId,eventId, callback) {
+// Sendung in den Editor laden. asRerun (Standard, "von Sendung übernehmen"): als Wiederholung - der Server setzt
+// dann alle Status auf 0 und rerun auf 1. Nach dem Speichern die eigene Sendung mit asRerun=false neu laden,
+// sonst zeigt der Editor die Status falsch an und das nächste Speichern schriebe sie so in die Datenbank.
+async function loadEvent(projectId,studioId,seriesId,eventId, callback, asRerun = true) {
 
     var url="broadcast.cgi?" + new URLSearchParams({
         action: "get_json",
@@ -271,7 +274,7 @@ async function loadEvent(projectId,studioId,seriesId,eventId, callback) {
         source_series_id : seriesId,
         event_id : eventId,
         json: 1,
-        get_rerun: 1,
+        get_rerun: asRerun ? 1 : 0,
     }).toString();
     let response = await fetch(url, {
         method: 'GET',
@@ -347,7 +350,11 @@ function createEventFromSchedule(selector) {
 }
 
 async function saveEvent(selector, action) {
-    let params = formToParams(document.querySelector(selector));
+    const form = document.querySelector(selector);
+    let params = formToParams(form);
+    // Status-Checkboxen immer nach ihrem Haken senden (1/0), unabhängig vom value-Attribut, das der Klick-Handler
+    // in init_edit_event umschaltet - bricht die Initialisierung ab, würde sonst der alte Wert gespeichert
+    form.querySelectorAll('input[type="checkbox"][name]').forEach(cb => params.set(cb.name, cb.checked ? '1' : '0'));
     params.append("action", action);
     modifyEvent(params, function(json) {
         if (json.status != "saved") return showError(json.error);
@@ -356,7 +363,9 @@ async function saveEvent(selector, action) {
             getProjectId(),
             getStudioId(),
             getUrlParameter('series_id'),
-            getUrlParameter('event_id')
+            getUrlParameter('event_id'),
+            null,
+            false     // gespeicherte Werte zeigen, nicht als Wiederholung
         );
     });
 }
@@ -401,6 +410,20 @@ function loadHelpTexts () {
     applyHelpTexts('calcms_events');
 }
 
+// Folgenfeld: ist es leer, beim Anklicken, Hineinspringen oder Leeren den Vorschlag (datalist, nächste freie Folge)
+// aufklappen - von selbst tun das nicht alle Browser. showPicker() braucht eine Nutzeraktion, sonst still ignorieren.
+// root: Element oder jQuery-Objekt (Init-Funktionen bekommen $el, siehe initComponents in default.js)
+function showEpisodeSuggestion(root = document) {
+    root = root?.jquery ? root[0] : root;
+    (root ?? document).querySelectorAll('input[name="episode"][list]').forEach(input => {
+        const open = () => {
+            if (input.value.trim() !== '' || !input.list?.options.length) return;
+            try { input.showPicker?.(); } catch { /* ohne Nutzeraktion oder nicht unterstützt */ }
+        };
+        ['click', 'focus', 'input'].forEach(type => input.addEventListener(type, open));
+    });
+}
+
 // init function
 window.calcms??={};
 window.calcms.init_edit_event = async function(el) {
@@ -408,6 +431,7 @@ window.calcms.init_edit_event = async function(el) {
     document.querySelectorAll('.msg .fmt-datetime').forEach(e => formatDates(e.parentElement));   // Hinweis Übernahme
     showDateTimePicker('#start_date');
     onDateModified();
+    showEpisodeSuggestion(el);
     $('input[type="checkbox"]').click( function() {
         if ($(this).attr('value')=='1') {
             $(this).attr('value','0');
