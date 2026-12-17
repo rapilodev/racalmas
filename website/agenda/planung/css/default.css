@@ -644,6 +644,9 @@ table.list tr.group-row:hover { background: none; }
 #content div.card tr { border-bottom: none; }
 #content div.card tr:hover { background: none; }
 .panel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: var(--gap); }
+/* Markierungen (Status, Auswahl, aktuell) immer als dünner Rahmen um das ganze Element: Status über
+   box-shadow: inset 0 0 0 2px <farbe>, Auswahl/aktuell über outline. Kein farbiger Strich nur links
+   (Ausnahme: Hauptmenü und Untermenü). */
 .panel.selected { outline: 2px solid var(--c-accent); outline-offset: -2px; }
 .panel.clickable:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 
@@ -930,11 +933,11 @@ form.schedule-form {
     margin-bottom: var(--space-md);
     padding: var(--space-sm) var(--space-md);
     background: var(--c-surface);
-    border-left: 4px solid var(--c-accent);
     border-radius: var(--radius-sm);
 }
-form.schedule-form.is-exclude { border-left-color: var(--c-danger); }
-form.schedule-form.new { border-left-style: dashed; }
+/* Markierung als dünner Rahmen um das ganze Formular (wie im Kalender), kein Strich links */
+form.schedule-form.is-exclude { box-shadow: inset 0 0 0 2px var(--c-danger); }
+form.schedule-form.new { outline: 2px dashed var(--c-accent); outline-offset: -2px; }
 form.schedule-form h4 { margin: 0 0 var(--space-xs); }
 form.schedule-form .schedule-summary { margin-bottom: var(--space-xs); font-weight: 600; }
 form.schedule-form fieldset.row {

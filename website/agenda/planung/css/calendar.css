@@ -88,7 +88,7 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
     & .ag-card .c-rms { display: block; width: 100%; max-width: 40rem; margin: .4rem 0; border-radius: var(--radius-md); }
     & .ag-card.play .c-file { word-break: break-all; }
     & .ag-card.past { opacity: .75; }
-    & .ag-card.work { border-left: 6px solid color-mix(in srgb, currentColor 25%, transparent); }
+    & .ag-card.work { border: 2px solid color-mix(in srgb, currentColor 25%, transparent); }   /* Rahmen ringsum wie .schedule */
     & .ag-empty { padding: 2rem; opacity: .5; }
 }
 

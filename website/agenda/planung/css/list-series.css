@@ -28,13 +28,14 @@
     color: var(--c-text);
     text-decoration: none;
     background: var(--c-surface);
-    border-left: 4px solid transparent;
-    transition: box-shadow .15s ease, border-color .15s ease;
+    transition: box-shadow .15s ease;
 }
 #content a.series-card[hidden] { display: none; }
-#content a.series-card:hover { text-decoration: none; border-left-color: var(--c-accent); box-shadow: var(--shadow-hover); }
+/* Markierung als dünner Rahmen um die ganze Karte (kein Strich links) */
+#content a.series-card:hover { text-decoration: none; box-shadow: inset 0 0 0 2px var(--c-accent), var(--shadow-hover); }
 #content a.series-card:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
-#content a.series-card.single { border-left-color: var(--c-focus); }
+#content a.series-card.single { box-shadow: inset 0 0 0 2px var(--c-focus); }
+#content a.series-card.single:hover { box-shadow: inset 0 0 0 2px var(--c-focus), var(--shadow-hover); }
 
 #content .series-card .thumb { width: 3.5rem; height: 3.5rem; }
 #content .series-card .thumb-fallback { font-size: 1.1rem; }
@@ -63,5 +64,3 @@
 
 /* Seitenleiste */
 .sidebar .sort-series { display: flex; flex-direction: column; gap: var(--space-xs); margin: var(--space-sm) 0; }
-
-
