@@ -268,12 +268,13 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
             + `<div class="cal-body" style="grid-template-columns:${t};height:${(bot - top) * hh}px">${body.join('')}</div>`;
     }
 
-    function tickNow() {   // rote Linie "jetzt"
+    // rote Linie "jetzt": über die ganze Breite des Kalenders (alle Tage und Zeitspalte), solange heute angezeigt wird
+    function tickNow() {
         document.querySelectorAll('.cal-now').forEach(l => l.remove());
         if (!S.view) return;
         const n = nowMin(), c = [...document.querySelectorAll('#calendar .cal-col')].find(c => n >= +c.dataset.cs && n < +c.dataset.cs + 1440);
         const y = c ? (n - c.dataset.cs - S.view.top * 60) * S.view.hh / 60 : -1;
-        if (c && y >= 0) c.insertAdjacentHTML('beforeend', `<div class="cal-now" style="top:${y}px"></div>`);
+        if (c && y >= 0) c.closest('.cal-body')?.insertAdjacentHTML('beforeend', `<div class="cal-now" style="top:${y}px"></div>`);
     }
 
     /* ============ Tagesansicht: Agenda mit mehr Details ============ */

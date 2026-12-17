@@ -14,6 +14,7 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
 
     /* ---- Raster: Kopf und Körper teilen sich dieselben Spalten ---- */
     & .cal-head, & .cal-body { display: grid; min-width: calc(4.5rem + var(--n, 7) * 3.4rem); }
+    & .cal-body { position: relative; }   /* Bezug für die Jetzt-Linie */
     & .cal-head { position: sticky; top: 0; z-index: 30; background: var(--c-surface); box-shadow: 0 1px 0 var(--c-border); }
     & .cal-corner, & .cal-times { position: sticky; left: 0; background: var(--c-surface); z-index: 26; }
     & .cal-corner { z-index: 31; display: flex; align-items: center; justify-content: center; padding: .2rem; font-size: .7rem; text-align: center; overflow: hidden; }
@@ -28,7 +29,8 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
     & .cal-col { position: relative; background-image: repeating-linear-gradient(to bottom, var(--c-border) 0 1px, transparent 1px var(--hh)); }
     & .cal-col.today { background-color: color-mix(in srgb, var(--c-accent) 6%, transparent); }
     & .lanes { position: absolute; inset: 0 var(--lane-r) 0 var(--lane-l); pointer-events: none; }
-    & .cal-now { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid var(--cal-now); z-index: 15; pointer-events: none; }
+    /* Jetzt-Linie über die ganze Breite (in .cal-body), auch über der festen Zeitspalte, unter dem Kopf */
+    & .cal-now { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid var(--cal-now); z-index: 27; pointer-events: none; }
 
     /* ---- Einträge ---- */
     & .it {
