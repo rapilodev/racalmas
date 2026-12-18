@@ -41,50 +41,53 @@ BEGIN {
 # Zeitzone der Anwendung (sonst aus config date.time_zone); die Zeitzone des Systems spielt keine Rolle
 time::set_time_zone('Europe/Berlin');
 
-# Test datetime_to_array
-subtest 'datetime_to_array' => sub {
-    my $result = time::datetime_to_array('2024-12-18 14:30:45');
-    is_deeply($result, [2024, 12, 18, 14, 30, 45], 'Parse full datetime');
-
-    $result = time::datetime_to_array('2024-01-05 09:05:03');
-    is_deeply($result, [2024, '01', '05', '09', '05', '03'], 'Parse datetime with single digit month/day');
-
-    $result = time::datetime_to_array('2024-12-18T14:30:45');
-    is_deeply($result, [2024, 12, 18, 14, 30, 45], 'Parse ISO8601 format with T separator');
-
-    $result = time::datetime_to_array('2024-12-18');
-    is_deeply($result, [2024, 12, 18, '00', '00', '00'], 'Parse date only (time defaults to 00:00:00)');
-
-    $result = time::datetime_to_array('');
-    is($result, undef, 'Empty string returns undef');
+# Test normalize_datetime
+subtest 'normalize_datetime' => sub {
+    is(time::normalize_datetime('2024-12-18 14:30:45'), '2024-12-18 14:30:45', 'Full datetime');
+    is(time::normalize_datetime('2024-1-5 9:05:03'), '2024-01-05 09:05:03', 'Pads single digits');
+    is(time::normalize_datetime('2024-12-18T14:30'), '2024-12-18 14:30:00', 'T separator, no seconds');
+    is(time::normalize_datetime('2024-12-18'), '2024-12-18 00:00:00', 'Date only (time defaults to 00:00:00)');
+    dies_ok { time::normalize_datetime('') } 'Empty string dies';
+    dies_ok { time::normalize_datetime('2024-02-30 10:00') } 'Invalid date dies';
 
     done_testing();
 };
 
-# Test date_to_array
-subtest 'date_to_array' => sub {
-    my $result = time::date_to_array('2024-12-18');
-    is_deeply($result, [2024, 12, 18], 'Parse date');
-
-    $result = time::date_to_array('2024-01-05');
-    is_deeply($result, [2024, '01', '05'], 'Parse date with single digit month/day');
-
-    $result = time::date_to_array('invalid');
-    is($result, undef, 'Invalid date returns undef');
+# Test days_between
+subtest 'days_between' => sub {
+    is(time::days_between('2024-02-28', '2024-03-01'), 2, 'Across leap day');
+    is(time::days_between('2024-03-01 23:00:00', '2024-02-28'), -2, 'Negative, time ignored');
+    is(time::days_between('invalid', '2024-03-01'), undef, 'Unreadable date returns undef');
+    is(time::days_between('2024-02-30', '2024-03-01'), undef, 'Invalid date returns undef');
 
     done_testing();
 };
 
-# Test array_to_datetime
-subtest 'array_to_datetime' => sub {
-    my $result = time::array_to_datetime([2024, 12, 18, 14, 30, 45]);
-    is($result, '2024-12-18 14:30:45', 'Convert array to datetime');
+# Test add_seconds_wallclock
+subtest 'add_seconds_wallclock' => sub {
+    is(time::add_seconds_wallclock('2024-12-31 23:30:00', 1800), '2025-01-01 00:00:00', 'Crosses year');
+    is(time::add_seconds_wallclock('2024-03-31 01:30:00', 3600), '2024-03-31 02:30:00', 'Wall clock, no time zone');
+    is(time::add_seconds_wallclock('invalid', 60), undef, 'Unreadable returns undef');
 
-    $result = time::array_to_datetime(2024, 12, 18, 14, 30, 45);
-    is($result, '2024-12-18 14:30:45', 'Convert individual values to datetime');
+    done_testing();
+};
 
-    $result = time::array_to_datetime(2024, 1, 5, 9, 5, 3);
-    is($result, '2024-01-05 09:05:03', 'Properly pad single digits');
+# Test datetime_to_rfc5545
+subtest 'datetime_to_rfc5545' => sub {
+    is(time::datetime_to_rfc5545('2023-12-25 09:30:00'), '20231225T093000', 'Space separator');
+    is(time::datetime_to_rfc5545('2023-12-25T09:30:00'), '20231225T093000', 'T separator');
+    is(time::datetime_to_rfc5545('2023-12-25 09:30'), '20231225T093000', 'Without seconds');
+    is(time::datetime_to_rfc5545('2023-12-25'), '20231225T000000', 'Date only');
+    dies_ok { time::datetime_to_rfc5545('') } 'Empty value dies';
+
+    done_testing();
+};
+
+# Test program_date
+subtest 'program_date' => sub {
+    is(time::program_date('2024-12-18 05:59:59', 6), '2024-12-17', 'Before day start: previous day');
+    is(time::program_date('2024-12-18 06:00:00', 6), '2024-12-18', 'From day start: same day');
+    is(time::program_date('2025-01-01 00:30:00', 6), '2024-12-31', 'Previous year');
 
     done_testing();
 };

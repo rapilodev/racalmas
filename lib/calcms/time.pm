@@ -2,16 +2,10 @@ package time;
 
 use strict;
 use warnings;
-no warnings 'redefine';
 use utf8;
-use feature 'state';
 
 use Time::Moment;          # Rechnen und Formatieren
 use DateTime::TimeZone;    # nur Versatz zu UTC je Zeitzone (Time::Moment kennt keine Zeitzonen-Datenbank)
-use Data::Dumper;
-
-use Try::Tiny;
-use Scalar::Util qw(blessed);
 
 # ============ Zeitzone der Anwendung ============
 # Alle Umrechnungen zwischen Zeitpunkt (Epoch) und Ortszeit nutzen die Zeitzone der Anwendung (config date.time_zone),
@@ -48,7 +42,7 @@ sub _tz_object {
 # Versatz der Ortszeit zu UTC in Sekunden zum Zeitpunkt $epoch, in der Zeitzone der Anwendung oder der angegebenen
 sub _offset {
     my ($epoch, $name) = @_;
-    $name //= ($TZ_OBJECT ? $TIME_ZONE : _tz());
+    $name //= ($TZ_OBJECT ? $TIME_ZONE : do { _tz(); $TIME_ZONE });
     my $day = int($epoch / 86400);
     $day-- if $day * 86400 > $epoch;
     my $entry = ($OFFSET_CACHE{$name} //= {})->{$day} // _day_offsets($name, $day);
@@ -62,8 +56,8 @@ sub _day_offsets {
     my ($name, $day) = @_;
     my $tz    = _tz_object($name);
     my $at    = sub { $tz->offset_for_datetime(Time::Moment->from_epoch($_[0])) };
-    my $cache = $OFFSET_CACHE{$name};
-    %$cache = () if keys %$cache > 100000;
+    my $cache = ($OFFSET_CACHE{$name} //= {});
+    %$cache = () if keys %$cache > 100_000;    # Größe begrenzen
     my $start  = $day * 86400;
     my $before = $at->($start);
     my $after  = $at->($start + 86399);
@@ -74,6 +68,26 @@ sub _day_offsets {
         if ($at->($mid) == $before) { $lo = $mid } else { $hi = $mid }
     }
     return $cache->{$day} = [ $before, $hi, $after ];
+}
+
+# Datum und Uhrzeit aus Text als Time::Moment ohne Versatz (Ortszeit). Erkannt wird "YYYY-M-D[ H:M[:S]]" irgendwo im
+# Text (fehlende Uhrzeit: 00:00:00). undef, wenn nichts gefunden; ungültige Werte (z. B. 2024-02-30) brechen ab.
+sub _moment {
+    my ($s) = @_;
+    return undef unless ($s // '') =~ /(\d\d\d\d)\-(\d+)\-(\d+)(?:[T\s]+(\d+)\:(\d+)(?:\:(\d+))?)?/;
+    return Time::Moment->new(year => $1, month => $2, day => $3, hour => $4 || 0, minute => $5 || 0, second => $6 || 0);
+}
+
+# nur das Datum "YYYY-M-D" irgendwo im Text als Time::Moment (00:00:00); sonst wie _moment
+sub _date_moment {
+    my ($s) = @_;
+    return undef unless ($s // '') =~ /(\d\d\d\d)\-(\d+)\-(\d+)/;
+    return Time::Moment->new(year => $1, month => $2, day => $3);
+}
+
+sub _invalid {
+    my ($function, $value) = @_;
+    TimeCalcError->throw(error => "time::$function: no valid date found (" . ($value // 'undef') . ")\n");
 }
 
 # Zeitpunkt als Time::Moment in Ortszeit (Zeitzone der Anwendung oder die angegebene)
@@ -97,19 +111,19 @@ sub _local_epoch {
 }
 
 our @EXPORT_OK = qw(
-  get_locale durations weekday_names weekday_names_short month_names_short datetime_to_time
-  datetime_to_rfc822 datetime_to_epoch datetime_to_rfc5545 datetime_to_rfc3339 datetime_to_utc_datetime
-  add_hours_to_datetime add_minutes_to_datetime add_days_to_datetime add_days_to_date time_to_datetime
-  time_to_date datetime_to_array datetime_to_date array_to_datetime array_to_date array_to_time_hm
-  days_between strip_seconds single_date parse_duration get_duration_min get_duration_sec date_to_array
-  date_cond time_cond datetime_cond check_date check_time check_datetime date_time_format date_format
-  time_format get_event_date find_date date_prefix find_datetime_hm split_datetime date_part time_part
-  is_date is_valid_date is_month find_month is_year current_year is_datetime is_datetime_hm is_time_hm
-  datetime_hm_prefix valid_time_hm_prefix time_hm_prefix start_of_hour datetime_to_file_stamp
-  file_stamp_to_time add_days_ymd add_months_ymd add_dhms_ymdhms delta_days_ymd days_in_month day_of_week_ymd
-  week_of_year_ymd monday_of_week split_date time_hm_parts today_in_zone normalize_date month_start month_end
-  week_start add_months_to_date format_datetime_parts find_datetime_minute datetime_in_days days_until
-  date_hours_before day_start_plus_hours month_range interval_dates nth_weekday_dates
+  set_time_zone time_zone get_locale durations weekday_names weekday_names_short month_names_short
+  datetime_to_time datetime_to_rfc822 email_date datetime_to_epoch datetime_to_rfc5545 datetime_to_rfc3339
+  datetime_to_utc_datetime add_hours_to_datetime add_minutes_to_datetime add_days_to_datetime
+  add_days_to_date normalize_datetime add_seconds_wallclock time_to_datetime time_to_date datetime_to_date
+  array_to_date array_to_time_hm days_between strip_seconds single_date parse_duration get_duration_min
+  get_duration_sec date_cond time_cond datetime_cond check_date check_time check_datetime date_time_format
+  date_format time_format get_event_date program_date find_date date_prefix find_datetime_hm split_datetime
+  date_part time_part is_date is_valid_date is_month find_month is_year current_year is_datetime
+  is_datetime_hm is_time_hm datetime_hm_prefix valid_time_hm_prefix time_hm_prefix start_of_hour
+  datetime_to_file_stamp file_stamp_to_time week_of_year split_date time_hm_parts today_in_zone
+  normalize_date month_start month_end week_start add_months_to_date format_datetime_parts
+  find_datetime_minute datetime_in_days days_until date_hours_before day_start_plus_hours month_range
+  interval_dates nth_weekday_dates
 );
 
 my $NAMES = {
@@ -207,9 +221,8 @@ sub datetime_to_epoch($$) {
 # ICal spec RFC 5545, floating, like 20231225T093000
 sub datetime_to_rfc5545($) {
     my ($datetime) = @_;
-    $datetime =~ tr/-: //d;
-    substr($datetime, 8, 0, 'T'); # modifies datetime in place!
-    return $datetime; # dont mix with line above!
+    my $tm = _moment($datetime) // _invalid('datetime_to_rfc5545', $datetime);
+    return $tm->strftime('%Y%m%dT%H%M%S');
 }
 
 sub datetime_to_rfc3339($$) {
@@ -240,21 +253,28 @@ sub add_minutes_to_datetime($;$) {
 #add days to datetime string
 sub add_days_to_datetime($;$) {
     my ($datetime, $days) = @_;
-    $days = 0 unless defined $days;
-    my $time = datetime_to_array($datetime);
-
-    ($time->[0], $time->[1], $time->[2]) = add_days_ymd($time->[0], $time->[1], $time->[2], $days);
-    return array_to_datetime($time);
+    my $tm = _moment($datetime) // _invalid('add_days_to_datetime', $datetime);
+    return $tm->plus_days(int($days // 0))->strftime('%Y-%m-%d %H:%M:%S');
 }
-
 sub add_days_to_date($;$) {
     my ($datetime, $days) = @_;
-    $days = 0 unless defined $days;
-    my $date = date_to_array($datetime);
-    ($date->[0], $date->[1], $date->[2]) = add_days_ymd($date->[0], $date->[1], $date->[2], $days);
-    return array_to_date($date);
+    my $tm = _date_moment($datetime) // _invalid('add_days_to_date', $datetime);
+    return $tm->plus_days(int($days // 0))->strftime('%Y-%m-%d');
 }
 
+# Datum und Uhrzeit prüfen und als "YYYY-MM-DD HH:MM:SS" zurückgeben; ungültig: Abbruch
+sub normalize_datetime($) {
+    my ($datetime) = @_;
+    my $tm = _moment($datetime) // _invalid('normalize_datetime', $datetime);
+    return $tm->strftime('%Y-%m-%d %H:%M:%S');
+}
+
+# Zeitpunkt + Sekunden, gerechnet auf der Uhr (ohne Zeitzone): "YYYY-MM-DD HH:MM:SS"; undef, wenn nicht lesbar
+sub add_seconds_wallclock($$) {
+    my ($datetime, $seconds) = @_;
+    my $tm = _moment($datetime) // return undef;
+    return $tm->plus_seconds(int $seconds)->strftime('%Y-%m-%d %H:%M:%S');
+}
 # convert unix time to datetime format
 sub time_to_datetime(;$) {
     my ($time) = @_;
@@ -267,51 +287,17 @@ sub time_to_date(;$) {
     $time = time() unless (defined $time) && ($time ne '');
     return _local($time)->strftime('%Y-%m-%d');
 }
-# convert datetime to a array of date/time values
-sub datetime_to_array(;$) {
-    my ($datetime) = @_;
-    $datetime ||= '';
-    if ($datetime =~ /(\d\d\d\d)\-(\d+)\-(\d+)([T\s]+(\d+)\:(\d+)(\:(\d+))?)?/) {
-        my $year   = $1;
-        my $month  = $2;
-        my $day    = $3;
-        my $hour   = $5 || '00';
-        my $minute = $6 || '00';
-        my $second = $8 || '00';
-        return [ $year, $month, $day, $hour, $minute, $second ];
-    }
-    return undef;
-}
-
 # convert datetime to date
 sub datetime_to_date(;$) {
     my ($datetime) = @_;
-    state $re = qr/^(\d{4})-(\d{1,2})-(\d{1,2})/;
-    return sprintf('%04d-%02d-%02d', $1, $2, $3) if ($datetime // '') =~ /$re/;
-    return undef;
-}
-
-#convert datetime array or single value to datetime string
-sub array_to_datetime {
-    my ($date, $month, $day, $hour, $minute, $second) = @_;
-
-    if (ref($date) eq 'ARRAY') {
-        return sprintf("%04d-%02d-%02d %02d:%02d:%02d", $date->[0], $date->[1], $date->[2], $date->[3], $date->[4], $date->[5]);
-    }
-
-    $hour ||= '0';
-    $minute ||= '0';
-    $second ||= '0';
-    return sprintf("%04d-%02d-%02d %02d:%02d:%02d", $date, $month, $day, $hour, $minute, $second);
+    return undef unless ($datetime // '') =~ /^(\d{4})-(\d{1,2})-(\d{1,2})/;
+    return Time::Moment->new(year => $1, month => $2, day => $3)->strftime('%Y-%m-%d');
 }
 
 #convert date array or single values to date string
 sub array_to_date {
-    my ($date, $month, $day) = @_;
-    if (ref($date) eq 'ARRAY') {
-        return sprintf("%04d-%02d-%02d", $date->[0], $date->[1], $date->[2]);
-    }
-    return sprintf("%04d-%02d-%02d", $date, $month, $day);
+    my ($year, $month, $day) = ref($_[0]) eq 'ARRAY' ? @{ $_[0] }[ 0 .. 2 ] : @_;
+    return Time::Moment->new(year => int $year, month => int $month, day => int $day)->strftime('%Y-%m-%d');
 }
 
 sub array_to_time_hm {
@@ -323,13 +309,13 @@ sub array_to_time_hm {
     return sprintf("%02d:%02d", $date, $minute);
 }
 
-# get number of days between two days
+# Tage vom ersten bis zum zweiten Datum (Text, auch mit Uhrzeit; negativ, wenn das zweite davor liegt);
+# undef, wenn eines nicht lesbar ist
 sub days_between($$) {
-    my ($today, $date) = @_;
-    my $delta_days = eval { delta_days_ymd($today->[0], $today->[1], $today->[2], $date->[0], $date->[1], $date->[2]) };
-    return $delta_days;
+    my ($from, $till) = @_;
+    my $days = eval { (_date_moment($from) // die)->delta_days(_date_moment($till) // die) };
+    return $days;
 }
-
 # get duration in seconds
 # Sekunden einer Zeitangabe abschneiden: "2027-01-05 20:00:00" -> "2027-01-05 20:00" (undef bleibt undef)
 sub strip_seconds($) {
@@ -342,12 +328,9 @@ sub strip_seconds($) {
 # ein Termin aus Beginn und Dauer (Minuten): [ { start, end } ] (Sendepläne, Arbeitszeiten)
 sub single_date($$) {
     my ($start_datetime, $duration) = @_;
-    my @start = @{ datetime_to_array($start_datetime) };
-    return unless @start >= 6;
-    my @end = add_dhms_ymdhms(@start[0 .. 5], 0, 0, $duration, 0);
-    return [ { start => $start_datetime, end => array_to_datetime(\@end) } ];
+    my $start = _moment($start_datetime) // _invalid('single_date', $start_datetime);
+    return [ { start => $start_datetime, end => $start->plus_minutes(int $duration)->strftime('%Y-%m-%d %H:%M:%S') } ];
 }
-
 sub parse_duration($) {
     my ($s) = @_;
     return unless defined $s;
@@ -377,18 +360,6 @@ sub get_duration_sec($$;$) {
     return $duration;
 }
 
-# convert date string to a array of date values
-sub date_to_array($) {
-    my $datetime = $_[0];
-    if ($datetime =~ /(\d\d\d\d)\-(\d+)\-(\d+)/) {
-        my $year  = $1;
-        my $month = $2;
-        my $day   = $3;
-        return [ $year, $month, $day ];
-    }
-    return undef;
-}
-
 # parse date string and return date string
 # pass 'today', return '' on parse error
 sub date_cond($) {
@@ -396,10 +367,7 @@ sub date_cond($) {
 
     return '' if ($date eq '');
     if ($date =~ /(\d\d\d\d)\-(\d\d?)\-(\d\d?)/) {
-        my $year  = $1;
-        my $month = $2;
-        my $day   = $3;
-        return sprintf("%04d-%02d-%02d", $year, $month, $day);
+        return Time::Moment->new(year => $1, month => $2, day => $3)->strftime('%Y-%m-%d');
     }
     return 'today' if ($date eq 'today');
     return '';
@@ -418,8 +386,7 @@ sub time_cond($) {
         return sprintf("%02d:%02d:%02d", $hour, $minute, $second);
     }
     if ($time eq 'now') {
-        my $date = datetime_to_array(time_to_datetime(time()));
-        my $hour = $date->[3] - 2;
+        my $hour = _local(time())->hour - 2;
         $hour = 0 if ($hour < 0);
         $time = sprintf("%02d:00", $hour);
         return $time;
@@ -449,7 +416,7 @@ sub check_date($) {
         my ($year, $month, $day) = ($1, $2, $3);
         # Tag hinter dem Monatsende (z.B. /ical/2026-02/ mit till_date=2026-02-31) auf den letzten Tag setzen
         if ($month >= 1 && $month <= 12 && $day > 28) {
-            my $last = days_in_month($year, $month);
+            my $last = Time::Moment->new(year => $year, month => $month, day => 1)->length_of_month;
             $day = sprintf('%02d', $last) if $day > $last;
         }
         return $year . '-' . $month . '-' . $day;
@@ -461,7 +428,6 @@ sub check_date($) {
 
     #error("no valid date format given!");
 }
-
 sub check_time($) {
     my ($time) = @_;
     return "" if (!defined $time) || ($time eq '');
@@ -527,34 +493,26 @@ sub time_format($) {
 #TODO: remove config dependency
 sub get_event_date($) {
     my ($config) = @_;
-
-    my $datetime = time::time_to_datetime(time());
-    my $hour     = (time::datetime_to_array($datetime))->[3];
-
-    #today: between 0:00 and starting_hour show last day
-    if ($hour < $config->{date}->{day_starting_hour}) {
-        my $date = time::datetime_to_array(time::add_days_to_datetime($datetime, -1));
-        return join('-', ($date->[0], $date->[1], $date->[2]));
-    } else {
-
-        #today: between starting_hour and end of day show current day
-        my $date = time::datetime_to_array(time::time_to_datetime(time()));
-        return join('-', ($date->[0], $date->[1], $date->[2]));
-    }
+    return program_date(time_to_datetime(time()), $config->{date}->{day_starting_hour});
 }
 
+# Sendetag eines Zeitpunkts: sein Datum, vor der Stunde $day_start_hour das des Vortags
+sub program_date($$) {
+    my ($datetime, $day_start_hour) = @_;
+    my $tm = _moment($datetime) // _invalid('program_date', $datetime);
+    $tm = $tm->minus_days(1) if $tm->hour < ($day_start_hour // 0);
+    return $tm->strftime('%Y-%m-%d');
+}
 # Ortszeit "YYYY-MM-DD HH:MM:SS" in der Zeitzone als Time::Moment mit Versatz; undef, wenn leer, ungültig oder in
 # der Lücke einer Zeitumstellung (doppelte Stunde: späterer Zeitpunkt)
 sub _datetime(;$$) {
     my ($datetime, $timezone) = @_;
     return unless defined $datetime;
     return if $datetime eq '';
-    my @l = @{ time::datetime_to_array($datetime) };
-    return undef if scalar(@l) == 0;
+    my $local = eval { _moment($datetime) };
+    _invalid('_datetime', $datetime) unless defined $local || $@;
     _tz_object($timezone);
-    my $local = eval {
-        Time::Moment->new(year => $l[0], month => $l[1], day => $l[2], hour => $l[3], minute => $l[4], second => $l[5]);
-    } // return undef;
+    return undef unless defined $local;
     my $epoch = _local_epoch($local, $timezone) // return undef;
     return _local($epoch, $timezone);
 }
@@ -643,8 +601,8 @@ sub is_date($) {
 
 sub is_valid_date($) {
     my ($s) = @_;
-    return undef unless ($s // '') =~ /^((\d{4})-(\d\d)-(\d\d))$/;
-    return eval { _ymd_moment($2, $3, $4); 1 } ? $1 : undef;
+    return undef unless ($s // '') =~ /^(\d{4}-\d\d-\d\d)$/;
+    return eval { _date_moment($1) } ? $1 : undef;
 }
 # genau ein Monat YYYY-MM: (Jahr, Monat), sonst leere Liste
 sub is_month($) {
@@ -724,76 +682,14 @@ sub file_stamp_to_time($) {
     return undef unless ($s // '') =~ /(\d{4})-(\d\d)-(\d\d) (\d\d)_(\d\d)/;
     return _local_epoch(Time::Moment->new(year => $1, month => $2, day => $3, hour => $4, minute => $5), undef, 1);
 }
-# ============ Kalenderrechnung (Time::Moment; DateTime::TimeZone und Datetime::Hash nur hier) ============
-# Werte als Zahlenlisten (Jahr, Monat, Tag[, Stunde, Minute, Sekunde]) oder Text YYYY-MM-DD; keine Objekte nach
-# außen, damit die Umsetzung hier ausgetauscht werden kann. Verhalten wie zuvor mit Date::Calc: Argumente werden zu
-# ganzen Zahlen, ungültige Daten brechen ab.
-# Ohne Prototyp: Aufrufer übergeben Listen (z. B. delta_days_ymd(@start, @end)).
-
-sub _ymd_moment {
-    my ($year, $month, $day) = @_;
-    return Time::Moment->new(year => int($year), month => int($month), day => int($day));
-}
-
-sub _ymd {
-    my ($tm) = @_;
-    return ($tm->year, $tm->month, $tm->day_of_month);
-}
-
-# Datum + Tage: (Jahr, Monat, Tag)
-sub add_days_ymd {
-    my ($year, $month, $day, $days) = @_;
-    return _ymd(_ymd_moment($year, $month, $day)->plus_days(int $days));
-}
-
-# Datum + Jahre und Monate (Tag auf das Monatsende begrenzt): (Jahr, Monat, Tag)
-sub add_months_ymd {
-    my ($year, $month, $day, $years, $months) = @_;
-    return _ymd(_ymd_moment($year, $month, $day)->plus_months(int($years) * 12 + int($months)));
-}
-
-# Zeitpunkt + Tage, Stunden, Minuten, Sekunden (Kalenderrechnung ohne Zeitzone): (Jahr, Monat, Tag, Stunde, Minute, Sekunde)
-sub add_dhms_ymdhms {
-    my ($year, $month, $day, $hour, $minute, $second, $days, $hours, $minutes, $seconds) = @_;
-    my $tm = Time::Moment->new(year => int($year), month => int($month), day => int($day),
-        hour => int($hour), minute => int($minute), second => int($second))
-        ->plus_seconds(((int($days) * 24 + int($hours)) * 60 + int($minutes)) * 60 + int($seconds));
-    return ($tm->year, $tm->month, $tm->day_of_month, $tm->hour, $tm->minute, $tm->second);
-}
-
-# Tage von Datum 1 bis Datum 2 (negativ, wenn Datum 2 davor liegt)
-sub delta_days_ymd {
-    my ($year1, $month1, $day1, $year2, $month2, $day2) = @_;
-    return _ymd_moment($year1, $month1, $day1)->delta_days(_ymd_moment($year2, $month2, $day2));
-}
-
-# Anzahl der Tage im Monat
-sub days_in_month {
-    my ($year, $month) = @_;
-    return _ymd_moment($year, $month, 1)->length_of_month;
-}
-
-# Wochentag: 1 = Montag .. 7 = Sonntag
-sub day_of_week_ymd {
-    my ($year, $month, $day) = @_;
-    return _ymd_moment($year, $month, $day)->day_of_week;
-}
+# ============ Kalenderrechnung ============
+# Daten als Text YYYY-MM-DD; intern Time::Moment ohne Versatz (Text lesen, rechnen, mit strftime ausgeben).
 
 # Kalenderwoche nach ISO 8601: (Woche, Jahr der Woche); skalar nur die Woche
-sub week_of_year_ymd {
-    my ($year, $month, $day) = @_;
-    my $tm = _ymd_moment($year, $month, $day);
+sub week_of_year {
+    my ($date) = @_;
+    my $tm = _date_object($date);
     return wantarray ? ($tm->week, $tm->strftime('%G') + 0) : $tm->week;
-}
-
-# Montag der Kalenderwoche: (Jahr, Monat, Tag); ungültige Woche bricht ab
-sub monday_of_week {
-    my ($week, $year) = @_;
-    ($week, $year) = (int $week, int $year);
-    my $weeks = _ymd_moment($year, 12, 28)->week;
-    TimeCalcError->throw(error => "time::monday_of_week: invalid week $week of $year\n") if $week < 1 || $week > $weeks;
-    my $jan4 = _ymd_moment($year, 1, 4);
-    return _ymd($jan4->minus_days($jan4->day_of_week - 1)->plus_weeks($week - 1));
 }
 
 # Datum YYYY-MM-DD in (Jahr, Monat, Tag) teilen, wie my ($y, $m, $d) = split /-/, ...
@@ -822,9 +718,10 @@ sub normalize_date {
 }
 
 # erster Tag des Monats eines Datums
+# mit $months: erster Tag des Monats so viele Kalendermonate entfernt (-1: Vormonat, 1: Folgemonat)
 sub month_start {
-    my ($date) = @_;
-    return _date_object($date)->with_day_of_month(1)->strftime('%Y-%m-%d');
+    my ($date, $months) = @_;
+    return _date_object($date)->with_day_of_month(1)->plus_months(int($months // 0))->strftime('%Y-%m-%d');
 }
 
 # letzter Tag des Monats eines Datums
@@ -855,16 +752,13 @@ sub add_months_to_date {
     return $tm->with_day_of_month(1)->plus_months($months)->plus_days($tm->day_of_month - 1)->strftime('%Y-%m-%d');
 }
 
-# Datum als Objekt für die Rechnungen oben (nur intern)
+# Datum als Time::Moment für die Rechnungen oben (nur intern); nicht lesbar oder ungültig: TimeCalcError
 sub _date_object {
     my ($date) = @_;
-    my $array = date_to_array($date // '');
-    TimeCalcError->throw(error => "invalid date\n") unless $array;
-    my $tm = eval { Time::Moment->new(year => $array->[0], month => $array->[1], day => $array->[2]) };
+    my $tm = eval { _date_moment($date) };
     TimeCalcError->throw(error => "invalid date\n") unless $tm;
     return $tm;
 }
-
 # Datum und Uhrzeit einer Sendung als Hash mit lokalisierten Teilen (Datetime::Hash, auf dem Server installiert)
 sub format_datetime_parts {
     my ($datetime, $timezone, $locale) = @_;
@@ -892,9 +786,8 @@ sub datetime_in_days {
 # Tage von heute bis zum Datum eines Zeitpunkts (negativ: vorbei); undef, wenn nicht lesbar
 sub days_until {
     my ($datetime) = @_;
-    return days_between(datetime_to_array(time_to_datetime()), datetime_to_array($datetime));
+    return days_between(time_to_date(), $datetime);
 }
-
 # Datum des Zeitpunkts minus n echte Stunden ('' wenn nicht lesbar)
 sub date_hours_before {
     my ($datetime, $hours) = @_;
@@ -912,29 +805,27 @@ sub day_start_plus_hours {
 # Monat als Zeitraum: (erster Tag, letzter Tag)
 sub month_range {
     my ($year, $month) = @_;
-    return (datetime_to_date("$year-$month-01"), datetime_to_date("$year-$month-" . days_in_month($year, $month)));
+    my $first = Time::Moment->new(year => $year, month => $month, day => 1);
+    return ($first->strftime('%Y-%m-%d'), $first->at_last_day_of_month->strftime('%Y-%m-%d'));
 }
-
 # Termine alle n Tage ab Beginn bis einschließlich Enddatum, je mit Dauer in Minuten (auf der Uhr):
 # [ { start, end } ], höchstens $limit; undef, wenn Beginn oder Ende nicht lesbar sind
 sub interval_dates {
     my ($start_datetime, $end_date, $duration, $frequency, $limit) = @_;
-    my $start = datetime_to_array($start_datetime) or return undef;
-    my $end   = datetime_to_array($end_date)       or return undef;
-    my $start_time = sprintf('%02d:%02d:%02d', @$start[ 3 .. 5 ]);
-
-    my $j = delta_days_ymd(@$start[ 0 .. 2 ], @$end[ 0 .. 2 ]);
+    my $start = _moment($start_datetime) // return undef;
+    my $end   = _date_moment($end_date)  // return undef;
+    my $days  = $start->at_midnight->delta_days($end);
+    return [] unless $frequency && $frequency > 0;
     my $dates = [];
-    for (my $i = 0 ; $i <= $j && @$dates < $limit ; $i += $frequency) {
-        my @date = add_days_ymd(@$start[ 0 .. 2 ], $i);
+    for (my $i = 0 ; $i <= $days && @$dates < $limit ; $i += $frequency) {
+        my $date = $start->plus_days($i);
         push @$dates, {
-            start => sprintf("%04d-%02d-%02d", @date) . ' ' . $start_time,
-            end   => array_to_datetime([ add_dhms_ymdhms(@date, @$start[ 3 .. 5 ], 0, 0, $duration, 0) ]),
+            start => $date->strftime('%Y-%m-%d %H:%M:%S'),
+            end   => $date->plus_minutes(int $duration)->strftime('%Y-%m-%d %H:%M:%S'),
         };
     }
     return $dates;
 }
-
 # Termine am n-ten Wochentag im Monat ab Beginn bis Ende (Date::Manip), jeden frequency-ten; next_day: 24 echte
 # Stunden später; Ende nach Dauer in Sekunden (auf der Uhr): [ { start, end } ]
 sub nth_weekday_dates {
@@ -947,12 +838,9 @@ sub nth_weekday_dates {
     my $c       = -1;
     for my $start_datetime (@$start_dates) {
         $c++;
-        my $array = datetime_to_array($start_datetime) or next;
+        my $end = add_seconds_wallclock($start_datetime, $duration) // next;
         next if ($c % $frequency) != 0;
-        push @$results, {
-            start => $start_datetime,
-            end   => array_to_datetime([ add_dhms_ymdhms(@$array, 0, 0, 0, $duration) ]),
-        };
+        push @$results, { start => $start_datetime, end => $end };
     }
     return $results;
 }

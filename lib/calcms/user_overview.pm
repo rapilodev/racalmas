@@ -165,7 +165,7 @@ sub plans_ending($$$) {
     my $end   = time::date_part($last->{end});
     my $today = time::date_part($ctx->{now});
     return undef if $end ge time::add_days_to_date($today, $days);
-    my $left = time::days_between(time::date_to_array($today), time::date_to_array($end));
+    my $left = time::days_between($today, $end);
     return {
         end       => $end,
         count     => 0 + $last->{count},

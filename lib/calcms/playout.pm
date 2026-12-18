@@ -437,8 +437,7 @@ sub delete($$$) {
 sub get_end ($$) {
     my ($start, $duration) = @_;
     # calculate end from start + duration
-    my $array = time::datetime_to_array($start) or return undef;
-    return time::array_to_datetime([ time::add_dhms_ymdhms(@$array, 0, 0, 0, int($duration)) ]);
+    return time::add_seconds_wallclock($start, int($duration));
 }
 
 #do not delete last line!

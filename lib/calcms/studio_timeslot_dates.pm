@@ -186,80 +186,45 @@ sub get_dates {
     my ($start_datetime, $end_datetime, $stop_date, $frequency) = @_;
                                                     #days
 
-    my @start = @{ time::datetime_to_array($start_datetime) };
-    return unless @start >= 6;
-    my @start_date = ($start[0], $start[1], $start[2]);
-    my $start_date = sprintf("%04d-%02d-%02d", @start_date);
-    my $start_time = sprintf('%02d:%02d:%02d', $start[3], $start[4], $start[5]);
-
-    my @end = @{ time::datetime_to_array($end_datetime) };
-    return unless @end >= 6;
-    my @end_date = ($end[0], $end[1], $end[2]);
-    my $end_date = sprintf("%04d-%02d-%02d", @end_date);
-    my $end_time = sprintf('%02d:%02d:%02d', $end[3], $end[4], $end[5]);
-
-    my @stop = @{ time::date_to_array($stop_date) };
-    return unless @stop >= 3;
-    my @stop_date = ($stop[0], $stop[1], $stop[2]);
-    $stop_date = sprintf("%04d-%02d-%02d", @stop_date);
-
-    my $date = {};
-    $date->{start} = $start_date . ' ' . $start_time;
-    $date->{end}   = $end_date . ' ' . $end_time;
+    my $start = time::normalize_datetime($start_datetime);
+    my $end   = time::normalize_datetime($end_datetime);
+    my ($start_date, $start_time) = time::split_datetime($start);
+    my ($end_date,   $end_time)   = time::split_datetime($end);
+    $stop_date = time::normalize_date($stop_date);
 
     my $dates = [];
-    return $dates if ($date->{end} le $date->{start});
-    return $dates if ($stop_date lt $end_date);
+    return $dates if $end le $start;
+    return $dates if $stop_date lt $end_date;
 
-    my $j = time::delta_days_ymd(@start_date, @stop_date);
+    my $j = time::days_between($start_date, $stop_date);
     return $dates if $j < 0;
 
     # split full time events into single days
     if ($frequency < 1) {
 
         #start day
-        my @next_date = time::add_days_ymd($start[0], $start[1], $start[2], 1);
-        my $next_date = sprintf("%04d-%02d-%02d", @next_date);
-        push @$dates,
-          {
-            start => $start_date . ' ' . $start_time,
-            end   => $next_date . ' 00:00:00',
-          };
+        push @$dates, { start => $start, end => time::add_days_to_date($start_date, 1) . ' 00:00:00' };
         my $c = 0;
         for (my $i = 1 ; $i < $j ; $i++) {
-            my @start_date = time::add_days_ymd($start[0], $start[1], $start[2], $i);
-            my $start_date = sprintf("%04d-%02d-%02d", @start_date);
-            my @next_date = time::add_days_ymd($start[0], $start[1], $start[2], $i + 1);
-            my $next_date = sprintf("%04d-%02d-%02d", @next_date);
             push @$dates, {
-                start => $start_date . ' 00:00:00',
-                end   => $next_date . ' 00:00:00',
+                start => time::add_days_to_date($start_date, $i) . ' 00:00:00',
+                end   => time::add_days_to_date($start_date, $i + 1) . ' 00:00:00',
             };
             last if $c > 10000;
             $c++;
         }
 
         #end day
-        push @$dates, {
-            start => $end_date . ' 00:00:00',
-            end   => $end_date . ' ' . $end_time,
-        } if $end_time ne '00:00:00';
+        push @$dates, { start => $end_date . ' 00:00:00', end => $end } if $end_time ne '00:00:00';
         return $dates;
     }
 
-    # multiple time events
+    # multiple time events: add frequency to start and end date
     my $c = 0;
     for (my $i = 0 ; $i <= $j ; $i += $frequency) {
-
-        #add frequency to start and end date
-        my @start_date = time::add_days_ymd($start[0], $start[1], $start[2], $i);
-        my @end_date   = time::add_days_ymd($end[0],   $end[1],   $end[2],   $i);
-
-        my $start_date = sprintf("%04d-%02d-%02d", @start_date);
-        my $end_date   = sprintf("%04d-%02d-%02d", @end_date);
         push @$dates, {
-            start => $start_date . ' ' . $start_time,
-            end   => $end_date . ' ' . $end_time,
+            start => time::add_days_to_date($start_date, $i) . ' ' . $start_time,
+            end   => time::add_days_to_date($end_date,   $i) . ' ' . $end_time,
         };
         last if $c > 10000;
         $c++;

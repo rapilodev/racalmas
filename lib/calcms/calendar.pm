@@ -99,7 +99,7 @@ sub get($$) {
             $year -= 1;
             $month = '12';
         }
-        $previous_month = "$year-$month-01";
+        $previous_month = time::array_to_date($year, $month, 1);
         $previous_month = $params->{start_date} if ($previous_month lt $params->{start_date});
     }
 
@@ -111,7 +111,7 @@ sub get($$) {
             $year += 1;
             $month = '01';
         }
-        $next_month = "$year-$month-01";
+        $next_month = time::array_to_date($year, $month, 1);
         $next_month = $params->{end_date} if ($next_month gt $params->{end_date});
     }
 
@@ -167,7 +167,7 @@ sub get($$) {
                     my $weekday    = 0;
                     my $day_result = undef;
 
-                    ($week_of_year, $woy_year) = time::week_of_year_ymd($year, $month, $day)
+                    ($week_of_year, $woy_year) = time::week_of_year($date)
                       unless defined $week_of_year;
 
                     $day_result = {
@@ -288,90 +288,17 @@ sub get_calendar_weeks($$$) {
     return $years;
 }
 
+# Kalenderblatt eines Monats: 6 Wochen (Montag bis Sonntag) ab dem Montag der Woche des Monatsersten,
+# als [ [ YYYY-MM-DD, ... ], ... ]
 sub getWeeksOfMonth($$) {
-    my ($thisYear, $thisMonth) = @_;
-
-    my $thisDay = 1;
-
-    # get weekday of 1st of month
-    my $thisMonthWeekday = time::day_of_week_ymd($thisYear, $thisMonth, 1);
-
-    # get next month date
-    my ($nextYear, $nextMonth, $nextDay) = time::add_months_ymd($thisYear, $thisMonth, $thisDay, 0, 1);
-
-    # get weekday of 1st of next month
-    my $nextMonthWeekday = time::day_of_week_ymd($nextYear, $nextMonth, $nextDay);
-    my ($lastYear, $lastMonth, $lastDayOfMonth) = time::add_days_ymd($nextYear, $nextMonth, $nextDay, -1);
-
-    # get date of 1st of row
-    my ($week, $year) = time::week_of_year_ymd($thisYear, $thisMonth, $thisDay);
-    ($year, my $month, my $day) = time::monday_of_week($week, $year);
-
-    my @weeks   = ();
-    my $weekday = 1;
-
-    {
-        # first week
+    my ($year, $month) = @_;
+    my $day   = time::week_start(time::array_to_date($year, $month, 1));
+    my @weeks = ();
+    for (1 .. 6) {
         my @days = ();
-        for $weekday (0 .. $thisMonthWeekday - 2) {
-            push @days, sprintf("%04d-%02d-%02d", $year, $month, $day);
-            $day++;
-        }
-
-        # set current month
-        $month = $thisMonth;
-        $year  = $thisYear;
-        $day   = 1;
-        for $weekday ($thisMonthWeekday .. 7) {
-            push @days, sprintf("%04d-%02d-%02d", $year, $month, $day);
-            $day++;
-        }
-
-        # next week
-        push @weeks, \@days;
-    }
-
-    # weeks until end of month
-    while (scalar(@weeks) < 6) {
-        my @days = ();
-        $weekday = 1;
-        while ($weekday <= 7) {
-            push @days, sprintf("%04d-%02d-%02d", $year, $month, $day);
-            $day++;
-            $weekday++;
-            last if $day > $lastDayOfMonth;
-        }
-
-        if ($day > $lastDayOfMonth) {
-
-            # set next month
-            $month = $nextMonth;
-            $year  = $nextYear;
-            $day   = 1;
-
-            if ($nextMonthWeekday != 1) {
-
-                # finish end week
-                if ($weekday <= 7) {
-                    while ($weekday <= 7) {
-                        push @days, sprintf("%04d-%02d-%02d", $year, $month, $day);
-                        $day++;
-                        $weekday++;
-                    }
-                }
-            }
-            push @weeks, \@days;
-            last;
-        }
-        push @weeks, \@days if $weeks[-1]->[-1] ne $days[-1];
-    }
-
-    #coming weeks
-    while (scalar(@weeks) < 6) {
-        my @days = ();
-        for $weekday (1 .. 7) {
-            push @days, sprintf("%04d-%02d-%02d", $year, $month, $day);
-            $day++;
+        for (1 .. 7) {
+            push @days, $day;
+            $day = time::add_days_to_date($day, 1);
         }
         push @weeks, \@days;
     }
