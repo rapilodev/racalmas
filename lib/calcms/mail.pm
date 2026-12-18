@@ -5,6 +5,7 @@ use warnings;
 use Email::Sender::Simple qw(sendmail);
 use Email::MIME;
 use Encode qw(decode is_utf8);
+use time();
 
 # decode to UTF-8 if necessary
 sub to_unicode {
@@ -26,6 +27,7 @@ sub send {
             Cc        => $mail->{Cc} // '',
             'Reply-To'=> $mail->{'Reply-To'} // '',
             Subject   => $subject,
+            Date      => time::email_date(),    # Zeitzone der Anwendung statt der des Systems
         ],
         attributes => {
             encoding     => 'quoted-printable',

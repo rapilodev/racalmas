@@ -17,7 +17,88 @@ use Data::Dumper;
 use Try::Tiny;
 use Scalar::Util qw(blessed);
 
-use config();
+# ============ Zeitzone der Anwendung ============
+# Alle Umrechnungen zwischen Zeitpunkt (Epoch) und Ortszeit nutzen die Zeitzone der Anwendung (config date.time_zone),
+# nie die Zeitzone des Systems. config::get setzt sie beim Lesen der Konfiguration (time::set_time_zone).
+my $TIME_ZONE;       # Name, z. B. Europe/Berlin
+my $TZ_OBJECT;       # DateTime::TimeZone
+my %OFFSET_CACHE;    # je UTC-Tag: [Versatz] oder [Versatz davor, Zeitpunkt der Umstellung, Versatz danach]
+
+sub set_time_zone {
+    my ($name) = @_;
+    TimeCalcError->throw(error => "time::set_time_zone: missing time zone\n") unless defined $name && $name ne '';
+    return $TIME_ZONE if defined $TIME_ZONE && $TIME_ZONE eq $name;
+    $TZ_OBJECT    = DateTime::TimeZone->new(name => $name);
+    $TIME_ZONE    = $name;
+    %OFFSET_CACHE = ();
+    Date::Manip::Date_Init("SetDate=now,$name");    # Wiederholungen (ParseRecur) in derselben Zeitzone
+    return $TIME_ZONE;
+}
+
+# Name der Zeitzone der Anwendung
+sub time_zone {
+    _tz();
+    return $TIME_ZONE;
+}
+
+sub _tz {
+    return $TZ_OBJECT // TimeCalcError->throw(error => "time zone not set (config date.time_zone)\n");
+}
+
+# Versatz der Ortszeit zu UTC in Sekunden zum Zeitpunkt $epoch
+sub _offset {
+    my ($epoch) = @_;
+    my $day = POSIX::floor($epoch / 86400);
+    my $entry = $OFFSET_CACHE{$day} // _day_offsets($day);
+    return $entry->[0] if @$entry == 1 || $epoch < $entry->[1];
+    return $entry->[2];
+}
+
+# Versatz am UTC-Tag; ändert er sich im Lauf des Tages (Zeitumstellung, höchstens eine je Tag), wird die Sekunde der
+# Umstellung gesucht
+sub _day_offsets {
+    my ($day) = @_;
+    %OFFSET_CACHE = () if keys %OFFSET_CACHE > 100000;
+    my $start  = $day * 86400;
+    my $before = _offset_at($start);
+    my $after  = _offset_at($start + 86399);
+    return $OFFSET_CACHE{$day} = [$before] if $before == $after;
+    my ($lo, $hi) = ($start, $start + 86399);    # Versatz bei $lo: davor, bei $hi: danach
+    while ($hi - $lo > 1) {
+        my $mid = int(($lo + $hi) / 2);
+        if (_offset_at($mid) == $before) { $lo = $mid } else { $hi = $mid }
+    }
+    return $OFFSET_CACHE{$day} = [ $before, $hi, $after ];
+}
+
+sub _offset_at {
+    my ($epoch) = @_;
+    return _tz()->offset_for_datetime(DateTime->from_epoch(epoch => $epoch));
+}
+
+# Ortszeit zum Zeitpunkt wie localtime: (Sekunde, Minute, Stunde, Tag, Monat 0-11, Jahr - 1900, Wochentag, Tag im Jahr)
+sub _local_fields {
+    my ($epoch) = @_;
+    return (gmtime($epoch + _offset($epoch)))[ 0 .. 7 ];
+}
+
+# Zeitpunkt zur Ortszeit wie Time::Local::timelocal (gleiche Prüfung der Werte, gleiche Wahl in der Lücke und in der
+# doppelten Stunde einer Zeitumstellung), aber in der Zeitzone der Anwendung
+sub _timelocal {
+    my @args  = @_;
+    my $ref_t = Time::Local::timegm(@args);
+    my $zone_off = _offset($ref_t) or return $ref_t;
+    my $loc_t = $ref_t - $zone_off;
+    my $dst_off = $zone_off - _offset($loc_t);
+    # zweite Stunde nach einer Umstellung, bei der die Uhr zurückgeht
+    return $loc_t - 3600 if !$dst_off && ($zone_off - _offset($loc_t - 3600)) < 0;
+    $loc_t += $dst_off;
+    return $loc_t if $dst_off > 0;
+    # Zeit in der Lücke einer Umstellung nach vorn: Anpassung zurücknehmen
+    my ($s, $m, $h) = _local_fields($loc_t);
+    $loc_t -= $dst_off if $s != $args[0] || $m != $args[1] || $h != $args[2];
+    return $loc_t;
+}
 
 our @EXPORT_OK = qw(
   get_locale durations weekday_names weekday_names_short month_names_short datetime_to_time
@@ -167,7 +248,7 @@ sub datetime_to_time ($) {
         my $hour   = $4;
         my $minute = $5;
         my $second = $6 // 0;
-        my $epoch = Time::Local::timelocal(
+        my $epoch = _timelocal(
             $second, $minute, $hour, $day, $month, $year
         );
         return $epoch;
@@ -181,7 +262,21 @@ sub datetime_to_time ($) {
 sub datetime_to_rfc822($) {
     my ($datetime) = @_;
     my $time     = datetime_to_time($datetime);
-    return POSIX::strftime("%a, %d %b %Y %H:%M:%S %z", localtime($time));
+    my $offset = _offset($time);
+    return POSIX::strftime("%a, %d %b %Y %H:%M:%S", gmtime($time + $offset))
+        . sprintf(' %s%02d%02d', $offset < 0 ? '-' : '+', int(abs($offset) / 3600), int(abs($offset) % 3600 / 60));
+}
+
+# Datum für die Kopfzeile Date einer Mail, Format wie Email::Date::Format::email_date ("Fri, 18 Dec 2026 15:24:32 +0100"),
+# in der Zeitzone der Anwendung; ohne Zeitpunkt: jetzt
+sub email_date {
+    my ($time) = @_;
+    $time //= time();
+    my ($sec, $min, $hour, $mday, $mon, $year, $wday) = _local_fields($time);
+    my $offset = _offset($time);
+    return sprintf('%s, %d %s %d %02d:%02d:%02d %s%02d%02d',
+        (qw(Sun Mon Tue Wed Thu Fri Sat))[$wday], $mday, (qw(Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec))[$mon],
+        $year + 1900, $hour, $min, $sec, $offset < 0 ? '-' : '+', int(abs($offset) / 3600), int(abs($offset) % 3600 / 60));
 }
 
 #get seconds from 1970-01-01
@@ -263,7 +358,7 @@ sub add_days_to_date($;$) {
 sub time_to_datetime(;$) {
     my ($time) = @_;
     $time = time() unless (defined $time) && ($time ne '');
-    my @t = localtime($time);
+    my @t = _local_fields($time);
     return sprintf('%04d-%02d-%02d %02d:%02d:%02d', $t[5] + 1900, $t[4] + 1, $t[3], $t[2], $t[1], $t[0]);
 }
 
@@ -271,7 +366,7 @@ sub time_to_datetime(;$) {
 sub time_to_date(;$) {
     my ($time) = @_;
     $time = time() unless (defined $time) && ($time ne '');
-    my @t = localtime($time);
+    my @t = _local_fields($time);
     return sprintf('%04d-%02d-%02d', $t[5] + 1900, $t[4] + 1, $t[3]);
 }
 
@@ -695,7 +790,7 @@ sub is_year($) {
 
 # aktuelles Jahr
 sub current_year() {
-    return (localtime)[5] + 1900;
+    return (_local_fields(time()))[5] + 1900;
 }
 
 # genau ein Zeitstempel YYYY-MM-DD HH:MM:SS, sonst undef
@@ -751,7 +846,7 @@ sub datetime_to_file_stamp($) {
 sub file_stamp_to_time($) {
     my ($s) = @_;
     return undef unless ($s // '') =~ /(\d{4})-(\d\d)-(\d\d) (\d\d)_(\d\d)/;
-    return Time::Local::timelocal(0, $5, $4, $3, $2 - 1, $1);
+    return _timelocal(0, $5, $4, $3, $2 - 1, $1);
 }
 
 # ============ Kalenderrechnung (Date::Calc, DateTime und Datetime::Hash nur hier) ============

@@ -125,6 +125,7 @@ $nslookup
         From    => $from,
         To      => $to,
         Subject => $subject,
+        Date    => time::email_date(),    # Zeitzone der Anwendung statt der des Systems
         Data    => $content
     );
 

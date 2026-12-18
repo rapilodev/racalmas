@@ -4,7 +4,6 @@ use strict;
 use warnings;
 use Test::More;
 use Test::Exception;
-use Time::Local;
 use lib '../lib/calcms/';
 use utf8;
 
@@ -38,6 +37,9 @@ BEGIN {
 BEGIN {
     use_ok('time') || BAIL_OUT("Cannot load time module");
 }
+
+# Zeitzone der Anwendung (sonst aus config date.time_zone); die Zeitzone des Systems spielt keine Rolle
+time::set_time_zone('Europe/Berlin');
 
 # Test datetime_to_array
 subtest 'datetime_to_array' => sub {
@@ -156,7 +158,7 @@ subtest 'datetime_to_time' => sub {
 
 # Test time_to_datetime
 subtest 'time_to_datetime' => sub {
-    my $time = Time::Local::timelocal(45, 30, 14, 18, 11, 2024-1900);
+    my $time = 1734528645;    # 2024-12-18 14:30:45 in Europe/Berlin (Zeitzone der Anwendung)
     my $result = time::time_to_datetime($time);
     is($result, '2024-12-18 14:30:45', 'Convert unix time to datetime');
 
@@ -169,7 +171,7 @@ subtest 'time_to_datetime' => sub {
 
 # Test time_to_date
 subtest 'time_to_date' => sub {
-    my $time = Time::Local::timelocal(45, 30, 14, 18, 11, 2024-1900);
+    my $time = 1734528645;    # 2024-12-18 14:30:45 in Europe/Berlin (Zeitzone der Anwendung)
     my $result = time::time_to_date($time);
     is($result, '2024-12-18', 'Convert unix time to date');
 
