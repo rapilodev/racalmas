@@ -4,7 +4,6 @@ use strict;
 use warnings;
 no warnings 'redefine';
 
-use Date::Calc();
 use time();
 
 # schedule dates for calcms_studio_schedule
@@ -212,14 +211,14 @@ sub get_dates {
     return $dates if ($date->{end} le $date->{start});
     return $dates if ($stop_date lt $end_date);
 
-    my $j = Date::Calc::Delta_Days(@start_date, @stop_date);
+    my $j = time::delta_days_ymd(@start_date, @stop_date);
     return $dates if $j < 0;
 
     # split full time events into single days
     if ($frequency < 1) {
 
         #start day
-        my @next_date = Date::Calc::Add_Delta_Days($start[0], $start[1], $start[2], 1);
+        my @next_date = time::add_days_ymd($start[0], $start[1], $start[2], 1);
         my $next_date = sprintf("%04d-%02d-%02d", @next_date);
         push @$dates,
           {
@@ -228,9 +227,9 @@ sub get_dates {
           };
         my $c = 0;
         for (my $i = 1 ; $i < $j ; $i++) {
-            my @start_date = Date::Calc::Add_Delta_Days($start[0], $start[1], $start[2], $i);
+            my @start_date = time::add_days_ymd($start[0], $start[1], $start[2], $i);
             my $start_date = sprintf("%04d-%02d-%02d", @start_date);
-            my @next_date = Date::Calc::Add_Delta_Days($start[0], $start[1], $start[2], $i + 1);
+            my @next_date = time::add_days_ymd($start[0], $start[1], $start[2], $i + 1);
             my $next_date = sprintf("%04d-%02d-%02d", @next_date);
             push @$dates, {
                 start => $start_date . ' 00:00:00',
@@ -253,8 +252,8 @@ sub get_dates {
     for (my $i = 0 ; $i <= $j ; $i += $frequency) {
 
         #add frequency to start and end date
-        my @start_date = Date::Calc::Add_Delta_Days($start[0], $start[1], $start[2], $i);
-        my @end_date   = Date::Calc::Add_Delta_Days($end[0],   $end[1],   $end[2],   $i);
+        my @start_date = time::add_days_ymd($start[0], $start[1], $start[2], $i);
+        my @end_date   = time::add_days_ymd($end[0],   $end[1],   $end[2],   $i);
 
         my $start_date = sprintf("%04d-%02d-%02d", @start_date);
         my $end_date   = sprintf("%04d-%02d-%02d", @end_date);
@@ -298,7 +297,7 @@ sub get_week_of_month_dates ($$$$$$$$) {
         my @start = @{ time::datetime_to_array($start_datetime) };
         next unless @start >= 6;
         next if ($c % $frequency) != 0;
-        my @end_datetime = Date::Calc::Add_Delta_DHMS(
+        my @end_datetime = time::add_dhms_ymdhms(
             $start[0], $start[1], $start[2],    # start date
             $start[3], $start[4], $start[5],    # start time
             0, 0, 0, $duration                  # delta days, hours, minutes, seconds

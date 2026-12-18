@@ -77,7 +77,6 @@ apt-get install <deb-package>
     libapache-dbi-perl
     libauthen-sasl-perl
     libauthen-passphrase-blowfish-perl
-    libcalendar-simple-perl
     libcrypt-blowfish-perl
     libcgi-pm-perl
     libcgi-session-perl
@@ -116,7 +115,6 @@ apt-get install <deb-package>
     Apache::DBI
     Authen::Passphrase
     Authen::Passphrase::BlowfishCrypt
-    Calendar::Simple
     CGI
     CGI::Carp
     CGI::Cookie
@@ -127,6 +125,7 @@ apt-get install <deb-package>
     Date::Calc
     Date::Manip
     DateTime
+    DateTime::TimeZone
     DBD::mysql
     DBI
     Digest::MD5
@@ -145,6 +144,9 @@ apt-get install <deb-package>
     Text::Markdown
     Text::WikiCreole
     URI::Escape
+
+Datetime::Hash (used by lib/calcms/time.pm for event date formatting) is not available on CPAN
+and not part of this repository. It has to be installed separately into the Perl library path.
 
 #### Configuration
 

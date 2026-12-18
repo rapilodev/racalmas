@@ -5,7 +5,6 @@ use warnings;
 no warnings 'redefine';
 
 use Data::Dumper;
-use Date::Calc();
 
 use db();
 use time();
@@ -122,7 +121,6 @@ sub get_scheduled($$) {
     my $entries = db::get($dbh, $query, \@bind_values);
     return $entries;
 }
-
 
 # get playout entries
 sub get($$) {
@@ -442,7 +440,7 @@ sub get_end ($$) {
     my @start = @{ time::datetime_to_array($start) };
     next unless @start >= 6;
 
-    my @end_datetime = Date::Calc::Add_Delta_DHMS(
+    my @end_datetime = time::add_dhms_ymdhms(
         $start[0], $start[1], $start[2],    # start date
         $start[3], $start[4], $start[5],    # start time
         0, 0, 0, int($duration)             # delta days, hours, minutes, seconds

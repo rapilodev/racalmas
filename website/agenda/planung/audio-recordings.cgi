@@ -6,7 +6,6 @@ no warnings 'redefine';
 
 use Data::Dumper;
 use ModPerl::Util ();
-use Date::Calc();
 use File::Temp();
 use Scalar::Util qw(blessed);
 use Try::Tiny;

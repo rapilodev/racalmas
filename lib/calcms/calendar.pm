@@ -2,10 +2,10 @@ package calendar;
 
 use strict;
 use warnings;
+use time();
 no warnings 'redefine';
 
 use Data::Dumper;
-use Date::Calc();
 
 use template();
 use events();
@@ -35,8 +35,8 @@ sub get($$) {
 
     my $today = time::time_to_date();
 
-    my $weekday_names       = time::getWeekdayNames($language);
-    my $weekday_short_names = time::getWeekdayNamesShort($language);
+    my $weekday_names       = time::weekday_names($language);
+    my $weekday_short_names = time::weekday_names_short($language);
     my $week_label          = {};
     my $c                   = 0;
     for my $weekday (@$weekday_short_names) {
@@ -86,7 +86,7 @@ sub get($$) {
     my $end_date   = '';
     if (my ($year, $month) = time::find_month($date)) {
         $start_date = "$year-$month-01";
-        $end_date = "$year-$month-" . Date::Calc::Days_in_Month($year, $month);
+        $end_date = "$year-$month-" . time::days_in_month($year, $month);
     } else {
         $start_date = $params->{start_date};
         $end_date   = $params->{end_date};
@@ -119,7 +119,7 @@ sub get($$) {
     my $start_year  = undef;
     my $start_month = undef;
     ($start_year, $start_month) = time::find_month($start_date);
-    my $monthNames       = time::getMonthNamesShort($language);
+    my $monthNames       = time::month_names_short($language);
     my $start_month_name = $monthNames->[ $start_month - 1 ];
 
     if ($params->{month_only} eq '1') {
@@ -164,11 +164,11 @@ sub get($$) {
                 my $woy_year     = undef;
 
                 for my $date (@$week) {
-                    my ($year, $month, $day) = split(/\-/, $date, 3);
+                    my ($year, $month, $day) = time::split_date($date);
                     my $weekday    = 0;
                     my $day_result = undef;
 
-                    ($week_of_year, $woy_year) = Date::Calc::Week_of_Year($year, $month, $day)
+                    ($week_of_year, $woy_year) = time::week_of_year_ymd($year, $month, $day)
                       unless defined $week_of_year;
 
                     $day_result = {
@@ -301,18 +301,18 @@ sub getWeeksOfMonth($$) {
     my $thisDay   = 1;
 
     # get weekday of 1st of month
-    my $thisMonthWeekday = Date::Calc::Day_of_Week($thisYear, $thisMonth, 1);
+    my $thisMonthWeekday = time::day_of_week_ymd($thisYear, $thisMonth, 1);
 
     # get next month date
-    my ($nextYear, $nextMonth, $nextDay) = Date::Calc::Add_Delta_YM($thisYear, $thisMonth, $thisDay, 0, 1);
+    my ($nextYear, $nextMonth, $nextDay) = time::add_months_ymd($thisYear, $thisMonth, $thisDay, 0, 1);
 
     # get weekday of 1st of next month
-    my $nextMonthWeekday = Date::Calc::Day_of_Week($nextYear, $nextMonth, $nextDay);
-    my ($lastYear, $lastMonth, $lastDayOfMonth) = Date::Calc::Add_Delta_Days($nextYear, $nextMonth, $nextDay, -1);
+    my $nextMonthWeekday = time::day_of_week_ymd($nextYear, $nextMonth, $nextDay);
+    my ($lastYear, $lastMonth, $lastDayOfMonth) = time::add_days_ymd($nextYear, $nextMonth, $nextDay, -1);
 
     # get date of 1st of row
-    my ($week, $year) = Date::Calc::Week_of_Year($thisYear, $thisMonth, $thisDay);
-    ($year, my $month, my $day) = Date::Calc::Monday_of_Week($week, $year);
+    my ($week, $year) = time::week_of_year_ymd($thisYear, $thisMonth, $thisDay);
+    ($year, my $month, my $day) = time::monday_of_week($week, $year);
 
     my @weeks   = ();
     my $weekday = 1;

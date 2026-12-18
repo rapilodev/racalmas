@@ -28,7 +28,6 @@ use series_events();
 use user_stats();
 use event_history();
 use takeovers();
-use DateTime();
 binmode STDOUT, ":utf8";
 
 my $r = shift;

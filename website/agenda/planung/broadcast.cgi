@@ -82,7 +82,7 @@ sub show_event {
 
     #TODO: move to JS
     my @durations = ();
-    for my $duration (@{ time::getDurations() }) {
+    for my $duration (@{ time::durations() }) {
         my $entry = {
             name  => sprintf("%02d:%02d", $duration / 60, $duration % 60),
             value => $duration
@@ -398,7 +398,7 @@ sub show_new_event {
     #add duration selectbox
     #TODO: move to javascript
     my @durations = ();
-    for my $duration (@{ time::getDurations() }) {
+    for my $duration (@{ time::durations() }) {
         my $entry = {
             name  => sprintf("%02d:%02d", $duration / 60, $duration % 60),
             value => $duration

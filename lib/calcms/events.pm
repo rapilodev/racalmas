@@ -14,7 +14,6 @@ use template();
 use config();
 use time();
 use db();
-use Datetime::Hash;
 
 use markup();
 use log();
@@ -381,7 +380,7 @@ sub add_recurrence_dates {
         my $locale = time::get_locale($config->{date}->{language} || 'en');
         $result->{time_zone} = $time_zone;
         if ($rdate) {
-            my $dt = Datetime::Hash::format_datetime_cached($rdate, $time_zone, $locale);
+            my $dt = time::format_datetime_parts($rdate, $time_zone, $locale);
             $result->{recurrence_date} = $dt->{datetime};
             $result->{recurrence_date_name} = $dt->{date_name};
             $result->{recurrence_time_name} = $dt->{time_hm};
@@ -398,13 +397,13 @@ sub calc_dates {
     my $time_zone = $config->{date}->{time_zone};
     my $locale = time::get_locale($config->{date}->{language} || 'en');
     $result->{time_zone} = $time_zone;
-    my $start = Datetime::Hash::format_datetime_cached($result->{start}, $time_zone, $locale);
+    my $start = time::format_datetime_parts($result->{start}, $time_zone, $locale);
     $result->{start_datetime} = $start->{datetime};
     $result->{start_epoch} = $start->{epoch};
     $result->{start_datetime_utc} = $start->{rfc3339};
     $result->{dtstart} = $start->{iso8601_basic};
 
-    my $end = Datetime::Hash::format_datetime_cached($result->{end}, $time_zone, $locale);
+    my $end = time::format_datetime_parts($result->{end}, $time_zone, $locale);
     $result->{end_datetime} = $end->{datetime};
     $result->{end_epoch} = $end->{epoch};
     $result->{end_datetime_utc} = $end->{rfc3339};

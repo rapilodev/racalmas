@@ -2,10 +2,10 @@ package project;
 
 use strict;
 use warnings;
+use time();
 no warnings 'redefine';
 
 use Data::Dumper;
-use Date::Calc;
 
 use config();
 use log();
@@ -421,29 +421,24 @@ sub get_months ($$;$) {
     my $start = $project->{start_date};
     my $end   = $project->{end_date};
 
-    (my $start_year, my $start_month, my $start_day) = split(/\-/, $start);
-    my $last_day = Date::Calc::Days_in_Month($start_year, $start_month);
-    $start_day = 1         if ($start_day < 1);
-    $start_day = $last_day if ($start_day gt $last_day);
+    # Start und Ende als Zahlen, Tag auf den Monat begrenzt
+    my ($start_year, $start_month, $start_day) = map { 0 + $_ } time::split_date($start);
+    my ($end_year,   $end_month,   $end_day)   = map { 0 + $_ } time::split_date($end);
+    $start_day = 1 if $start_day < 1;
+    $end_day   = 1 if $end_day < 1;
+    $start_day = time::days_in_month($start_year, $start_month) if $start_day > time::days_in_month($start_year, $start_month);
+    $end_day   = time::days_in_month($end_year, $end_month)     if $end_day > time::days_in_month($end_year, $end_month);
 
-    (my $end_year, my $end_month, my $end_day) = split(/\-/, $end);
-    $last_day = Date::Calc::Days_in_Month($end_year, $end_month);
-    $end_day = 1         if ($end_day < 1);
-    $end_day = $last_day if ($end_day gt $last_day);
-
-    my $monthNamesShort = time::getMonthNamesShort($language);
+    my $monthNamesShort = time::month_names_short($language);
     my @months          = ();
     for my $year ($start_year .. $end_year) {
-        my $m1 = 1;
-        my $m2 = 12;
-        $m1 = $start_month if $year eq $start_year;
-        $m2 = $end_month   if $year eq $end_year;
+        my $m1 = $year == $start_year ? $start_month : 1;
+        my $m2 = $year == $end_year   ? $end_month   : 12;
 
         for my $month ($m1 .. $m2) {
-            my $d1 = 1;
-            my $d2 = Date::Calc::Days_in_Month($year, $month);
-            $d1 = $start_day if $month eq $start_month;
-            $d2 = $end_day   if $month eq $end_month;
+            # Starttag nur im ersten, Endtag nur im letzten Monat des Projekts
+            my $d1 = ($year == $start_year && $month == $start_month) ? $start_day : 1;
+            my $d2 = ($year == $end_year && $month == $end_month) ? $end_day : time::days_in_month($year, $month);
             push @months,
               {
                 start      => time::array_to_date($year, $month, $d1),

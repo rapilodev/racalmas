@@ -2,10 +2,10 @@ package calendar_table;
 
 use strict;
 use warnings;
+use time();
 no warnings 'redefine';
 
 use Data::Dumper;
-use Date::Calc();
 use events();
 use series();
 
@@ -19,20 +19,14 @@ sub getCalendar {
     my $previous = '';
     my $next     = '';
     if ($range eq 'month') {
-        $previous =
-            time::get_datetime($from_date, $config->{date}->{time_zone})
-            ->subtract(months => 1)->set_day(1)->date();
-        $next = time::get_datetime($from_date, $config->{date}->{time_zone})
-            ->add(months => 1)->set_day(1)->date();
+        $previous = time::month_start(time::add_months_to_date($from_date, -1));
+        $next     = time::month_start(time::add_months_to_date($from_date, 1));
     } else {
-        $previous = time::get_datetime($from_date, $config->{date}->{time_zone})
-            ->subtract(days => $range)->date();
-        $next =
-            time::get_datetime($from_date, $config->{date}->{time_zone})
-            ->add(days => $range)->date();
+        $previous = time::add_days_to_date(time::normalize_date($from_date), -$range);
+        $next     = time::add_days_to_date(time::normalize_date($from_date), $range);
     }
-    my ($year, $month, $day) = split(/\-/, $from_date);
-    my $monthName = time::getMonthNamesShort($language)->[ $month - 1 ] || '';
+    my ($year, $month, $day) = time::split_date($from_date);
+    my $monthName = time::month_names_short($language)->[ $month - 1 ] || '';
 
     return {
         from_date     => $from_date,
@@ -52,26 +46,15 @@ sub getFromDate {
         return $params->{from_date};
     }
     my $date = $params->{date};
-    if ($date eq '') {
-        $date =
-            DateTime->now(time_zone => $config->{date}->{time_zone})->date();
-    }
+    $date = time::today_in_zone($config->{date}->{time_zone}) if $date eq '';
 
-    if ($params->{range} eq '28') {
+    # Beginn eines 4-Wochen-Zeitraums: Montag der Woche
+    $date = time::week_start($date) if $params->{range} eq '28';
 
-        #get start of 4 week period
-        $date = time::get_datetime($date, $config->{date}->{time_zone})
-            ->truncate(to => 'week')->ymd();
-    }
-    if ($params->{range} eq 'month') {
+    # erster Tag des Monats
+    return time::month_start($date) if $params->{range} eq 'month';
 
-        #get first day of month
-        return time::get_datetime($date, $config->{date}->{time_zone})
-            ->set_day(1)->date();
-    }
-
-    #get date
-    return time::get_datetime($date, $config->{date}->{time_zone})->date();
+    return time::normalize_date($date);
 }
 
 sub getTillDate {
@@ -81,32 +64,20 @@ sub getTillDate {
         return $params->{till_date};
     }
     my $date = $params->{date} || '';
-    if ($date eq '') {
-        $date =
-            DateTime->now(time_zone => $config->{date}->{time_zone})->date();
-    }
-    if ($params->{range} eq '28') {
-        $date = time::get_datetime($date, $config->{date}->{time_zone})
-            ->truncate(to => 'week')->ymd();
-    }
-    if ($params->{range} eq 'month') {
+    $date = time::today_in_zone($config->{date}->{time_zone}) if $date eq '';
+    $date = time::week_start($date) if $params->{range} eq '28';
 
-        #get last day of month
-        return time::get_datetime($date, $config->{date}->{time_zone})
-            ->set_day(1)->add(months => 1)->subtract(days => 1)->date();
-    }
+    # letzter Tag des Monats
+    return time::month_end($date) if $params->{range} eq 'month';
 
-    #add range to date
-    return time::get_datetime($date, $config->{date}->{time_zone})
-        ->add(days => $params->{range})->date();
+    # Datum + Zeitraum in Tagen
+    return time::add_days_to_date(time::normalize_date($date), $params->{range});
 }
 
 sub getTime {
     my ($time) = @_;
-    if ($time =~ /^(\d\d)\:(\d\d)/) {
-        return ($1, $2);
-    }
-    return (-1, -1);
+    my @hm = time::time_hm_parts($time);
+    return @hm ? @hm : (-1, -1);
 }
 
 sub getSeries {

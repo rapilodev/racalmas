@@ -13,9 +13,6 @@ local $SIG{__WARN__} = \&Apache2::ServerRec::warn;
 
 use Apache::DBI;
 use Data::Dumper;
-use Time::Local();
-use Date::Calc();
-use Calendar::Simple();
 use Try::Tiny();
 use Scalar::Util qw(blessed);
 use Exception::Class(

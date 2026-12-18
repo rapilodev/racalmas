@@ -6,7 +6,6 @@ no warnings 'redefine';
 use feature 'state';
 
 use Data::Dumper;
-use Date::Calc();
 
 use time();
 use db();
@@ -414,7 +413,7 @@ sub get_week_of_month_dates ($$$$$$$) {
         next unless @start >= 6;
         next if ($c % $frequency) != 0;
 
-        my @end_datetime = Date::Calc::Add_Delta_DHMS(
+        my @end_datetime = time::add_dhms_ymdhms(
             $start[0], $start[1], $start[2],    # start date
             $start[3], $start[4], $start[5],    # start time
             0, 0, $duration, 0                  # delta days, hours, minutes, seconds
@@ -457,21 +456,21 @@ sub get_dates($$$$) {
     my @end_date = ($end[0], $end[1], $end[2]);
 
     my $today = time::time_to_date();
-    my ($year, $month, $day) = split(/\-/, $today);
+    my ($year, $month, $day) = time::split_date($today);
 
     my $dates = [];
     return $dates if $end_date lt $today;
     return $dates if $frequency < 1;
 
-    my $j = Date::Calc::Delta_Days(@start_date, @end_date);
+    my $j = time::delta_days_ymd(@start_date, @end_date);
     my $c = 0;
     for (my $i = 0 ; $i <= $j ; $i += $frequency) {
-        my @date = Date::Calc::Add_Delta_Days($start[0], $start[1], $start[2], $i);
+        my @date = time::add_days_ymd($start[0], $start[1], $start[2], $i);
         my $date = {};
         $date->{start} = sprintf("%04d-%02d-%02d", @date) . ' ' . $start_time;
 
         #if($date->{start} gt $today){
-        my @end_datetime = Date::Calc::Add_Delta_DHMS(
+        my @end_datetime = time::add_dhms_ymdhms(
             $date[0],  $date[1],  $date[2],     # start date
             $start[3], $start[4], $start[5],    # start time
             0, 0, $duration, 0                  # delta days, hours, minutes, seconds
@@ -566,4 +565,3 @@ sub getDatesWithoutEvent ($$) {
 
 #do not delete last line!
 1;
-

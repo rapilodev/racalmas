@@ -28,9 +28,12 @@ our @EXPORT_OK = qw(
   add_days_to_date
   datetime_to_array date_to_array array_to_date array_to_datetime array_to_time array_to_time_hm
   date_cond time_cond check_date check_time check_datetime check_year_month
-  datetime_to_rfc822 get_datetime datetime_to_epoch epoch_to_utc_datetime datetime_to_utc_datetime datetime_to_ics
+  datetime_to_rfc822 datetime_to_epoch epoch_to_utc_datetime datetime_to_utc_datetime datetime_to_ics
   parse_duration get_duration_sec get_duration_min
-  getDurations getWeekdayIndex getWeekdayNames getWeekdayNamesShort getMonthNames getMonthNamesShort
+  durations weekday_index weekday_names weekday_names_short month_names month_names_short
+  add_days_ymd add_months_ymd add_dhms_ymdhms delta_days_ymd days_in_month day_of_week_ymd week_of_year_ymd monday_of_week
+  split_date time_hm_parts today_in_zone normalize_date month_start month_end week_start add_months_to_date
+  format_datetime_parts
 );
 
 my $NAMES = {
@@ -97,42 +100,42 @@ my $DURATIONS = [
     120, 135, 150, 165, 180, 195, 210, 225, 240, 300, 360, 420, 480, 540, 600, 660, 720, 1440
 ];
 
-sub getDurations() {
+sub durations() {
     return $DURATIONS;
 }
 
-sub getWeekdayNames(;$) {
+sub weekday_names(;$) {
     my ($language) = @_;
     $language ||= 'en';
     return $NAMES->{$language}->{weekdays};
 }
 
-sub getWeekdayNamesShort(;$) {
+sub weekday_names_short(;$) {
     my ($language) = @_;
     $language ||= 'en';
     return $NAMES->{$language}->{weekdays_abbr};
 }
 
-sub getMonthNames(;$) {
+sub month_names(;$) {
     my ($language) = @_;
     $language ||= 'en';
     return $NAMES->{$language}->{months};
 }
 
-sub getMonthNamesShort(;$) {
+sub month_names_short(;$) {
     my ($language) = @_;
     $language ||= 'en';
     return $NAMES->{$language}->{months_abbr};
 }
 
-sub getWeekdayIndex(;$) {
+sub weekday_index(;$) {
     my ($weekday) = @_;
     $weekday //= '';
     return $WEEKDAY_INDEX->{$weekday};
 }
 
 # map starting with monday=1
-sub getWeekdays {
+sub weekdays {
     return {
         1    => 1,
         2    => 2,
@@ -212,7 +215,7 @@ sub datetime_to_rfc822($) {
 #get seconds from 1970-01-01
 sub datetime_to_epoch($$) {
     my ($datetime, $timezone) = @_;
-    return get_datetime($datetime, $timezone)->epoch();
+    return _datetime($datetime, $timezone)->epoch();
 }
 
 # get full utc datetime including timezone offset
@@ -235,7 +238,7 @@ sub datetime_to_rfc5545($) {
 # RFC3339, like 2025-06-01T12:00:00+02:00
 sub datetime_to_rfc3339($$) {
     my ($datetime, $timezone) = @_;
-    my $dt = get_datetime($datetime, $timezone);
+    my $dt = _datetime($datetime, $timezone);
     return sprintf(
         "%04d-%02d-%02dT%02d:%02d:%02d%+03d:%02d",
         $dt->year, $dt->month, $dt->day,
@@ -373,7 +376,7 @@ sub days_between($$) {
     return $delta_days;
 }
 
-sub dayOfYear($) {
+sub day_of_year($) {
     my ($datetime) = @_;
     if ($datetime =~ /(\d\d\d\d)\-(\d+)\-(\d+)/) {
         my $year  = $1;
@@ -425,8 +428,8 @@ sub get_duration_sec($$;$) {
     my ($start, $end, $timezone) = @_;
     $timezone //= 'UTC';
 
-    $start = time::get_datetime($start, $timezone) or TimeCalcError->throw(error=>"time::get_duration_sec(): invalid start\n");
-    $end   = time::get_datetime($end,   $timezone) or TimeCalcError->throw(error=>"time::get_duration_sec(): invalid end\n");
+    $start = time::_datetime($start, $timezone) or TimeCalcError->throw(error=>"time::get_duration_sec(): invalid start\n");
+    $end   = time::_datetime($end,   $timezone) or TimeCalcError->throw(error=>"time::get_duration_sec(): invalid end\n");
     my $duration = abs($end->epoch() - $start->epoch());
     return $duration;
 }
@@ -546,7 +549,7 @@ sub date_time_format($$;$) {
         my $month = $2;
         my $year  = $1;
 
-        $month = time::getMonthNamesShort($language)->[ $month - 1 ] || '';
+        $month = time::month_names_short($language)->[ $month - 1 ] || '';
         return "$day. $month $year $time";
     }
     return $datetime;
@@ -562,7 +565,7 @@ sub date_format($$;$) {
         my $day   = $3;
         my $month = $2;
         my $year  = $1;
-        $month = time::getMonthNamesShort($language)->[ $month - 1 ] || '';
+        $month = time::month_names_short($language)->[ $month - 1 ] || '';
         return "$day. $month $year";
     }
     return $datetime;
@@ -605,7 +608,7 @@ sub get_event_date($) {
 }
 
 #get datetime object from datetime string
-sub get_datetime(;$$) {
+sub _datetime(;$$) {
     my ($datetime, $timezone) = @_;
     return unless defined $datetime;
     return if $datetime eq '';
@@ -642,7 +645,7 @@ sub get_nth_weekday_in_month(;$$$$) {
     return [] unless defined $nth;
     return [] unless defined $weekday;
 
-    my $weekdays = time::getWeekdays();
+    my $weekdays = time::weekdays();
     return [] unless defined $weekdays->{$weekday};
     $weekday = $weekdays->{$weekday};
 
@@ -795,6 +798,125 @@ sub file_stamp_to_time($) {
     my ($s) = @_;
     return undef unless ($s // '') =~ /(\d{4})-(\d\d)-(\d\d) (\d\d)_(\d\d)/;
     return Time::Local::timelocal(0, $5, $4, $3, $2 - 1, $1);
+}
+
+# ============ Kalenderrechnung (Date::Calc, DateTime und Datetime::Hash nur hier) ============
+# Werte als Zahlenlisten (Jahr, Monat, Tag[, Stunde, Minute, Sekunde]) oder Text YYYY-MM-DD; keine Objekte nach
+# außen, damit die Umsetzung (Date::Calc, DateTime, ...) hier ausgetauscht werden kann.
+# Ohne Prototyp: Aufrufer übergeben Listen (z. B. delta_days_ymd(@start, @end)).
+
+# Datum + Tage: (Jahr, Monat, Tag)
+sub add_days_ymd {
+    my ($year, $month, $day, $days) = @_;
+    return Date::Calc::Add_Delta_Days($year, $month, $day, $days);
+}
+
+# Datum + Jahre und Monate (Tag auf das Monatsende begrenzt): (Jahr, Monat, Tag)
+sub add_months_ymd {
+    my ($year, $month, $day, $years, $months) = @_;
+    return Date::Calc::Add_Delta_YM($year, $month, $day, $years, $months);
+}
+
+# Zeitpunkt + Tage, Stunden, Minuten, Sekunden (Kalenderrechnung ohne Zeitzone): (Jahr, Monat, Tag, Stunde, Minute, Sekunde)
+sub add_dhms_ymdhms {
+    my ($year, $month, $day, $hour, $minute, $second, $days, $hours, $minutes, $seconds) = @_;
+    return Date::Calc::Add_Delta_DHMS($year, $month, $day, $hour, $minute, $second, $days, $hours, $minutes, $seconds);
+}
+
+# Tage von Datum 1 bis Datum 2 (negativ, wenn Datum 2 davor liegt)
+sub delta_days_ymd {
+    my ($year1, $month1, $day1, $year2, $month2, $day2) = @_;
+    return Date::Calc::Delta_Days($year1, $month1, $day1, $year2, $month2, $day2);
+}
+
+# Anzahl der Tage im Monat
+sub days_in_month {
+    my ($year, $month) = @_;
+    return Date::Calc::Days_in_Month($year, $month);
+}
+
+# Wochentag: 1 = Montag .. 7 = Sonntag
+sub day_of_week_ymd {
+    my ($year, $month, $day) = @_;
+    return Date::Calc::Day_of_Week($year, $month, $day);
+}
+
+# Kalenderwoche nach ISO 8601: (Woche, Jahr der Woche)
+sub week_of_year_ymd {
+    my ($year, $month, $day) = @_;
+    return Date::Calc::Week_of_Year($year, $month, $day);
+}
+
+# Montag der Kalenderwoche: (Jahr, Monat, Tag)
+sub monday_of_week {
+    my ($week, $year) = @_;
+    return Date::Calc::Monday_of_Week($week, $year);
+}
+
+# Datum YYYY-MM-DD in (Jahr, Monat, Tag) teilen, wie my ($y, $m, $d) = split /-/, ...
+sub split_date {
+    my ($date) = @_;
+    return () unless defined $date;
+    return (split /-/, $date, 4)[0 .. 2];
+}
+
+# Uhrzeit HH:MM am Anfang des Texts: (Stunde, Minute) als Text, sonst leere Liste
+sub time_hm_parts {
+    my ($s) = @_;
+    return ($s // '') =~ /^(\d\d):(\d\d)/ ? ($1, $2) : ();
+}
+
+# heutiges Datum YYYY-MM-DD in der angegebenen Zeitzone
+sub today_in_zone {
+    my ($timezone) = @_;
+    return DateTime->now(time_zone => $timezone)->ymd;
+}
+
+# Datum prüfen und als YYYY-MM-DD zurückgeben (Zeitanteil wird verworfen); ungültig: TimeCalcError
+sub normalize_date {
+    my ($date) = @_;
+    return _date_object($date)->ymd;
+}
+
+# erster Tag des Monats eines Datums
+sub month_start {
+    my ($date) = @_;
+    return _date_object($date)->set_day(1)->ymd;
+}
+
+# letzter Tag des Monats eines Datums
+sub month_end {
+    my ($date) = @_;
+    return _date_object($date)->set_day(1)->add(months => 1)->subtract(days => 1)->ymd;
+}
+
+# Montag der Woche eines Datums
+sub week_start {
+    my ($date) = @_;
+    return _date_object($date)->truncate(to => 'week')->ymd;
+}
+
+# Datum + Monate (negativ: zurück); ein Tag hinter dem Monatsende läuft in den nächsten Monat über (31.01. + 1 = 03.03.)
+sub add_months_to_date {
+    my ($date, $months) = @_;
+    return _date_object($date)->add(months => $months)->ymd;
+}
+
+# Datum als Objekt für die Rechnungen oben (nur intern)
+sub _date_object {
+    my ($date) = @_;
+    my $array = date_to_array($date // '');
+    TimeCalcError->throw(error => "invalid date\n") unless $array;
+    my $dt = eval { DateTime->new(year => $array->[0], month => $array->[1], day => $array->[2]) };
+    TimeCalcError->throw(error => "invalid date\n") unless $dt;
+    return $dt;
+}
+
+# Datum und Uhrzeit einer Sendung als Hash mit lokalisierten Teilen (Datetime::Hash, auf dem Server installiert)
+sub format_datetime_parts {
+    my ($datetime, $timezone, $locale) = @_;
+    require Datetime::Hash;    # externes Modul, nur für Sendungsdaten gebraucht (wie bisher über events.pm)
+    return Datetime::Hash::format_datetime_cached($datetime, $timezone, $locale);
 }
 
 #do not delete last line!

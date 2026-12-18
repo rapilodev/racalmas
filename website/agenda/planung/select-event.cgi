@@ -2,6 +2,7 @@
 
 use strict;
 use warnings;
+use time();
 no warnings 'redefine';
 
 use Data::Dumper;
@@ -110,7 +111,7 @@ sub show_events {
     for my $event (@$events) {
         if ($preset and $preset->{selected_event} eq $event->{id}){
             $event->{selected} = 1;
-            $preset_year = (split /\-/, $event->{start_date})[0];
+            $preset_year = (time::split_date($event->{start_date}))[0];
         }
     }
 
