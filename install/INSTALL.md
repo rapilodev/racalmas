@@ -83,13 +83,13 @@ apt-get install <deb-package>
     libcgi-simple-perl
     libconfig-general-perl
     libdatetime-perl
-    libdate-calc-perl
-    libdate-manip-perl
+    libdatetime-timezone-perl
     libdbi-perl
     libdbd-mysql-perl
     libemail-mime-perl
     libemail-sender-perl
     libencode-perl
+    libtime-moment-perl
     libjson-perl
     libhtml-formattext-withlinks-andtables-perl
     libhtml-parser-perl
@@ -122,8 +122,6 @@ apt-get install <deb-package>
     CGI::Simple
     Config::General
     Data::Dumper
-    Date::Calc
-    Date::Manip
     DateTime
     DateTime::TimeZone
     DBD::mysql
@@ -143,7 +141,11 @@ apt-get install <deb-package>
     Text::Diff::FormatedHtml
     Text::Markdown
     Text::WikiCreole
+    Time::Moment
     URI::Escape
+
+DateTime is not used by calcms itself (lib/calcms/time.pm uses Time::Moment and DateTime::TimeZone); it is kept for
+Datetime::Hash.
 
 Datetime::Hash (used by lib/calcms/time.pm for event date formatting) is not available on CPAN
 and not part of this repository. It has to be installed separately into the Perl library path.

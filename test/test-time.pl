@@ -103,17 +103,6 @@ subtest 'array_to_date' => sub {
     done_testing();
 };
 
-# Test array_to_time
-subtest 'array_to_time' => sub {
-    my $result = time::_array_to_time([2024, 12, 18, 14, 30, 45]);
-    is($result, '14:30:45', 'Extract time from datetime array');
-
-    $result = time::_array_to_time(9, 5, 3);
-    is($result, '09:05:03', 'Convert individual values with padding');
-
-    done_testing();
-};
-
 # Test array_to_time_hm
 subtest 'array_to_time_hm' => sub {
     my $result = time::array_to_time_hm([2024, 12, 18, 14, 30, 45]);
@@ -329,19 +318,16 @@ subtest 'check_datetime' => sub {
     done_testing();
 };
 
-# Test epoch_to_utc_datetime
-subtest 'epoch_to_utc_datetime' => sub {
-    my $result = time::_epoch_to_utc_datetime(1703000000);
+# Test datetime_to_utc_datetime
+subtest 'datetime_to_utc_datetime' => sub {
+    my $result = time::datetime_to_utc_datetime('2023-12-19 16:33:20', 'Europe/Berlin');
     like($result, qr/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/, 'UTC datetime format');
-    warn $result;
-    is($result, '2023-12-19T15:33:20Z', 'Specific epoch converts correctly');
+    is($result, '2023-12-19T15:33:20Z', 'Berlin winter time converts to UTC');
 
-    $result = time::_epoch_to_utc_datetime(undef);
-    is($result, undef, 'undef input returns undef');
+    is(time::datetime_to_utc_datetime('2024-07-01 12:00:00', 'Europe/Berlin'), '2024-07-01T10:00:00Z', 'Summer time');
 
     done_testing();
 };
-
 # Test getDurations
 subtest 'getDurations' => sub {
     my $durations = time::durations();
@@ -380,18 +366,6 @@ subtest 'getWeekdayNamesShort' => sub {
     done_testing();
 };
 
-# Test getMonthNames
-subtest 'getMonthNames' => sub {
-    my $names_en = time::_month_names('en');
-    is(scalar(@$names_en), 12, 'Returns 12 month names');
-    is($names_en->[0], 'January', 'First month is January (en)');
-
-    my $names_de = time::_month_names('de');
-    is($names_de->[0], 'Januar', 'First month is Januar (de)');
-
-    done_testing();
-};
-
 # Test getMonthNamesShort
 subtest 'getMonthNamesShort' => sub {
     my $names_en = time::month_names_short('en');
@@ -400,18 +374,6 @@ subtest 'getMonthNamesShort' => sub {
 
     my $names_de = time::month_names_short('de');
     is($names_de->[2], 'Mär', 'March abbreviation is Mär (de)');
-
-    done_testing();
-};
-
-# Test getWeekdayIndex
-subtest 'getWeekdayIndex' => sub {
-    is(time::_weekday_index('0'), 0, 'Numeric index 0');
-    is(time::_weekday_index('Mo'), 0, 'Monday index is 0');
-    is(time::_weekday_index('Tu'), 1, 'Tuesday index is 1');
-    is(time::_weekday_index('Fr'), 4, 'Friday index is 4');
-    is(time::_weekday_index('Su'), 6, 'Sunday index is 6');
-    is(time::_weekday_index('So'), 6, 'Sonntag index is 6');
 
     done_testing();
 };
@@ -466,11 +428,11 @@ subtest 'datetime_to_rfc822' => sub {
 # Test _datetime
 subtest '_datetime' => sub {
     my $dt = time::_datetime('2024-12-18 14:30:45', 'UTC');
-    ok(defined $dt, 'Returns DateTime object');
-    isa_ok($dt, 'DateTime');
+    ok(defined $dt, 'Returns Time::Moment object');
+    isa_ok($dt, 'Time::Moment');
     is($dt->year, 2024, 'Year is correct');
     is($dt->month, 12, 'Month is correct');
-    is($dt->day, 18, 'Day is correct');
+    is($dt->day_of_month, 18, 'Day is correct');
     is($dt->hour, 14, 'Hour is correct');
     is($dt->minute, 30, 'Minute is correct');
 
