@@ -567,9 +567,68 @@ CREATE TABLE IF NOT EXISTS calcms_event_takeovers (
 -- Werte so bleiben, wie die Anwendung sie sieht. Vorher pruefen: SELECT @@time_zone, NOW(); nach dem SET
 -- muss NOW() die Ortszeit zeigen (sonst fehlen die Zeitzonen-Tabellen: mysql_tzinfo_to_sql).
 SET time_zone = 'Europe/Berlin';
+-- Nulldaten aus dem alten Standardwert: wie unten NO_ZERO_DATE / NO_ZERO_IN_DATE fuer die Umstellung abschalten
+SET @calcms_sql_mode = @@SESSION.sql_mode;
+SET SESSION sql_mode = TRIM(BOTH ',' FROM REPLACE(REPLACE(CONCAT(',', @@SESSION.sql_mode, ','),
+    ',NO_ZERO_IN_DATE,', ','), ',NO_ZERO_DATE,', ','));
 ALTER TABLE calcms_series_dates
     MODIFY `start` datetime NOT NULL,
     MODIFY `end`   datetime NOT NULL;
 ALTER TABLE calcms_work_dates
     MODIFY `start` datetime NOT NULL,
     MODIFY `end`   datetime NOT NULL;
+SET SESSION sql_mode = @calcms_sql_mode;
+
+-- 2026-12-18 alle Tabellen auf InnoDB (Transaktionen, Sperren je Zeile, absturzsicher) und utf8mb4 (auch Zeichen
+-- ausserhalb der BMP, z. B. Emojis; die Verbindung nutzt schon mysql_enable_utf8mb4). Sortierung
+-- utf8mb4_general_ci vergleicht wie bisher utf8mb3_general_ci (keine neuen Konflikte in eindeutigen Schluesseln).
+-- Voraussetzung: MariaDB >= 10.2 bzw. MySQL >= 5.7 (Zeilenformat DYNAMIC, Indexschluessel bis 3072 Byte).
+-- Jede Anweisung kopiert die Tabelle: vorher Backup (install/backup.sh), bei grossen Tabellen dauert es;
+-- waehrenddessen ist die Tabelle gesperrt. InnoDB braucht mehr Platz auf der Platte.
+-- Alte Zeilen koennen Nulldaten enthalten ('0000-00-00 ...'). ALTER kopiert die Tabelle und lehnt sie im SQL-Modus
+-- NO_ZERO_DATE / NO_ZERO_IN_DATE ab (Standard bei MySQL 5.7/8): beide fuer die Umstellung abschalten, danach den
+-- vorigen Modus wieder setzen. Die Werte bleiben unveraendert. Bricht eine Tabelle ab, bleibt sie unveraendert;
+-- der ganze Abschnitt kann erneut laufen (umgestellte Tabellen werden nur neu aufgebaut).
+SET @calcms_sql_mode = @@SESSION.sql_mode;
+SET SESSION sql_mode = TRIM(BOTH ',' FROM REPLACE(REPLACE(CONCAT(',', @@SESSION.sql_mode, ','),
+    ',NO_ZERO_IN_DATE,', ','), ',NO_ZERO_DATE,', ','));
+ALTER DATABASE CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_audio_recordings ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_categories ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_comments ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_email_changes ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_event_history ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_event_notifications ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_event_takeovers ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_events ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_help_texts ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_images ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_metas ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_password_requests ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_playout ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_project_admins ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_project_series ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_project_studios ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_projects ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_roles ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_series ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_series_dates ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_series_events ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_series_schedule ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_studio_admins ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_studio_timeslot_dates ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_studio_timeslot_schedule ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_studios ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_tags ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_user_day_start ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_user_events ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_user_roles ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_user_selected_events ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_user_series ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_user_sessions ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_user_settings ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_user_stats ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_users ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_work_dates ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+ALTER TABLE calcms_work_schedule ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+SET SESSION sql_mode = @calcms_sql_mode;

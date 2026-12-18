@@ -45,7 +45,7 @@ CREATE TABLE `calcms_audio_recordings` (
   KEY `event_index` (`event_id`),
   KEY `created_at_index` (`created_at`),
   KEY `active_index` (`active`)
-) ENGINE=MyISAM AUTO_INCREMENT=4570 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=4570 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -67,13 +67,13 @@ DROP TABLE IF EXISTS `calcms_categories`;
 CREATE TABLE `calcms_categories` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(256) DEFAULT NULL,
-  `event_id` varchar(256) CHARACTER SET latin1 COLLATE latin1_swedish_ci NOT NULL,
+  `event_id` varchar(256) NOT NULL,
   `project` varchar(64) DEFAULT NULL,
   KEY `id` (`id`),
   KEY `event_id` (`event_id`),
   KEY `name` (`name`),
   KEY `project` (`project`)
-) ENGINE=MyISAM AUTO_INCREMENT=12646 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=12646 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -96,7 +96,7 @@ CREATE TABLE `calcms_comments` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `event_start` datetime DEFAULT NULL,
   `event_id` int unsigned DEFAULT NULL,
-  `content` text,
+  `content` mediumtext,
   `ip` varchar(22) DEFAULT NULL,
   `author` varchar(40) DEFAULT NULL,
   `email` varchar(40) DEFAULT NULL,
@@ -115,7 +115,7 @@ CREATE TABLE `calcms_comments` (
   KEY `level` (`level`),
   KEY `created_at` (`created_at`),
   KEY `project` (`project`)
-) ENGINE=MyISAM AUTO_INCREMENT=7314 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=7314 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -198,7 +198,7 @@ CREATE TABLE `calcms_event_history` (
   KEY `preproduced` (`playout`),
   KEY `archived` (`archived`),
   KEY `draft` (`draft`)
-) ENGINE=MyISAM AUTO_INCREMENT=121927 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=121927 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -284,7 +284,7 @@ CREATE TABLE `calcms_events` (
   KEY `preproduced` (`playout`),
   KEY `archived` (`archived`),
   KEY `draft` (`draft`)
-) ENGINE=MyISAM AUTO_INCREMENT=56905 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=56905 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -309,7 +309,7 @@ CREATE TABLE `calcms_images` (
   `studio_id` int unsigned DEFAULT NULL,
   `filename` varchar(64) NOT NULL,
   `name` varchar(300) DEFAULT NULL,
-  `description` text,
+  `description` mediumtext,
   `licence` varchar(300) DEFAULT NULL,
   `public` tinyint unsigned DEFAULT '0',
   `created_by` varchar(64) DEFAULT NULL,
@@ -322,7 +322,7 @@ CREATE TABLE `calcms_images` (
   KEY `created_at` (`created_at`),
   KEY `filename` (`filename`),
   KEY `created_by` (`created_by`)
-) ENGINE=MyISAM AUTO_INCREMENT=3150 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=3150 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -352,7 +352,7 @@ CREATE TABLE `calcms_metas` (
   KEY `project` (`project`),
   KEY `name` (`name`),
   KEY `event_id` (`event_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -378,7 +378,7 @@ CREATE TABLE `calcms_password_requests` (
   `token` varchar(200) NOT NULL,
   `max_attempts` int unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=168 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=168 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -431,7 +431,7 @@ CREATE TABLE `calcms_playout` (
   KEY `start_date` (`start_date`),
   KEY `end_date` (`end_date`),
   KEY `modified_at` (`modified_at`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -458,7 +458,7 @@ CREATE TABLE `calcms_project_series` (
   KEY `project_id` (`project_id`),
   KEY `studio_id` (`studio_id`),
   KEY `series_id` (`series_id`)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -485,7 +485,7 @@ CREATE TABLE `calcms_project_studios` (
   PRIMARY KEY (`project_id`,`studio_id`),
   KEY `project_id` (`project_id`),
   KEY `studio_id` (`studio_id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -516,7 +516,7 @@ CREATE TABLE `calcms_projects` (
   `email` varchar(100) DEFAULT NULL,
   PRIMARY KEY (`project_id`),
   KEY `name` (`name`)
-) ENGINE=MyISAM AUTO_INCREMENT=101 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=101 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -613,7 +613,7 @@ CREATE TABLE `calcms_roles` (
   KEY `project_id` (`project_id`),
   KEY `studio_id` (`studio_id`),
   KEY `role` (`role`)
-) ENGINE=MyISAM AUTO_INCREMENT=97 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=97 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -668,7 +668,7 @@ CREATE TABLE `calcms_series` (
   `content_format` varchar(45) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `location` (`location`)
-) ENGINE=MyISAM AUTO_INCREMENT=1224 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=1224 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -708,7 +708,7 @@ CREATE TABLE `calcms_series_dates` (
   KEY `end` (`end`) USING BTREE,
   KEY `start_date` (`start_date`),
   KEY `end_date` (`end_date`)
-) ENGINE=MyISAM AUTO_INCREMENT=614255 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=614255 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -792,7 +792,7 @@ CREATE TABLE `calcms_series_events` (
   KEY `event_id` (`event_id`),
   KEY `manual` (`manual`),
   KEY `pse` (`project_id`,`studio_id`,`event_id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -838,7 +838,7 @@ CREATE TABLE `calcms_series_schedule` (
   KEY `start` (`start`) USING BTREE,
   KEY `end` (`end`) USING BTREE,
   KEY `source_series_id` (`source_series_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=9730 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=9730 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -874,7 +874,7 @@ CREATE TABLE `calcms_studio_timeslot_dates` (
   KEY `end_date` (`end_date`),
   KEY `start` (`start`),
   KEY `end` (`end`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1273,7 +1273,7 @@ CREATE TABLE `calcms_studio_timeslot_schedule` (
   KEY `studio_id` (`studio_id`),
   KEY `start` (`start`),
   KEY `end` (`end`)
-) ENGINE=MyISAM AUTO_INCREMENT=153 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=153 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1296,7 +1296,7 @@ DROP TABLE IF EXISTS `calcms_studios`;
 CREATE TABLE `calcms_studios` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(32) NOT NULL,
-  `description` text NOT NULL,
+  `description` mediumtext NOT NULL,
   `location` varchar(100) NOT NULL,
   `stream` varchar(100) NOT NULL,
   `image` varchar(200) NOT NULL,
@@ -1306,7 +1306,7 @@ CREATE TABLE `calcms_studios` (
   UNIQUE KEY `name_2` (`name`),
   KEY `location` (`location`),
   KEY `name` (`name`)
-) ENGINE=MyISAM AUTO_INCREMENT=45 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=45 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1332,7 +1332,7 @@ CREATE TABLE `calcms_tags` (
   `event_id` bigint unsigned NOT NULL,
   KEY `id` (`id`),
   KEY `event_id` (`event_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1359,7 +1359,7 @@ CREATE TABLE `calcms_user_day_start` (
   `day_start` int unsigned DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `select` (`project_id`,`studio_id`,`user`)
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1398,7 +1398,7 @@ CREATE TABLE `calcms_user_events` (
   KEY `start` (`start`),
   KEY `end` (`end`),
   KEY `location` (`location`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1430,7 +1430,7 @@ CREATE TABLE `calcms_user_roles` (
   KEY `studio_id` (`studio_id`),
   KEY `user_id` (`user_id`),
   KEY `role_id` (`role_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=745 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=745 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1466,7 +1466,7 @@ CREATE TABLE `calcms_user_selected_events` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `unique` (`user`,`project_id`,`studio_id`,`series_id`,`filter_project_studio`,`filter_series`),
   KEY `user` (`user`,`project_id`,`studio_id`,`series_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=136 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=136 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1498,7 +1498,7 @@ CREATE TABLE `calcms_user_series` (
   KEY `studio_id` (`studio_id`),
   KEY `series_id` (`series_id`),
   KEY `user_id` (`user_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=1019 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=1019 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1532,7 +1532,7 @@ CREATE TABLE `calcms_user_sessions` (
   UNIQUE KEY `session_id_UNIQUE` (`session_id`),
   KEY `user` (`user`),
   KEY `session_id` (`session_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4896 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=4896 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1556,10 +1556,10 @@ CREATE TABLE `calcms_user_settings` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `user` varchar(100) NOT NULL,
   `language` varchar(3) DEFAULT 'de',
-  `prefs` text DEFAULT NULL,
+  `prefs` mediumtext DEFAULT NULL,
   PRIMARY KEY (`id`,`user`) USING BTREE,
   KEY `user` (`user`)
-) ENGINE=MyISAM AUTO_INCREMENT=49 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=49 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1595,7 +1595,7 @@ CREATE TABLE `calcms_user_stats` (
   `upload_file` int unsigned DEFAULT '0',
   `download_file` int unsigned DEFAULT '0',
   PRIMARY KEY (`project_id`,`studio_id`,`series_id`,`user`) USING BTREE
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1631,7 +1631,7 @@ CREATE TABLE `calcms_users` (
   UNIQUE KEY `name` (`name`),
   UNIQUE KEY `email` (`email`) USING BTREE,
   KEY `disabled` (`disabled`)
-) ENGINE=MyISAM AUTO_INCREMENT=260 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=260 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1670,7 +1670,7 @@ CREATE TABLE `calcms_work_dates` (
   KEY `schedule_id` (`schedule_id`),
   KEY `start_date` (`start_date`),
   KEY `end_date` (`end_date`)
-) ENGINE=MyISAM AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1708,7 +1708,7 @@ CREATE TABLE `calcms_work_schedule` (
   KEY `project_id` (`project_id`),
   KEY `studio_id` (`studio_id`),
   KEY `type` (`type`)
-) ENGINE=MyISAM AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1738,40 +1738,40 @@ CREATE TABLE `calcms_help_texts` (
   `column` VARCHAR(45) NOT NULL,
   `text` TEXT NOT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `lang_table_column` (`lang`,`table`,`column`));
+  UNIQUE KEY `lang_table_column` (`lang`,`table`,`column`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
-ALTER TABLE `calcms`.`calcms_users`
+ALTER TABLE `calcms_users`
 CHANGE COLUMN `name` `name` VARCHAR(100) NOT NULL ,
 CHANGE COLUMN `full_name` `full_name` VARCHAR(100) NULL DEFAULT NULL ,
 CHANGE COLUMN `created_by` `created_by` VARCHAR(100) NULL DEFAULT NULL ;
 
-ALTER TABLE `calcms`.`calcms_user_sessions`
+ALTER TABLE `calcms_user_sessions`
 CHANGE COLUMN `user` `user` VARCHAR(100) NOT NULL ;
 
-ALTER TABLE `calcms`.`calcms_user_settings`
-CHANGE COLUMN `user` `user` VARCHAR(100) CHARACTER SET 'latin1' NOT NULL ;
-
-ALTER TABLE `calcms`.`calcms_user_stats`
+ALTER TABLE `calcms_user_settings`
 CHANGE COLUMN `user` `user` VARCHAR(100) NOT NULL ;
 
-ALTER TABLE `calcms`.`calcms_user_day_start`
+ALTER TABLE `calcms_user_stats`
 CHANGE COLUMN `user` `user` VARCHAR(100) NOT NULL ;
 
-ALTER TABLE `calcms`.`calcms_images`
+ALTER TABLE `calcms_user_day_start`
+CHANGE COLUMN `user` `user` VARCHAR(100) NOT NULL ;
+
+ALTER TABLE `calcms_images`
 CHANGE COLUMN `created_by` `created_by` VARCHAR(100) NULL DEFAULT NULL ,
 CHANGE COLUMN `modified_by` `modified_by` VARCHAR(100) NULL DEFAULT NULL ;
 
-ALTER TABLE `calcms`.`calcms_events`
+ALTER TABLE `calcms_events`
 CHANGE COLUMN `modified_by` `modified_by` VARCHAR(100) NULL DEFAULT NULL ;
 
-ALTER TABLE `calcms`.`calcms_event_history`
+ALTER TABLE `calcms_event_history`
 CHANGE COLUMN `modified_by` `modified_by` VARCHAR(100) NULL DEFAULT NULL ;
 
-ALTER TABLE `calcms`.`calcms_comments`
+ALTER TABLE `calcms_comments`
 CHANGE COLUMN `author` `author` VARCHAR(100) NULL DEFAULT NULL ,
 CHANGE COLUMN `email` `email` VARCHAR(100) NULL DEFAULT NULL ;
 
-ALTER TABLE `calcms`.`calcms_user_selected_events`
+ALTER TABLE `calcms_user_selected_events`
 CHANGE COLUMN `user` `user` VARCHAR(100) NOT NULL ;
 
 CREATE INDEX idx_covering ON calcms_events (start, end, id);
@@ -1794,11 +1794,9 @@ CREATE TABLE `calcms_user_selected_events` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `unique` (`user`,`project_id`,`studio_id`,`series_id`,`filter_project_studio`,`filter_series`),
   KEY `user` (`user`,`project_id`,`studio_id`,`series_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
-ALTER TABLE `calcms`.`calcms_events`
-ADD COLUMN `upload_status` VARCHAR(45) NULL DEFAULT NULL AFTER `listen_key`;
 
 --
 -- Table structure for table `calcms_user_day_start`
@@ -1815,7 +1813,7 @@ CREATE TABLE `calcms_user_day_start` (
   `day_start` int(10) unsigned DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `select` (`project_id`,`studio_id`,`user`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 CREATE TABLE IF NOT EXISTS `calcms_project_admins` (
@@ -1824,7 +1822,7 @@ CREATE TABLE IF NOT EXISTS `calcms_project_admins` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`project_id`,`user_id`),
   KEY `user_id` (`user_id`)
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS `calcms_studio_admins` (
   `project_id` int unsigned NOT NULL,
@@ -1833,7 +1831,7 @@ CREATE TABLE IF NOT EXISTS `calcms_studio_admins` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`project_id`,`studio_id`,`user_id`),
   KEY `user_id` (`user_id`)
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
@@ -1853,7 +1851,7 @@ CREATE TABLE IF NOT EXISTS `calcms_email_changes` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `user_id` (`user_id`),
   UNIQUE KEY `token` (`token`)
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS `calcms_event_notifications` (
     id         int unsigned NOT NULL AUTO_INCREMENT,
@@ -1867,7 +1865,7 @@ CREATE TABLE IF NOT EXISTS `calcms_event_notifications` (
     subject    varchar(200) NOT NULL,
     PRIMARY KEY (id),
     KEY event (project_id, studio_id, event_id)
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- Uebernahmen (lib/calcms/takeovers.pm): je uebernommener Sendung die Quelle
 CREATE TABLE IF NOT EXISTS `calcms_event_takeovers` (
@@ -1887,4 +1885,4 @@ CREATE TABLE IF NOT EXISTS `calcms_event_takeovers` (
     UNIQUE KEY event_id (event_id),
     KEY source_event_id (source_event_id),
     KEY schedule_id (schedule_id)
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
