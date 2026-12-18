@@ -601,6 +601,22 @@ if (!customElements.get('tab-group')) {
     customElements.define('tab-group', TabGroup);
 }
 
+/* load() erst aufrufen, wenn der Reiter des Bereichs panelId aktiv ist (einmal; z. B. Termine nachladen, damit die
+   Seite schneller lädt). Ohne <tab-group> um den Bereich sofort. Ist der Reiter schon aktiv (#hash), auch sofort. */
+function whenTabActive(panelId, load) {
+    const group = document.getElementById(panelId)?.closest('tab-group');
+    if (!group) { load(); return; }
+    customElements.whenDefined('tab-group').then(() => {
+        if (group.active === panelId) { load(); return; }
+        const handler = e => {
+            if (e.target !== group || e.detail?.id !== panelId) return;
+            group.removeEventListener('tab-change', handler);
+            load();
+        };
+        group.addEventListener('tab-change', handler);
+    });
+}
+
 /* <copyable-id>123</copyable-id> – Kennung, ein Klick markiert sie zum Kopieren */
 if (!customElements.get('copyable-id')) {
     class CopyableID extends HTMLElement {
@@ -1533,3 +1549,4 @@ document.addEventListener("DOMContentLoaded",async function() {
 
     Nav.init();
 });
+

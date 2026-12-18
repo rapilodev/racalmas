@@ -1,4 +1,4 @@
 /* Arbeitszeiten (work-time.cgi): Plan-Formulare, Tabellen, Seitenleiste kommen aus default.css.
    Hier nur das Seitenlayout. */
-#content #schedules h3 { margin: 0 0 var(--space-sm); }
 #content .cell.title input { width: 18ch; }
+

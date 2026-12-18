@@ -178,24 +178,14 @@ msgstr "Samstag"
 msgid "sunday"
 msgstr "Sonntag"
 
-
-
-
-
 msgid "label_calendar"
 msgstr "Kalender"
 
 msgid "hint_worktime"
 msgstr "Arbeitszeiten (z. B. Technik, Dienste) werden wie Sendepläne geplant und im Kalender angezeigt."
 
-msgid "label_schedules"
-msgstr "Pläne"
-
 msgid "label_no_schedule"
 msgstr "Noch kein Plan."
-
-msgid "label_work_dates"
-msgstr "Kommende Termine"
 
 msgid "label_no_work_dates"
 msgstr "Keine kommenden Termine."
@@ -232,3 +222,4 @@ msgstr "Plan gelöscht"
 
 msgid "label_remove_schedule"
 msgstr "Ausnahme hinzufügen"
+

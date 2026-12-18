@@ -7,20 +7,28 @@
     <p class="hint"><TMPL_VAR .loc.hint_worktime></p>
 </div>
 
-<div class="container scrollable">
-    <div id="schedules" class="editor">
-        <h3><TMPL_VAR .loc.label_schedules> <span class="count"><TMPL_VAR count_schedule></span></h3>
-        <TMPL_LOOP schedule><TMPL_INCLUDE edit-work-time-schedule.html></TMPL_LOOP>
-        <TMPL_UNLESS schedule><p class="empty"><TMPL_VAR .loc.label_no_schedule></p></TMPL_UNLESS>
-        <TMPL_IF .allow.update_schedule>
-        <TMPL_WITH new_schedule><TMPL_INCLUDE edit-work-time-schedule.html></TMPL_WITH>
-        </TMPL_IF>
+<tab-group id="tabs" class="panel container">
+    <div class="tabs">
+        <a class="tab" href="#tabs-schedule"><TMPL_VAR .loc.tab_schedule> <span class="count"><TMPL_VAR count_schedule></span></a>
+        <a class="tab" href="#tabs-dates"><TMPL_VAR .loc.tab_dates> <span class="count" id="count-work-dates"></span></a>
     </div>
 
-    <div class="show_schedule">
-        <h4><TMPL_VAR .loc.label_work_dates> <span class="count"><TMPL_VAR count_work_dates></span></h4>
-        <TMPL_IF work_dates>
-        <table id="schedule_table" class="list">
+    <!-- Plaene -->
+    <div id="tabs-schedule" class="scrollable">
+        <div id="schedules" class="editor">
+            <TMPL_LOOP schedule><TMPL_INCLUDE edit-work-time-schedule.html></TMPL_LOOP>
+            <TMPL_UNLESS schedule><p class="empty"><TMPL_VAR .loc.label_no_schedule></p></TMPL_UNLESS>
+            <TMPL_IF .allow.update_schedule>
+            <TMPL_WITH new_schedule><TMPL_INCLUDE edit-work-time-schedule.html></TMPL_WITH>
+            </TMPL_IF>
+        </div>
+    </div>
+
+    <!-- kommende Termine (vergangene stehen im Kalender); erst beim Oeffnen des Reiters geladen:
+         Tabelle fuellt js/schedule-dates.js (work-time.cgi?action=get_dates) -->
+    <div id="tabs-dates" class="scrollable">
+        <p class="empty dates-empty" hidden><TMPL_VAR .loc.label_no_work_dates></p>
+        <table id="schedule_table" class="list" hidden>
             <thead>
                 <tr>
                     <th><TMPL_VAR .loc.label_date></th>
@@ -29,22 +37,10 @@
                     <th><TMPL_VAR .loc.schedule_type></th>
                 </tr>
             </thead>
-            <tbody>
-            <TMPL_LOOP work_dates>
-                <tr<TMPL_IF exclude> class="exclude"</TMPL_IF> data-schedule-id="<TMPL_VAR schedule_id>">
-                    <td class="fmt-date"><TMPL_VAR start></td>
-                    <td><span class="fmt-time"><TMPL_VAR start></span>&ndash;<span class="fmt-time"><TMPL_VAR end></span></td>
-                    <td><TMPL_VAR title></td>
-                    <td><TMPL_VAR type></td>
-                </tr>
-            </TMPL_LOOP>
-            </tbody>
+            <tbody></tbody>
         </table>
-        <TMPL_ELSE>
-        <p class="empty"><TMPL_VAR .loc.label_no_work_dates></p>
-        </TMPL_IF>
     </div>
-</div>
+</tab-group>
 </main>
 </body>
 </html>

@@ -29,6 +29,7 @@ print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'sav
 # GET  series-schedule.cgi?series_id=..                  Seite; mit start, duration, exclude und
 #                                                        show_hint_to_add_schedule=1 öffnet sich "Sendeplan hinzufügen"
 #                                                        vorausgefüllt (Links aus Kalender und Sendung)
+# GET  series-schedule.cgi?action=get_dates&series_id=..  JSON: Plantermine (Tabelle füllt js/schedule-dates.js)
 # POST series-schedule.cgi action=save_schedule          schedule_id (leer: neuer Plan), start, duration, period_type,
 #                                                        frequency | weekday, week_of_month, month, nextDay, end, exclude
 # POST series-schedule.cgi action=delete_schedule        schedule_id
@@ -46,6 +47,7 @@ sub main {
     my $action = $params->{action} || 'show';
 
     return uac::json(uac::dispatch($request, {
+        get_dates       => \&get_dates,
         save_schedule   => \&save_schedule,
         delete_schedule => \&delete_schedule,
         plan_takeovers  => \&plan_takeovers,
@@ -193,14 +195,6 @@ sub show_schedule {
     $params->{schedule}       = $schedules;
     $params->{count_schedule} = scalar @$schedules;
 
-    my $dates = series_dates::get($config, { uac::set($params, 'project_id', 'studio_id', 'series_id') });
-    for my $date (@$dates) {
-        $date->{start} = time::strip_seconds($date->{start});
-        $date->{end}   = time::strip_seconds($date->{end});
-    }
-    $params->{series_dates}       = $dates;
-    $params->{count_series_dates} = scalar @$dates;
-
     # Vorlage für den Dialog "Sendeplan hinzufügen"; vorausgefüllt aus Kalender oder Sendung
     $params->{new_schedule} = {
         is_new             => 1,
@@ -224,6 +218,22 @@ sub show_schedule {
     $params->{series_page_schedule} = 1;    # Navigation (series-nav.html)
 
     return template::process($config, $params->{template}, $params);
+}
+
+# Plantermine der Sendereihe (aus den Sendeplänen berechnet, nur innerhalb der Studiozeiten)
+sub get_dates {
+    my ($config, $request) = @_;
+    my $params = $request->{params}->{checked};
+    uac::require_permission($request, 'read_series');
+    ParamError->throw(error => "missing $_") for uac::missing($params, 'project_id', 'studio_id', 'series_id');
+    series_entry($config, $params);
+
+    my $dates = series_dates::get($config, { uac::set($params, 'project_id', 'studio_id', 'series_id') });
+    return { dates => [ map { {
+        start   => time::strip_seconds($_->{start}),
+        end     => time::strip_seconds($_->{end}),
+        exclude => $_->{exclude} ? 1 : 0,
+    } } @$dates ] };
 }
 
 # Übernahmen der Sendereihe: Zeitraum ab jetzt, days Tage voraus
@@ -274,7 +284,7 @@ sub check_params {
     my $checked = {};
     $checked->{template} = template::check($config, $params->{template}, 'series-schedule');
     $checked->{action}   = entry::element_of($params->{action},
-        [ 'show', 'save_schedule', 'delete_schedule', 'plan_takeovers', 'apply_takeovers' ]);
+        [ 'show', 'get_dates', 'save_schedule', 'delete_schedule', 'plan_takeovers', 'apply_takeovers' ]);
     $checked->{exclude}  = 0;
     entry::set_numbers($checked, $params, [
         'project_id', 'studio_id', 'series_id', 'schedule_id',

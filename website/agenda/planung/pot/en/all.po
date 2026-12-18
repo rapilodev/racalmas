@@ -79,8 +79,6 @@ msgstr "All"
 msgid "button_select_none"
 msgstr "None"
 
-
-
 msgid "label_ask_for_delete"
 msgstr "This cannot be undone."
 
@@ -113,3 +111,10 @@ msgstr "The event does not belong to this series in the selected studio."
 
 msgid "error_field_too_long"
 msgstr "Input too long: {0} has at most {1} characters."
+
+# Reiter der Planseiten (Dienstplan, Sendereihe, Studiozeiten)
+msgid "tab_schedule"
+msgstr "Schedule"
+
+msgid "tab_dates"
+msgstr "Dates"

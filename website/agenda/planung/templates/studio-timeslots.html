@@ -17,7 +17,7 @@
 <tab-group id="tabs" class="panel container">
     <div class="tabs">
         <a class="tab" href="#tabs-schedule"><TMPL_VAR .loc.tab_schedule> <span class="count"><TMPL_VAR count_schedule></span></a>
-        <a class="tab" href="#tabs-events"><TMPL_VAR .loc.tab_events></a>
+        <a class="tab" href="#tabs-dates"><TMPL_VAR .loc.tab_dates> <span class="count" id="count-timeslot-dates"></span></a>
     </div>
 
     <!-- Plaene je Studio -->
@@ -34,15 +34,29 @@
         </div>
     </div>
 
-    <!-- Termine eines Jahres -->
-    <div id="tabs-events" class="scrollable">
+    <!-- Termine eines Jahres; erst beim Oeffnen des Reiters geladen -->
+    <div id="tabs-dates" class="scrollable">
         <label class="year-select">
             <span class="field-label"><TMPL_VAR .loc.label_select_range></span>
             <select id="show_date">
                 <TMPL_LOOP years><option value="<TMPL_VAR year>"<TMPL_IF selected> selected</TMPL_IF>><TMPL_VAR year></option></TMPL_LOOP>
             </select>
         </label>
-        <div id="show_schedule" class="show_schedule"></div>
+        <!-- Tabelle fuellt js/schedule-dates.js (studio-timeslots.cgi?action=get_dates);
+             data-end: Filter "Zukuenftige" / "Vergangene" (js/schedule-tools.js) -->
+        <div id="show_schedule" class="show_schedule">
+            <p class="empty dates-empty" hidden><TMPL_VAR .loc.label_no_dates></p>
+            <table id="schedule_table" class="list" hidden>
+                <thead>
+                <tr>
+                    <th><TMPL_VAR .loc.label_from></th>
+                    <th><TMPL_VAR .loc.label_till></th>
+                    <th><TMPL_VAR .loc.label_studio></th>
+                </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
     </div>
 </tab-group>
 

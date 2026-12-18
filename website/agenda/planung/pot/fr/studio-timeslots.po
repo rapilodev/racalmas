@@ -4,12 +4,6 @@ msgstr "fr"
 msgid "title"
 msgstr "Créneaux du studio"
 
-msgid "tab_schedule"
-msgstr "Planification"
-
-msgid "tab_events"
-msgstr "Dates"
-
 msgid "button_create"
 msgstr "Créer"
 
@@ -208,9 +202,6 @@ msgstr "samedi"
 msgid "sunday"
 msgstr "dimanche"
 
-
-
-
 msgid "button_add_schedule"
 msgstr "Ajouter"
 
@@ -264,3 +255,4 @@ msgstr "jour suivant"
 
 msgid "label_not_in_project"
 msgstr "n’appartient pas au projet"
+

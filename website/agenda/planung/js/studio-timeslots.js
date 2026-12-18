@@ -2,7 +2,8 @@ if (window.namespace_studio_timeslots_js) throw "stop"; window.namespace_studio_
 "use strict";
 
 // Studiozeiten (studio-timeslots.cgi): Pläne wie die Sendepläne der Sendereihen;
-// Formularlogik in js/schedule-form.js, Sortierung, Filter und "Studiozeiten verlängern" in js/schedule-tools.js
+// Formularlogik in js/schedule-form.js, Sortierung, Filter und "Studiozeiten verlängern" in js/schedule-tools.js,
+// Termintabelle in js/schedule-dates.js
 
 function showStudioTimeslots() {
     loadUrl('studio-timeslots.cgi?' + new URLSearchParams({ project_id: getProjectId(), studio_id: getStudioId() }));
@@ -47,20 +48,19 @@ function addTimeslot() {
     form.elements.start.focus();
 }
 
-// Termine des gewählten Jahres laden (HTML-Ausschnitt)
+// Termine des gewählten Jahres laden (JSON) und Tabelle füllen, erst beim Öffnen des Reiters
 async function showTimeslotDates() {
-    const year = document.getElementById('show_date')?.value;
-    await loadHtmlFragment({
-        url: 'studio-timeslots.cgi?' + new URLSearchParams({
-            project_id: getProjectId(), studio_id: getStudioId(), action: 'show_dates', year
-        }),
-        selector: '#schedule_table',
-        target: '#show_schedule'
+    await loadScheduleDates(document.getElementById('schedule_table'), {
+        endpoint: 'studio-timeslots.cgi',
+        params: { year: document.getElementById('show_date')?.value },
+        columns: [
+            { field: 'start', fmt: 'datetime' },
+            { field: 'end', fmt: 'datetime' },
+            { field: 'studio_name' },
+        ],
+        row: d => ({ 'data-end': d.end }),
+        count: '#count-timeslot-dates',
     });
-    const table = document.querySelector('table#schedule_table');
-    if (!table) { applyScheduleFilter(); return; }
-    formatDates(table);
-    $(table).tablesorter({ widgets: ['filter'] });
     applyScheduleFilter();   // Filter Zukünftige/Vergangene und Zahlen (js/schedule-tools.js)
 }
 
@@ -74,5 +74,5 @@ window.calcms.init_studio_timeslots = async function(el) {
     document.getElementById('add-schedule')?.addEventListener('click', addTimeslot);
 
     document.getElementById('show_date')?.addEventListener('change', showTimeslotDates);
-    showTimeslotDates();
+    whenTabActive('tabs-dates', showTimeslotDates);
 };

@@ -4,7 +4,8 @@
 # daraus berechnete Termine (calcms_work_dates) erscheinen im Kalender.
 #
 # Aktionen
-#   show             Seite (Standard): Pläne + kommende Termine; schedule_id hebt einen Plan hervor
+#   show             Seite (Standard): Reiter Planung und Termine; schedule_id hebt einen Plan hervor
+#   get_dates        JSON: kommende Termine (vergangene stehen im Kalender), Tabelle füllt js/schedule-dates.js
 #   save_schedule    JSON: Plan anlegen oder ändern, Termine neu berechnen
 #   delete_schedule  JSON: Plan löschen, Termine neu berechnen
 #
@@ -42,6 +43,7 @@ sub main {
     my $action = $params->{action} || 'show';
     return save_schedule($config, $request)   if $action eq 'save_schedule';
     return delete_schedule($config, $request) if $action eq 'delete_schedule';
+    return get_dates($config, $request)       if $action eq 'get_dates';
 
     my $out = uac::page_header($config, $session, $request, 'default.html', 'worktime-header.html');
     return $out . show_work_schedule($config, $request);
@@ -154,24 +156,35 @@ sub show_work_schedule {
     # Vorlage für "Plan hinzufügen"
     $params->{new_schedule} = { is_new => 1, period_type_single => 1, duration => 60, type => 'service' };
 
-    # kommende Termine (vergangene stehen im Kalender)
-    my $today = time::time_to_date(time());
+    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'all,work-time.po' });
+    return template::process($config, $params->{template}, $params);
+}
+
+# kommende Termine (vergangene stehen im Kalender)
+sub get_dates {
+    my ($config, $request) = @_;
+    my $params = $request->{params}->{checked};
+    uac::require_permission($request, 'read_schedule');
+
     my $dates = work_dates::get($config, {
         uac::set($params, 'project_id', 'studio_id'),
-        from => $today,
+        from => time::time_to_date(time()),
     });
-    $params->{work_dates}       = $dates;
-    $params->{count_work_dates} = scalar @$dates;
-
-    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'work-time.po' });
-    return template::process($config, $params->{template}, $params);
+    return uac::json({ dates => [ map { {
+        schedule_id => $_->{schedule_id},
+        start       => time::strip_seconds($_->{start}),
+        end         => time::strip_seconds($_->{end}),
+        title       => $_->{title},
+        type        => $_->{type},
+        exclude     => $_->{exclude} ? 1 : 0,
+    } } @$dates ] });
 }
 
 sub check_params {
     my ($config, $params) = @_;
     my $checked = {};
 
-    $checked->{action} = entry::element_of($params->{action}, ['show', 'save_schedule', 'delete_schedule']);
+    $checked->{action} = entry::element_of($params->{action}, ['show', 'get_dates', 'save_schedule', 'delete_schedule']);
     entry::set_numbers($checked, $params, [
         'project_id', 'studio_id', 'schedule_id', 'weekday', 'week_of_month', 'month',
         'frequency', 'duration'

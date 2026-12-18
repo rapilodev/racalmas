@@ -79,8 +79,6 @@ msgstr "Todos"
 msgid "button_select_none"
 msgstr "Ninguno"
 
-
-
 msgid "label_ask_for_delete"
 msgstr "Esta acción no se puede deshacer."
 
@@ -113,3 +111,10 @@ msgstr "El programa no pertenece a esta serie en el estudio elegido."
 
 msgid "error_field_too_long"
 msgstr "Entrada demasiado larga: {0} admite como máximo {1} caracteres."
+
+# Reiter der Planseiten (Dienstplan, Sendereihe, Studiozeiten)
+msgid "tab_schedule"
+msgstr "Planificación"
+
+msgid "tab_dates"
+msgstr "Fechas"

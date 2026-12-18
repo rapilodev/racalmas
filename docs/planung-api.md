@@ -132,6 +132,7 @@ change data.
 | `series-members.cgi` | `show`, `list_members` | `series_id` |
 | | **POST** `set_members` | `series_id`, `user_ids` |
 | `series-schedule.cgi` | `show` | `series_id`, `start`, `exclude`, `show_hint_to_add_schedule` |
+| | `get_dates` | `series_id` → `{ dates: [{ start, end, exclude }] }` |
 | | `plan_takeovers` | `series_id`, `next_days` |
 | | **POST** `save_schedule` | `series_id`, `schedule_id` (empty = new), `start`, `duration`, `end`, `period_type` (`single`, `days`, `week_of_month`), `frequency`, `weekday`, `week_of_month`, `month`, `nextDay`, `exclude`, `source_project_id`, `source_studio_id`, `source_series_id`, `source_max_days` |
 | | **POST** `delete_schedule` | `series_id`, `schedule_id` |
@@ -142,7 +143,7 @@ change data.
 | | **POST** `save` | `sid` (empty = new), `name`, `description`, `location`, `stream`, `image` |
 | | **POST** `delete` | `sid` |
 | `studio-timeslots.cgi` | `show` | `year` |
-| | `show_dates` | `year` |
+| | `get_dates` | `year` → `{ dates: [{ studio_id, studio_name, start, end }] }` |
 | | **POST** `save_schedule` | `schedule_id` (empty = new), `sid`, `start`, `end_time`, `end`, `period_type`, `frequency`, `weekday`, `week_of_month`, `month` |
 | | **POST** `delete_schedule` | `schedule_id` |
 | `user-selected-event.cgi` | **POST** | `series_id`, `filter_project_studio`, `filter_series`, `selected_project`, `selected_studio`, `selected_series`, `selected_event` |
@@ -156,5 +157,6 @@ change data.
 | | **POST** `delete` | `user_id` |
 | | **POST** `admin` | `user_id`, `scope` (`project`, `studio`), `on` |
 | `work-time.cgi` | `show` | `schedule_id`, `start` |
+| | `get_dates` | – → `{ dates: [{ schedule_id, start, end, title, type, exclude }] }` (from today) |
 | | **POST** `save_schedule` | `schedule_id`, `title`, `type`, `start`, `duration`, `end`, `period_type`, `frequency`, `weekday`, `week_of_month`, `month`, `exclude` |
 | | **POST** `delete_schedule` | `schedule_id` |

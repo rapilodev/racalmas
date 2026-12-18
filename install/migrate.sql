@@ -579,3 +579,10 @@ CREATE TABLE IF NOT EXISTS calcms_event_takeovers (
     KEY source_event_id (source_event_id),
     KEY schedule_id (schedule_id)
 );
+
+ALTER TABLE calcms_series_events
+ADD INDEX idx_project_studio_event (
+    project_id,
+    studio_id,
+    event_id
+);

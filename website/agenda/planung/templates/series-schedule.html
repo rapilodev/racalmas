@@ -1,4 +1,4 @@
-<!-- Planung einer Sendereihe (series-schedule.cgi): Sendeplaene und Plantermine.
+<!-- Planung einer Sendereihe (series-schedule.cgi): Reiter Planung (Sendeplaene) und Termine.
      Formulare: edit-series-schedule.html, js/schedule-form.js; Seite: js/series-schedule.js -->
 <TMPL_IF .allow.read_series>
 <main id="content"
@@ -35,7 +35,7 @@
 <tab-group id="tabs" class="panel container">
     <div class="tabs">
         <a class="tab" href="#tabs-schedule"><TMPL_VAR .loc.tab_schedule> <span class="count"><TMPL_VAR count_schedule></span></a>
-        <a class="tab" href="#tabs-dates"><TMPL_VAR .loc.label_schedule_dates> <span class="count"><TMPL_VAR count_series_dates></span></a>
+        <a class="tab" href="#tabs-dates"><TMPL_VAR .loc.tab_dates> <span class="count" id="count-series-dates"></span></a>
     </div>
 
     <!-- Sendeplaene -->
@@ -46,27 +46,19 @@
         </div>
     </div>
 
-    <!-- Plantermine (aus den Sendeplaenen berechnet, nur innerhalb der Studiozeiten) -->
+    <!-- Plantermine (aus den Sendeplaenen berechnet, nur innerhalb der Studiozeiten); erst beim Oeffnen des Reiters
+         geladen: Tabelle fuellt js/schedule-dates.js (series-schedule.cgi?action=get_dates) -->
     <div id="tabs-dates" class="scrollable">
-        <TMPL_UNLESS series_dates><p class="empty"><TMPL_VAR .loc.label_no_schedule_dates></p></TMPL_UNLESS>
-        <TMPL_IF series_dates>
-        <table id="schedule_table" class="list">
+        <p class="empty dates-empty" hidden><TMPL_VAR .loc.label_no_schedule_dates></p>
+        <table id="schedule_table" class="list" hidden>
             <thead>
             <tr>
                 <th><TMPL_VAR .loc.from></th>
                 <th><TMPL_VAR .loc.till></th>
             </tr>
             </thead>
-            <tbody>
-            <TMPL_LOOP series_dates>
-            <tr data-end="<TMPL_VAR end>"<TMPL_IF exclude> class="exclude"</TMPL_IF>>
-                <td class="date fmt-datetime"><TMPL_VAR start></td>
-                <td class="date fmt-datetime"><TMPL_VAR end></td>
-            </tr>
-            </TMPL_LOOP>
-            </tbody>
+            <tbody></tbody>
         </table>
-        </TMPL_IF>
     </div>
 </tab-group>
 

@@ -79,8 +79,6 @@ msgstr "Alle"
 msgid "button_select_none"
 msgstr "Keine"
 
-
-
 msgid "label_ask_for_delete"
 msgstr "Das lässt sich nicht rückgängig machen."
 
@@ -113,3 +111,10 @@ msgstr "Die Sendung gehört nicht zu dieser Sendereihe im gewählten Studio."
 
 msgid "error_field_too_long"
 msgstr "Eingabe zu lang: {0} hat höchstens {1} Zeichen."
+
+# Reiter der Planseiten (Dienstplan, Sendereihe, Studiozeiten)
+msgid "tab_schedule"
+msgstr "Planung"
+
+msgid "tab_dates"
+msgstr "Termine"

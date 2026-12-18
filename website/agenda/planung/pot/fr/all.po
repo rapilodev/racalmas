@@ -79,8 +79,6 @@ msgstr "Tous"
 msgid "button_select_none"
 msgstr "Aucun"
 
-
-
 msgid "label_ask_for_delete"
 msgstr "Cette action est irréversible."
 
@@ -113,3 +111,10 @@ msgstr "L’émission n’appartient pas à cette série dans le studio choisi."
 
 msgid "error_field_too_long"
 msgstr "Saisie trop longue : {0} accepte au plus {1} caractères."
+
+# Reiter der Planseiten (Dienstplan, Sendereihe, Studiozeiten)
+msgid "tab_schedule"
+msgstr "Planification"
+
+msgid "tab_dates"
+msgstr "Dates"

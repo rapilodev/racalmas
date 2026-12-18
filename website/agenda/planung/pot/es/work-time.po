@@ -178,24 +178,14 @@ msgstr "sábado"
 msgid "sunday"
 msgstr "domingo"
 
-
-
-
-
 msgid "label_calendar"
 msgstr "Calendario"
 
 msgid "hint_worktime"
 msgstr "Los horarios de trabajo (p. ej. técnica, turnos) se planifican como los planes de emisión y se muestran en el calendario."
 
-msgid "label_schedules"
-msgstr "Planes"
-
 msgid "label_no_schedule"
 msgstr "Todavía no hay plan."
-
-msgid "label_work_dates"
-msgstr "Próximas fechas"
 
 msgid "label_no_work_dates"
 msgstr "No hay próximas fechas."
@@ -232,3 +222,4 @@ msgstr "Plan eliminado"
 
 msgid "label_remove_schedule"
 msgstr "Añadir excepción"
+

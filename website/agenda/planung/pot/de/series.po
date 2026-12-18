@@ -43,7 +43,6 @@ msgstr "Sendungen zeigen"
 msgid "button_create_event"
 msgstr "neue Sendung anlegen"
 
-
 msgid "tab_template"
 msgstr "Vorlage"
 
@@ -164,7 +163,6 @@ msgstr "Woche im Monat"
 msgid "nextDay"
 msgstr "Nacht"
 
-
 msgid "tab_members"
 msgstr "Redaktion"
 
@@ -179,7 +177,6 @@ msgstr "Hinzufügen"
 
 msgid "button_remove_member"
 msgstr "Entfernen"
-
 
 msgid "tab_import"
 msgstr "DB Import/Scan"
@@ -202,7 +199,6 @@ msgstr "Sendungen neu zuordnen"
 msgid "button_import_scan"
 msgstr "Zuordnen"
 
-
 msgid "tab_delete"
 msgstr "Sendereihe löschen"
 
@@ -211,7 +207,6 @@ msgstr "Sendereihe löschen"
 
 msgid "label_delete_series"
 msgstr "Die Sendereihe, ihre Vorlage, Planung wird gelöscht und alle Nutzer entfernt.\nDie einzelnen Sendungen der Sendereihe werden nicht gelöscht."
-
 
 msgid "event"
 msgstr "Sendung"
@@ -366,8 +361,6 @@ msgstr "Zum Hinzufügen fehlt die Berechtigung."
 msgid "label_no_members"
 msgstr "Diese Sendereihe hat noch keine Mitglieder."
 
-
-
 msgid "label_series_deleted"
 msgstr "Sendereihe gelöscht"
 
@@ -443,9 +436,6 @@ msgstr "Sendereihe aus diesem Studio entfernt (in anderen Studios weiter vorhand
 msgid "label_no_schedule"
 msgstr "Noch kein Sendeplan."
 
-msgid "label_schedule_dates"
-msgstr "Geplante Termine"
-
 msgid "label_no_schedule_dates"
 msgstr "Keine geplanten Termine."
 
@@ -503,8 +493,6 @@ msgstr "neuer Sendeplan"
 msgid "label_missing_start"
 msgstr "Bitte einen Beginn angeben."
 
-
-
 msgid "label_past_events"
 msgstr "Vergangene Sendungen"
 
@@ -516,8 +504,6 @@ msgstr "Zur Sendereihe"
 
 msgid "button_studio_timeslots"
 msgstr "Studiozeiten"
-
-
 
 msgid "label_takeover_source"
 msgstr "Übernahme von"
@@ -617,3 +603,4 @@ msgstr "als Übernahme einer anderen Sendereihe anlegen (Vorlage wird kopiert)"
 
 msgid "button_apply_takeover"
 msgstr "Übernehmen"
+

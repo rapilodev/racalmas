@@ -30,7 +30,7 @@ print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'sav
 # der Sendereihen (Formular: js/schedule-form.js), je Plan ein Studio; die Termine werden daraus berechnet.
 #
 # GET  studio-timeslots.cgi                                Seite: Pläne je Studio und Termine
-# GET  studio-timeslots.cgi?action=show_dates&year=2027   Termine eines Jahres (HTML-Ausschnitt)
+# GET  studio-timeslots.cgi?action=get_dates&year=2027    JSON: Termine eines Jahres (Tabelle füllt js/schedule-dates.js)
 # POST studio-timeslots.cgi action=save_schedule           schedule_id (leer: neuer Plan), sid (Studio des Zeitfensters), start,
 #                                                          end_time (HH:MM; nicht nach Beginn: nächster Tag), period_type,
 #                                                          frequency (days) bzw. weekday, week_of_month, month (week_of_month),
@@ -45,12 +45,10 @@ sub main {
     my $action = $params->{action} || 'show';
 
     return uac::json(uac::dispatch($request, {
+        get_dates       => \&get_dates,
         save_schedule   => \&save_schedule,
         delete_schedule => \&delete_schedule,
-    }, $config)) if $action =~ /^(save_schedule|delete_schedule)$/;
-
-    return "Content-Type:text/html; charset=utf-8\n\n" . show_dates($config, $request)
-        if $action eq 'show_dates';
+    }, $config)) if $action ne 'show';
 
     my $out = uac::page_header($config, $session, $request, 'default.html', 'studio-timeslots-header.html');
     return $out . show_schedules($config, $request);
@@ -222,8 +220,8 @@ sub show_schedules {
     return template::process($config, $params->{template}, $params);
 }
 
-# Termine eines Jahres (HTML-Ausschnitt für den Reiter "Termine")
-sub show_dates {
+# Termine eines Jahres (Reiter "Termine")
+sub get_dates {
     my ($config, $request) = @_;
     my $params = $request->{params}->{checked};
     uac::require_permission($request, 'read_studio_timeslot_schedule');
@@ -235,14 +233,12 @@ sub show_dates {
         till       => "$params->{year}-12-31",
     });
     my %studio_by_id = map { $_->{id} => $_ } @{ studios::get($config, { project_id => $params->{project_id} }) };
-    for my $date (@$dates) {
-        $date->{start}       = time::strip_seconds($date->{start});
-        $date->{end}         = time::strip_seconds($date->{end});
-        $date->{studio_name} = $studio_by_id{ $date->{studio_id} }->{name};
-    }
-    $params->{dates} = $dates;
-    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'all,studio-timeslots.po' });
-    return template::process($config, template::check($config, 'studio-timeslot-dates'), $params);
+    return { dates => [ map { {
+        studio_id   => $_->{studio_id},
+        studio_name => $studio_by_id{ $_->{studio_id} }->{name} // "#$_->{studio_id}",
+        start       => time::strip_seconds($_->{start}),
+        end         => time::strip_seconds($_->{end}),
+    } } @$dates ] };
 }
 
 sub check_params {
@@ -251,7 +247,7 @@ sub check_params {
     entry::alias($params, schedule_studio_id => 'sid', show_date => 'year');
     my $checked = {};
     $checked->{template} = template::check($config, $params->{template}, 'studio-timeslots');
-    $checked->{action} = entry::element_of($params->{action}, ['show', 'save_schedule', 'delete_schedule', 'show_dates']);
+    $checked->{action} = entry::element_of($params->{action}, ['show', 'get_dates', 'save_schedule', 'delete_schedule']);
 
     entry::set_numbers($checked, $params, [
         'project_id', 'studio_id', 'schedule_id', 'sid',

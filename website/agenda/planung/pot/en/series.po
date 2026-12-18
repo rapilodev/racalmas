@@ -43,7 +43,6 @@ msgstr "show events"
 msgid "button_create_event"
 msgstr "create event"
 
-
 msgid "tab_template"
 msgstr "Template"
 
@@ -170,7 +169,6 @@ msgstr "remove user"
 msgid "nextDay"
 msgstr "Night"
 
-
 msgid "tab_import"
 msgstr "Import"
 
@@ -191,8 +189,6 @@ msgstr "Assign all events to this series that match to the series name and title
 
 msgid "button_import_scan"
 msgstr "scan"
-
-
 
 msgid "tab_delete"
 msgstr "Delete"
@@ -356,8 +352,6 @@ msgstr "You are not allowed to add members."
 msgid "label_no_members"
 msgstr "This series has no members yet."
 
-
-
 msgid "label_series_deleted"
 msgstr "Series deleted"
 
@@ -433,9 +427,6 @@ msgstr "Series removed from this studio (still used in other studios)"
 msgid "label_no_schedule"
 msgstr "No schedule yet."
 
-msgid "label_schedule_dates"
-msgstr "Planned dates"
-
 msgid "label_no_schedule_dates"
 msgstr "No planned dates."
 
@@ -493,8 +484,6 @@ msgstr "new schedule"
 msgid "label_missing_start"
 msgstr "Please enter a start."
 
-
-
 msgid "label_past_events"
 msgstr "Past events"
 
@@ -512,8 +501,6 @@ msgstr "Add schedule"
 
 msgid "label_hint_to_add_schedule"
 msgstr "Taken from calendar or event: please check and add."
-
-
 
 msgid "label_takeover_source"
 msgstr "Takeover from"
@@ -613,3 +600,4 @@ msgstr "create as takeover of another series (template is copied)"
 
 msgid "button_apply_takeover"
 msgstr "Apply"
+

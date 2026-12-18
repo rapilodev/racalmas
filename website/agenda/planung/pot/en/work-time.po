@@ -178,24 +178,14 @@ msgstr "Saturday"
 msgid "sunday"
 msgstr "Sunday"
 
-
-
-
-
 msgid "label_calendar"
 msgstr "Calendar"
 
 msgid "hint_worktime"
 msgstr "Work times (e.g. technics, shifts) are planned like series schedules and shown in the calendar."
 
-msgid "label_schedules"
-msgstr "Schedules"
-
 msgid "label_no_schedule"
 msgstr "No schedule yet."
-
-msgid "label_work_dates"
-msgstr "Upcoming dates"
 
 msgid "label_no_work_dates"
 msgstr "No upcoming dates."
@@ -232,3 +222,4 @@ msgstr "Schedule deleted"
 
 msgid "label_remove_schedule"
 msgstr "Add exception"
+

@@ -4,12 +4,6 @@ msgstr "es"
 msgid "title"
 msgstr "Franjas del estudio"
 
-msgid "tab_schedule"
-msgstr "Planificación"
-
-msgid "tab_events"
-msgstr "Fechas"
-
 msgid "button_create"
 msgstr "Crear"
 
@@ -208,9 +202,6 @@ msgstr "sábado"
 msgid "sunday"
 msgstr "domingo"
 
-
-
-
 msgid "button_add_schedule"
 msgstr "Añadir"
 
@@ -264,3 +255,4 @@ msgstr "día siguiente"
 
 msgid "label_not_in_project"
 msgstr "no pertenece al proyecto"
+

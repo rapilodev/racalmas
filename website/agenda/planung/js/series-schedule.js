@@ -2,7 +2,8 @@ if (window.namespace_series_schedule_js) throw "stop"; window.namespace_series_s
 "use strict";
 
 // Planung einer Sendereihe (series-schedule.cgi): Sendepläne und Plantermine.
-// Formularlogik: js/schedule-form.js; Sortierung, Filter, "Sendepläne verlängern": js/schedule-tools.js
+// Formularlogik: js/schedule-form.js; Sortierung, Filter, "Sendepläne verlängern": js/schedule-tools.js;
+// Termintabelle: js/schedule-dates.js
 
 var SERIES_SCHEDULE_OPTIONS = {
     endpoint: 'series-schedule.cgi',
@@ -181,6 +182,22 @@ function addSeriesSchedule() {
     form.elements.start.focus();
 }
 
+// Plantermine laden (JSON) und Tabelle füllen, erst beim Öffnen des Reiters; data-end: Filter Zukünftige/Vergangene (js/schedule-tools.js)
+async function showSeriesDates() {
+    await loadScheduleDates(document.getElementById('schedule_table'), {
+        endpoint: 'series-schedule.cgi',
+        params: { series_id: getUrlParameter('series_id') },
+        columns: [
+            { field: 'start', fmt: 'datetime' },
+            { field: 'end', fmt: 'datetime' },
+        ],
+        row: d => ({ 'data-end': d.end, class: d.exclude ? 'exclude' : null }),
+        count: '#count-series-dates',
+        sorter: { widgets: ['filter'], usNumberFormat: false },
+    });
+    applyScheduleFilter();
+}
+
 // init function
 window.calcms ??= {};
 window.calcms.init_series_schedule = async function(el) {
@@ -193,11 +210,8 @@ window.calcms.init_series_schedule = async function(el) {
     document.getElementById('add-schedule')?.addEventListener('click', addSeriesSchedule);
     document.getElementById('sync-takeovers')?.addEventListener('click', syncTakeovers);
 
-    formatDates(document.getElementById('tabs-dates'));
-    if (document.querySelector('table#schedule_table tbody tr')) {
-        $('table#schedule_table').tablesorter({ widgets: ['filter'], usNumberFormat: false });
-    }
-    applyScheduleFilter();   // Filter Zukünftige/Vergangene auch für die Plantermine (js/schedule-tools.js)
+    applyScheduleFilter();   // Filter Zukünftige/Vergangene der Pläne; Plantermine nach dem Laden
+    whenTabActive('tabs-dates', showSeriesDates);
 
     // aus Kalender oder Sendung: Dialog gleich vorausgefüllt öffnen
     if (document.getElementById('content')?.dataset.openAdd) addSeriesSchedule();

@@ -120,7 +120,7 @@ function getBack() {
 if (!window._backLinks) {
     window._backLinks = true;
     // nur Links zum Editor ändern; Anker (#…, z. B. Reiter von <tab-group>) und andere Links bleiben unberührt,
-    // sonst würde aus href="#tabs-events" eine absolute URL
+    // sonst würde aus href="#tabs-dates" eine absolute URL
     const fix = e => {
         const a = e.target.closest?.('a[href]');
         if (!a || (a.getAttribute('href') || '').startsWith('#')) return;
@@ -135,3 +135,4 @@ if (!window._backLinks) {
 window.calcms ??= {};
 window.calcms.init_history = function(el){
 }
+

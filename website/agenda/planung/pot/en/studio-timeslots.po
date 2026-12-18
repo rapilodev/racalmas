@@ -4,12 +4,6 @@ msgstr "en"
 msgid "title"
 msgstr "Studio timeslots"
 
-msgid "tab_schedule"
-msgstr "Schedule"
-
-msgid "tab_events"
-msgstr "Events"
-
 msgid "button_create"
 msgstr "add new"
 
@@ -202,9 +196,6 @@ msgstr "Saturday"
 msgid "sunday"
 msgstr "Sunday"
 
-
-
-
 msgid "button_add_schedule"
 msgstr "add"
 
@@ -258,3 +249,4 @@ msgstr "next day"
 
 msgid "label_not_in_project"
 msgstr "not part of the project"
+

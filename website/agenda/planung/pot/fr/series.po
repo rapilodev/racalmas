@@ -43,7 +43,6 @@ msgstr "Afficher les émissions"
 msgid "button_create_event"
 msgstr "Créer une émission"
 
-
 msgid "tab_template"
 msgstr "Modèle"
 
@@ -164,7 +163,6 @@ msgstr "semaine du mois"
 msgid "nextDay"
 msgstr "Nuit"
 
-
 msgid "tab_members"
 msgstr "Rédaction"
 
@@ -179,7 +177,6 @@ msgstr "Ajouter"
 
 msgid "button_remove_member"
 msgstr "Retirer"
-
 
 msgid "tab_import"
 msgstr "Import/Scan BD"
@@ -202,7 +199,6 @@ msgstr "Réattribuer les émissions"
 msgid "button_import_scan"
 msgstr "Attribuer"
 
-
 msgid "tab_delete"
 msgstr "Supprimer la série"
 
@@ -211,7 +207,6 @@ msgstr "Supprimer la série"
 
 msgid "label_delete_series"
 msgstr "La série, son modèle et sa planification sont supprimés et tous les utilisateurs en sont retirés.\nLes émissions de la série ne sont pas supprimées."
-
 
 msgid "event"
 msgstr "Émission"
@@ -366,8 +361,6 @@ msgstr "Tu n’as pas le droit d’ajouter des membres."
 msgid "label_no_members"
 msgstr "Cette série n’a pas encore de membres."
 
-
-
 msgid "label_series_deleted"
 msgstr "Série supprimée"
 
@@ -443,9 +436,6 @@ msgstr "Série retirée de ce studio (toujours présente dans d’autres studios
 msgid "label_no_schedule"
 msgstr "Pas encore de plan de diffusion."
 
-msgid "label_schedule_dates"
-msgstr "Dates planifiées"
-
 msgid "label_no_schedule_dates"
 msgstr "Aucune date planifiée."
 
@@ -502,8 +492,6 @@ msgstr "nouveau plan de diffusion"
 
 msgid "label_missing_start"
 msgstr "Veuillez indiquer un début."
-
-
 
 msgid "label_past_events"
 msgstr "Émissions passées"
@@ -615,3 +603,4 @@ msgstr "créer comme reprise d’une autre série (le modèle est copié)"
 
 msgid "button_apply_takeover"
 msgstr "Appliquer"
+

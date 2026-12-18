@@ -43,7 +43,6 @@ msgstr "Mostrar programas"
 msgid "button_create_event"
 msgstr "Crear programa"
 
-
 msgid "tab_template"
 msgstr "Plantilla"
 
@@ -164,7 +163,6 @@ msgstr "semana del mes"
 msgid "nextDay"
 msgstr "Noche"
 
-
 msgid "tab_members"
 msgstr "Redacción"
 
@@ -179,7 +177,6 @@ msgstr "Añadir"
 
 msgid "button_remove_member"
 msgstr "Quitar"
-
 
 msgid "tab_import"
 msgstr "Importar/escanear BD"
@@ -202,7 +199,6 @@ msgstr "Reasignar programas"
 msgid "button_import_scan"
 msgstr "Asignar"
 
-
 msgid "tab_delete"
 msgstr "Eliminar serie"
 
@@ -211,7 +207,6 @@ msgstr "Eliminar serie"
 
 msgid "label_delete_series"
 msgstr "Se eliminan la serie, su plantilla y su planificación, y se quitan todos los usuarios.\nLos programas de la serie no se eliminan."
-
 
 msgid "event"
 msgstr "Programa"
@@ -366,8 +361,6 @@ msgstr "No tienes permiso para añadir miembros."
 msgid "label_no_members"
 msgstr "Esta serie todavía no tiene miembros."
 
-
-
 msgid "label_series_deleted"
 msgstr "Serie eliminada"
 
@@ -443,9 +436,6 @@ msgstr "Serie quitada de este estudio (sigue en otros estudios)"
 msgid "label_no_schedule"
 msgstr "Todavía no hay plan de emisión."
 
-msgid "label_schedule_dates"
-msgstr "Fechas planificadas"
-
 msgid "label_no_schedule_dates"
 msgstr "No hay fechas planificadas."
 
@@ -502,8 +492,6 @@ msgstr "nuevo plan de emisión"
 
 msgid "label_missing_start"
 msgstr "Indica un inicio."
-
-
 
 msgid "label_past_events"
 msgstr "Programas pasados"
@@ -615,3 +603,4 @@ msgstr "crear como retransmisión de otra serie (se copia la plantilla)"
 
 msgid "button_apply_takeover"
 msgstr "Aplicar"
+
