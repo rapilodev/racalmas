@@ -10,7 +10,6 @@ ALTER TABLE `calcms_audio_recordings`
   CHANGE COLUMN created_at created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CHANGE COLUMN size size bigint(20) unsigned NOT NULL DEFAULT '0' AFTER created_at;
 
-
 ALTER TABLE `calcms_playout`
   DROP COLUMN relpay_gain,
   ADD INDEX modified_at (modified_at),
@@ -18,14 +17,11 @@ ALTER TABLE `calcms_playout`
   ADD COLUMN modified_at datetime NULL,
   ADD COLUMN updated_at datetime NULL DEFAULT CURRENT_TIMESTAMP;
 
-
 ALTER TABLE `calcms_roles`
   ADD COLUMN read_playout tinyint(1) unsigned NOT NULL AFTER delete_audio_recordings;
 
-
 ALTER TABLE `calcms_series_events`
   ADD INDEX pse (studio_id,project_id,event_id);
-
 
 ALTER TABLE `calcms_series_schedule`
   CHANGE COLUMN start_offset start_offset int(11) NULL DEFAULT '0',
@@ -34,47 +30,37 @@ ALTER TABLE `calcms_series_schedule`
 ALTER TABLE `calcms_audio_recordings`
   CHANGE COLUMN modified_at modified_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP on update CURRENT_TIMESTAMP;
 
-
 ALTER TABLE `calcms_event_history`
   CHANGE COLUMN created_at created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP;
 
-
 ALTER TABLE `calcms_events`
   CHANGE COLUMN created_at created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP;
-
 
 ALTER TABLE `calcms_images`
   CHANGE COLUMN created_at created_at datetime NULL DEFAULT CURRENT_TIMESTAMP,
   CHANGE COLUMN modified_at modified_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP on update CURRENT_TIMESTAMP;
 
-
 ALTER TABLE `calcms_roles`
   CHANGE COLUMN modified_at modified_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP on update CURRENT_TIMESTAMP,
   CHANGE COLUMN created_at created_at timestamp NULL DEFAULT CURRENT_TIMESTAMP;
-
 
 ALTER TABLE `calcms_series`
   CHANGE COLUMN created_at created_at timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   CHANGE COLUMN modified_at modified_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP on update CURRENT_TIMESTAMP;
 
-
 ALTER TABLE `calcms_studios`
   CHANGE COLUMN created_at created_at timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   CHANGE COLUMN modified_at modified_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP on update CURRENT_TIMESTAMP;
 
-
 ALTER TABLE `calcms_user_events`
   CHANGE COLUMN modified_at modified_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP on update CURRENT_TIMESTAMP;
-
 
 ALTER TABLE `calcms_user_roles`
   CHANGE COLUMN created_at created_at timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   CHANGE COLUMN modified_at modified_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP on update CURRENT_TIMESTAMP;
 
-
 ALTER TABLE `calcms_user_series`
   CHANGE COLUMN modified_at modified_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP on update CURRENT_TIMESTAMP;
-
 
 ALTER TABLE `calcms_users`
   CHANGE COLUMN created_at created_at timestamp NULL DEFAULT CURRENT_TIMESTAMP,
@@ -257,7 +243,6 @@ CREATE TABLE `calcms_user_default_studios` (
   `studio_id` INT(11) NOT NULL,
   PRIMARY KEY (`id`),
   INDEX `user` (`user` ASC));
-
 
 ALTER TABLE `calcms_series`
 ADD COLUMN `content_format` VARCHAR(45) NULL AFTER `predecessor_id`;
@@ -500,10 +485,6 @@ ALTER TABLE calcms_roles DROP COLUMN edit_help_texts;
 -- Bilder: filename muss eindeutig sein (siehe Abschnitt 5)
 -- SELECT filename, count(*) FROM calcms_images GROUP BY filename HAVING count(*)>1;
 
-
-
-
-
 -- 2026-12-11 Benutzereinstellungen: nur noch die Sprache.
 -- Farben gelten global (css/default.css); Kalenderzeitraum und Projekt/Studio merkt sich der Browser.
 ALTER TABLE calcms_user_settings
@@ -580,9 +561,15 @@ CREATE TABLE IF NOT EXISTS calcms_event_takeovers (
     KEY schedule_id (schedule_id)
 );
 
-ALTER TABLE calcms_series_events
-ADD INDEX idx_project_studio_event (
-    project_id,
-    studio_id,
-    event_id
-);
+-- 2026-12-18 Plantermine und Dienste: start/end als datetime wie calcms_events und calcms_studio_timeslot_dates
+-- (timestamp haengt von der Zeitzone der Verbindung ab und endet am 2038-01-19). MariaDB rechnet beim Umstellen
+-- mit der Zeitzone der Sitzung um: dieselbe wie in der Konfiguration (config.cgi, date.time_zone), damit die
+-- Werte so bleiben, wie die Anwendung sie sieht. Vorher pruefen: SELECT @@time_zone, NOW(); nach dem SET
+-- muss NOW() die Ortszeit zeigen (sonst fehlen die Zeitzonen-Tabellen: mysql_tzinfo_to_sql).
+SET time_zone = 'Europe/Berlin';
+ALTER TABLE calcms_series_dates
+    MODIFY `start` datetime NOT NULL,
+    MODIFY `end`   datetime NOT NULL;
+ALTER TABLE calcms_work_dates
+    MODIFY `start` datetime NOT NULL,
+    MODIFY `end`   datetime NOT NULL;

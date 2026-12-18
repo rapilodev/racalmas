@@ -694,8 +694,8 @@ CREATE TABLE `calcms_series_dates` (
   `project_id` int unsigned NOT NULL,
   `studio_id` int unsigned NOT NULL,
   `series_id` int unsigned NOT NULL,
-  `start` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
-  `end` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `start` datetime NOT NULL,
+  `end` datetime NOT NULL,
   `start_date` date NOT NULL,
   `end_date` date NOT NULL,
   `exclude` tinyint(1) NOT NULL DEFAULT '0',
@@ -1655,8 +1655,8 @@ CREATE TABLE `calcms_work_dates` (
   `schedule_id` int unsigned NOT NULL AUTO_INCREMENT,
   `project_id` int unsigned NOT NULL,
   `studio_id` int unsigned NOT NULL,
-  `start` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
-  `end` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `start` datetime NOT NULL,
+  `end` datetime NOT NULL,
   `start_date` date NOT NULL,
   `end_date` date NOT NULL,
   `exclude` tinyint(1) NOT NULL DEFAULT '0',
@@ -1796,7 +1796,6 @@ CREATE TABLE `calcms_user_selected_events` (
   KEY `user` (`user`,`project_id`,`studio_id`,`series_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8;
 /*!40101 SET character_set_client = @saved_cs_client */;
-
 
 ALTER TABLE `calcms`.`calcms_events`
 ADD COLUMN `upload_status` VARCHAR(45) NULL DEFAULT NULL AFTER `listen_key`;
