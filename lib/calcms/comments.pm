@@ -307,9 +307,7 @@ sub get_by_time($$$) {
             where event_id in (
                 select   distinct event_id
                 from     calcms_comments
-                where (
-                    unix_timestamp(now()) - ?   < unix_timestamp(created_at)
-                )
+                where created_at > now() - interval ? second
             )
         };
         $bind_values = [ $comment->{age} * 3600, ];

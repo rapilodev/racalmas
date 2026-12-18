@@ -43,8 +43,7 @@ CREATE TABLE `calcms_audio_recordings` (
   KEY `project_index` (`project_id`),
   KEY `studio_index` (`studio_id`),
   KEY `event_index` (`event_id`),
-  KEY `created_at_index` (`created_at`),
-  KEY `active_index` (`active`)
+  KEY `created_at_index` (`created_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=4570 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -179,25 +178,8 @@ CREATE TABLE `calcms_event_history` (
   `modified_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `modified_by` varchar(20) DEFAULT NULL,
   PRIMARY KEY (`id`),
-  KEY `project_id` (`project_id`),
-  KEY `start` (`start`),
-  KEY `end` (`end`),
-  KEY `start_date` (`start_date`),
-  KEY `status` (`status`),
-  KEY `modified_at` (`modified_at`),
-  KEY `end_date` (`end_date`),
-  KEY `reference` (`reference`),
-  KEY `series_name` (`series_name`),
-  KEY `program` (`program`),
-  KEY `podcast_url` (`podcast_url`),
-  KEY `media_url` (`media_url`),
-  KEY `project` (`project`),
-  KEY `recurrence` (`recurrence`),
-  KEY `location` (`location`),
-  KEY `published` (`published`),
-  KEY `preproduced` (`playout`),
-  KEY `archived` (`archived`),
-  KEY `draft` (`draft`)
+  KEY `event_modified` (`event_id`,`modified_at`),
+  KEY `project_studio_modified` (`project_id`,`studio_id`,`modified_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=121927 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -267,23 +249,9 @@ CREATE TABLE `calcms_events` (
   `modified_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `end` (`end`),
-  KEY `start` (`start`),
   KEY `start_date` (`start_date`),
-  KEY `status` (`status`),
-  KEY `modified_at` (`modified_at`),
-  KEY `end_date` (`end_date`),
-  KEY `reference` (`reference`),
   KEY `series_name` (`series_name`),
-  KEY `program` (`program`),
-  KEY `podcast_url` (`podcast_url`),
-  KEY `media_url` (`media_url`),
-  KEY `project` (`project`),
-  KEY `recurrence` (`recurrence`),
-  KEY `location` (`location`),
-  KEY `published` (`published`),
-  KEY `preproduced` (`playout`),
-  KEY `archived` (`archived`),
-  KEY `draft` (`draft`)
+  KEY `location` (`location`)
 ) ENGINE=InnoDB AUTO_INCREMENT=56905 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -317,11 +285,10 @@ CREATE TABLE `calcms_images` (
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   `modified_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `project_id` (`project_id`),
-  KEY `studio_id` (`studio_id`),
   KEY `created_at` (`created_at`),
   KEY `filename` (`filename`),
-  KEY `created_by` (`created_by`)
+  KEY `created_by` (`created_by`),
+  KEY `studio_created` (`project_id`,`studio_id`,`created_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3150 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -424,7 +391,6 @@ CREATE TABLE `calcms_playout` (
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `modified_at` datetime DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`project_id`,`studio_id`,`start`),
-  KEY `project_id` (`project_id`),
   KEY `studio_id` (`studio_id`),
   KEY `start` (`start`),
   KEY `end` (`end`),
@@ -455,7 +421,6 @@ CREATE TABLE `calcms_project_series` (
   `studio_id` int unsigned NOT NULL,
   `series_id` int unsigned NOT NULL,
   PRIMARY KEY (`project_id`,`studio_id`,`series_id`),
-  KEY `project_id` (`project_id`),
   KEY `studio_id` (`studio_id`),
   KEY `series_id` (`series_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -483,7 +448,6 @@ CREATE TABLE `calcms_project_studios` (
   `project_id` int unsigned NOT NULL,
   `studio_id` int unsigned NOT NULL,
   PRIMARY KEY (`project_id`,`studio_id`),
-  KEY `project_id` (`project_id`),
   KEY `studio_id` (`studio_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -610,7 +574,6 @@ CREATE TABLE `calcms_roles` (
   `manage_members` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `project_studio_role` (`project_id`,`studio_id`,`role`),
-  KEY `project_id` (`project_id`),
   KEY `studio_id` (`studio_id`),
   KEY `role` (`role`)
 ) ENGINE=InnoDB AUTO_INCREMENT=97 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -701,13 +664,9 @@ CREATE TABLE `calcms_series_dates` (
   `exclude` tinyint(1) NOT NULL DEFAULT '0',
   `series_schedule_id` int unsigned NOT NULL,
   PRIMARY KEY (`id`),
-  KEY `project_id` (`project_id`),
-  KEY `studio_id` (`studio_id`),
-  KEY `series_id` (`series_id`),
-  KEY `start` (`start`) USING BTREE,
-  KEY `end` (`end`) USING BTREE,
-  KEY `start_date` (`start_date`),
-  KEY `end_date` (`end_date`)
+  KEY `studio_start` (`project_id`,`studio_id`,`start`),
+  KEY `studio_end_date` (`project_id`,`studio_id`,`end_date`),
+  KEY `series_start` (`series_id`,`start`)
 ) ENGINE=InnoDB AUTO_INCREMENT=614255 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -786,12 +745,9 @@ CREATE TABLE `calcms_series_events` (
   `series_id` int unsigned NOT NULL,
   `event_id` int unsigned NOT NULL,
   `manual` int unsigned NOT NULL,
-  KEY `project_id` (`project_id`),
-  KEY `studio_id` (`studio_id`),
-  KEY `series_id` (`series_id`),
   KEY `event_id` (`event_id`),
-  KEY `manual` (`manual`),
-  KEY `pse` (`project_id`,`studio_id`,`event_id`)
+  KEY `pse` (`project_id`,`studio_id`,`event_id`),
+  KEY `series` (`series_id`,`project_id`,`studio_id`,`event_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -867,13 +823,7 @@ CREATE TABLE `calcms_studio_timeslot_dates` (
   `start_date` date NOT NULL,
   `end_date` date NOT NULL,
   PRIMARY KEY (`project_id`,`studio_id`,`start`,`end`) USING BTREE,
-  KEY `project_id` (`project_id`),
-  KEY `studio_id` (`studio_id`),
-  KEY `schedule_id` (`schedule_id`),
-  KEY `start_date` (`start_date`),
-  KEY `end_date` (`end_date`),
-  KEY `start` (`start`),
-  KEY `end` (`end`)
+  KEY `schedule_id` (`schedule_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1304,8 +1254,7 @@ CREATE TABLE `calcms_studios` (
   `modified_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE KEY `name_2` (`name`),
-  KEY `location` (`location`),
-  KEY `name` (`name`)
+  KEY `location` (`location`)
 ) ENGINE=InnoDB AUTO_INCREMENT=45 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1464,8 +1413,7 @@ CREATE TABLE `calcms_user_selected_events` (
   `selected_series` int unsigned DEFAULT NULL,
   `selected_event` int unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `unique` (`user`,`project_id`,`studio_id`,`series_id`,`filter_project_studio`,`filter_series`),
-  KEY `user` (`user`,`project_id`,`studio_id`,`series_id`)
+  UNIQUE KEY `unique` (`user`,`project_id`,`studio_id`,`series_id`,`filter_project_studio`,`filter_series`)
 ) ENGINE=InnoDB AUTO_INCREMENT=136 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1528,10 +1476,8 @@ CREATE TABLE `calcms_user_sessions` (
   `timeout` int unsigned NOT NULL,
   `pid` int unsigned NOT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `id_UNIQUE` (`id`),
   UNIQUE KEY `session_id_UNIQUE` (`session_id`),
-  KEY `user` (`user`),
-  KEY `session_id` (`session_id`)
+  KEY `user` (`user`)
 ) ENGINE=InnoDB AUTO_INCREMENT=4896 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1792,8 +1738,7 @@ CREATE TABLE `calcms_user_selected_events` (
   `selected_series` int(10) unsigned DEFAULT NULL,
   `selected_event` int(10) unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `unique` (`user`,`project_id`,`studio_id`,`series_id`,`filter_project_studio`,`filter_series`),
-  KEY `user` (`user`,`project_id`,`studio_id`,`series_id`)
+  UNIQUE KEY `unique` (`user`,`project_id`,`studio_id`,`series_id`,`filter_project_studio`,`filter_series`)
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

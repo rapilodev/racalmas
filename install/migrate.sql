@@ -632,3 +632,114 @@ ALTER TABLE calcms_users ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE
 ALTER TABLE calcms_work_dates ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 ALTER TABLE calcms_work_schedule ENGINE=InnoDB, CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 SET SESSION sql_mode = @calcms_sql_mode;
+
+-- 2026-12-18 Indizes an die Abfragen angepasst (gemessen mit ca. 100.000 Sendungen): fehlende zusammengesetzte
+-- Indizes ergaenzt, ungenutzte und doppelte entfernt. calcms_index entfernt einen Index nur, wenn es ihn gibt
+-- (Spalten NULL), und legt ihn nur an, wenn er fehlt: der Abschnitt kann erneut laufen, auch nach einem Abbruch
+-- oder bei abweichendem Stand. Braucht das Recht CREATE ROUTINE; in einem Lauf ausfuehren (DELIMITER).
+-- Spalten mit Nulldatum als Standardwert (z. B. calcms_user_sessions.expires_at) lassen sich im SQL-Modus
+-- NO_ZERO_DATE / NO_ZERO_IN_DATE nicht aendern: wie oben fuer die Umstellung abschalten.
+SET @calcms_sql_mode = @@SESSION.sql_mode;
+SET SESSION sql_mode = TRIM(BOTH ',' FROM REPLACE(REPLACE(CONCAT(',', @@SESSION.sql_mode, ','),
+    ',NO_ZERO_IN_DATE,', ','), ',NO_ZERO_DATE,', ','));
+DROP PROCEDURE IF EXISTS calcms_index;
+DELIMITER //
+CREATE PROCEDURE calcms_index(IN tbl VARCHAR(64), IN idx VARCHAR(64), IN cols VARCHAR(255))
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.statistics
+               WHERE table_schema = DATABASE() AND table_name = tbl AND index_name = idx) THEN
+        IF cols IS NULL THEN
+            SET @calcms_sql = CONCAT('ALTER TABLE `', tbl, '` DROP INDEX `', idx, '`');
+            PREPARE calcms_stmt FROM @calcms_sql; EXECUTE calcms_stmt; DEALLOCATE PREPARE calcms_stmt;
+        END IF;
+    ELSEIF cols IS NOT NULL THEN
+        SET @calcms_sql = CONCAT('ALTER TABLE `', tbl, '` ADD KEY `', idx, '` (', cols, ')');
+        PREPARE calcms_stmt FROM @calcms_sql; EXECUTE calcms_stmt; DEALLOCATE PREPARE calcms_stmt;
+    END IF;
+END//
+DELIMITER ;
+
+-- Sendungen: Abfragen filtern nach Zeitraum (start/end/start_date), location, series_name (Liste der Reihen),
+-- Projekt/Studio ueber calcms_series_events. Einzelindizes auf Ja/Nein-Spalten und nie gefilterte Spalten helfen
+-- keiner Abfrage, kosten aber bei jedem Speichern. start ist im Index idx_covering (start, end, id) enthalten.
+CALL calcms_index('calcms_events', 'idx_covering', '`start`, `end`, `id`');
+CALL calcms_index('calcms_events', 'start', NULL);
+CALL calcms_index('calcms_events', 'archived', NULL);
+CALL calcms_index('calcms_events', 'draft', NULL);
+CALL calcms_index('calcms_events', 'published', NULL);
+CALL calcms_index('calcms_events', 'status', NULL);
+CALL calcms_index('calcms_events', 'preproduced', NULL);
+CALL calcms_index('calcms_events', 'recurrence', NULL);
+CALL calcms_index('calcms_events', 'reference', NULL);
+CALL calcms_index('calcms_events', 'program', NULL);
+CALL calcms_index('calcms_events', 'podcast_url', NULL);
+CALL calcms_index('calcms_events', 'media_url', NULL);
+CALL calcms_index('calcms_events', 'project', NULL);
+CALL calcms_index('calcms_events', 'end_date', NULL);
+CALL calcms_index('calcms_events', 'modified_at', NULL);
+-- Historie: nur je Sendung (event_id) und als Liste je Projekt/Studio nach Aenderungsdatum gelesen;
+-- die von calcms_events kopierten Indizes werden nie genutzt, event_id fehlte (Tabellenscan je Sendung)
+CALL calcms_index('calcms_event_history', 'archived', NULL);
+CALL calcms_index('calcms_event_history', 'draft', NULL);
+CALL calcms_index('calcms_event_history', 'end', NULL);
+CALL calcms_index('calcms_event_history', 'end_date', NULL);
+CALL calcms_index('calcms_event_history', 'location', NULL);
+CALL calcms_index('calcms_event_history', 'media_url', NULL);
+CALL calcms_index('calcms_event_history', 'modified_at', NULL);
+CALL calcms_index('calcms_event_history', 'podcast_url', NULL);
+CALL calcms_index('calcms_event_history', 'preproduced', NULL);
+CALL calcms_index('calcms_event_history', 'program', NULL);
+CALL calcms_index('calcms_event_history', 'project', NULL);
+CALL calcms_index('calcms_event_history', 'project_id', NULL);
+CALL calcms_index('calcms_event_history', 'published', NULL);
+CALL calcms_index('calcms_event_history', 'recurrence', NULL);
+CALL calcms_index('calcms_event_history', 'reference', NULL);
+CALL calcms_index('calcms_event_history', 'series_name', NULL);
+CALL calcms_index('calcms_event_history', 'start', NULL);
+CALL calcms_index('calcms_event_history', 'start_date', NULL);
+CALL calcms_index('calcms_event_history', 'status', NULL);
+CALL calcms_index('calcms_event_history', 'event_modified', '`event_id`, `modified_at`');
+CALL calcms_index('calcms_event_history', 'project_studio_modified', '`project_id`, `studio_id`, `modified_at`');
+-- Zuordnung Sendung - Reihe: Sendungen einer Reihe (series_id, auch ohne Projekt/Studio in der Liste der
+-- Reihen), Sendungen eines Studios (pse), Reihe einer Sendung (event_id)
+CALL calcms_index('calcms_series_events', 'project_id', NULL);
+CALL calcms_index('calcms_series_events', 'studio_id', NULL);
+CALL calcms_index('calcms_series_events', 'series_id', NULL);
+CALL calcms_index('calcms_series_events', 'manual', NULL);
+CALL calcms_index('calcms_series_events', 'series', '`series_id`, `project_id`, `studio_id`, `event_id`');
+-- Plantermine: je Studio nach Zeitraum (offene Termine, Kalender) und je Reihe
+CALL calcms_index('calcms_series_dates', 'project_id', NULL);
+CALL calcms_index('calcms_series_dates', 'studio_id', NULL);
+CALL calcms_index('calcms_series_dates', 'series_id', NULL);
+CALL calcms_index('calcms_series_dates', 'start', NULL);
+CALL calcms_index('calcms_series_dates', 'end', NULL);
+CALL calcms_index('calcms_series_dates', 'start_date', NULL);
+CALL calcms_index('calcms_series_dates', 'end_date', NULL);
+CALL calcms_index('calcms_series_dates', 'studio_start', '`project_id`, `studio_id`, `start`');
+CALL calcms_index('calcms_series_dates', 'studio_end_date', '`project_id`, `studio_id`, `end_date`');
+CALL calcms_index('calcms_series_dates', 'series_start', '`series_id`, `start`');
+-- Studiozeiten: Primaerschluessel (project_id, studio_id, start, end) deckt die Abfragen ab
+CALL calcms_index('calcms_studio_timeslot_dates', 'project_id', NULL);
+CALL calcms_index('calcms_studio_timeslot_dates', 'studio_id', NULL);
+CALL calcms_index('calcms_studio_timeslot_dates', 'start', NULL);
+CALL calcms_index('calcms_studio_timeslot_dates', 'end', NULL);
+CALL calcms_index('calcms_studio_timeslot_dates', 'start_date', NULL);
+CALL calcms_index('calcms_studio_timeslot_dates', 'end_date', NULL);
+-- Bilder: je Projekt/Studio nach Datum
+CALL calcms_index('calcms_images', 'project_id', NULL);
+CALL calcms_index('calcms_images', 'studio_id', NULL);
+CALL calcms_index('calcms_images', 'studio_created', '`project_id`, `studio_id`, `created_at`');
+-- Aufnahmen: active nur zusammen mit event_id gefiltert
+CALL calcms_index('calcms_audio_recordings', 'active_index', NULL);
+-- doppelte Indizes (gleich dem Primaerschluessel bzw. einem eindeutigen Index oder dessen Anfang)
+CALL calcms_index('calcms_user_sessions', 'id_UNIQUE', NULL);
+CALL calcms_index('calcms_user_sessions', 'session_id', NULL);
+CALL calcms_index('calcms_studios', 'name', NULL);
+CALL calcms_index('calcms_project_series', 'project_id', NULL);
+CALL calcms_index('calcms_project_studios', 'project_id', NULL);
+CALL calcms_index('calcms_roles', 'project_id', NULL);
+CALL calcms_index('calcms_user_selected_events', 'user', NULL);
+CALL calcms_index('calcms_playout', 'project_id', NULL);
+
+DROP PROCEDURE calcms_index;
+SET SESSION sql_mode = @calcms_sql_mode;

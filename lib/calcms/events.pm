@@ -573,13 +573,8 @@ sub getDateQueryConditions ($$$) {
     }
 
     if ($params->{phase} eq 'ongoing') {
-        push @$date_conds, qq{
-           (
-             (unix_timestamp(end)   >  unix_timestamp(now()))
-             and
-             (unix_timestamp(start) <= unix_timestamp(now()))
-           )
-        };
+        # direkt vergleichen (start/end und now() in der Zeitzone der Verbindung), damit der Index auf end greift
+        push @$date_conds, ' (end > now() and start <= now()) ';
         return $date_conds;
     }
 
@@ -990,15 +985,7 @@ sub get_running_event_id($) {
     my $query = qq{
         select id event_id, start, title
         from calcms_events
-        where
-    (
-        (unix_timestamp(start) <= unix_timestamp(now()))
-        and
-        (unix_timestamp(end) > unix_timestamp(now()))
-        and
-        (unix_timestamp(end) - unix_timestamp(now())) < 24*3600
-    )
-
+        where end > now() and end < now() + interval 1 day and start <= now()
         order by start
         limit 1
     };
