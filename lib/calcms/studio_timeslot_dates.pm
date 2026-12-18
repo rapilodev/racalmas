@@ -416,16 +416,16 @@ sub getMergedDays {
 
     # set start to next day at 00:00
     my $start = undef;
-    if ($condition->{start} =~ /(\d\d\d\d\-\d\d\-\d\d)/) {
-        $start = $1 . ' 00:00';
+    if (defined(my $date = time::find_date($condition->{start}))) {
+        $start = $date . ' 00:00';
         $start = time::add_days_to_datetime($start, 1);
         push @bind_values, $start;
     }
 
     # set end to end days at 00:00
     my $end = undef;
-    if ($condition->{end} =~ /(\d\d\d\d\-\d\d\-\d\d)/) {
-        $end = $1 . ' 00:00';
+    if (defined(my $date = time::find_date($condition->{end}))) {
+        $end = $date . ' 00:00';
         push @bind_values, $end;
     }
     return undef unless defined $start;
@@ -461,5 +461,3 @@ sub getMergedDays {
 
 #do not delete last line!
 1;
-
-

@@ -441,7 +441,7 @@ sub list_series {
     for my $serie (@$series) {
         next unless $serie->{series_id};
         for my $key ('next_start', 'last_start') {
-            $serie->{$key} = substr($serie->{$key}, 0, 16) if defined $serie->{$key};
+            $serie->{$key} = time::strip_seconds($serie->{$key});
         }
         my $group
             = $serie->{has_single_events}   ? 'active'
@@ -621,7 +621,6 @@ sub set_rebuild_episodes {
         "updates" => $updates,
     });
 }
-
 
 sub preview_rebuild_episodes {
     my ($config, $request) = @_;

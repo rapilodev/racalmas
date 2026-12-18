@@ -17,7 +17,6 @@ no warnings 'redefine';
 
 use Scalar::Util qw(blessed);
 use Try::Tiny;
-use Date::Calc();
 
 use params();
 use config();
@@ -83,12 +82,9 @@ sub get_events {
 # zurück: (from, till) als Datum, till ausgeschlossen
 sub get_time_range {
     my ($params) = @_;
-    my $from = time::time_to_datetime();
-    $from = "$1:00" if $from =~ /^(\d\d\d\d-\d\d-\d\d \d\d)/;
+    my $from = time::time_to_date();
     my $till = $params->{till} ? time::add_days_to_date($params->{till}, 1)
-             : time::add_days_to_datetime($from, $params->{duration});
-    $from = $1 if $from =~ /^(\d\d\d\d-\d\d-\d\d)/;
-    $till = $1 if $till =~ /^(\d\d\d\d-\d\d-\d\d)/;
+             : time::add_days_to_date($from, $params->{duration});
     return ($from, $till);
 }
 
@@ -181,14 +177,13 @@ sub check_params {
     # 1 Tag .. 1 Jahr, Standard 4 Wochen
     $checked->{duration} = 28 unless ($checked->{duration} // 0) >= 1 && $checked->{duration} <= 366;
     # Enddatum (letzter Tag): heute .. heute + 1 Jahr, sonst ignoriert
-    if (($params->{till} // '') =~ /^((\d{4})-(\d\d)-(\d\d))$/ && Date::Calc::check_date($2, $3, $4)) {
-        my $till  = $1;
+    if (defined(my $till = time::is_valid_date($params->{till}))) {
         my $today = time::time_to_date();
         $checked->{till} = $till if $till ge $today && $till le time::add_days_to_date($today, 366);
     }
 
     # "series_id@YYYY-MM-DD HH:MM:SS" durch Komma getrennt
-    $checked->{dates} = join ',', grep { /^\d+\@\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/ }
+    $checked->{dates} = join ',', grep { /^\d+\@(.*)$/ && defined time::is_datetime($1) }
         split /,/, $params->{dates} // '';
 
     $checked->{template} = template::check($config, $params->{template}, 'create-events');

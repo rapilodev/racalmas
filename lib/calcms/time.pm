@@ -70,7 +70,6 @@ sub get_locale($) {
     return { de => 'de_DE', es => 'es_ES', fr => 'fr_FR' }->{ $language // '' } // 'en_US';
 }
 
-
 # map starting with monday=0
 my $WEEKDAY_INDEX = {
     '0'  => 0,
@@ -125,7 +124,6 @@ sub getMonthNamesShort(;$) {
     $language ||= 'en';
     return $NAMES->{$language}->{months_abbr};
 }
-
 
 sub getWeekdayIndex(;$) {
     my ($weekday) = @_;
@@ -662,6 +660,141 @@ sub get_nth_weekday_in_month(;$$$$) {
         }
     }
     return $dates;
+}
+
+# ============ Zerlegen und Prüfen von Datums- und Zeitangaben ============
+# Datum, Uhrzeit und Zeitstempel werden nur hier per Regex, substr oder split zerlegt (CLAUDE.md).
+# Formate: Datum YYYY-MM-DD, Zeitstempel YYYY-MM-DD HH:MM[:SS] (Trenner Leerzeichen oder T).
+
+# erstes Datum YYYY-MM-DD irgendwo im Text, sonst undef ("2026-12-18 20:00" -> "2026-12-18")
+sub find_date($) {
+    my ($s) = @_;
+    return ($s // '') =~ /(\d{4}-\d\d-\d\d)/ ? $1 : undef;
+}
+
+# Datum YYYY-MM-DD am Anfang des Texts, sonst undef
+sub date_prefix($) {
+    my ($s) = @_;
+    return ($s // '') =~ /^(\d{4}-\d\d-\d\d)/ ? $1 : undef;
+}
+
+# erster Zeitstempel YYYY-MM-DD[ T]HH:MM irgendwo im Text, wie gefunden (Trenner bleibt), sonst undef
+sub find_datetime_hm($) {
+    my ($s) = @_;
+    return ($s // '') =~ /(\d{4}-\d\d-\d\d[ T]\d\d:\d\d)/ ? $1 : undef;
+}
+
+# Zeitstempel in (Datum, Uhrzeit) teilen, Trenner Leerzeichen oder T ("2026-12-18T20:00" -> ("2026-12-18", "20:00"))
+sub split_datetime($) {
+    my ($s) = @_;
+    return () unless defined $s;
+    return (split /[ T]/, $s, 3)[0, 1];    # wie my ($d, $t) = split ... (Grenze 3, leere Teile bleiben)
+}
+
+# Datumsteil eines Zeitstempels (die ersten 10 Zeichen); undef bleibt undef
+sub date_part($) {
+    my ($s) = @_;
+    return defined $s ? substr($s, 0, 10) : undef;
+}
+
+# Uhrzeit HH:MM eines Zeitstempels YYYY-MM-DD HH:MM[:SS]; '' ohne Uhrzeit, undef bleibt undef
+sub time_part($) {
+    my ($s) = @_;
+    return undef unless defined $s;
+    return length($s) > 11 ? substr($s, 11, 5) : '';
+}
+
+# genau ein Datum YYYY-MM-DD (nur Format), sonst undef
+sub is_date($) {
+    my ($s) = @_;
+    return ($s // '') =~ /^(\d{4}-\d\d-\d\d)$/ ? $1 : undef;
+}
+
+# genau ein Datum YYYY-MM-DD, das es im Kalender gibt (kein 2027-02-30), sonst undef
+sub is_valid_date($) {
+    my ($s) = @_;
+    return undef unless ($s // '') =~ /^((\d{4})-(\d\d)-(\d\d))$/;
+    return Date::Calc::check_date($2, $3, $4) ? $1 : undef;
+}
+
+# genau ein Monat YYYY-MM: (Jahr, Monat), sonst leere Liste
+sub is_month($) {
+    my ($s) = @_;
+    return ($s // '') =~ /^(\d{4})-(\d\d)$/ ? ($1, $2) : ();
+}
+
+# erster Monat YYYY-MM irgendwo im Text: in Listenkontext (Jahr, Monat), sonst "YYYY-MM"; nichts gefunden: () bzw. undef
+sub find_month($) {
+    my ($s) = @_;
+    return wantarray ? () : undef unless ($s // '') =~ /(\d{4})-(\d\d)/;
+    return wantarray ? ($1, $2) : "$1-$2";
+}
+
+# genau ein Jahr YYYY, sonst undef
+sub is_year($) {
+    my ($s) = @_;
+    return ($s // '') =~ /^(\d{4})$/ ? $1 : undef;
+}
+
+# aktuelles Jahr
+sub current_year() {
+    return (localtime)[5] + 1900;
+}
+
+# genau ein Zeitstempel YYYY-MM-DD HH:MM:SS, sonst undef
+sub is_datetime($) {
+    my ($s) = @_;
+    return ($s // '') =~ /^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)$/ ? $1 : undef;
+}
+
+# genau ein Zeitstempel YYYY-MM-DD[ T]HH:MM mit optionalen Sekunden: ohne Sekunden, wie eingegeben, sonst undef
+sub is_datetime_hm($) {
+    my ($s) = @_;
+    return ($s // '') =~ /^(\d{4}-\d\d-\d\d[ T]\d\d:\d\d)(?::\d\d)?$/ ? $1 : undef;
+}
+
+# genau eine Uhrzeit H:MM oder HH:MM mit optionalen Sekunden: ohne Sekunden, wie eingegeben, sonst undef
+sub is_time_hm($) {
+    my ($s) = @_;
+    return ($s // '') =~ /^(\d\d?:\d\d)(?::\d\d)?$/ ? $1 : undef;
+}
+
+# Zeitstempel YYYY-MM-DD[ T]HH:MM am Anfang des Texts: (Datum, Uhrzeit), sonst leere Liste
+sub datetime_hm_prefix($) {
+    my ($s) = @_;
+    return ($s // '') =~ /^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)/ ? ($1, $2) : ();
+}
+
+# gültige Uhrzeit 00:00 bis 23:59 am Anfang des Texts ("23:59:00" -> "23:59"), sonst undef
+sub valid_time_hm_prefix($) {
+    my ($s) = @_;
+    return ($s // '') =~ /^([01]\d|2[0-3]):([0-5]\d)/ ? "$1:$2" : undef;
+}
+
+# Uhrzeit HH:MM am Anfang des Texts ("20:00:00" -> "20:00"), sonst undef
+sub time_hm_prefix($) {
+    my ($s) = @_;
+    return ($s // '') =~ /^(\d\d:\d\d)/ ? $1 : undef;
+}
+
+# Zeitstempel auf die volle Stunde ("2026-12-18 20:37:12" -> "2026-12-18 20:00"); ohne Uhrzeit unverändert
+sub start_of_hour($) {
+    my ($s) = @_;
+    return $s unless defined $s && $s =~ /(\d{4}-\d\d-\d\d \d\d)/;
+    return "$1:00";
+}
+
+# Zeitstempel im Namen von Aufnahme-Dateien: "2026-12-18 20:00" -> "2026-12-18 20_00", sonst undef
+sub datetime_to_file_stamp($) {
+    my ($s) = @_;
+    return ($s // '') =~ /(\d{4}-\d\d-\d\d)[ T](\d\d):(\d\d)/ ? "$1 $2_$3" : undef;
+}
+
+# Zeitpunkt (Epoch) aus "YYYY-MM-DD HH_MM" in einem Dateinamen, sonst undef
+sub file_stamp_to_time($) {
+    my ($s) = @_;
+    return undef unless ($s // '') =~ /(\d{4})-(\d\d)-(\d\d) (\d\d)_(\d\d)/;
+    return Time::Local::timelocal(0, $5, $4, $3, $2 - 1, $1);
 }
 
 #do not delete last line!

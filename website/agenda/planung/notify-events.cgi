@@ -109,9 +109,9 @@ sub proposal {
     my ($config, $request, $loc, $event, $recipients) = @_;
     my $me    = uac::get_user($config, $request->{user});
     my $names = join(' ' . localization::text($loc, 'mail_and') . ' ', map { first_name($_->{name}) } @$recipients);
-    my $date  = time::date_format($config, $event->{start_date} // substr($event->{start}, 0, 10),
+    my $date  = time::date_format($config, $event->{start_date} // time::date_part($event->{start}),
         user_settings::get_language($config, $request->{user}));
-    my $time  = substr($event->{start}, 11, 5);
+    my $time  = time::time_part($event->{start});
     my $url   = ($event->{source_base_url} // '') . ($event->{widget_render_url} // '')
               . '/' . ($config->{controllers}->{event} // 'sendung') . "/$event->{event_id}.html";
     $url =~ s{(?<!:)/{2,}}{/}g;
@@ -165,7 +165,7 @@ sub list_events {
         push @out, {
             event_id   => 0 + $event->{event_id},
             series_id  => 0 + $event->{series_id},
-            start      => substr($event->{start}, 0, 16),
+            start      => time::strip_seconds($event->{start}),
             title      => $event->{full_title} // '',
             series     => $event->{series_name} // '',
             live       => $event->{live} ? 1 : 0,

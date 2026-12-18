@@ -7,7 +7,6 @@ no warnings 'redefine';
 use Data::Dumper;
 use ModPerl::Util ();
 use Date::Calc();
-use Time::Local();
 use File::Temp();
 use Scalar::Util qw(blessed);
 use Try::Tiny;
@@ -276,7 +275,6 @@ sub show_audio_recording {
     return $params;
 }
 
-
 sub get_duration_hmsm {
     my $duration = shift;
     my $hour     = int($duration / 3600);
@@ -426,7 +424,6 @@ sub call_hooks {
         close $fh or AppError->throw(error => "error in hook $cmd");
     }
 }
-
 
 # return event duration in seconds
 sub get_event_duration {

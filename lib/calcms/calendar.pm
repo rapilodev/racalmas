@@ -33,8 +33,7 @@ sub get($$) {
     my $from_time = $params->{from_time} || '';
     my $till_time = $params->{till_time} || '';
 
-    my @today = localtime(time());
-    my $today = sprintf('%04d-%02d-%02d', 1900 + $today[5], $today[4] + 1, $today[3]);
+    my $today = time::time_to_date();
 
     my $weekday_names       = time::getWeekdayNames($language);
     my $weekday_short_names = time::getWeekdayNamesShort($language);
@@ -85,9 +84,7 @@ sub get($$) {
     #get today
     my $start_date = '';
     my $end_date   = '';
-    if ($date =~ /(\d{4})\-(\d{2})/) {
-        my $year  = $1;
-        my $month = $2;
+    if (my ($year, $month) = time::find_month($date)) {
         $start_date = "$year-$month-01";
         $end_date = "$year-$month-" . Date::Calc::Days_in_Month($year, $month);
     } else {
@@ -96,9 +93,8 @@ sub get($$) {
     }
 
     my $previous_month = $start_date;
-    if ($previous_month =~ /(\d{4})\-(\d{2})/) {
-        my $year  = $1;
-        my $month = $2 - 1;
+    if (my ($year, $month) = time::find_month($previous_month)) {
+        $month = $month - 1;
         $month = '0' . $month if (length($month) < 2);
         if ($month lt '01') {
             $year -= 1;
@@ -109,9 +105,8 @@ sub get($$) {
     }
 
     my $next_month = $end_date;
-    if ($next_month =~ /(\d{4})\-(\d{2})/) {
-        my $year  = $1;
-        my $month = $2 + 1;
+    if (my ($year, $month) = time::find_month($next_month)) {
+        $month = $month + 1;
         $month = '0' . $month if (length($month) < 2);
         if ($month gt '12') {
             $year += 1;
@@ -123,10 +118,7 @@ sub get($$) {
 
     my $start_year  = undef;
     my $start_month = undef;
-    if ($start_date =~ /(\d{4})\-(\d{2})/) {
-        $start_year  = $1;
-        $start_month = $2;
-    }
+    ($start_year, $start_month) = time::find_month($start_date);
     my $monthNames       = time::getMonthNamesShort($language);
     my $start_month_name = $monthNames->[ $start_month - 1 ];
 
@@ -446,4 +438,3 @@ sub check_params($$) {
 
 #do not delete last line!
 1;
-

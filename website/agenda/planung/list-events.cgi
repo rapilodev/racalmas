@@ -139,7 +139,6 @@ sub get_search_events {
     return $events;
 }
 
-
 # Liste der Sendungen (Serie oder Suche) plus Planungstermine der Serie.
 # GET list-events.cgi?project_id&studio_id&series_id=..   (Serie)
 # GET list-events.cgi?project_id&studio_id&search=..      (Suche)
@@ -221,8 +220,8 @@ sub add_playout {
 
     my @starts = sort grep { defined && $_ ne '' } map { $_->{start} } @$events;
     return unless @starts;
-    my ($from) = $starts[0]  =~ /^(\d{4}-\d\d-\d\d)/;
-    my ($till) = $starts[-1] =~ /^(\d{4}-\d\d-\d\d)/;
+    my $from = time::date_prefix($starts[0]);
+    my $till = time::date_prefix($starts[-1]);
     return unless $from && $till;
 
     my $entries = playout::get_scheduled($config, {

@@ -53,7 +53,7 @@ sub check_params {
     entry::set_numbers($checked, $params, ['project_id', 'studio_id']);
     $checked->{part} = entry::element_of($params->{part}, [qw(schedule grid work playout)]);
     for my $attr ('from_date', 'till_date') {
-        ($checked->{$attr}) = ($params->{$attr} // '') =~ /^(\d{4}-\d\d-\d\d)/;
+        $checked->{$attr} = time::date_prefix($params->{$attr});
     }
     return $checked;
 }

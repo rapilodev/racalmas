@@ -116,7 +116,7 @@ sub show_events {
 
     # filter by year
     my $years = [];
-    for my $year (2000 .. (localtime)[5] + 1900) {
+    for my $year (2000 .. time::current_year()) {
         my $date = { year => $year };
         if ($preset){
             $date->{selected} = 1 if $preset_year eq $year;
@@ -147,9 +147,9 @@ sub check_params {
     $checked->{result_elem_id} = $1 if ($params->{result_elem_id} // '') =~ /^(\w+)$/;
 
     for my $param ('from_date', 'till_date') {
-        $checked->{$param} = $1 if ($params->{$param} // '') =~ /(\d\d\d\d\-\d\d\-\d\d)/;
+        $checked->{$param} = time::find_date($params->{$param}) if defined time::find_date($params->{$param});
     }
-    $checked->{year} = $1 if ($params->{year} // '') =~ /^(\d\d\d\d)$/;
+    $checked->{year} = time::is_year($params->{year}) if defined time::is_year($params->{year});
 
     $checked->{sid} //= $params->{studio_id}  or die "missing sid or studio_id";
     $checked->{pid} //= $params->{project_id} or die "missing pid or project_id";

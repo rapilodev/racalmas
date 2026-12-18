@@ -150,8 +150,8 @@ sub check_params {
     my $comment = {};
 
     my $event_start = $params->{'event_start'} || '';
-    if ($event_start =~ /^(\d\d\d\d\-\d\d\-\d\d[ T]\d\d\:\d\d)(\:\d\d)?$/) {
-        $comment->{event_start} = $1;
+    if (defined(my $start = time::is_datetime_hm($event_start))) {
+        $comment->{event_start} = $start;
     } else {
         log::error($config, 'add_comment.cgi: invalid date "' . $event_start . '"');
     }

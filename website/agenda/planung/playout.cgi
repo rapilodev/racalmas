@@ -37,7 +37,6 @@ sub main {
     my ($config, $session, $params, $user_presets, $request) = @_;
     $params = $request->{params}->{checked};
 
-
     return deleteFromPlayout($config, $request) if ($params->{action} // '') eq 'delete';
     ActionError->throw(error => 'invalid or missing action');
 }
@@ -75,6 +74,8 @@ sub check_params {
     my $checked = {};
     $checked->{action} = entry::element_of($params->{action}, ['delete']);
     entry::set_numbers($checked, $params, [ 'project_id', 'studio_id' ]);
-    $checked->{start} = "$1 $2:00" if ($params->{start} // '') =~ /^(\d\d\d\d\-\d\d\-\d\d)[ T](\d\d\:\d\d)/;
+    if (my ($date, $time) = time::datetime_hm_prefix($params->{start})) {
+        $checked->{start} = "$date $time:00";
+    }
     return $checked;
 }

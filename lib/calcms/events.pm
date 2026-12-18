@@ -466,8 +466,8 @@ sub set_listen_key{
     my $archive_dir = $config->{locations}->{local_archive_dir};
     my $archive_url = $config->{locations}->{listen_url};
     my $datetime = $event->{start_datetime};
-    if ($datetime =~ /(\d\d\d\d\-\d\d\-\d\d)[ T](\d\d)\:(\d\d)/) {
-        $datetime = $1 . '\ ' . $2 . '_' . $3;
+    if (defined(my $stamp = time::datetime_to_file_stamp($datetime))) {
+        ($datetime = $stamp) =~ s/ /\\ /;    # Leerzeichen fuer glob schuetzen
     } else {
         print STDERR "update_recording_link: no valid datetime found $datetime\n";
         return;
@@ -945,9 +945,8 @@ sub render($$$;$) {
             $tparams->{first_of_list} = $results->[0]->{event_id};
         }
         my $start = $results->[0]->{start_datetime} || '';
-        if ($start =~ /(\d{4}\-\d{2})/) {
-            $tparams->{month} = $1;
-        }
+        my $month = time::find_month($start);
+        $tparams->{month} = $month if defined $month;
     }
 
     my $timezone = $config->{date}->{time_zone};
@@ -1223,8 +1222,7 @@ sub check_params ($$) {
             $params->{phase} = 'running';
         } elsif ($time eq 'future') {
             $params->{phase} = 'upcoming';
-        } elsif ($time =~ /^(\d\d?:\d\d)(?::\d\d)?$/ && !$params->{running_at}) {
-            my $hm  = $1;
+        } elsif (defined(my $hm = time::is_time_hm($time)) && !$params->{running_at}) {
             my $day = time::check_date($params->{date} // '');
             $day = time::time_to_date() if $day !~ /^\d/;
             $params->{running_at} = "$day $hm";
@@ -1237,9 +1235,9 @@ sub check_params ($$) {
         my $run = time::check_datetime($running_at);
         if ($run ne '') {
             my $next = time::add_minutes_to_datetime($run, 1);
-            ($params->{from_date}, $params->{from_time}) = split /T/, $run;
-            ($params->{till_date}, $params->{till_time}) = split /[T ]/, $next;
-            $params->{till_time} = substr($params->{till_time}, 0, 5);
+            ($params->{from_date}, $params->{from_time}) = time::split_datetime($run);
+            $params->{till_date} = time::date_part($next);
+            $params->{till_time} = time::time_part($next);
             $params->{date_range_include} = 1;
             $params->{order}     = 'asc';
             $params->{limit}     = 1;

@@ -461,12 +461,12 @@ sub get_events ($$) {
         push @conditions,  'e.id = ?';
     }
 
-    if ((defined $options->{from_date}) && ($options->{from_date} =~ /(\d\d\d\d\-\d\d\-\d\d)/)) {
-        push @bind_values, $1;
+    if (defined(my $date = time::find_date($options->{from_date}))) {
+        push @bind_values, $date;
         push @conditions,  'e.start_date >= ?';
     }
-    if ((defined $options->{till_date}) && ($options->{till_date} =~ /(\d\d\d\d\-\d\d\-\d\d)/)) {
-        push @bind_values, $1;
+    if (defined(my $date = time::find_date($options->{till_date}))) {
+        push @bind_values, $date;
         push @conditions,  'e.start_date <= ?';
     }
     if (defined $options->{location}) {

@@ -7,6 +7,7 @@ use Data::Dumper;
 use HTTP::Request;
 use LWP::UserAgent;
 use config;
+use time();
 use markup;
 use Getopt::Long;
 
@@ -109,20 +110,13 @@ if(defined $output){
     print $html_page;
 }
 
-
 sub load_widgets{
     my $ua  =shift;
     my $base=shift;
     my $urls=shift;
 
     #set current date (or end date if above)
-    my @date=localtime(time());
-    my $year=    $date[5]+1900;
-    my $month=    $date[4]+1;
-    my $day    =    $date[3];
-    $month    ='0'.$month    if (length($month)<2);
-    $day      ='0'.$day    if (length($day)<2);
-    my $date=join('-',($year,$month,$day));
+    my $date = time::time_to_date();
 
     my $project_name=$config->{project};
 
@@ -192,4 +186,3 @@ read HTML document from base_url, insert widgets and save result to output file
   --help            this page
 };
 }
-

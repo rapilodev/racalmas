@@ -10,7 +10,6 @@ use Try::Tiny;
 use Exception::Class qw(ActionError ParamError PermissionError UserError);
 
 use File::stat();
-use Time::localtime();
 use URI::Escape();
 
 use images();

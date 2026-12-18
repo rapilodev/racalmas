@@ -5,7 +5,7 @@ use warnings;
 
 use Data::Dumper;
 use File::Basename;
-use Time::Local();
+use time();
 
 use Apache2::RequestRec ();
 use Apache2::Connection ();
@@ -31,10 +31,10 @@ sub handler {
     }
 
     # use age from file name for public access
-    return $FORBIDDEN unless
-        File::Basename::basename($file) =~ /(\d\d\d\d)\-(\d\d)\-(\d\d) (\d\d)_(\d\d)/;
+    my $recorded = time::file_stamp_to_time(File::Basename::basename($file));
+    return $FORBIDDEN unless defined $recorded;
 
-    my $age =  time() - Time::Local::timelocal(0, $5, $4, $3, $2 - 1, $1);
+    my $age =  time() - $recorded;
     return ($age > 7 * $DAYS) ? $FORBIDDEN : $OK;
 }
 1;

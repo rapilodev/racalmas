@@ -121,16 +121,13 @@ sub setAttributesForCurrentTime ($$;$){
 
     #on new event not from schedule use current time
     if (($event->{start} // '') eq '') {
-        $event->{start} = time::time_to_datetime();
-        if ($event->{start} =~ /(\d\d\d\d\-\d\d\-\d\d \d\d)/) {
-            $event->{start} = $1 . ':00';
-        }
+        $event->{start} = time::start_of_hour(time::time_to_datetime());
     }
     my $duration = $params->{duration} // 0;
     $duration = 0 unless $duration =~ /^\d+$/ && $duration > 0 && $duration <= 24 * 60;
     $event->{duration} = $duration || $serie->{duration} || $serie->{default_duration} || 60;
     $event->{end} = time::add_minutes_to_datetime($event->{start}, $event->{duration});
-    $event->{end} =~ s/(\d\d:\d\d)\:\d\d/$1/;
+    $event->{end} = time::strip_seconds($event->{end});
 
     return $event;
 }

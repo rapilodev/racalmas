@@ -207,7 +207,7 @@ sub check_fields {
     uac::fail($loc, 'error_email_invalid')
         if $entry->{email} ne '' && $entry->{email} !~ /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     for my $k ('start_date', 'end_date') {
-        uac::fail($loc, 'error_date_invalid', $loc->{"label_$k"}) unless $entry->{$k} =~ /^\d{4}-\d\d-\d\d$/;
+        uac::fail($loc, 'error_date_invalid', $loc->{"label_$k"}) unless defined time::is_date($entry->{$k});
     }
     uac::fail($loc, 'error_date_order') if $entry->{end_date} lt $entry->{start_date};
 

@@ -92,11 +92,11 @@ sub save_schedule {
     assert_studio($config, $request, old_schedule($config, $request)->{studio_id}) if $params->{schedule_id};
 
     # Ende der ersten Studiozeit: Uhrzeit am Tag des Beginns, nicht nach dem Beginn -> nächster Tag
-    my $slot = { start => $params->{start}, end => substr($params->{start}, 0, 10) . " $params->{end_time}:00" };
-    $slot->{end} = time::add_days_to_date(substr($params->{start}, 0, 10), 1) . " $params->{end_time}:00"
+    my $slot = { start => $params->{start}, end => time::date_part($params->{start}) . " $params->{end_time}:00" };
+    $slot->{end} = time::add_days_to_date(time::date_part($params->{start}), 1) . " $params->{end_time}:00"
         if $slot->{end} le $slot->{start};
     ParamError->throw(error => 'start date should be before end date')
-        if $params->{end} lt substr($slot->{end}, 0, 10);
+        if $params->{end} lt time::date_part($slot->{end});
 
     my $entry = {
         project_id  => $params->{project_id},
@@ -168,7 +168,7 @@ sub show_schedules {
         # Studio nicht (mehr) im Projekt: Name aus allen Studios, nur anzeigen und löschen
         my $orphan = $studio_by_id{$sid} ? 0 : 1;
         $studio_by_id{$sid} //= studios::get($config, { studio_id => $sid })->[0] // { id => $sid, name => "#$sid" };
-        $schedule->{end_time} = substr($schedule->{end} // '', 11, 5);
+        $schedule->{end_time} = time::time_part($schedule->{end} // '');
         $schedule->{start}    = time::strip_seconds($schedule->{start});
         $schedule->{end}      = $schedule->{end_date};    # Formular: "end" = wiederholen bis
         my $type = $schedule->{period_type} // '';
@@ -212,7 +212,7 @@ sub show_schedules {
     $params->{extend_timeslots} = 1;
 
     # Jahre für die Termine
-    my $year = (localtime)[5] + 1900;
+    my $year = time::current_year();
     $params->{years} = [ map { { year => $_, selected => ($_ == $params->{year} ? 1 : 0) } } ($year - 5 .. $year + 5) ];
 
     $params->{loc} = localization::get($config,
@@ -255,16 +255,13 @@ sub check_params {
     ]);
     $checked->{period_type} = entry::element_of($params->{period_type}, \@PERIOD_TYPES);
 
-    $checked->{year} = (($params->{year} // '') =~ /^(\d\d\d\d)/) ? $1 : (localtime)[5] + 1900;
+    $checked->{year} = time::is_year($params->{year}) // time::current_year();
 
-    if (($params->{start} // '') =~ /(\d\d\d\d\-\d\d\-\d\d)[ T](\d\d\:\d\d)/) {
-        $checked->{start} = "$1 $2:00";
+    if (defined(my $start = time::find_datetime_hm($params->{start}))) {
+        my ($date, $time) = time::split_datetime($start);
+        $checked->{start} = "$date $time:00";
     }
-    if (($params->{end_time} // '') =~ /^([01]\d|2[0-3]):([0-5]\d)/) {
-        $checked->{end_time} = "$1:$2";
-    }
-    if (($params->{end} // '') =~ /(\d\d\d\d\-\d\d\-\d\d)/) {
-        $checked->{end} = $1;
-    }
+    $checked->{end_time} = time::valid_time_hm_prefix($params->{end_time}) if defined time::valid_time_hm_prefix($params->{end_time});
+    $checked->{end} = time::find_date($params->{end}) if defined time::find_date($params->{end});
     return $checked;
 }

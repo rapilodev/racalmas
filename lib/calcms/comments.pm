@@ -516,10 +516,8 @@ sub check_params ($$) {
     my $comment = {};
 
     $comment->{event_start} = '';
-    if ((defined $params->{event_start})
-        && ($params->{event_start} =~ /(\d\d\d\d\-\d\d\-\d\d[T ]\d\d\:\d\d)(\:\d\d)?/))
-    {
-        $comment->{event_start} = $1;
+    if (defined(my $start = time::find_datetime_hm($params->{event_start}))) {
+        $comment->{event_start} = $start;
     }
 
     $comment->{sort_order} = 'desc';

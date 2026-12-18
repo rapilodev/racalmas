@@ -76,7 +76,7 @@ sub save_schedule {
     if ($entry->{period_type} ne 'single') {
         $entry->{end} = $params->{end} if $params->{end};
         ParamError->throw(error => 'start date should be before end date')
-            if $entry->{end} && $entry->{end} le substr($entry->{start}, 0, 10);
+            if $entry->{end} && $entry->{end} le time::date_part($entry->{start});
     }
     if ($entry->{period_type} eq 'days') {
         ParamError->throw(error => 'missing frequency') unless $params->{frequency};
@@ -195,12 +195,11 @@ sub check_params {
     $checked->{title} = substr($checked->{title}, 0, 200) if defined $checked->{title};
     $checked->{type}  = substr($checked->{type}, 0, 32)   if defined $checked->{type};
 
-    if (($params->{start} // '') =~ /(\d\d\d\d\-\d\d\-\d\d)[ T](\d\d\:\d\d)/) {
-        $checked->{start} = "$1 $2:00";
+    if (defined(my $start = time::find_datetime_hm($params->{start}))) {
+        my ($date, $time) = time::split_datetime($start);
+        $checked->{start} = "$date $time:00";
     }
-    if (($params->{end} // '') =~ /(\d\d\d\d\-\d\d\-\d\d)/) {
-        $checked->{end} = $1;
-    }
+    $checked->{end} = time::find_date($params->{end}) if defined time::find_date($params->{end});
 
     $checked->{template} = template::check($config, $params->{template}, 'edit-work-time');
     return $checked;

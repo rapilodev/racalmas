@@ -149,8 +149,8 @@ sub show_event {
             $duration->{selected} = 1 if ($event->{duration} eq $duration->{value});
         }
     }
-    $event->{start} =~ s/(\d\d:\d\d)\:\d\d/$1/;
-    $event->{end} =~ s/(\d\d:\d\d)\:\d\d/$1/;
+    $event->{start} = time::strip_seconds($event->{start});
+    $event->{end}   = time::strip_seconds($event->{end});
 
     if ((defined $params->{set_image}) and ($params->{set_image} ne ($event->{image} // ''))) {
         $event->{image}          = $params->{set_image};
@@ -340,8 +340,8 @@ sub get_json {
 
     $event->{rerun} = 1 if ($event->{rerun} // '') =~ /[a-z]/;
     $event->{series_id} = $src->{series_id};
-    $event->{start} =~ s/(\d\d:\d\d)\:\d\d/$1/;
-    $event->{end} =~ s/(\d\d:\d\d)\:\d\d/$1/;
+    $event->{start} = time::strip_seconds($event->{start});
+    $event->{end}   = time::strip_seconds($event->{end});
 
     # get event series
     my $series = series::get($config, {%$src{qw(project_id studio_id series_id)}});
@@ -685,8 +685,8 @@ sub download {
 
     my $event = get_download_event($config, $request);
     my $datetime = $event->{start_datetime};
-    if ($datetime =~ /(\d\d\d\d\-\d\d\-\d\d)[ T](\d\d)\:(\d\d)/) {
-        $datetime = $1 . '\ ' . $2 . '_' . $3;
+    if (defined(my $stamp = time::datetime_to_file_stamp($datetime))) {
+        ($datetime = $stamp) =~ s/ /\\ /;    # Leerzeichen fuer glob schuetzen
     } else {
         print STDERR "broadcast.cgi::download no valid datetime found $datetime\n";
         return;
@@ -720,8 +720,8 @@ sub download_audio {
 
     my $event = get_download_event($config, $request);
     my $datetime = $event->{start_datetime};
-    if ($datetime =~ /(\d\d\d\d\-\d\d\-\d\d)[ T](\d\d)\:(\d\d)/) {
-        $datetime = $1 . '\ ' . $2 . '_' . $3;
+    if (defined(my $stamp = time::datetime_to_file_stamp($datetime))) {
+        ($datetime = $stamp) =~ s/ /\\ /;    # Leerzeichen fuer glob schuetzen
     } else {
         print STDERR "broadcast.cgi::download no valid datetime found $datetime\n";
         return;
@@ -751,7 +751,7 @@ sub check_params {
     # Zeitraum der Liste: from_date/from_time, till_date/till_time (frueher from/till als "Datum Uhrzeit")
     for my $old ('from', 'till') {
         my $value = delete $params->{$old} // next;
-        my ($date, $time) = split /[ T]/, $value;
+        my ($date, $time) = time::split_datetime($value);
         $params->{"${old}_date"} //= $date;
         $params->{"${old}_time"} //= $time;
     }
@@ -780,15 +780,16 @@ sub check_params {
     ]);
 
     # Startzeitpunkt, intern weiter start_date ("YYYY-MM-DD HH:MM:00")
-    $checked->{start_date} = "$1 $2:00"
-        if ($params->{start} // '') =~ /^(\d\d\d\d\-\d\d\-\d\d)[ T](\d\d\:\d\d)/;
+    if (my ($date, $time) = time::datetime_hm_prefix($params->{start})) {
+        $checked->{start_date} = "$date $time:00";
+    }
 
     # Zeitraum der Liste
     for my $attr ('from_date', 'till_date') {
-        ($checked->{$attr}) = ($params->{$attr} // '') =~ /^(\d{4}-\d\d-\d\d)$/;
+        $checked->{$attr} = time::is_date($params->{$attr});
     }
     for my $attr ('from_time', 'till_time') {
-        ($checked->{$attr}) = ($params->{$attr} // '') =~ /^(\d\d:\d\d)/;
+        $checked->{$attr} = time::time_hm_prefix($params->{$attr});
     }
 
     $checked->{action} = entry::element_of($params->{action},

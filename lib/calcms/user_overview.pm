@@ -162,8 +162,8 @@ sub plans_ending($$$) {
     my $last = schedule_extension::end_dates($ctx->{config}, $kind,
         { project_id => $ctx->{project_id}, studios => [ $ctx->{studio_id} ] }, 1)->[0];
     return undef unless $last && defined $last->{end};
-    my $end   = substr($last->{end}, 0, 10);
-    my $today = substr($ctx->{now}, 0, 10);
+    my $end   = time::date_part($last->{end});
+    my $today = time::date_part($ctx->{now});
     return undef if $end ge time::add_days_to_date($today, $days);
     my $left = time::days_between(time::date_to_array($today), time::date_to_array($end));
     return {

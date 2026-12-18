@@ -190,7 +190,7 @@ sub show_schedule {
         $schedule->{ 'period_type_' . $schedule->{period_type} } = 1;
         # Filter "Zukünftige" / "Vergangene" (js/schedule-tools.js): letzter Tag des Plans
         $schedule->{filter_end} = $schedule->{period_type} eq 'single'
-            ? substr($schedule->{start} // '', 0, 10) : ($schedule->{end} // '');
+            ? time::date_part($schedule->{start} // '') : ($schedule->{end} // '');
     }
     $params->{schedule}       = $schedules;
     $params->{count_schedule} = scalar @$schedules;
@@ -293,13 +293,12 @@ sub check_params {
         'source_project_id', 'source_studio_id', 'source_series_id', 'source_max_days', 'next_days', 'force'
     ]);
     # Auswahl im Abgleich: "schedule_id@YYYY-MM-DD HH:MM:SS", durch Komma getrennt
-    $checked->{keys} = join ',', grep { /^\d+\@\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/ } split /,/, $params->{keys} // '';
+    $checked->{keys} = join ',', grep { /^\d+\@(.*)$/ && defined time::is_datetime($1) } split /,/, $params->{keys} // '';
     $checked->{period_type} = entry::element_of($params->{period_type}, [ 'single', 'days', 'week_of_month' ]);
-    if (($params->{start} // '') =~ /(\d\d\d\d\-\d\d\-\d\d[ T]\d\d\:\d\d)/) {
-        ($checked->{start} = "$1:00") =~ s/T/ /;
+    if (defined(my $start = time::find_datetime_hm($params->{start}))) {
+        my ($date, $time) = time::split_datetime($start);
+        $checked->{start} = "$date $time:00";
     }
-    if (($params->{end} // '') =~ /(\d\d\d\d\-\d\d\-\d\d)/) {
-        $checked->{end} = $1;
-    }
+    $checked->{end} = time::find_date($params->{end}) if defined time::find_date($params->{end});
     return $checked;
 }
