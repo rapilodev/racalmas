@@ -109,7 +109,7 @@ sub proposal {
     my ($config, $request, $loc, $event, $recipients) = @_;
     my $me    = uac::get_user($config, $request->{user});
     my $names = join(' ' . localization::text($loc, 'mail_and') . ' ', map { first_name($_->{name}) } @$recipients);
-    my $date  = time::date_format($config, $event->{start_date} // time::date_part($event->{start}),
+    my $date  = time::date_format($config, $event->{start_date} // $event->{start},
         user_settings::get_language($config, $request->{user}));
     my $time  = time::time_part($event->{start});
     my $url   = ($event->{source_base_url} // '') . ($event->{widget_render_url} // '')

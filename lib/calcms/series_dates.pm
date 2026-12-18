@@ -396,37 +396,8 @@ sub get_week_of_month_dates ($$$$$$$) {
     return undef if $frequency eq '';
     return undef if $frequency == 0;
 
-    my $start_dates = time::get_nth_weekday_in_month($start, $end, $week, $weekday);
-
-    if ((defined $nextDay) && ($nextDay > 0)) {
-        for (my $i = 0 ; $i < @$start_dates ; $i++) {
-            $start_dates->[$i] = time::add_hours_to_datetime($start_dates->[$i], 24);
-        }
-    }
-
-    my $results = [];
-
-    my $c = -1;
-    for my $start_datetime (@$start_dates) {
-        $c++;
-        my @start = @{ time::datetime_to_array($start_datetime) };
-        next unless @start >= 6;
-        next if ($c % $frequency) != 0;
-
-        my @end_datetime = time::add_dhms_ymdhms(
-            $start[0], $start[1], $start[2],    # start date
-            $start[3], $start[4], $start[5],    # start time
-            0, 0, $duration, 0                  # delta days, hours, minutes, seconds
-        );
-        my $end_datetime = time::array_to_datetime(\@end_datetime);
-
-        push @$results,
-          {
-            start => $start_datetime,
-            end   => $end_datetime
-          };
-    }
-    return $results;
+    # Dauer in Minuten, ganzzahlig wie bisher
+    return time::nth_weekday_dates($start, $end, $week, $weekday, $frequency, $nextDay, int($duration) * 60);
 }
 
 #add duration to a single date
@@ -438,51 +409,15 @@ sub get_dates($$$$) {
     my ($start_datetime, $end_date, $duration, $frequency) = @_;
     # in minutes, in days
 
-    my @start = @{ time::datetime_to_array($start_datetime) };
-    return unless @start >= 6;
-    my @start_date = ($start[0], $start[1], $start[2]);
-    my $start_time = sprintf('%02d:%02d:%02d', $start[3], $start[4], $start[5]);
-
-    #return on single date
-    my $date = {};
-    $date->{start} = sprintf("%04d-%02d-%02d", @start_date) . ' ' . $start_time;
     return undef if $duration eq '';
-
     return undef if ($frequency eq '') || ($end_date eq '');
 
-    #continue on recurring date
-    my @end = @{ time::datetime_to_array($end_date) };
-    return unless scalar @end >= 3;
-    my @end_date = ($end[0], $end[1], $end[2]);
-
     my $today = time::time_to_date();
-    my ($year, $month, $day) = time::split_date($today);
+    return [] if $end_date lt $today;
+    return [] if $frequency < 1;
 
-    my $dates = [];
-    return $dates if $end_date lt $today;
-    return $dates if $frequency < 1;
-
-    my $j = time::delta_days_ymd(@start_date, @end_date);
-    my $c = 0;
-    for (my $i = 0 ; $i <= $j ; $i += $frequency) {
-        my @date = time::add_days_ymd($start[0], $start[1], $start[2], $i);
-        my $date = {};
-        $date->{start} = sprintf("%04d-%02d-%02d", @date) . ' ' . $start_time;
-
-        #if($date->{start} gt $today){
-        my @end_datetime = time::add_dhms_ymdhms(
-            $date[0],  $date[1],  $date[2],     # start date
-            $start[3], $start[4], $start[5],    # start time
-            0, 0, $duration, 0                  # delta days, hours, minutes, seconds
-        );
-        $date->{end} = time::array_to_datetime(\@end_datetime);
-        push @$dates, $date;
-
-        #}
-        last if ($c > 10000);
-        $c++;
-    }
-    return $dates;
+    # wie bisher höchstens 10002 Termine
+    return time::interval_dates($start_datetime, $end_date, $duration, $frequency, 10002);
 }
 
 #remove all series_dates for studio_id and series_id

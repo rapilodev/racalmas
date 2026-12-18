@@ -555,9 +555,8 @@ sub getDateQueryConditions ($$$) {
     }
 
     # given date
-    my $start = time::datetime_cond($date . 'T00:00:00');
+    my $start = time::day_start_plus_hours($date, $day_starting_hour);
     if ($start ne '') {
-        $start = time::add_hours_to_datetime($start, $day_starting_hour);
         my $end = time::add_hours_to_datetime($start, 24);
         if ($date_range_include eq '1') {
             push @$date_conds,  ' end > ? ';
@@ -595,8 +594,7 @@ sub getDateQueryConditions ($$$) {
 
     # after start of daily broadcast
     if ($from_date ne '' && $from_time eq '') {
-        my $start = time::datetime_cond($from_date . 'T00:00:00');
-        $start = time::add_hours_to_datetime($start, $day_starting_hour);
+        my $start = time::day_start_plus_hours($from_date, $day_starting_hour);
         if ($date_range_include eq '1') {
             ## end is after start
             push @$date_conds,  ' (end >= ?)';
@@ -620,8 +618,7 @@ sub getDateQueryConditions ($$$) {
 
     # before end of daily broadcast
     if ($till_date ne '' && $till_time eq '') {
-        my $end = time::datetime_cond($till_date . 'T00:00:00');
-        $end = time::add_hours_to_datetime($end, $day_starting_hour);
+        my $end = time::day_start_plus_hours($till_date, $day_starting_hour);
         if ($date_range_include eq '1') {
             ## start is before end
             push @$date_conds,  ' (start <= ?)';
@@ -1135,11 +1132,8 @@ sub get_by_date_range ($$$$$) {
 
     my $day_starting_hour = $config->{date}->{day_starting_hour};
 
-    my $start = time::datetime_cond($start_date . 'T00:00:00');
-    $start = time::add_hours_to_datetime($start, $day_starting_hour);
-
-    my $end = time::datetime_cond($end_date . 'T00:00:00');
-    $end = time::add_hours_to_datetime($end, $day_starting_hour);
+    my $start = time::day_start_plus_hours($start_date, $day_starting_hour);
+    my $end   = time::day_start_plus_hours($end_date,   $day_starting_hour);
 
     my $conditions = [];
     push @$conditions, 'published = 1';

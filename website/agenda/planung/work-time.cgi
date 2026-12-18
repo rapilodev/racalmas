@@ -195,9 +195,8 @@ sub check_params {
     $checked->{title} = substr($checked->{title}, 0, 200) if defined $checked->{title};
     $checked->{type}  = substr($checked->{type}, 0, 32)   if defined $checked->{type};
 
-    if (defined(my $start = time::find_datetime_hm($params->{start}))) {
-        my ($date, $time) = time::split_datetime($start);
-        $checked->{start} = "$date $time:00";
+    if (defined(my $start = time::find_datetime_minute($params->{start}))) {
+        $checked->{start} = $start;
     }
     $checked->{end} = time::find_date($params->{end}) if defined time::find_date($params->{end});
 

@@ -257,9 +257,8 @@ sub check_params {
 
     $checked->{year} = time::is_year($params->{year}) // time::current_year();
 
-    if (defined(my $start = time::find_datetime_hm($params->{start}))) {
-        my ($date, $time) = time::split_datetime($start);
-        $checked->{start} = "$date $time:00";
+    if (defined(my $start = time::find_datetime_minute($params->{start}))) {
+        $checked->{start} = $start;
     }
     $checked->{end_time} = time::valid_time_hm_prefix($params->{end_time}) if defined time::valid_time_hm_prefix($params->{end_time});
     $checked->{end} = time::find_date($params->{end}) if defined time::find_date($params->{end});

@@ -281,34 +281,8 @@ sub get_week_of_month_dates ($$$$$$$$) {
     return undef if $frequency eq '';
     return undef if $frequency == 0;
 
-    my $start_dates = time::get_nth_weekday_in_month($start, $end_date, $week, $weekday);
-
-    if (defined $nextDay && $nextDay > 0) {
-        for (my $i = 0; $i < @$start_dates; $i++) {
-            $start_dates->[$i] = time::add_hours_to_datetime($start_dates->[$i], 24);
-        }
-    }
-
-    my $results = [];
-    my $duration = time::get_duration_sec($start, $end, $timezone);
-    my $c = -1;
-    for my $start_datetime (@$start_dates) {
-        $c++;
-        my @start = @{ time::datetime_to_array($start_datetime) };
-        next unless @start >= 6;
-        next if ($c % $frequency) != 0;
-        my @end_datetime = time::add_dhms_ymdhms(
-            $start[0], $start[1], $start[2],    # start date
-            $start[3], $start[4], $start[5],    # start time
-            0, 0, 0, $duration                  # delta days, hours, minutes, seconds
-        );
-        my $end_datetime = time::array_to_datetime(\@end_datetime);
-        push @$results, {
-            start => $start_datetime,
-            end   => $end_datetime
-        };
-    }
-    return $results;
+    return time::nth_weekday_dates($start, $end_date, $week, $weekday, $frequency, $nextDay,
+        time::get_duration_sec($start, $end, $timezone));
 }
 
 #remove all studio_timeslot_dates for studio_id and schedule_id
@@ -416,8 +390,7 @@ sub getMergedDays {
     # set start to next day at 00:00
     my $start = undef;
     if (defined(my $date = time::find_date($condition->{start}))) {
-        $start = $date . ' 00:00';
-        $start = time::add_days_to_datetime($start, 1);
+        $start = time::add_days_to_datetime($date . ' 00:00', 1);
         push @bind_values, $start;
     }
 

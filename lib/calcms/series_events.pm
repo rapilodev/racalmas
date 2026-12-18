@@ -478,8 +478,8 @@ sub add_event_dates($$$) {
 
     #set program days
     my $day_start = $config->{date}->{day_starting_hour};
-    $event->{start_date} = time::date_cond(time::add_hours_to_datetime($event->{start}, -$day_start));
-    $event->{end_date}   = time::date_cond(time::add_hours_to_datetime($event->{end},   -$day_start));
+    $event->{start_date} = time::date_hours_before($event->{start}, $day_start);
+    $event->{end_date}   = time::date_hours_before($event->{end},   $day_start);
     return $event;
 }
 

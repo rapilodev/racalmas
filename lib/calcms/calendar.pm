@@ -85,8 +85,7 @@ sub get($$) {
     my $start_date = '';
     my $end_date   = '';
     if (my ($year, $month) = time::find_month($date)) {
-        $start_date = "$year-$month-01";
-        $end_date = "$year-$month-" . time::days_in_month($year, $month);
+        ($start_date, $end_date) = time::month_range($year, $month);
     } else {
         $start_date = $params->{start_date};
         $end_date   = $params->{end_date};
@@ -272,14 +271,8 @@ sub render($$$) {
 sub get_calendar_weeks($$$) {
     my ($config, $start, $end) = @_;
 
-    $start = time::date_to_array($start);
-    $end   = time::date_to_array($end);
-
-    my $start_year = int($start->[0]);
-    my $end_year   = int($end->[0]);
-
-    my $start_month = int($start->[1]);
-    my $end_month   = int($end->[1]);
+    my ($start_year, $start_month) = map { int } time::split_date($start);
+    my ($end_year,   $end_month)   = map { int } time::split_date($end);
 
     my $years = {};
     for my $year ($start_year .. $end_year) {
@@ -298,7 +291,7 @@ sub get_calendar_weeks($$$) {
 sub getWeeksOfMonth($$) {
     my ($thisYear, $thisMonth) = @_;
 
-    my $thisDay   = 1;
+    my $thisDay = 1;
 
     # get weekday of 1st of month
     my $thisMonthWeekday = time::day_of_week_ymd($thisYear, $thisMonth, 1);
@@ -397,7 +390,7 @@ sub check_params($$) {
     my $open_end = 0;
     if ((defined $params->{'open_end'}) && ($params->{'open_end'} =~ /(\d+)/)) {
         $open_end = $1;
-        $end_date = time::add_days_to_datetime(time::time_to_datetime(), 365);
+        $end_date = time::datetime_in_days(365);
     }
 
     my $month_only = $params->{month_only} || '';

@@ -20,20 +20,19 @@ use Scalar::Util qw(blessed);
 use config();
 
 our @EXPORT_OK = qw(
-  format_datetime format_time
-  date_format time_format
-  datetime_to_time time_to_datetime time_to_date
-  datetime_to_date
-  add_days_to_datetime add_hours_to_datetime add_minutes_to_datetime
-  add_days_to_date
-  datetime_to_array date_to_array array_to_date array_to_datetime array_to_time array_to_time_hm
-  date_cond time_cond check_date check_time check_datetime check_year_month
-  datetime_to_rfc822 datetime_to_epoch epoch_to_utc_datetime datetime_to_utc_datetime datetime_to_ics
-  parse_duration get_duration_sec get_duration_min
-  durations weekday_index weekday_names weekday_names_short month_names month_names_short
-  add_days_ymd add_months_ymd add_dhms_ymdhms delta_days_ymd days_in_month day_of_week_ymd week_of_year_ymd monday_of_week
-  split_date time_hm_parts today_in_zone normalize_date month_start month_end week_start add_months_to_date
-  format_datetime_parts
+  get_locale durations weekday_names weekday_names_short month_names_short datetime_to_time
+  datetime_to_rfc822 datetime_to_epoch datetime_to_rfc5545 datetime_to_rfc3339 datetime_to_utc_datetime
+  add_hours_to_datetime add_minutes_to_datetime add_days_to_datetime add_days_to_date time_to_datetime
+  time_to_date datetime_to_array datetime_to_date array_to_datetime array_to_date array_to_time_hm
+  days_between strip_seconds single_date parse_duration get_duration_min get_duration_sec date_to_array
+  date_cond time_cond datetime_cond check_date check_time check_datetime date_time_format date_format
+  time_format get_event_date find_date date_prefix find_datetime_hm split_datetime date_part time_part
+  is_date is_valid_date is_month find_month is_year current_year is_datetime is_datetime_hm is_time_hm
+  datetime_hm_prefix valid_time_hm_prefix time_hm_prefix start_of_hour datetime_to_file_stamp
+  file_stamp_to_time add_days_ymd add_months_ymd add_dhms_ymdhms delta_days_ymd days_in_month day_of_week_ymd
+  week_of_year_ymd monday_of_week split_date time_hm_parts today_in_zone normalize_date month_start month_end
+  week_start add_months_to_date format_datetime_parts find_datetime_minute datetime_in_days days_until
+  date_hours_before day_start_plus_hours month_range interval_dates nth_weekday_dates
 );
 
 my $NAMES = {
@@ -116,7 +115,7 @@ sub weekday_names_short(;$) {
     return $NAMES->{$language}->{weekdays_abbr};
 }
 
-sub month_names(;$) {
+sub _month_names(;$) {
     my ($language) = @_;
     $language ||= 'en';
     return $NAMES->{$language}->{months};
@@ -128,14 +127,14 @@ sub month_names_short(;$) {
     return $NAMES->{$language}->{months_abbr};
 }
 
-sub weekday_index(;$) {
+sub _weekday_index(;$) {
     my ($weekday) = @_;
     $weekday //= '';
     return $WEEKDAY_INDEX->{$weekday};
 }
 
 # map starting with monday=1
-sub weekdays {
+sub _weekdays {
     return {
         1    => 1,
         2    => 2,
@@ -156,33 +155,6 @@ sub weekdays {
         'Su' => 7,
         'So' => 7
     };
-}
-
-#deprecated, for wordpress sync
-sub format_datetime(;$) {
-    my ($datetime) = @_;
-    return $datetime if ($datetime eq '');
-    return add_hours_to_datetime($datetime, 0);
-}
-
-#deprecated
-sub format_time($) {
-    my $t = $_[0];
-
-    my $year  = $t->[5] + 1900;
-    my $month = $t->[4] + 1;
-    $month = '0' . $month if (length($month) == 1);
-
-    my $day = $t->[3];
-    $day = '0' . $day if (length($day) == 1);
-
-    my $hour = $t->[2];
-    $hour = '0' . $hour if (length($hour) == 1);
-
-    my $minute = $t->[1];
-    $minute = '0' . $minute if (length($minute) == 1);
-
-    return [ $day, $month, $year, $hour, $minute ];
 }
 
 # convert datetime to unix time
@@ -219,7 +191,7 @@ sub datetime_to_epoch($$) {
 }
 
 # get full utc datetime including timezone offset
-sub epoch_to_utc_datetime($) {
+sub _epoch_to_utc_datetime($) {
     my ($epoch) = @_;
     return undef unless defined $epoch;
     my @t = gmtime($epoch);
@@ -252,7 +224,7 @@ sub datetime_to_rfc3339($$) {
 sub datetime_to_utc_datetime($$) {
     my ($datetime, $timezone) = @_;
     my $dt = datetime_to_epoch($datetime, $timezone);
-    return epoch_to_utc_datetime($dt);
+    return _epoch_to_utc_datetime($dt);
 }
 
 #add hours to datetime string
@@ -350,7 +322,7 @@ sub array_to_date {
     return sprintf("%04d-%02d-%02d", $date, $month, $day);
 }
 
-sub array_to_time {
+sub _array_to_time {
     my ($date, $minute, $second) = @_;
     if (ref($date) eq 'ARRAY') {
         return sprintf("%02d:%02d:%02d", $date->[3], $date->[4], $date->[5]);
@@ -374,17 +346,6 @@ sub days_between($$) {
     my ($today, $date) = @_;
     my $delta_days = eval { Date::Calc::Delta_Days($today->[0], $today->[1], $today->[2], $date->[0], $date->[1], $date->[2]) };
     return $delta_days;
-}
-
-sub day_of_year($) {
-    my ($datetime) = @_;
-    if ($datetime =~ /(\d\d\d\d)\-(\d+)\-(\d+)/) {
-        my $year  = $1;
-        my $month = $2;
-        my $day   = $3;
-        return Date::Calc::Day_of_Year($year, $month, $day);
-    }
-    return undef;
 }
 
 # get duration in seconds
@@ -580,13 +541,6 @@ sub time_format($) {
     return $datetime;
 }
 
-#get weekday from (yyyy,mm,dd)
-sub weekday($$$) {
-    my ($year, $month, $day) = @_;
-    my $time = Time::Local::timelocal(0, 0, 0, $day, $month - 1, $year);
-    return (localtime($time))[6];
-}
-
 #get current date, related to starting day_starting_hour
 #TODO: remove config dependency
 sub get_event_date($) {
@@ -636,7 +590,7 @@ sub _datetime(;$$) {
 }
 
 #get list of nth weekday in month from start to end
-sub get_nth_weekday_in_month(;$$$$) {
+sub _get_nth_weekday_in_month(;$$$$) {
     my ($start, $end, $nth, $weekday) = @_;
     #datetime, datetime, every nth week of month, weekday [1..7,'Mo'-'Su','Mo'-'Fr']
 
@@ -645,7 +599,7 @@ sub get_nth_weekday_in_month(;$$$$) {
     return [] unless defined $nth;
     return [] unless defined $weekday;
 
-    my $weekdays = time::weekdays();
+    my $weekdays = _weekdays();
     return [] unless defined $weekdays->{$weekday};
     $weekday = $weekdays->{$weekday};
 
@@ -917,6 +871,91 @@ sub format_datetime_parts {
     my ($datetime, $timezone, $locale) = @_;
     require Datetime::Hash;    # externes Modul, nur für Sendungsdaten gebraucht (wie bisher über events.pm)
     return Datetime::Hash::format_datetime_cached($datetime, $timezone, $locale);
+}
+
+# ============ Funktionen für einzelne Anwendungsfälle ============
+# Aufrufer außerhalb von time.pm nutzen je Fall eine dieser Funktionen, statt mehrere time-Funktionen zu kombinieren.
+
+# erster Zeitpunkt "YYYY-MM-DD HH:MM" im Text als "YYYY-MM-DD HH:MM:00" (Trenner Leerzeichen oder T), sonst undef
+sub find_datetime_minute {
+    my ($s) = @_;
+    my $found = find_datetime_hm($s) // return undef;
+    my ($date, $time) = split_datetime($found);
+    return "$date $time:00";
+}
+
+# Datum und Uhrzeit in n Tagen (Kalendertage, gleiche Uhrzeit)
+sub datetime_in_days {
+    my ($days) = @_;
+    return add_days_to_datetime(time_to_datetime(), $days);
+}
+
+# Tage von heute bis zum Datum eines Zeitpunkts (negativ: vorbei); undef, wenn nicht lesbar
+sub days_until {
+    my ($datetime) = @_;
+    return days_between(datetime_to_array(time_to_datetime()), datetime_to_array($datetime));
+}
+
+# Datum des Zeitpunkts minus n echte Stunden ('' wenn nicht lesbar)
+sub date_hours_before {
+    my ($datetime, $hours) = @_;
+    return date_cond(add_hours_to_datetime($datetime, -$hours));
+}
+
+# Beginn eines Tages + n echte Stunden: "YYYY-MM-DD HH:MM:SS"; '' wenn das Datum nicht lesbar ist
+sub day_start_plus_hours {
+    my ($date, $hours) = @_;
+    my $start = datetime_cond($date . 'T00:00:00');
+    return '' if $start eq '';
+    return add_hours_to_datetime($start, $hours);
+}
+
+# Monat als Zeitraum: (erster Tag, letzter Tag)
+sub month_range {
+    my ($year, $month) = @_;
+    return (datetime_to_date("$year-$month-01"), datetime_to_date("$year-$month-" . days_in_month($year, $month)));
+}
+
+# Termine alle n Tage ab Beginn bis einschließlich Enddatum, je mit Dauer in Minuten (auf der Uhr):
+# [ { start, end } ], höchstens $limit; undef, wenn Beginn oder Ende nicht lesbar sind
+sub interval_dates {
+    my ($start_datetime, $end_date, $duration, $frequency, $limit) = @_;
+    my $start = datetime_to_array($start_datetime) or return undef;
+    my $end   = datetime_to_array($end_date)       or return undef;
+    my $start_time = sprintf('%02d:%02d:%02d', @$start[ 3 .. 5 ]);
+
+    my $j = delta_days_ymd(@$start[ 0 .. 2 ], @$end[ 0 .. 2 ]);
+    my $dates = [];
+    for (my $i = 0 ; $i <= $j && @$dates < $limit ; $i += $frequency) {
+        my @date = add_days_ymd(@$start[ 0 .. 2 ], $i);
+        push @$dates, {
+            start => sprintf("%04d-%02d-%02d", @date) . ' ' . $start_time,
+            end   => array_to_datetime([ add_dhms_ymdhms(@date, @$start[ 3 .. 5 ], 0, 0, $duration, 0) ]),
+        };
+    }
+    return $dates;
+}
+
+# Termine am n-ten Wochentag im Monat ab Beginn bis Ende (Date::Manip), jeden frequency-ten; next_day: 24 echte
+# Stunden später; Ende nach Dauer in Sekunden (auf der Uhr): [ { start, end } ]
+sub nth_weekday_dates {
+    my ($start, $end, $week, $weekday, $frequency, $next_day, $duration) = @_;
+    my $start_dates = _get_nth_weekday_in_month($start, $end, $week, $weekday);
+    if (defined $next_day && $next_day > 0) {
+        $_ = add_hours_to_datetime($_, 24) for @$start_dates;
+    }
+    my $results = [];
+    my $c       = -1;
+    for my $start_datetime (@$start_dates) {
+        $c++;
+        my $array = datetime_to_array($start_datetime) or next;
+        next if ($c % $frequency) != 0;
+        push @$results, {
+            start => $start_datetime,
+            end   => array_to_datetime([ add_dhms_ymdhms(@$array, 0, 0, 0, $duration) ]),
+        };
+    }
+    return $results;
 }
 
 #do not delete last line!

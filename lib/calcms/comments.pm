@@ -557,9 +557,7 @@ sub check_params ($$) {
 
     my $delta_days = 1;
     if ($comment->{event_start} ne '') {
-        my $today = time::datetime_to_array(time::time_to_datetime());
-        my $date  = time::datetime_to_array($comment->{event_start});
-        $delta_days = time::days_between($today, $date);
+        $delta_days = time::days_until($comment->{event_start});
     }
     if (($delta_days > $config->{permissions}->{no_new_comments_before})
         || ($delta_days < -1 * $config->{permissions}->{no_new_comments_after}))

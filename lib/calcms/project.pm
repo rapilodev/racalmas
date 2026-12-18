@@ -420,8 +420,6 @@ sub get_months ($$;$) {
 
     my $start = $project->{start_date};
     my $end   = $project->{end_date};
-
-    # Start und Ende als Zahlen, Tag auf den Monat begrenzt
     my ($start_year, $start_month, $start_day) = map { 0 + $_ } time::split_date($start);
     my ($end_year,   $end_month,   $end_day)   = map { 0 + $_ } time::split_date($end);
     $start_day = 1 if $start_day < 1;
@@ -434,21 +432,18 @@ sub get_months ($$;$) {
     for my $year ($start_year .. $end_year) {
         my $m1 = $year == $start_year ? $start_month : 1;
         my $m2 = $year == $end_year   ? $end_month   : 12;
-
         for my $month ($m1 .. $m2) {
-            # Starttag nur im ersten, Endtag nur im letzten Monat des Projekts
             my $d1 = ($year == $start_year && $month == $start_month) ? $start_day : 1;
             my $d2 = ($year == $end_year && $month == $end_month) ? $end_day : time::days_in_month($year, $month);
-            push @months,
-              {
-                start      => time::array_to_date($year, $month, $d1),
-                end        => time::array_to_date($year, $month, $d2),
+            push @months, {
                 year       => $year,
                 month      => $month,
+                start      => time::array_to_date($year, $month, $d1),
+                end        => time::array_to_date($year, $month, $d2),
                 month_name => $monthNamesShort->[ $month - 1 ],
                 title      => $project->{title},
                 user       => $ENV{REMOTE_USER}
-              };
+            };
         }
     }
     @months = reverse @months;

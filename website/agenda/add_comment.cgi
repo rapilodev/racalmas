@@ -192,9 +192,7 @@ sub check_params {
     log::error($config, 'missing ip') if $comment->{ip} eq '';
     $comment->{ip} = Digest::MD5::md5_base64($comment->{ip});
 
-    my $today      = time::datetime_to_array(time::time_to_datetime());
-    my $date       = time::datetime_to_array($comment->{event_start});
-    my $delta_days = time::days_between($today, $date);
+    my $delta_days = time::days_until($comment->{event_start});
 
     log::error($config, 'add_comment.cgi: no comments allowed, yet')
       if $delta_days > $config->{permissions}->{no_new_comments_before};

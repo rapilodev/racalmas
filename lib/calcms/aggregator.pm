@@ -148,13 +148,10 @@ sub check_params($$) {
 
     if (defined $params->{month}){
         if ($params->{month} eq 'this') { # TODO:CURRENT
-            my ($y, $m) = time::find_month(time::time_to_date());
-            $params->{from_date} = time::datetime_to_date("$y-$m-01");
-            $params->{till_date} = time::datetime_to_date("$y-$m-".time::days_in_month($y,$m));
+            ($params->{from_date}, $params->{till_date}) = time::month_range(time::find_month(time::time_to_date()));
         } elsif (my ($y, $m) = time::is_month($params->{month})) {
             if ($m) {
-                $params->{from_date} = time::datetime_to_date("$y-$m-01");
-                $params->{till_date} = time::datetime_to_date("$y-$m-".time::days_in_month($y,$m));
+                ($params->{from_date}, $params->{till_date}) = time::month_range($y, $m);
             }
         }
     }

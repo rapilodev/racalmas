@@ -244,11 +244,10 @@ sub takeover_context {
     series_entry($config, $params);
     my $days = $params->{next_days} || 14;
     ParamError->throw(error => 'days must be between 1 and 92') if $days < 1 || $days > 92;
-    my $now = time::time_to_datetime();
     return {
         uac::set($params, 'project_id', 'studio_id', 'series_id'),
-        from => $now,
-        till => time::add_days_to_datetime($now, $days),
+        from => time::time_to_datetime(),
+        till => time::datetime_in_days($days),
     };
 }
 
@@ -295,9 +294,8 @@ sub check_params {
     # Auswahl im Abgleich: "schedule_id@YYYY-MM-DD HH:MM:SS", durch Komma getrennt
     $checked->{keys} = join ',', grep { /^\d+\@(.*)$/ && defined time::is_datetime($1) } split /,/, $params->{keys} // '';
     $checked->{period_type} = entry::element_of($params->{period_type}, [ 'single', 'days', 'week_of_month' ]);
-    if (defined(my $start = time::find_datetime_hm($params->{start}))) {
-        my ($date, $time) = time::split_datetime($start);
-        $checked->{start} = "$date $time:00";
+    if (defined(my $start = time::find_datetime_minute($params->{start}))) {
+        $checked->{start} = $start;
     }
     $checked->{end} = time::find_date($params->{end}) if defined time::find_date($params->{end});
     return $checked;

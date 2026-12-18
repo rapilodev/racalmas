@@ -437,15 +437,8 @@ sub delete($$$) {
 sub get_end ($$) {
     my ($start, $duration) = @_;
     # calculate end from start + duration
-    my @start = @{ time::datetime_to_array($start) };
-    next unless @start >= 6;
-
-    my @end_datetime = time::add_dhms_ymdhms(
-        $start[0], $start[1], $start[2],    # start date
-        $start[3], $start[4], $start[5],    # start time
-        0, 0, 0, int($duration)             # delta days, hours, minutes, seconds
-    );
-    return time::array_to_datetime(\@end_datetime);
+    my $array = time::datetime_to_array($start) or return undef;
+    return time::array_to_datetime([ time::add_dhms_ymdhms(@$array, 0, 0, 0, int($duration)) ]);
 }
 
 #do not delete last line!
