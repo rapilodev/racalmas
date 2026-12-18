@@ -1,7 +1,6 @@
 if (window.namespace_edit_event_js) throw "stop"; window.namespace_edit_event_js = true;
 "use strict";
 
-
 function updateCalendarLink() {
     var link=$('a#menu_calendar');
     var url=link.attr('href');
@@ -15,11 +14,9 @@ function updateCalendarLink() {
 function onDateModified() {
     var end = addMinutes($('#start_date').val(), $('#duration').val());
     $('#end_date').html(DTF.datetime(end));
-
     var startDate = parseDateTime($('#start_date').val());
     var weekday = getWeekday(startDate);
     $('#start_date_weekday').html(weekday);
-
     updateCalendarLink();
 }
 
@@ -58,7 +55,6 @@ async function selectOldEventFromSeries(resultSelector, tillDate) {
         series_id : getUrlParameter('series_id'),
         result_elem_id: resultSelector,
         till_date: tillDate,
-        select_range: 1
     }).toString();
     await loadHtmlFragment({ url: url, target: '#dialog #import_rerun' });
 }
@@ -69,7 +65,6 @@ async function selectOtherEvent(resultSelector) {
         studio_id : getStudioId(),
         series_id : getUrlParameter('series_id'),
         result_elem_id: resultSelector,
-        select_range: 1,
         select_project_studio: 1,
         select_series: 1,
     }).toString();
@@ -80,11 +75,9 @@ async function selectOtherEvent(resultSelector) {
 function copyFromEvent(resultSelector) {
     var eventId = $('#' + resultSelector).val();
     if (!(eventId > 0)) return showError(loc.label_no_event_selected ?? 'no valid event selected');
-
     var projectId = $('#selectEvent #projectId').val();
     var studioId  = $('#selectEvent #studioId').val();
     var seriesId  = $('#selectEvent #seriesId').val();
-
     loadEvent(projectId, studioId, seriesId, eventId, function() {
         closeDialog();
         updateCheckBox( "#edit_event input[name='published']", 1);
@@ -123,7 +116,6 @@ async function changeSeries() {
     var eventId= getUrlParameter('event_id');
     var newSeriesId= $('#changeSeriesId').val();
     if (!(newSeriesId > 0)) return showError(loc.label_no_series_selected ?? 'no series selected');
-
     let json = await postJson("series.cgi", {
         action: "reassign_event",
         project_id : projectId,
@@ -145,7 +137,6 @@ async function changeSeries() {
 }
 
 var durationUpdated=0;
-
 function updateDuration(selector, value) {
     $(selector+" option").each(function() {
         if ($(this).attr('value')==value) {
@@ -212,7 +203,6 @@ function checkFields() {
             checkExcerptField();
         });
     }
-
     if (checkExcerptExtensionField()) {
         $('textarea[name="user_excerpt"]').on("keyup", function() {
             checkExcerptExtensionField();
@@ -227,7 +217,6 @@ function getEventTitle(){
     const episode = title.querySelector('input[name="episode"]')?.value.trim() || '';
     const result = `${series}${name ? ' - ' + name : ''}${episode ? ' #' + episode : ''}`;
     return result;}
-
 
 async function copyEventToClipboard() {
     const val = name => document.querySelector(`#edit_event textarea[name="${name}"]`)?.value || '';
@@ -263,7 +252,6 @@ function deleteFromSchedule(project_id, studio_id, series_id, start) {
 // dann alle Status auf 0 und rerun auf 1. Nach dem Speichern die eigene Sendung mit asRerun=false neu laden,
 // sonst zeigt der Editor die Status falsch an und das nächste Speichern schriebe sie so in die Datenbank.
 async function loadEvent(projectId,studioId,seriesId,eventId, callback, asRerun = true) {
-
     var url="broadcast.cgi?" + new URLSearchParams({
         action: "get_json",
         project_id : getProjectId(),
@@ -282,20 +270,17 @@ async function loadEvent(projectId,studioId,seriesId,eventId, callback, asRerun 
     });
     let json = await response.json();
     if (json.error) return showError(json.error);
-
     var event = json;
     // .val() statt .attr('value'): sonst bleibt ein bereits bearbeitetes Feld unverändert
     $("#edit_event input[name='title']").val(event.title ?? '');
     $("#edit_event input[name='user_title']").val(event.user_title ?? '');
     $("#edit_event input[name='episode']").val(event.episode ?? '');
-
     updateCheckBox( "#edit_event input[name='live']", event.live);
     updateCheckBox( "#edit_event input[name='published']", event.published);
     updateCheckBox( "#edit_event input[name='archived']", event.archived);
     updateCheckBox( "#edit_event input[name='rerun']", event.rerun);
     updateCheckBox( "#edit_event input[name='playout']", event.playout);
     updateCheckBox( "#edit_event input[name='draft']", event.draft);
-
     // "of" statt "in": "in" lieferte die Indizes 0..3, die Texte wurden nie übernommen
     for (let field of ['excerpt', 'user_excerpt', 'topic', 'content']) {
         $(`#edit_event textarea[name='${field}']`).val(event[field] ?? '').trigger('change');
@@ -303,7 +288,6 @@ async function loadEvent(projectId,studioId,seriesId,eventId, callback, asRerun 
     if (event.image && document.querySelector("form > div#edit_event input.image")) updateImage(event.image);
     $("#edit_event input[name='podcast_url']").val(event.podcast_url ?? '');
     $("#edit_event input[name='archive_url']").val(event.archive_url ?? '');
-
     updateDuration("#edit_event #duration", event.duration);
     if (eventId != getUrlParameter('event_id')) $('#copy_event_line').hide();
     if (callback != null) callback();

@@ -60,6 +60,7 @@
     --shadow-light: 0 1px 3px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.23);
     --shadow-heavy: 0 14px 28px rgba(0, 0, 0, 0.25), 0 10px 10px rgba(0, 0, 0, 0.22);
     --shadow-button: 0 3px 8px rgba(0, 0, 0, 0.18);
+
     /* Hover: drei Arten, überall gleich
        1. Flächen (Panels, Karten, Kalendereinträge, Bilder): heben sich an  -> --shadow-hover
        2. flache Elemente (Zeilen, Text-Buttons, Reiter, Menüpunkte): hinterlegt -> --c-hover
@@ -111,7 +112,7 @@
     --control-px: var(--space-md);
     --control-px-sm: var(--space-sm);
 
-    /* Ebenen */
+    /** Ebenen */
     --z-sticky: 1;
     --z-nav: 100;
     --z-topbar: 1000;
@@ -155,9 +156,7 @@
     --row-hover-bg: var(--c-hover);
     --muted-opacity: .6;
 }
-
 html.nav-collapsed { --nav-w: var(--nav-collapsed-width); }
-
 :root[data-theme="dark"] {
     color-scheme: dark;
     --c-text: #f2f2f2;
@@ -169,7 +168,6 @@ html.nav-collapsed { --nav-w: var(--nav-collapsed-width); }
     --c-border-subtle: rgba(255, 255, 255, 0.1);
     --c-hover: rgba(255, 255, 255, 0.07);
     --c-overlay: rgba(0, 0, 0, 0.6);
-
     --c-accent: #3d8bfd;
     --c-accent-hover: #6ea8fe;
     --c-accent-text: #fff;
@@ -180,16 +178,13 @@ html.nav-collapsed { --nav-w: var(--nav-collapsed-width); }
     --c-warn: #ffc107;    --c-warn-text: #000;    --c-warn-soft: rgba(255, 170, 60, 0.28);
     --c-danger: #e05260;  --c-danger-text: #fff;  --c-danger-soft: rgba(224, 82, 96, 0.25);
     --c-info: #4fa3e0;    --c-info-text: #000;    --c-info-soft: rgba(79, 163, 224, 0.22);
-
     --nav-bg: #222;
     --nav-hover-bg: #333;
     --nav-active: rgba(255, 255, 255, 0.12);
     --nav-border: #444;
-
     --copy-id-bg: #333;
     --copy-id-text: #f5f5f5;
     --copy-id-border: #444;
-
     --shadow-light: 0 1px 3px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.6);
     --shadow-heavy: 0 14px 28px rgba(0, 0, 0, 0.8), 0 10px 10px rgba(0, 0, 0, 0.8);
     --shadow-button: 0 3px 8px rgba(0, 0, 0, 0.6);
@@ -212,12 +207,10 @@ html.nav-collapsed { --nav-w: var(--nav-collapsed-width); }
     --cal-grid-b: #3a3a3a;
     --cal-hover: brightness(1.18);
 }
-
 @media (prefers-reduced-motion: reduce) {
     :root { --transition-fast: 0s; --transition-standard: 0s; --transition-hover: 0s; }
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
-
 /* Kalender- und Listenfarben (Reihenfolge wie frueher: spaetere Regeln gewinnen) */
 /* nur Kalender und Sendungsliste (main#content.cal-colors) - die Klassen .schedule/.event/... kommen auch
    auf anderen Seiten vor (Studiozeiten, Sendepläne, Arbeitszeiten) */
@@ -242,7 +235,6 @@ html.nav-collapsed { --nav-w: var(--nav-collapsed-width); }
 #content.cal-colors.can-create-from-schedule .schedule { cursor: pointer; }
 #content.cal-colors.can-free-slot .grid { cursor: copy; }
 #content.cal-colors.can-worktime .work { cursor: pointer; }
-
 /* 2. FONTS -------------------------------------------------------------- */
 @font-face {
     font-family: 'Roboto';
@@ -256,10 +248,8 @@ html.nav-collapsed { --nav-w: var(--nav-collapsed-width); }
     font-weight: 100 900;
     src: local('Open Sans'), local('OpenSans-Regular'), url('/agenda/planung/fonts/open-sans.woff2') format('woff2');
 }
-
 /* 3. RESET -------------------------------------------------------------- */
 *, *::before, *::after { box-sizing: border-box; }
-
 html, body, div, span, applet, object, iframe, h1, h2, h3, h4, h5, h6, p,
 blockquote, pre, a, abbr, acronym, address, big, cite, code, del, dfn, em,
 img, ins, kbd, q, s, samp, small, strike, strong, sub, sup, tt, var, b, u, i,
@@ -275,7 +265,6 @@ summary, time, mark, audio, video {
     border-radius: var(--radius-lg);
 }
 tr, td, th { border-radius: 0; }
-
 /* 4. LAYOUT ------------------------------------------------------------- */
 /* body (row): [#bars] nav | #nav-resizer | main#content | #actions-resizer | aside#page-actions */
 html, body {
@@ -289,7 +278,6 @@ html, body {
     color: var(--c-text);
     background: var(--c-bg);
 }
-
 body #content, main#content {
     position: relative !important;
     flex: 1 1 0;
@@ -304,20 +292,16 @@ body #content, main#content {
     text-align: left;
     color: var(--c-text);
 }
-
 /* with an action column the content only takes what it needs,
    the column sits flush against it and free space stays on the right */
 html:has(#page-actions > .sidebar > *) main#content { flex: 0 1 auto; }
 /* Kartenraster (repeat(auto-fill, …)) brauchen die volle Breite, sonst ergibt "so breit wie nötig" nur eine
    Spalte: Sendereihen, Projekte, Studios */
 html:has(#page-actions > .sidebar > *) main#content:has(.series-grid, .panel-grid) { flex: 1 1 0; }
-
 /* image manager replaces the page content */
 #image-manager { flex: 1 1 0; min-width: 0; height: 100dvh; display: flex; }
-
 h1 { font-size: 3rem; }
 h2 { font-size: 2rem; margin-bottom: 1rem; }
-
 body, #content input, #content textarea, #content td, #content div,
 #content select, #content option, #content li,
 #content input[type="submit"], #content input[type="file"], #content .label,
@@ -325,7 +309,6 @@ body, #content input, #content textarea, #content td, #content div,
     font-family: var(--font-roboto);
     font-size: 1rem;
 }
-
 /* 5. NAVIGATION --------------------------------------------------------- */
 #calcms_nav {
     flex: 0 0 var(--nav-w);
@@ -347,7 +330,6 @@ nav, nav * {
 }
 html.nav-dragging #calcms_nav { transition: none; }
 html.nav-dragging { cursor: col-resize; user-select: none; }
-
 /* drag handles: menu (right of it) and action column (left of it), both from nav.js */
 #nav-resizer, #actions-resizer {
     flex: 0 0 5px;
@@ -362,7 +344,6 @@ html.nav-dragging { cursor: col-resize; user-select: none; }
 #nav-resizer:hover, #nav-resizer:focus-visible, html.nav-dragging #nav-resizer,
 #actions-resizer:hover, #actions-resizer:focus-visible { background: var(--nav-hover-bg); }
 #actions-resizer[hidden] { display: none; }
-
 /* head: breadcrumb + collapse + project/studio */
 #nav-head { flex-shrink: 0; }
 #nav-top {
@@ -380,7 +361,6 @@ html.nav-dragging { cursor: col-resize; user-select: none; }
     overflow-wrap: anywhere;
 }
 #breadcrumb:empty { display: none; }
-
 #calcms_nav .nav-tool {
     flex: 0 0 auto;
     display: flex;
@@ -398,7 +378,6 @@ html.nav-dragging { cursor: col-resize; user-select: none; }
     box-shadow: none;
 }
 #calcms_nav .nav-tool:hover { background: var(--nav-active); box-shadow: none; }
-
 /* group titles and collapsible summaries */
 #calcms_nav .nav-title, #calcms_nav summary {
     display: flex;
@@ -425,7 +404,6 @@ html.nav-dragging { cursor: col-resize; user-select: none; }
 }
 #calcms_nav details[open] > summary::after { transform: rotate(-135deg); }
 #calcms_nav summary:hover { opacity: 1; }
-
 /* project / studio switcher */
 #nav-context { border-bottom: 1px solid var(--nav-border); }
 #calcms_nav #nav-context > summary {
@@ -466,7 +444,6 @@ html.nav-dragging { cursor: col-resize; user-select: none; }
 .ctx-project > summary { display: flex; align-items: center; }
 .ctx-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #calcms_nav #nav-context > summary > .ctx-logo { width: 1.25rem; height: 1.25rem; }
-
 /* menu entries */
 #nav-main { flex: 1 0 auto; }
 .nav-group { display: block; }
@@ -488,7 +465,6 @@ html.nav-dragging { cursor: col-resize; user-select: none; }
 #calcms_nav sprite-icon { flex: 0 0 auto; }
 #calcms_nav .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #nav-account { margin-top: auto; flex-shrink: 0; }
-
 /* page actions while they live inside the menu */
 #nav-sub {
     display: flex;
@@ -503,7 +479,6 @@ html.nav-dragging { cursor: col-resize; user-select: none; }
 #nav-sub:empty { display: none; }
 #nav-sub .nav-section { all: unset; display: flex; flex-direction: column; gap: .35rem; box-sizing: border-box; width: 100%; }
 #nav-sub .nav-section + .nav-section { padding-top: var(--space-sm); border-top: 1px solid var(--c-border-subtle); }
-
 /* icon-only menu (desktop) */
 @media (min-width: 961px) {
     html.nav-collapsed #calcms_nav .label,
@@ -517,7 +492,6 @@ html.nav-dragging { cursor: col-resize; user-select: none; }
     html.nav-collapsed #calcms_nav #nav-context > summary { justify-content: center; padding: 0; }
     html.nav-collapsed #calcms_nav #nav-context > summary::after { display: none; }
 }
-
 /* 6. AKTIONSLEISTE (rechts, wenn Platz ist) ------------------------------ */
 #page-actions {
     flex: 0 0 var(--actions-width);
@@ -537,7 +511,6 @@ html.nav-dragging { cursor: col-resize; user-select: none; }
 .sidebar:not(:has(*)) { display: none !important; }
 #nav-sub:not(:has(> .sidebar > *)) { display: none; }
 #page-actions .sidebar { flex: 0 0 auto; width: 100%; max-width: none; height: auto; padding: 0 var(--space-sm); overflow: visible; }
-
 /* .sidebar = group of page actions, wherever it is placed */
 .sidebar {
     flex-shrink: 0;
@@ -587,7 +560,6 @@ html.nav-dragging { cursor: col-resize; user-select: none; }
 .sidebar button.delete, .sidebar a.button.delete { margin-top: var(--space-xl); }
 .toggle-rotate svg { transition: transform var(--transition-standard); transform-origin: 50% 50%; }
 .toggle-rotate.rotated svg { transform: rotate(180deg); }
-
 /* 7. TYPOGRAFIE, LINKS, TABELLEN ---------------------------------------- */
 a { color: var(--c-text); text-decoration: none; }
 #content a:not(.button) { color: var(--c-text); font-weight: normal; }
@@ -598,7 +570,6 @@ label, div.formField div.label { padding-left: var(--space-md); color: var(--c-t
 #content pre, .pre { padding: var(--space-md) 0; color: var(--c-text); white-space: pre-wrap; }
 .format-date, .format-datetime, .format-time { width: fit-content; font-family: var(--font-mono); }
 .code { padding: .1rem var(--space-xs); color: var(--c-text); font-family: var(--font-mono); font-size: .9em; background: var(--c-hover); border: 1px solid var(--c-border-subtle); border-radius: var(--radius-sm); }
-
 /* Tabellen: table.list ist die Standardtabelle; .table/.data/.tablesorter (ältere Seiten) sehen gleich aus */
 #content table, table.list { width: 100%; border-collapse: collapse; }
 #content table td, #content table th { padding: var(--space-sm); }
@@ -634,7 +605,6 @@ table.list tr.group-row:hover { background: none; }
 #content .select .option { font-size: var(--fs-md); line-height: 2rem; }
 /* klickbare Zeilen/Karten ([data-href] oder .clickable) */
 [data-href], tr.clickable, .clickable { cursor: pointer; }
-
 /* 8. PANELS, MELDUNGEN, BADGES ------------------------------------------ */
 /* Panel (= Karte): eine Fläche mit Schatten. .card ist ein alter Name für dasselbe */
 .panel, #content div.card {
@@ -659,6 +629,7 @@ table.list tr.group-row:hover { background: none; }
 #content div.card tr { border-bottom: none; }
 #content div.card tr:hover { background: none; }
 .panel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: var(--gap); }
+
 /* Markierungen (Status, Auswahl, aktuell) immer als dünner Rahmen um das ganze Element: Status über
    box-shadow: inset 0 0 0 2px <farbe>, Auswahl/aktuell über outline. Kein farbiger Strich nur links
    (Ausnahme: Hauptmenü und Untermenü). */
@@ -717,6 +688,7 @@ a.badge:hover, #content a.badge:hover { text-decoration: none; background: var(-
 .hint-warn { padding: var(--space-sm) var(--space-md); color: var(--c-text); font-size: var(--fs-md); background: var(--c-warn-soft); border-radius: var(--radius-md); }
 .field-label { color: var(--c-text-muted); font-family: var(--font-roboto-condensed); font-size: var(--fs-sm); }
 .summary { padding: var(--space-sm); color: var(--c-text-muted); font-size: var(--fs-sm); }
+
 /* Anzahl neben Überschriften/Gruppen: "Pläne 3" */
 .count { color: var(--c-text-muted); font-size: var(--fs-sm); font-weight: normal; font-variant-numeric: tabular-nums; }
 :is(h2, h3, h4):has(> .count) { display: flex; align-items: baseline; gap: var(--space-sm); }
@@ -739,8 +711,10 @@ a.badge:hover, #content a.badge:hover { text-decoration: none; background: var(-
 .thumb img, #dialog .thumb img { width: 100%; height: 100%; padding: 0; object-fit: cover; }
 .thumb-fallback { color: var(--c-text-muted); font-size: 1.4rem; font-weight: 700; letter-spacing: .05em; }
 .thumb [hidden] { display: none !important; }
+
 /* Bildfeld im Formular (forms.js: imageFieldHtml) */
 .image-field { display: flex; flex-direction: column; gap: var(--space-xs); }
+
 /* Vorschau im Bildfeld (Dialoge Projekt/Studio): groß genug zum Erkennen, Logos nicht beschneiden */
 .image-field .thumb { width: 10rem; height: 10rem; }
 .image-field .thumb img, #dialog .image-field .thumb img { object-fit: contain; }
@@ -749,6 +723,7 @@ a.badge:hover, #content a.badge:hover { text-decoration: none; background: var(-
 
 /* 9. FORMULARE, BUTTONS ------------------------------------------------- */
 #content .field { max-width: 30em; }
+
 /* :not() mit Liste: Spezifität wie input (0,1,1), Seitenregeln wie "div.sidebar input" behalten Vorrang */
 select, input:not([type="checkbox"], [type="radio"]) { min-width: 3rem; padding: var(--space-sm) 0; border: 0; }
 
@@ -782,6 +757,7 @@ button:hover, a.button:hover, input[type="submit"]:hover, input[type="file"]:hov
 button.primary, a.button.primary { box-shadow: var(--shadow-button); }
 button.danger, a.button.danger { color: var(--c-danger-text); background-color: var(--c-danger); }
 button.danger:hover, a.button.danger:hover { background-color: color-mix(in srgb, var(--c-danger) 85%, var(--c-text)); }
+
 /* Textbutton (Seitenleiste, Werkzeugleisten, Tabellen): ohne Fläche */
 button.text, button.delete, button.icon, a.button.text, a.button.delete, a.button.icon,
 #content a.button.text, #content a.button.delete, #content a.button.icon {
@@ -796,7 +772,6 @@ button.sm, a.button.sm { min-height: var(--control-h-sm); margin: 0; padding: va
 button[disabled], input[disabled], a.button[aria-disabled="true"] { opacity: .5; cursor: not-allowed; pointer-events: none; }
 button.selectImage { float: left; min-width: 32px; padding: 0 !important; }
 div.buttons button { padding: var(--space-md); }
-
 input { color: var(--c-text); background: var(--c-surface); border-bottom: 1px solid var(--c-border); }
 input.error, input[aria-invalid="true"], textarea[aria-invalid="true"] { border-bottom: 2px solid var(--c-danger); }
 input:hover, input:focus { border-bottom: 1px solid var(--c-focus); }
@@ -884,6 +859,7 @@ tab-group > [role="tabpanel"][hidden] { display: none; }
     box-shadow: var(--shadow-heavy);
 }
 #dialog:not([open]) { display: none; }
+
 /* Dialoge mit Auswahlfeldern brauchen Platz: Mindestbreite; Auswahl-Fragmente (select-series/-event) ohne Panel */
 #dialog { min-width: min(32rem, 94vw); border-radius: var(--radius-md); }
 #dialog :is(#selectSeries, #selectEvent) { display: flex; flex-direction: column; gap: var(--space-md); width: 100%;
@@ -917,8 +893,8 @@ tab-group > [role="tabpanel"][hidden] { display: none; }
 .check-list .check-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
 .check-list .check-tools .check-filter { flex: 1 1 12rem; width: auto; }
 .check-list .check-bulk { display: flex; align-items: center; gap: var(--space-xs); }
-
 .check-list .check-count { color: var(--c-text-muted); font-variant-numeric: tabular-nums; }
+
 /* gruppierte Liste (z. B. Rechte einer Rolle): Gruppen in Spalten, Gruppen-Checkbox setzt die ganze Gruppe */
 .check-list .check-groups { columns: 2 22rem; column-gap: var(--space-xl); }
 .check-list .check-group { display: flex; flex-direction: column; gap: .3rem; margin-bottom: var(--space-md); break-inside: avoid; }
@@ -953,6 +929,7 @@ form.schedule-form {
     background: var(--c-surface);
     border-radius: var(--radius-sm);
 }
+
 /* Markierung als dünner Rahmen um das ganze Formular (wie im Kalender), kein Strich links */
 form.schedule-form.is-exclude { box-shadow: inset 0 0 0 2px var(--c-danger); }
 form.schedule-form.new { outline: 2px dashed var(--c-accent); outline-offset: -2px; }
@@ -973,9 +950,9 @@ form.schedule-form .cell input.free-value { width: 6rem; }
 form.schedule-form .cell input.free-value[hidden] { display: none; }
 form.schedule-form .cell.buttons { display: flex; gap: var(--space-sm); margin-left: auto; }
 form.schedule-form button.save-schedule[disabled] { opacity: .5; cursor: default; }
-
 #content #schedule_table tr.exclude td { text-decoration: line-through; color: var(--c-text-muted); }
 form.schedule-form.selected { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+
 /* selectToEdit (js/schedule-form.js): Knöpfe nur am ausgewählten oder geänderten Plan; Platz bleibt reserviert */
 form.schedule-form.select-to-edit:not(.selected, .dirty) .cell.buttons { visibility: hidden; }
 form.schedule-form.select-to-edit { cursor: pointer; }
@@ -984,13 +961,16 @@ form.schedule-form.select-to-edit.selected { cursor: auto; }
 
 /* Planlisten (templates/schedule-tools.html, js/schedule-tools.js): gefilterte und vergangene Pläne, Dialog "verlängern" */
 #content form.schedule-form[hidden], #content .schedule-group[hidden] { display: none; }
+
 /* Filter auch für Tabellenzeilen; tablesorter setzt display inline, daher !important */
 #content tr[data-end][hidden] { display: none !important; }
 #content form.schedule-form.is-past { opacity: .7; }
 .msg[hidden] { display: none; }
+
 /* hidden gilt auch für Knöpfe und Links mit eigener display-Regel */
 button[hidden], a.button[hidden] { display: none !important; }
 #dialog form.schedule-form { margin: 0; text-align: left; }   /* "Studiozeit hinzufügen" */
+
 /* Übernahme (Sendepläne der Sendereihen, js/series-schedule.js): im Formular nur ein Knopf, Angaben im Dialog */
 form.schedule-form .cell.takeover button.edit-takeover { max-width: 100%; }
 form.schedule-form .cell.takeover button.edit-takeover .takeover-source { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -1002,12 +982,21 @@ form.schedule-form.is-exclude .cell.takeover { display: none; }
 #dialog .takeover-options { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); margin-bottom: var(--space-md); }
 #dialog #takeover-plan tr.takeover-ok, #dialog #takeover-plan tr.takeover-locked,
 #dialog #takeover-plan tr.takeover-manual, #dialog #takeover-plan tr.takeover-no_source { color: var(--c-text-muted); }
+
 /* Sendungs-Editor, Dialog "Wiederholung uebernehmen": Quelle waehlen (js/edit-event.js) */
-#dialog fieldset.rerun-source { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-lg); border: 0; padding: 0; margin: 0 0 var(--space-md); }
-#dialog fieldset.rerun-source label { display: inline-flex; align-items: center; gap: var(--space-xs); cursor: pointer; }
+
+/* Radiobuttons und Auswahl links ausgerichtet über die volle Breite: #dialog zentriert seine Kinder
+   (align-items: center), dadurch wanderte die Zeile, sobald sich der Inhalt darunter änderte */
+#dialog fieldset.rerun-source { align-self: stretch; display: flex; flex-wrap: wrap; justify-content: flex-start;
+    gap: var(--space-sm) var(--space-lg); border: 0; padding: 0; margin: 0 0 var(--space-md); text-align: left; }
+#dialog fieldset.rerun-source label { display: inline-flex; align-items: center; gap: var(--space-xs); padding: 0; cursor: pointer; }
+#dialog fieldset.rerun-source input[type="radio"] { flex: none; margin: 0; }
+#dialog :is(#import_rerun, #changeSeriesContainer) { align-self: stretch; width: 100%; min-width: 0; text-align: left; }
+#dialog :is(#selectSeries, #selectEvent) .option { width: 100%; }
 #dialog .extend-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--gap); }
 #dialog .extend-preview { max-height: 45vh; overflow: auto; }
 #dialog .extend-preview th:first-child, #dialog .extend-preview td:first-child { width: 2rem; }
+
 
 /* Meldungsleiste unten (showInfo/showWarn/showError) */
 #toast {
@@ -1052,6 +1041,7 @@ div.editor {
     --input-padding-top: var(--input-padding-v);
 }
 div.editor div:has(> label ~ *:not(input[type="hidden"])) { position: relative; }
+
 /* label always reserves its line; empty field: label slides down onto the input, floated: back to its own line */
 div.editor label {
     position: relative;
@@ -1072,6 +1062,7 @@ div.editor div:has(> label ~ *:not(input[type="hidden"]):is(:focus, :not(:placeh
     color: var(--label-color-focus);
     transform: none;
 }
+
 /* Vorschlagslisten (datalist) zeigt nur der Browser als Auswahl, nie als Kasten (die Regel darunter setzt display) */
 div.editor datalist { display: none !important; }
 div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ *:not(input[type="hidden"]) {
@@ -1085,6 +1076,7 @@ div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ *:not(input[
     border-radius: var(--radius-sm);
 }
 div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ :is(input, textarea, select, search-select) { line-height: 1.5; }
+
 /* Inputs und Selects gleich hoch: Browser ignorieren line-height bei <select>, daher feste Höhe für beide
    (border-box: Innenabstand + eine Textzeile + Rahmen); Textfelder wachsen weiter mit dem Inhalt */
 div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ :is(input:not([type="checkbox"], [type="radio"]), select) {
@@ -1094,6 +1086,7 @@ div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ div {
     min-height: calc(var(--input-padding-top) + var(--input-padding-v) + var(--input-font-size) * 1.5);
     cursor: text;
 }
+
 /* checkboxes: label right of the box, no floating */
 div.editor div:has(> label ~ input[type="checkbox"]) {
     position: static;
@@ -1145,13 +1138,12 @@ div.col { display: flex; flex-direction: column; flex-wrap: wrap; align-items: b
 div.container { flex: 1; display: flex; flex-direction: column; }
 div.form-group, .editor { display: flex; flex-direction: column; gap: var(--gap); }
 .scrollable { flex: 1; min-width: 0; min-height: 0; padding: var(--space-md); overflow-y: auto; }
-
 sprite-icon { vertical-align: middle; }
 sprite-icon svg { width: 1.3em; height: 1.3em; fill: currentColor; font-size: inherit; vertical-align: text-top; }
 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 sprite-icon[name="progress"] { display: inline-block; animation: spin 1s linear infinite; }
-
 .glass { backdrop-filter: blur(.5rem); border: 1px solid var(--c-border-subtle); box-shadow: var(--shadow-heavy); }
+
 /* Auswahl mit Suche (search-select, default.js): Optik im Shadow DOM; hier nur Einbettung.
    --ss-bg/--ss-border/--ss-height passen das Feld an die Umgebung an (z. B. Editor-Formulare). */
 search-select { display: block; width: 100%; min-width: 16rem; }
@@ -1184,7 +1176,6 @@ div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ search-selec
 @media (min-width: 961px) {
     #content #tabs { flex: 0 1 auto; width: auto; min-width: 0; }
 }
-
 @media (max-width: 960px) {
     body #content, main#content { min-width: 0; }    /* Handy/Tablet: Inhalt so breit wie der Bildschirm */
     :root { --control-h: 2.75rem; --control-h-sm: 2.25rem; }   /* größere Tippflächen */
@@ -1227,7 +1218,6 @@ div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ search-selec
     #calcms_nav.open { visibility: visible; transform: none; box-shadow: var(--shadow-heavy); transition-delay: 0s; }
     body.nav-open::after { content: ""; position: fixed; inset: var(--topbar-h) 0 0 0; background: var(--c-overlay); z-index: calc(var(--z-nav) - 1); }
     #nav-resizer, #actions-resizer, #page-actions { display: none; }
-
     body #content, main#content {
         flex-direction: column;
         height: calc(100dvh - var(--topbar-h));
@@ -1242,6 +1232,7 @@ div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ search-selec
     html, body { height: auto; overflow: visible; }
     body #content, main#content { height: auto; overflow: visible; margin: 0; }
 }
+
 /* Kalender, Dialog "Freier Sendeplatz" (js/calendar-tools.js show_free_slot_dialog) */
 #dialog .free-slot { display: flex; flex-direction: column; gap: var(--space-md); }
 #dialog .free-slot .row { display: flex; flex-wrap: wrap; gap: var(--space-md); }
@@ -1252,5 +1243,6 @@ div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ search-selec
 /* Prüfung im Browser (forms.js checkForm): Feld markiert, Meldung darunter */
 :is(input, textarea, select)[aria-invalid="true"] { border-color: var(--c-danger) !important; outline-color: var(--c-danger); }
 .field-error { margin: .15rem 0 .35rem; font-size: .8rem; color: var(--c-danger); }
+
 /* Hinweis "Feld ist voll" (js/forms.js, maxlength aus der Datenbank) */
 .field-full { width: fit-content; margin: .15rem 0 .35rem; padding: .05rem .4rem; font-size: .8rem; color: var(--c-text); background: var(--c-warn-soft); border-radius: var(--radius-sm); }

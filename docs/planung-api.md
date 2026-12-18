@@ -7,7 +7,6 @@ HTTP method before the script runs. The public API is described in [agenda-api.m
 #### Conventions
 
 **Context and other studios**
-
 - `project_id`, `studio_id`: the current context. They are required by almost every script and
   checked against the permissions of the user (`uac::get_user_presets`).
 - `pid`, `sid`: another project or studio than the context, e.g. the studio whose series are
@@ -17,13 +16,11 @@ HTTP method before the script runs. The public API is described in [agenda-api.m
   series and schedules they are stored with the record (columns of the same name).
 
 **Names**
-
 - Parameters and actions are written in `snake_case`. Exception: fields that are stored 1:1 keep
   the name of their database column (`nextDay`).
 - Ids: `{entity}_id`; lists of ids: `{entity}_ids=1,2,3` (empty = remove all).
 
 **Time**
-
 | Kind | Name | Format |
 |---|---|---|
 | point in time of a record | `start`, `end` | `YYYY-MM-DD HH:MM` or `YYYY-MM-DDTHH:MM` |
@@ -40,7 +37,7 @@ Old names are still accepted and mapped in `check_params` (`entry::alias`, `entr
 
 | Script | Old | New |
 |---|---|---|
-| `select-series.cgi`, `select-event.cgi` | `p_id`, `s_id`, `resultElemId`, `selectProjectStudio`, `selectSeries`, `selectRange` | `pid`, `sid`, `result_elem_id`, `select_project_studio`, `select_series`, `select_range` |
+| `select-series.cgi`, `select-event.cgi` | `p_id`, `s_id`, `resultElemId`, `selectProjectStudio`, `selectSeries` | `pid`, `sid`, `result_elem_id`, `select_project_studio`, `select_series` |
 | `studios.cgi` | `id` | `sid` |
 | `studio-timeslots.cgi` | `schedule_studio_id`, `show_date` | `sid`, `year` |
 | `broadcast.cgi` | `start_date`, `from`, `till` (`YYYY-MM-DD HH:MM`), `setImage` | `start`, `from_date` + `from_time`, `till_date` + `till_time`, `set_image` |
@@ -121,7 +118,7 @@ change data.
 | | **POST** `save`, `delete` | `id` (role), `role`, `permissions` |
 | | **POST** `order` | `ids` |
 | | **POST** `defaults` | – |
-| `select-event.cgi` | – | fragment: `pid`, `sid`, `series_id`, `from_date`, `till_date`, `year`, `result_elem_id`, `select_project_studio`, `select_series`, `select_range` |
+| `select-event.cgi` | – | fragment: `pid`, `sid`, `series_id`, `from_date`, `till_date`, `result_elem_id`, `select_project_studio`, `select_series` |
 | `select-series.cgi` | – | fragment: `pid`, `sid`, `series_id`, `result_elem_id`, `select_project_studio`, `select_series` |
 | `series.cgi` | `list_series`, `show_series`, `preview_rebuild_episodes` | `series_id` |
 | | **POST** `create_series`, `save_series` | `series_id`, series fields (`series_name`, `title`, `excerpt`, `content`, `topic`, `image`, `set_image`, `comment`, `assign_event_series_name`, `assign_event_title`, `default_duration`, `live`, `count_episodes`, `predecessor_id`, `podcast_url`, `archive_url`, `content_format`) |

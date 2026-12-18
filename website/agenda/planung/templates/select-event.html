@@ -1,13 +1,11 @@
 Access-Control-Allow-Origin: <TMPL_VAR base_domain>
 Content-Type: text/html; charset=UTF-8;
-
 <TMPL_IF .allow.read_event>
 <!-- Fragment (wird in eine Seite geladen): kein <main>/<html>, kein title (wuerde den Seitentitel ueberschreiben) -->
 <section id="selectEvent"
     data-js-init="calcms.init_select_event"
     data-region="<TMPL_VAR loc.region escape=js>"
 >
-
 <TMPL_IF select_project_studio>
 <div class="option">
     <label><TMPL_VAR .loc.label_project> & <TMPL_VAR .loc.label_Studio></label>
@@ -18,7 +16,6 @@ Content-Type: text/html; charset=UTF-8;
 </TMPL_IF>
 <input id="projectId" value="<TMPL_VAR .project_id>" style="display:none">
 <input id="studioId"  value="<TMPL_VAR .studio_id>"  style="display:none">
-
 <TMPL_IF select_series>
     <div class="option">
         <label><TMPL_VAR .loc.label_series></label>
@@ -29,20 +26,9 @@ Content-Type: text/html; charset=UTF-8;
     </div>
 </TMPL_IF>
 <input id="seriesId" value="<TMPL_VAR .series_id>" style="display:none">
-
-<TMPL_IF select_range>
-<div class="option">
-    <label><TMPL_VAR .loc.label_filter></label>
-    <select id="year" onchange="updateEventSelection('<TMPL_VAR result_elem_id escape=js>');return false;">
-        <option value="-1"><TMPL_VAR .loc.label_year></option>
-<TMPL_LOOP years><option value="<TMPL_VAR year>" <TMPL_IF selected>selected="selected"</TMPL_IF>><TMPL_VAR year></option></TMPL_LOOP>
-    </select>
-</div>
-</TMPL_IF>
-
+<!-- Zeitraum nur noch fest (z. B. till_date: Sendungen vor dieser); gesucht wird in der Auswahl (search-select) -->
 <input id="fromDate" value="<TMPL_VAR from_date>" style="display:none">
 <input id="tillDate" value="<TMPL_VAR till_date>" style="display:none">
-
 <div class="option">
     <label><TMPL_VAR .loc.label_event></label>
     <search-select id="eventId" onchange="selectEventAction('<TMPL_VAR result_elem_id escape=js>')">
@@ -51,7 +37,6 @@ Content-Type: text/html; charset=UTF-8;
 </TMPL_LOOP>
     </search-select>
 </div>
-
 </section> <!-- select-event -->
 <TMPL_ELSE>
 missing permission to read event
