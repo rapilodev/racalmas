@@ -24,6 +24,11 @@
         <sprite-icon name="rerun"></sprite-icon><TMPL_VAR .loc.button_sync_takeovers>
     </button>
     </TMPL_IF></TMPL_IF>
+    <TMPL_IF .allow.menu_create_events>
+    <a class="button" href="create-events.cgi?action=show_events&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>">
+        <sprite-icon name="create-events"></sprite-icon><TMPL_VAR .loc.button_create_events>
+    </a>
+    </TMPL_IF>
     <TMPL_INCLUDE schedule-tools.html>
     <TMPL_IF .allow.edit_help_texts>
     <a class="button text" href="help-texts.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&table=calcms_series_schedule">

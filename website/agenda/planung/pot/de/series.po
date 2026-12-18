@@ -604,3 +604,6 @@ msgstr "als Übernahme einer anderen Sendereihe anlegen (Vorlage wird kopiert)"
 msgid "button_apply_takeover"
 msgstr "Übernehmen"
 
+# Aktion: Sendungen aus den Sendeplänen anlegen (create-events.cgi)
+msgid "button_create_events"
+msgstr "Sendungen anlegen"

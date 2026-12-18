@@ -5,8 +5,9 @@
 #
 # Aktionen
 #   show_events    Seite
-#   get_events     JSON: offene Termine im Zeitraum (heute .. heute + duration Tage)
+#   get_events     JSON: offene Termine im Zeitraum (heute .. heute + duration Tage oder bis einschließlich till)
 #   create_events  JSON: ausgewählte Termine anlegen (dates = "series_id@YYYY-MM-DD HH:MM:SS,...")
+#   Zeitraum: duration (Tage) oder till (YYYY-MM-DD, letzter Tag, heute .. 1 Jahr); till hat Vorrang
 #
 # Rechte: read_event, assign_series_events und create_event_from_schedule (wie der Menüeintrag)
 
@@ -16,6 +17,7 @@ no warnings 'redefine';
 
 use Scalar::Util qw(blessed);
 use Try::Tiny;
+use Date::Calc();
 
 use params();
 use config();
@@ -68,20 +70,23 @@ sub show_events {
 sub get_events {
     my ($config, $request) = @_;
     my $params = $request->{params}->{checked};
-    my ($from_date, $till_date) = get_time_range($params->{duration});
+    my ($from_date, $till_date) = get_time_range($params);
     return uac::json({
         from   => $from_date,
         till   => $till_date,
+        last   => time::add_days_to_date($till_date, -1),   # letzter Tag (till ist ausgeschlossen)
         events => get_dates($config, $request),
     });
 }
 
-# Zeitraum: ab jetzt (volle Stunde) bis heute + duration Tage
+# Zeitraum: ab jetzt (volle Stunde) bis heute + duration Tage bzw. bis einschließlich till;
+# zurück: (from, till) als Datum, till ausgeschlossen
 sub get_time_range {
-    my ($duration) = @_;
+    my ($params) = @_;
     my $from = time::time_to_datetime();
     $from = "$1:00" if $from =~ /^(\d\d\d\d-\d\d-\d\d \d\d)/;
-    my $till = time::add_days_to_datetime($from, $duration);
+    my $till = $params->{till} ? time::add_days_to_date($params->{till}, 1)
+             : time::add_days_to_datetime($from, $params->{duration});
     $from = $1 if $from =~ /^(\d\d\d\d-\d\d-\d\d)/;
     $till = $1 if $till =~ /^(\d\d\d\d-\d\d-\d\d)/;
     return ($from, $till);
@@ -92,7 +97,7 @@ sub get_dates {
     my ($config, $request) = @_;
 
     my $params = $request->{params}->{checked};
-    my ($from_date, $till_date) = get_time_range($params->{duration});
+    my ($from_date, $till_date) = get_time_range($params);
 
     my $dates = series_dates::getDatesWithoutEvent($config, {
         uac::set($params, 'project_id', 'studio_id'),
@@ -175,6 +180,12 @@ sub check_params {
     entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'series_id', 'duration' ]);
     # 1 Tag .. 1 Jahr, Standard 4 Wochen
     $checked->{duration} = 28 unless ($checked->{duration} // 0) >= 1 && $checked->{duration} <= 366;
+    # Enddatum (letzter Tag): heute .. heute + 1 Jahr, sonst ignoriert
+    if (($params->{till} // '') =~ /^((\d{4})-(\d\d)-(\d\d))$/ && Date::Calc::check_date($2, $3, $4)) {
+        my $till  = $1;
+        my $today = time::time_to_date();
+        $checked->{till} = $till if $till ge $today && $till le time::add_days_to_date($today, 366);
+    }
 
     # "series_id@YYYY-MM-DD HH:MM:SS" durch Komma getrennt
     $checked->{dates} = join ',', grep { /^\d+\@\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/ }

@@ -601,3 +601,6 @@ msgstr "create as takeover of another series (template is copied)"
 msgid "button_apply_takeover"
 msgstr "Apply"
 
+# Aktion: Sendungen aus den Sendeplänen anlegen (create-events.cgi)
+msgid "button_create_events"
+msgstr "Create Events"

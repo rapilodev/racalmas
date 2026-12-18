@@ -1,8 +1,9 @@
 if (window.namespace_create_events_js) throw "stop"; window.namespace_create_events_js = true;
 "use strict";
 
-// Geplante Sendungen anlegen: offene Termine aus den Sendeplänen laden, auswählen, anlegen
-const CE = { events: [], from: '', till: '', unchecked: new Set() };
+// Geplante Sendungen anlegen: offene Termine aus den Sendeplänen laden, auswählen, anlegen;
+// Tabelle mit tablesorter und Spaltenfiltern (ausgeblendete Zeilen werden nicht angelegt)
+const CE = { events: [], from: '', last: '', unchecked: new Set() };
 
 const ceStore = prefStore('calcms');
 function ceState() { return ceStore.json('create-events'); }
@@ -10,16 +11,23 @@ function ceSave(patch) { ceStore.json('create-events', { ...ceState(), ...patch 
 
 const ceName = e => e.has_single_events ? tr('label_single_event') : e.series_name;
 
+// Zeitraum für den Server: Wochen (duration, Tage) oder "bis Datum" (till, letzter Tag)
+function rangeParams() {
+    const duration = document.getElementById('duration').value;
+    const till = document.getElementById('till').value;
+    return duration === 'date' && till ? { till } : { duration: duration === 'date' ? 28 : duration };
+}
+
 async function loadDates() {
     const doc = await getJson('create-events.cgi', {
         action: 'get_events',
         project_id: getProjectId(),
         studio_id: getStudioId(),
-        duration: document.getElementById('duration').value,
+        ...rangeParams(),
     });
     if (!doc) return;
     CE.events = doc.events || [];
-    CE.from = doc.from; CE.till = doc.till;
+    CE.from = doc.from; CE.last = doc.last;
     renderSeriesFilter();
     render();
 }
@@ -47,29 +55,61 @@ function visibleEvents() {
 function render() {
     const tbody = document.querySelector('#events tbody');
     const events = visibleEvents();
-    let lastDay = '';
-    tbody.innerHTML = events.map(e => {
-        const day = e.start.slice(0, 10);
-        const dayStart = day !== lastDay; lastDay = day;
-        return `<tr data-key="${escapeHtml(e.key)}" class="${dayStart ? 'day-start' : ''}">
+    tbody.innerHTML = events.map(e => `<tr data-key="${escapeHtml(e.key)}">
             <td class="check"><input type="checkbox"${CE.unchecked.has(e.key) ? '' : ' checked'}></td>
-            <td class="date">${dayStart ? escapeHtml(DTF.date(e.start)) : ''}</td>
+            <td class="date" data-sort="${escapeHtml(e.start)}">${escapeHtml(DTF.date(e.start))}</td>
             <td class="time">${escapeHtml(DTF.time(e.start))}–${escapeHtml(DTF.time(e.end))}</td>
             <td class="series">${escapeHtml(ceName(e))}${e.title ? ` <span class="title">${escapeHtml(e.title)}</span>` : ''}</td>
-        </tr>`;
-    }).join('');
+        </tr>`).join('');
     document.getElementById('events').hidden = !events.length;
     document.getElementById('empty').hidden = !!events.length;
-    document.getElementById('check_all').checked = events.every(e => !CE.unchecked.has(e.key));
+    sortable();
+    afterTableChange();
+}
+
+// tablesorter mit Spaltenfiltern: einmal einrichten, danach nur neu einlesen (Sortierung und Filter bleiben)
+function sortable() {
+    const table = document.getElementById('events');
+    if (!window.jQuery?.fn?.tablesorter) return;
+    if (table.classList.contains('tablesorter')) { jQuery(table).trigger('update', [true]); return; }
+    if (!table.tBodies[0].rows.length) return;
+    addSortValueParser();   // js/default.js: Datum nach data-sort (ISO), gefiltert wird der angezeigte Text
+    jQuery(table)
+        .tablesorter({
+            headers: { 0: { sorter: false, filter: false }, 1: { sorter: 'data-sort' } },
+            sortList: [[1, 0]],
+            usNumberFormat: false,
+            sortLocaleCompare: true,
+            widgets: jQuery.tablesorter?.filter ? ['filter'] : [],
+            widgetOptions: { filter_ignoreCase: true, filter_searchDelay: 200, filter_hideFilters: false },
+        })
+        .on('sortEnd filterEnd', afterTableChange);
+}
+
+// Zeilen, die der Spaltenfilter nicht ausblendet; nur diese werden ausgewählt und angelegt
+function shownRows() {
+    return [...document.querySelectorAll('#events tbody tr')].filter(row => !row.classList.contains('filtered'));
+}
+
+// nach Neuaufbau, Sortierung oder Filter: Trennlinie je Tag in der angezeigten Reihenfolge, Zahlen, Knopf
+function afterTableChange() {
+    let lastDay = '';
+    shownRows().forEach(row => {
+        const day = row.querySelector('td.date')?.dataset.sort?.slice(0, 10) ?? '';
+        row.classList.toggle('day-start', day !== lastDay);
+        lastDay = day;
+    });
+    const rows = shownRows();
+    document.getElementById('check_all').checked = rows.length > 0 && rows.every(row => row.querySelector('input').checked);
     document.getElementById('stats').textContent =
-        tr('label_stats', events.length, DTF.date(CE.from), DTF.date(CE.till));
+        tr('label_stats', rows.length, DTF.date(CE.from), DTF.date(CE.last));
     updateButton();
 }
 
 function selectedKeys() {
-    return [...document.querySelectorAll('#events tbody tr')]
-        .filter(tr => tr.querySelector('input').checked)
-        .map(tr => tr.dataset.key);
+    return shownRows()
+        .filter(row => row.querySelector('input').checked)
+        .map(row => row.dataset.key);
 }
 
 function updateButton() {
@@ -95,7 +135,7 @@ async function createEvents() {
             action: 'create_events',
             project_id: getProjectId(),
             studio_id: getStudioId(),
-            duration: document.getElementById('duration').value,
+            ...rangeParams(),
             dates: keys.join(','),
         });
         if (!json) { updateButton(); return; }
@@ -121,17 +161,34 @@ window.calcms.init_create_events = async function($el) {
     const el = $el?.jquery ? $el.get(0) : $el;
     await loadLocalization();
 
+    // Zeitraum: Aufruf (data-till / data-duration) vor gespeicherter Wahl; "bis Datum" zeigt das Datumsfeld
     const duration = document.getElementById('duration');
-    const wanted = el.dataset.duration && el.dataset.duration !== '28' ? el.dataset.duration : (ceState().duration || el.dataset.duration);
+    const till = document.getElementById('till');
+    const tillField = document.getElementById('till_field');
+    const state = ceState();
+    const wanted = el.dataset.till ? 'date'
+        : el.dataset.duration && el.dataset.duration !== '28' ? el.dataset.duration : (state.duration || el.dataset.duration);
     if ([...duration.options].some(o => o.value === String(wanted))) duration.value = String(wanted);
-    duration.addEventListener('change', () => { ceSave({ duration: duration.value }); loadDates(); });
+    const today = new Date();
+    till.value = el.dataset.till || state.till || formatDate(addDays(today, 28));
+    tillField.hidden = duration.value !== 'date';
+    showDatePicker(till, {
+        config: { minDate: formatDate(today), maxDate: formatDate(addDays(today, 366)) },
+        onChange: () => { ceSave({ till: till.value }); loadDates(); },
+    });
+    duration.addEventListener('change', () => {
+        tillField.hidden = duration.value !== 'date';
+        ceSave({ duration: duration.value });
+        loadDates();
+    });
 
     const filter = document.getElementById('series_filter');
     if (el.dataset.seriesId) filter.dataset.initial = el.dataset.seriesId;
     filter.addEventListener('change', render);
 
+    // alle angezeigten Zeilen (nicht die vom Spaltenfilter ausgeblendeten)
     document.getElementById('check_all').addEventListener('change', e => {
-        document.querySelectorAll('#events tbody input').forEach(i => i.checked = e.target.checked);
+        shownRows().forEach(row => row.querySelector('input').checked = e.target.checked);
         updateButton();
     });
     document.querySelector('#events tbody').addEventListener('click', e => {
@@ -144,5 +201,3 @@ window.calcms.init_create_events = async function($el) {
 
     await loadDates();
 };
-
-

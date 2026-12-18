@@ -604,3 +604,6 @@ msgstr "créer comme reprise d’une autre série (le modèle est copié)"
 msgid "button_apply_takeover"
 msgstr "Appliquer"
 
+# Aktion: Sendungen aus den Sendeplänen anlegen (create-events.cgi)
+msgid "button_create_events"
+msgstr "Créer des émissions"

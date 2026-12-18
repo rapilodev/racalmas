@@ -8,7 +8,7 @@ window.Nav = (function () {
     'series':'series','series-schedule':'series','series-members':'series',
     'list-events':'series','broadcast':'series','event-history':'series',
     'audio-recordings':'series','assign-series':'series',
-    'comment':'comment','create-events':'create-events','notify-events':'notify',
+    'comment':'comment','create-events':'series','notify-events':'notify',
     'studio-timeslots':'timeslots','work-time':'worktime',
     'projects':'projects','studios':'studios','users':'users','roles':'roles',
     'user-stats':'users','help-texts':'series','user-settings':'settings','help':'help'

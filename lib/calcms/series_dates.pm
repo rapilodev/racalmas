@@ -506,7 +506,11 @@ sub delete ($$) {
     db::put($dbh, $query, $bind_values);
 }
 
-# get all series dates where no event has been created for
+# Plantermine im Zeitraum, für die noch keine Sendung angelegt ist. Ein Termin gilt als belegt, wenn im selben
+# Projekt/Studio eine Sendung den Zeitraum überschneidet (e.start < sd.end und e.end > sd.start).
+# Zwei Abfragen statt NOT EXISTS: Die Überschneidung in einer korrelierten Unterabfrage kann MariaDB nicht über
+# einen Index begrenzen und prüft je Termin alle Sendungen des Studios (Minuten bei vielen Sendungen).
+# Hier werden die Sendungen des Zeitraums einmal gelesen und in Perl abgeglichen.
 sub getDatesWithoutEvent ($$) {
     my ($config, $options) = @_;
 
@@ -516,11 +520,7 @@ sub getDatesWithoutEvent ($$) {
 
     my $dbh = db::connect($config);
     my $cond = $options->{series_id} ? 'and sd.series_id = ?' : '';
-
-    # Termin gilt als belegt, wenn im selben Projekt/Studio eine Sendung den Zeitraum ueberschneidet.
-    # (vorher: irgendeine Sendung mit exakt gleichem Beginn - auch aus anderen Studios -,
-    #  verschobene Sendungen wurden dagegen nicht erkannt)
-    my $query = qq{
+    my $dates = db::get($dbh, qq{
         SELECT sd.*
         FROM calcms_series_dates sd
         where sd.exclude != 1
@@ -529,27 +529,41 @@ sub getDatesWithoutEvent ($$) {
         $cond
         and sd.start      > ?
         and sd.end        < ?
-        and not exists (
-            select 1
-            from calcms_series_events se
-            inner join calcms_events e on e.id = se.event_id
-            where se.project_id = sd.project_id
-            and   se.studio_id  = sd.studio_id
-            and   e.start < sd.end
-            and   e.end   > sd.start
-        )
-        order by sd.start, sd.series_id
-    };
-
-    my $bind_values = [
+        order by sd.start, sd.series_id, sd.id
+    }, [
         $options->{project_id}, $options->{studio_id},
         $options->{series_id} ? $options->{series_id} : (),
         $options->{from}, $options->{till}
-    ];
-    my $entries = db::get($dbh, $query, $bind_values);
-    return $entries;
+    ]);
+    return $dates unless @$dates;
 
+    # Sendungen, die den Zeitraum der Termine berühren
+    my $events = db::get($dbh, q{
+        select e.start, e.end
+        from calcms_series_events se
+        inner join calcms_events e on e.id = se.event_id
+        where se.project_id = ?
+        and   se.studio_id  = ?
+        and   e.start < ?
+        and   e.end   > ?
+        order by e.start
+    }, [ $options->{project_id}, $options->{studio_id}, $options->{till}, $options->{from} ]);
+    return $dates unless @$events;
+
+    # belegt, wenn das späteste Ende aller Sendungen, die vor dem Terminende beginnen, nach dem Terminbeginn liegt.
+    # Termine nach Ende sortiert durchgehen, Sendungen nach Beginn (Zeitangaben 'YYYY-MM-DD HH:MM:SS' vergleichbar)
+    my ($i, $max_end) = (0, '');
+    my %busy;
+    for my $date (sort { $a->{end} cmp $b->{end} } @$dates) {
+        while ($i < @$events && $events->[$i]->{start} lt $date->{end}) {
+            $max_end = $events->[$i]->{end} if $events->[$i]->{end} gt $max_end;
+            $i++;
+        }
+        $busy{$date} = 1 if $max_end gt $date->{start};
+    }
+    return [ grep { !$busy{$_} } @$dates ];
 }
 
 #do not delete last line!
 1;
+

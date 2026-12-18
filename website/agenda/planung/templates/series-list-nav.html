@@ -1,0 +1,15 @@
+<!-- Navigation des Bereichs Sendereihen (in .sidebar.nav einbinden): Liste der Sendereihen und Sendungen anlegen;
+     alle Seiten, die die Rechte erlauben; aktuelle Seite markiert js/nav.js.
+     Die Seiten einer einzelnen Sendereihe haben ihre eigene Navigation (series-nav.html). -->
+<TMPL_IF .allow.read_series>
+<a class="button" href="series.cgi?action=list_series&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>">
+    <sprite-icon name="list"></sprite-icon>
+    <TMPL_VAR .loc.nav_series_list>
+</a>
+</TMPL_IF>
+<TMPL_IF .allow.menu_create_events>
+<a class="button" href="create-events.cgi?action=show_events&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>">
+    <sprite-icon name="create-events"></sprite-icon>
+    <TMPL_VAR .loc.nav_create_events>
+</a>
+</TMPL_IF>

@@ -26,7 +26,7 @@ const T = (k, ...a) => calText(k, ...a);
 const esc = escapeHtml;
 
 // Spalten: key, Überschrift (po-Schlüssel), Standard sichtbar, Zelle,
-// sort: Sortierwert (data-sort, Parser "le-sort"), sonst sorter: tablesorter-Parser für den angezeigten Text
+// sort: Sortierwert (data-sort, Parser "data-sort" aus js/default.js), sonst sorter: tablesorter-Parser für den angezeigten Text
 const COLUMNS = [
     { key: 'day_of_year', label: 'label_day_of_year', on: false, cell: r => r.a.doy, sorter: 'digit' },
     { key: 'date',        label: 'label_date',        on: true,  cell: r => esc(r.a.date ? DTF.date(r.a.date) : ''), sort: r => r.start },
@@ -264,26 +264,14 @@ function renderTable() {
     if (!LE.scrolled) { el.querySelector('tr.next:not(.le-hidden)')?.scrollIntoView({ block: 'center' }); LE.scrolled = true; }
 }
 
-// Sortierwert aus data-sort (z. B. Datum als ISO), angezeigt und gefiltert wird der Text der Zelle
-function addParser() {
-    if (!$.tablesorter || $.tablesorter.getParserById?.('le-sort')) return;
-    $.tablesorter.addParser({
-        id: 'le-sort',
-        is: () => false,
-        format: (s, table, cell) => cell?.getAttribute('data-sort') ?? s,
-        parsed: false,
-        type: 'text',
-    });
-}
-
 // jQuery tablesorter (js/jquery.tablesorter.min.js über header-head.html, mit Widget "filter"); die Sortierung
 // bleibt beim Neuaufbau (Spalten, Neuladen) erhalten und wird mit den Einstellungen gespeichert
 function sortable(table, columns) {
     if (!table || !window.jQuery?.fn?.tablesorter) return;
-    addParser();
+    addSortValueParser();   // js/default.js
     const headers = {};
     columns.forEach((c, i) => {
-        headers[i] = { sorter: c.sort ? 'le-sort' : c.sorter ?? 'text', sortInitialOrder: c.key === 'date' ? 'desc' : 'asc' };
+        headers[i] = { sorter: c.sort ? 'data-sort' : c.sorter ?? 'text', sortInitialOrder: c.key === 'date' ? 'desc' : 'asc' };
     });
     const s = LE.prefs.sort ?? DEFAULT_SORT;
     const idx = columns.findIndex(c => c.key === s.key);

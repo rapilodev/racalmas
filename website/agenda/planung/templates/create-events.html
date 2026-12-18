@@ -6,6 +6,7 @@
     title="<TMPL_VAR .loc.title>"
     data-series-id="<TMPL_VAR .series_id>"
     data-duration="<TMPL_VAR .duration>"
+    data-till="<TMPL_VAR .till>"
 >
 <div class="sidebar action">
     <button id="create_events" class="primary" disabled>
@@ -21,7 +22,13 @@
             <option value="28"><TMPL_VAR .loc.4week></option>
             <option value="56"><TMPL_VAR .loc.8week></option>
             <option value="91"><TMPL_VAR .loc.13week></option>
+            <option value="date"><TMPL_VAR .loc.label_till_date></option>
         </select>
+    </label>
+    <!-- alternativ zu den Wochen: letzter Tag (nur bei "bis Datum") -->
+    <label class="field" id="till_field" hidden>
+        <span class="field-label"><TMPL_VAR .loc.label_till></span>
+        <input type="text" id="till">
     </label>
     <label class="field">
         <span class="field-label"><TMPL_VAR .loc.label_series></span>

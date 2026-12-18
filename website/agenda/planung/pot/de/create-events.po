@@ -28,9 +28,6 @@ msgstr "4 Wochen"
 msgid "8week"
 msgstr "8 Wochen"
 
-
-
-
 msgid "13week"
 msgstr "13 Wochen"
 
@@ -72,3 +69,10 @@ msgstr "{0} Sendungen angelegt"
 
 msgid "label_created_failed"
 msgstr "{0} Sendungen angelegt, {1} nicht (siehe Liste)"
+
+# Zeitraum bis zu einem Enddatum statt in Wochen
+msgid "label_till_date"
+msgstr "bis Datum …"
+
+msgid "label_till"
+msgstr "Enddatum (einschließlich)"

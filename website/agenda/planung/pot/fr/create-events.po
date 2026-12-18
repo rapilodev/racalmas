@@ -28,9 +28,6 @@ msgstr "4 semaines"
 msgid "8week"
 msgstr "8 semaines"
 
-
-
-
 msgid "13week"
 msgstr "13 semaines"
 
@@ -72,3 +69,10 @@ msgstr "{0} émissions créées"
 
 msgid "label_created_failed"
 msgstr "{0} émissions créées, {1} non (voir la liste)"
+
+# Zeitraum bis zu einem Enddatum statt in Wochen
+msgid "label_till_date"
+msgstr "jusqu’à la date …"
+
+msgid "label_till"
+msgstr "Date de fin (incluse)"

@@ -603,6 +603,19 @@ if (!customElements.get('tab-group')) {
 
 /* load() erst aufrufen, wenn der Reiter des Bereichs panelId aktiv ist (einmal; z. B. Termine nachladen, damit die
    Seite schneller lädt). Ohne <tab-group> um den Bereich sofort. Ist der Reiter schon aktiv (#hash), auch sofort. */
+/* tablesorter-Parser "data-sort": sortiert nach data-sort der Zelle (z. B. Datum als ISO), angezeigt und gefiltert
+   wird der Text der Zelle. Vor .tablesorter() aufrufen, Spalte mit headers: { i: { sorter: 'data-sort' } }. */
+function addSortValueParser() {
+    if (!window.jQuery?.tablesorter || jQuery.tablesorter.getParserById?.('data-sort')) return;
+    jQuery.tablesorter.addParser({
+        id: 'data-sort',
+        is: () => false,
+        format: (s, table, cell) => cell?.getAttribute('data-sort') ?? s,
+        parsed: false,
+        type: 'text',
+    });
+}
+
 function whenTabActive(panelId, load) {
     const group = document.getElementById(panelId)?.closest('tab-group');
     if (!group) { load(); return; }
@@ -1549,4 +1562,3 @@ document.addEventListener("DOMContentLoaded",async function() {
 
     Nav.init();
 });
-

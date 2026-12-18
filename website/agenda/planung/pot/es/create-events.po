@@ -28,9 +28,6 @@ msgstr "4 semanas"
 msgid "8week"
 msgstr "8 semanas"
 
-
-
-
 msgid "13week"
 msgstr "13 semanas"
 
@@ -72,3 +69,10 @@ msgstr "{0} programas creados"
 
 msgid "label_created_failed"
 msgstr "{0} programas creados, {1} no (ver la lista)"
+
+# Zeitraum bis zu einem Enddatum statt in Wochen
+msgid "label_till_date"
+msgstr "hasta la fecha …"
+
+msgid "label_till"
+msgstr "Fecha final (incluida)"
