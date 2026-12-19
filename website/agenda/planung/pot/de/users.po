@@ -202,3 +202,12 @@ msgstr "Nutzer"
 
 msgid "error_invalid_scope"
 msgstr "Unbekannter Bereich für Admin-Rechte."
+
+msgid "button_impersonate"
+msgstr "Als Nutzer ansehen"
+
+msgid "error_impersonate_admin"
+msgstr "Globale Admins lassen sich nicht übernehmen."
+
+msgid "error_impersonate_disabled"
+msgstr "Gesperrte Konten lassen sich nicht übernehmen."

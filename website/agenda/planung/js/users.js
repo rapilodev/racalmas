@@ -6,7 +6,7 @@ if (window.namespace_users_js) throw "stop"; window.namespace_users_js = true;
  * - Nutzer, Rollen und Rechte kommen als JSON von users.cgi?action=list
  * - Die Liste und alle Formulare (Anlegen, Bearbeiten, Rechte) werden hier erzeugt; Formulare erscheinen als Dialog in der Mitte.
  * - Was ein Button darf, steht pro Nutzer im JSON (can_update, can_delete, can_disable, can_roles,
- *   can_studio_admin, can_project_admin). Eigene Rollen ändert niemand selbst; Rollen vergibt man nur
+ *   can_studio_admin, can_project_admin, can_impersonate). Eigene Rollen ändert niemand selbst; Rollen vergibt man nur
  *   unterhalb der eigenen Verwaltungsrolle (lock_reason: own, rank, global).
  *   Der Server prüft jede Aktion erneut, für das gewählte Projekt/Studio.
  */
@@ -167,6 +167,12 @@ window.calcms ??= {};
 
         const buttons = {};
         if (editable) buttons[T('button_save_user')] = () => ui.submit();
+        // Rollenwechsel (nur globale Admins): calcms mit Rechten und Sprache des Nutzers sehen; die Seite lädt neu,
+        // weil Menü und Rechte vom Konto abhängen. Zurück über den Hinweis oben im Menü.
+        if (u.can_impersonate) buttons[T('button_impersonate')] = async () => {
+            if (await postJson('users.cgi', { action: 'impersonate', ...ids(), user_id: u.id }))
+                location.assign('my-overview.cgi?' + new URLSearchParams(ids()).toString());
+        };
         if (u.can_delete) buttons[T('button_delete_user')] = () => confirmDelete(T('button_delete_user') + ': ' + u.name, async () => {
             if (await send('delete', { user_id: u.id })) showInfo(T('label_user_deleted'));
         });

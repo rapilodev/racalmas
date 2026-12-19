@@ -13,6 +13,7 @@ use Exception::Class('SessionError');
 # table:   calcms_user_sessions
 # columns: id,
 # user,
+# as_user (Rollenwechsel, sonst NULL),
 # timeout,
 # pid,
 # start (timestamp),
@@ -146,6 +147,13 @@ sub check($$) {
 
     keep_alive($config, $entry);
     return $entry;
+}
+
+# Rollenwechsel: Konto, als das der angemeldete Nutzer arbeitet (undef = eigenes Konto)
+sub set_as_user ($$$) {
+    my ($config, $session_id, $as_user) = @_;
+    SessionError->throw unless defined $session_id;
+    return update($config, { session_id => $session_id, as_user => $as_user });
 }
 
 # stop session

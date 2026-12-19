@@ -90,3 +90,9 @@ msgstr "Mi resumen"
 
 msgid "nav_back"
 msgstr "Volver"
+
+msgid "impersonation_as"
+msgstr "Vista como"
+
+msgid "impersonation_end"
+msgstr "Volver a mi cuenta"

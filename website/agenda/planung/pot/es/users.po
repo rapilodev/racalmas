@@ -202,3 +202,12 @@ msgstr "Usuarios"
 
 msgid "error_invalid_scope"
 msgstr "Ámbito desconocido para derechos de administración."
+
+msgid "button_impersonate"
+msgstr "Ver como usuario"
+
+msgid "error_impersonate_admin"
+msgstr "No se puede actuar como un administrador global."
+
+msgid "error_impersonate_disabled"
+msgstr "No se puede actuar como una cuenta bloqueada."

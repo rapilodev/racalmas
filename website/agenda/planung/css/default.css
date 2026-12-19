@@ -346,6 +346,32 @@ html.nav-dragging { cursor: col-resize; user-select: none; }
 #actions-resizer[hidden] { display: none; }
 /* head: breadcrumb + collapse + project/studio */
 #nav-head { flex-shrink: 0; }
+/* Konto ganz oben (default.html): angemeldeter Nutzer, Abmelden; beim Rollenwechsel in Warnfarbe mit
+   "Zurueck zu meinem Konto" und Rahmen um die ganze Seite */
+#nav-user {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    padding: var(--space-sm) var(--space-md);
+    font-size: .875rem;
+    line-height: 1.25;
+    border-bottom: 1px solid var(--nav-border);
+}
+#nav-user .nav-user-name, #calcms_nav #nav-user .nav-user-links a { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
+#nav-user .nav-user-links { display: flex; flex-wrap: wrap; gap: .15rem var(--space-md); }
+#calcms_nav #nav-user .nav-user-links a { min-height: 1.75rem; color: var(--nav-text); }
+#calcms_nav #nav-user .nav-user-links a:hover .label { text-decoration: underline; }
+#calcms_nav #nav-user a#logout { color: var(--logout-color); }
+#nav-user.impersonating { color: var(--c-warn-text); background: var(--c-warn); border-bottom-color: transparent; }
+#calcms_nav #nav-user.impersonating .nav-user-links a, #calcms_nav #nav-user.impersonating a#logout { color: var(--c-warn-text); }
+body.impersonating::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 3px var(--c-warn);
+}
 #nav-top {
     display: flex;
     align-items: flex-start;
@@ -461,7 +487,6 @@ html.nav-dragging { cursor: col-resize; user-select: none; }
 }
 #calcms_nav .nav-group > a:hover { background: var(--nav-hover-bg); text-decoration: none; }
 #calcms_nav .nav-group > a.active { font-weight: 600; background: var(--nav-active); box-shadow: inset 3px 0 0 var(--nav-hover-bg); }
-#calcms_nav .nav-group > a#logout { color: var(--logout-color); }
 #calcms_nav sprite-icon { flex: 0 0 auto; }
 #calcms_nav .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #nav-account { margin-top: auto; flex-shrink: 0; }
@@ -491,6 +516,8 @@ html.nav-dragging { cursor: col-resize; user-select: none; }
     html.nav-collapsed #calcms_nav .nav-group > a,
     html.nav-collapsed #calcms_nav #nav-context > summary { justify-content: center; padding: 0; }
     html.nav-collapsed #calcms_nav #nav-context > summary::after { display: none; }
+    html.nav-collapsed #nav-user { align-items: center; padding: var(--space-sm) 0; }
+    html.nav-collapsed #nav-user .nav-user-links { flex-direction: column; align-items: center; }
 }
 /* 6. AKTIONSLEISTE (rechts, wenn Platz ist) ------------------------------ */
 #page-actions {
@@ -911,6 +938,8 @@ dialog.context-dialog::backdrop { background: var(--c-overlay); }
 dialog.context-dialog h2 { margin: 0 0 var(--space-sm); font-size: var(--fs-lg); }
 dialog.context-dialog .context-field { display: flex; flex-direction: column; gap: var(--space-xs); margin: var(--space-sm) 0; padding: 0; }
 dialog.context-dialog { width: min(28rem, 94vw); }
+dialog.context-dialog .context-impersonation { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin: var(--space-sm) 0; padding: var(--space-sm) var(--space-md); color: var(--c-warn-text); background: var(--c-warn); border-radius: var(--radius-md); }
+dialog.context-dialog .context-impersonation .button { margin-left: auto; }
 dialog.context-dialog .context-filter { width: 100%; margin: 0 0 var(--space-sm); }
 dialog.context-dialog .context-list { max-height: min(60vh, 32rem); overflow-y: auto; border: 1px solid var(--c-border-subtle); border-radius: var(--radius-sm); }
 dialog.context-dialog .ctx-project > summary { padding: .45rem var(--space-sm); font-weight: 600; cursor: pointer; }

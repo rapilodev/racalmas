@@ -788,6 +788,17 @@ sub get_accessible_studios($$;$) {
     return \@result;
 }
 
+# Rollenwechsel (auth::start_impersonation) gilt nur, solange der angemeldete Nutzer globaler Admin ist und das
+# Konto, als das er arbeitet, existiert, nicht gesperrt und kein globaler Admin ist; sonst zurueck zum eigenen Konto
+sub check_impersonation($$) {
+    my ($config, $session) = @_;
+    return unless defined $session->{real_user};
+    my $target = get_users($config, { name => $session->{user} })->[0];
+    return if is_global_admin($config, $session->{real_user})
+        && $target && !$target->{disabled} && !global_admin_names($config)->{ $session->{user} };
+    auth::stop_impersonation($config, $session);
+}
+
 # get user, projects and studios user is assigned to for selected values from params
 # set permissions for selected project and studio
 # return request
@@ -818,7 +829,7 @@ sub prepare_request ($$) {
     }
 
     #enrich menu parameters
-    for my $key ('studio_id', 'project_id', 'studio', 'project', 'user', 'logout_url') {
+    for my $key ('studio_id', 'project_id', 'studio', 'project', 'user', 'logout_url', 'impersonated_by') {
         $request->{params}->{checked}->{presets}->{$key} = $user_presets->{$key};
     }
     return $request;
@@ -984,7 +995,7 @@ sub init{
             return auth::get_session($config, $params);
         } catch {
             if (blessed $_ and $_->isa('LogoutDone')) {
-                # Redirect wurde bereits ausgegeben (auth::logout) - keine zweite Antwort anhängen,
+                # Redirect wurde bereits ausgegeben (auth::logout, auth::end_impersonation) - keine zweite Antwort anhängen,
                 # sonst landet das Anmeldeformular samt Kopfzeilen als Text im Body
                 $error = ' ';
             } elsif (blessed $_ and ($_->isa('AuthError') or $_->isa('SessionError'))) {
@@ -1004,6 +1015,9 @@ sub init{
         return $error if $error;
         $params = $session->{params};
 
+        # Rollenwechsel: ab hier gilt das Konto, als das der globale Admin arbeitet ($session->{user})
+        uac::check_impersonation($config, $session);
+
         # check valid user
         my $account = uac::get_user($config, $session->{user});
         PermissionError->throw(error => 'account disabled') if $account->{disabled};
@@ -1015,6 +1029,7 @@ sub init{
             studio_id  => $params->{studio_id},
             context    => $options->{context},
         });
+        $user_presets->{impersonated_by} = $session->{real_user} if defined $session->{real_user};
 
         my $checked = $check_params->($config, $params);
 
@@ -1028,6 +1043,10 @@ sub init{
                   . uac::json({ error => "action <$action> requires POST" });
             }
         }
+        # Rollenwechsel: schreibende Anfragen im Server-Log dem angemeldeten Admin zuordnen
+        warn sprintf("impersonation: %s as %s: %s action=%s\n", $session->{real_user}, $session->{user},
+            (split m{/}, $0)[-1], $checked->{action} // '')
+            if defined $session->{real_user} && params::method($r) eq 'POST';
 
         if (defined $user_presets->{project_id}) {
             # validated values are authoritative, whatever check_params did

@@ -743,3 +743,13 @@ CALL calcms_index('calcms_playout', 'project_id', NULL);
 
 DROP PROCEDURE calcms_index;
 SET SESSION sql_mode = @calcms_sql_mode;
+
+-- 2026-12-19 Rollenwechsel: globale Admins sehen und bedienen calcms als anderer Nutzer (users.cgi
+-- action=impersonate, beenden mit authAction=end_impersonation). user bleibt der angemeldete Admin,
+-- as_user ist das Konto, als das er gerade arbeitet (NULL = kein Rollenwechsel; lib/calcms/auth.pm).
+-- expires_at hat ein Nulldatum als Standardwert: NO_ZERO_DATE / NO_ZERO_IN_DATE wie oben fuer die Aenderung abschalten.
+SET @calcms_sql_mode = @@SESSION.sql_mode;
+SET SESSION sql_mode = TRIM(BOTH ',' FROM REPLACE(REPLACE(CONCAT(',', @@SESSION.sql_mode, ','),
+    ',NO_ZERO_IN_DATE,', ','), ',NO_ZERO_DATE,', ','));
+ALTER TABLE calcms_user_sessions ADD COLUMN as_user varchar(30) NULL DEFAULT NULL AFTER user;
+SET SESSION sql_mode = @calcms_sql_mode;

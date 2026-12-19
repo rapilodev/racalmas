@@ -90,3 +90,9 @@ msgstr "My overview"
 
 msgid "nav_back"
 msgstr "Back"
+
+msgid "impersonation_as"
+msgstr "Viewing as"
+
+msgid "impersonation_end"
+msgstr "Back to my account"

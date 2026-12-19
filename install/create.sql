@@ -1470,6 +1470,7 @@ CREATE TABLE `calcms_user_sessions` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `session_id` varchar(64) NOT NULL,
   `user` varchar(30) NOT NULL,
+  `as_user` varchar(30) DEFAULT NULL,
   `start` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `end` timestamp NULL DEFAULT NULL,
   `expires_at` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',

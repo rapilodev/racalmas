@@ -23,6 +23,9 @@ sub get_session($$) {
         } elsif($params->{authAction} eq 'logout') {
             print logout($config);
             LogoutDone->throw;
+        } elsif ($params->{authAction} eq 'end_impersonation') {
+            print end_impersonation($config);
+            LogoutDone->throw;      # wie beim Abmelden: Umleitung ist ausgegeben, keine weitere Antwort
         }
     }
     my $session_id = read_cookie() or die;
@@ -58,7 +61,8 @@ sub login($$$) {
 sub logout($) {
     my ($config) = @_;
     my $session_id = eval { read_cookie() };      # ohne Cookie: trotzdem sauber umleiten
-    my $user = $session_id ? eval { read_session($config, $session_id)->{user} } : undef;
+    my $session = $session_id ? eval { read_session($config, $session_id) } : undef;
+    my $user = $session ? ($session->{real_user} // $session->{user}) : undef;     # Anmeldeformular des Admins
     my $lang = $user ? eval { user_settings::get_language($config, $user) } : undef;
     delete_session($config, $session_id) if defined $session_id;
     my $uri = params::get_uri() || '';
@@ -115,14 +119,45 @@ sub create_session ($$$) {
     );
 }
 
+# user ist das Konto, mit dessen Rechten die Anfrage laeuft; beim Rollenwechsel (as_user) ist real_user
+# der angemeldete globale Admin, sonst undef
 sub read_session($$) {
     my ($config, $session_id) = @_;
     my $session = user_sessions::check($config, { session_id => $session_id });
+    my $as = $session->{as_user};
+    my $impersonating = defined $as && $as ne '';
     return {
-        user    => $session->{user},
-        expires => $session->{expires_at},
-        timeout => $session->{timeout},       # Sekunden; jede Anfrage verlaengert die Sitzung um so viel
+        session_id => $session_id,
+        user       => $impersonating ? $as : $session->{user},
+        real_user  => $impersonating ? $session->{user} : undef,
+        expires    => $session->{expires_at},
+        timeout    => $session->{timeout},    # Sekunden; jede Anfrage verlaengert die Sitzung um so viel
     };
+}
+
+# Rollenwechsel (users.cgi action=impersonate): der angemeldete Nutzer arbeitet ab der naechsten Anfrage
+# mit dem Konto $user. Wer das darf, prueft der Aufrufer; uac::init prueft es bei jeder Anfrage erneut.
+sub start_impersonation($$$) {
+    my ($config, $session, $user) = @_;
+    user_sessions::set_as_user($config, $session->{session_id}, $user);
+    warn "impersonation: $session->{user} acts as $user\n";
+}
+
+# zurueck zum eigenen Konto; $session gilt danach wieder fuer den angemeldeten Nutzer
+sub stop_impersonation($$) {
+    my ($config, $session) = @_;
+    return unless defined $session->{real_user};
+    user_sessions::set_as_user($config, $session->{session_id}, undef);
+    warn "impersonation: $session->{real_user} stops acting as $session->{user}\n";
+    $session->{user} = delete $session->{real_user};
+}
+
+# authAction=end_impersonation (Link im Menue, js/context.js): Rollenwechsel beenden und zur Nutzerverwaltung
+# umleiten, wo er begonnen hat. Ohne gueltige Sitzung (AuthError, SessionError) erscheint das Anmeldeformular.
+sub end_impersonation($) {
+    my ($config) = @_;
+    stop_impersonation($config, read_session($config, read_cookie()));
+    return CGI::Simple->new()->redirect(-uri => 'users.cgi');
 }
 
 sub delete_session($$) {

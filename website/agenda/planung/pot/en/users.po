@@ -202,3 +202,12 @@ msgstr "Users"
 
 msgid "error_invalid_scope"
 msgstr "Unknown scope for admin rights."
+
+msgid "button_impersonate"
+msgstr "View as user"
+
+msgid "error_impersonate_admin"
+msgstr "Global admins cannot be impersonated."
+
+msgid "error_impersonate_disabled"
+msgstr "Disabled accounts cannot be impersonated."

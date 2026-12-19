@@ -1115,6 +1115,7 @@ var DIALOG_ICONS = [
     [/^button_(create|add)/, 'create'],
     [/^button_save/, 'save'],
     [/^button_assign/, 'assign'],
+    [/^button_impersonate$/, 'person'],
     [/^button_apply$/, 'rerun'],
     [/^button_(apply|sync)_takeovers?$/, 'rerun'],
 ];

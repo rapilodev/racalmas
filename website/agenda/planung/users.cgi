@@ -28,7 +28,7 @@ use password_requests();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'save', 'assign', 'delete', 'admin' ]});
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'save', 'assign', 'delete', 'admin', 'impersonate' ]});
 
 # GET  users.cgi                                  Seite (Geruest), Nutzer kommen per JSON
 # GET  users.cgi?action=list               Nutzer, Rollen und Rechte des aktuellen Projekts/Studios
@@ -36,6 +36,8 @@ print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'sav
 # POST users.cgi action=assign             Rollen des Nutzers im aktuellen Studio setzen (role_ids=1,2,3)
 # POST users.cgi action=delete             Nutzer loeschen (nur globale Admins)
 # POST users.cgi action=admin              Admin fuer Projekt/Studio setzen (user_id, scope=project|studio, on=0|1)
+# POST users.cgi action=impersonate        Rollenwechsel: als Nutzer user_id arbeiten (nur globale Admins);
+#                                          zurueck mit authAction=end_impersonation (auth.pm)
 #
 # Alle Rechte gelten fuer das validierte Projekt/Studio (uac::init, context strict).
 # Die Entscheidungen werden hier im Server getroffen; das JSON enthaelt nur, was der Browser anzeigen darf.
@@ -51,7 +53,8 @@ sub main {
             assign => \&assign_roles,
             delete => \&delete_user,
             admin  => \&set_admin,
-        }, $config));
+            impersonate => \&impersonate,
+        }, $config, $session));
     }
 
     my $out = uac::page_header($config, $session, $request);
@@ -218,6 +221,7 @@ sub list_users {
             can_roles   => ($manage > 0 && !$self && !$global && $rank < $manage) ? 1 : 0,
             can_studio_admin  => ($perm->{is_project_admin} && !$self && !$global && $admin ne 'project') ? 1 : 0,
             can_project_admin => ($perm->{is_global_admin} && !$self && !$global) ? 1 : 0,
+            can_impersonate   => ($perm->{is_global_admin} && !$self && !$global && !$u->{disabled}) ? 1 : 0,
             studio_admin  => $studio_admin{ $u->{id} } ? 1 : 0,
             project_admin => $project_admin{ $u->{id} } ? 1 : 0,
         };
@@ -338,6 +342,28 @@ sub set_admin {
         uac::set_studio_admin($config, $p->{project_id}, $p->{studio_id}, $u->{id}, $on);
     }
     return { status => 'saved', user_id => 0 + $u->{id}, scope => $scope, on => $on };
+}
+
+# ---------------------------------------------------------------- Rollenwechsel
+
+# Globale Admins sehen und bedienen calcms als ein anderer Nutzer, um dessen Einschraenkungen und
+# Fehlermeldungen nachzuvollziehen. Ab der naechsten Anfrage gelten dessen Rechte und Sprache; was er
+# speichert, steht unter dem Namen des Nutzers (das Server-Log nennt den Admin, uac::init).
+# Nicht fuer globale Admins, gesperrte Konten und sich selbst; kein Wechsel aus einem Wechsel heraus.
+sub impersonate {
+    my ($config, $request, $session) = @_;
+    my $loc = get_loc($config, $request);
+    my $p   = $request->{params}->{checked};
+
+    uac::deny($loc, 'error_not_allowed') unless uac::is_global_admin_request($request);
+    uac::deny($loc, 'error_not_allowed') if defined $session->{real_user};
+    my $u = get_user_by_id($config, $p->{user_id}) or uac::deny($loc, 'error_user_not_found');
+    uac::deny($loc, 'error_impersonate_admin') if uac::global_admin_names($config)->{ $u->{name} };
+    uac::fail($loc, 'error_self_action') if (my_user_id($config, $request) // -1) == $u->{id};
+    uac::fail($loc, 'error_impersonate_disabled') if $u->{disabled};
+
+    auth::start_impersonation($config, $session, $u->{name});
+    return { status => 'impersonating', user_id => 0 + $u->{id}, user => $u->{name} };
 }
 
 # ---------------------------------------------------------------- create / update / delete
@@ -488,7 +514,7 @@ sub check_params {
     }
 
     $checked->{action} = entry::element_of($params->{action},
-        ['list', 'save', 'assign', 'delete', 'admin']);
+        ['list', 'save', 'assign', 'delete', 'admin', 'impersonate']);
 
     # role_ids=1,2,3 (leer = alle Rollen entfernen); fehlt der Parameter, bleibt role_ids undef
     $checked->{role_ids} = entry::id_set($params->{role_ids});

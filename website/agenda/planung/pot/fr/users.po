@@ -202,3 +202,12 @@ msgstr "Utilisateurs"
 
 msgid "error_invalid_scope"
 msgstr "Portée inconnue pour les droits d’administration."
+
+msgid "button_impersonate"
+msgstr "Voir en tant qu’utilisateur"
+
+msgid "error_impersonate_admin"
+msgstr "Impossible d’agir en tant qu’administrateur global."
+
+msgid "error_impersonate_disabled"
+msgstr "Impossible d’agir en tant que compte bloqué."

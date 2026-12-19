@@ -6,10 +6,10 @@ if (window.Context) throw "stop";
     const _fetch = window.fetch.bind(window);
     const str = v => String(v ?? '');
     const TEXTS = {
-        de: { title: 'Projekt und Studio wählen', project: 'Projekt', studio: 'Studio', ok: 'Weiter', all: '-alle-', none: 'Dem Konto ist kein Projekt zugewiesen.', filter: 'Filtern …' },
-        en: { title: 'Select project and studio', project: 'Project', studio: 'Studio', ok: 'Continue', all: '-all-', none: 'No project assigned to this account.', filter: 'Filter …' },
-        es: { title: 'Elegir proyecto y estudio', project: 'Proyecto', studio: 'Estudio', ok: 'Continuar', all: '-todos-', none: 'No hay ningún proyecto asignado a esta cuenta.', filter: 'Filtrar …' },
-        fr: { title: 'Choisir le projet et le studio', project: 'Projet', studio: 'Studio', ok: 'Continuer', all: '-tous-', none: 'Aucun projet n’est attribué à ce compte.', filter: 'Filtrer …' },
+        de: { title: 'Projekt und Studio wählen', project: 'Projekt', studio: 'Studio', ok: 'Weiter', all: '-alle-', none: 'Dem Konto ist kein Projekt zugewiesen.', filter: 'Filtern …', as: 'Ansicht als', back: 'Zurück zu meinem Konto' },
+        en: { title: 'Select project and studio', project: 'Project', studio: 'Studio', ok: 'Continue', all: '-all-', none: 'No project assigned to this account.', filter: 'Filter …', as: 'Viewing as', back: 'Back to my account' },
+        es: { title: 'Elegir proyecto y estudio', project: 'Proyecto', studio: 'Estudio', ok: 'Continuar', all: '-todos-', none: 'No hay ningún proyecto asignado a esta cuenta.', filter: 'Filtrar …', as: 'Vista como', back: 'Volver a mi cuenta' },
+        fr: { title: 'Choisir le projet et le studio', project: 'Projet', studio: 'Studio', ok: 'Continuer', all: '-tous-', none: 'Aucun projet n’est attribué à ce compte.', filter: 'Filtrer …', as: 'Vue en tant que', back: 'Revenir à mon compte' },
     };
     const T = TEXTS[(document.documentElement.lang || navigator.language || '').slice(0, 2)] ?? TEXTS.en;
 
@@ -193,7 +193,7 @@ if (window.Context) throw "stop";
             if (!c) return;
             document.querySelectorAll('#nav-main a[href], #nav-account a[href]').forEach(a => {
                 const raw = a.getAttribute('href');
-                if (a.id === 'logout' || !raw || raw.startsWith('#') || !/\.cgi(\?|#|$)/.test(raw)) return;
+                if (a.id === 'logout' || a.id === 'nav-impersonation' || !raw || raw.startsWith('#') || !/\.cgi(\?|#|$)/.test(raw)) return;
                 const u = new URL(raw, location.href);
                 u.searchParams.set('project_id', c.project_id);
                 u.searchParams.set('studio_id', c.studio_id);
@@ -209,6 +209,18 @@ if (window.Context) throw "stop";
         },
         can(name) { return String(this._perm?.[name]) === '1'; },
 
+        // Rollenwechsel (users.cgi action=impersonate): Hinweis und Weg zurück zum eigenen Konto (auth.pm),
+        // auch wenn das Konto des Nutzers hier keinen Zugang hat und die Auswahl sonst nicht zu verlassen ist
+        impersonationNote(ctx) {
+            if (!ctx.impersonated_by) return null;
+            const note = Object.assign(document.createElement('p'), { className: 'context-impersonation' });
+            const who = Object.assign(document.createElement('strong'), { textContent: ctx.user });
+            const back = Object.assign(document.createElement('a'), {
+                className: 'button', href: 'users.cgi?authAction=end_impersonation', textContent: T.back });
+            note.append(T.as, who, back);          // Abstände über gap (default.css)
+            return note;
+        },
+
         // chooser dialog: the user must pick a valid combination
         select(info = {}) {
             if (dialog) return;
@@ -217,8 +229,10 @@ if (window.Context) throw "stop";
                 dialog = document.createElement('dialog');
                 dialog.className = 'context-dialog';
                 dialog.setAttribute('aria-labelledby', 'context-dialog-title');
+                const note = this.impersonationNote(ctx);
                 if (!ctx.projects.length) {
                     dialog.textContent = T.none;
+                    if (note) dialog.append(note);
                     document.body.appendChild(dialog);
                     return dialog.showModal();
                 }
@@ -227,6 +241,7 @@ if (window.Context) throw "stop";
                 h.id = 'context-dialog-title';
                 h.textContent = T.title;
                 dialog.append(h);
+                if (note) dialog.append(note);
                 // Projekte mit Logo; ein Klick auf ein Studio wechselt dorthin (wie im Hauptmenü)
                 const list = document.createElement('div');
                 list.className = 'context-list';

@@ -14,7 +14,8 @@ Content-Type: text/html; charset=UTF-8;
 </head>
 <body data-project-id="<TMPL_VAR project_id>"
       data-studio-id="<TMPL_VAR studio_id>"
-      data-context-mode="<TMPL_VAR context_mode>">
+      data-context-mode="<TMPL_VAR context_mode>"<TMPL_IF .presets.impersonated_by>
+      class="impersonating"</TMPL_IF>>
 <TMPL_IF action_result>
     <br/> <br/> <br/>
     <div class="ok head"><TMPL_VAR action_result></div>
@@ -26,5 +27,3 @@ Content-Type: text/html; charset=UTF-8;
 <TMPL_IF subheader>
     <div><TMPL_VAR subheader></div>
 </TMPL_IF>
-
-

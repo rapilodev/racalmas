@@ -153,6 +153,7 @@ change data.
 | | **POST** `assign` | `user_id`, `role_ids` |
 | | **POST** `delete` | `user_id` |
 | | **POST** `admin` | `user_id`, `scope` (`project`, `studio`), `on` |
+| | **POST** `impersonate` | `user_id` – global admins only: from the next request on, the session acts as this user (permissions, language); not for global admins, disabled accounts or oneself. Ended by `authAction=end_impersonation` on any page (redirects to `users.cgi`) or by logging out; meanwhile `context.cgi` returns `impersonated_by` (the logged-in admin) |
 | `work-time.cgi` | `show` | `schedule_id`, `start` |
 | | `get_dates` | – → `{ dates: [{ schedule_id, start, end, title, type, exclude }] }` (from today) |
 | | **POST** `save_schedule` | `schedule_id`, `title`, `type`, `start`, `duration`, `end`, `period_type`, `frequency`, `weekday`, `week_of_month`, `month`, `exclude` |
