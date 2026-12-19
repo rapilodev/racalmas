@@ -346,24 +346,21 @@ html.nav-dragging { cursor: col-resize; user-select: none; }
 #actions-resizer[hidden] { display: none; }
 /* head: breadcrumb + collapse + project/studio */
 #nav-head { flex-shrink: 0; }
-/* Konto ganz oben (default.html): angemeldeter Nutzer, Abmelden; beim Rollenwechsel in Warnfarbe mit
-   "Zurueck zu meinem Konto" und Rahmen um die ganze Seite */
-#nav-user {
+/* Rollenwechsel (default.html): Hinweis oben im Menue, Link zurueck zum eigenen Konto, Rahmen um die ganze Seite */
+#calcms_nav #nav-impersonation {
     display: flex;
-    flex-direction: column;
-    gap: .15rem;
-    padding: var(--space-sm) var(--space-md);
+    align-items: center;
+    gap: var(--space-sm);
+    min-height: 2.6rem;
+    padding: var(--space-xs) var(--space-md);
+    color: var(--c-warn-text);
     font-size: .875rem;
     line-height: 1.25;
-    border-bottom: 1px solid var(--nav-border);
+    background: var(--c-warn);
 }
-#nav-user .nav-user-name, #calcms_nav #nav-user .nav-user-links a { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
-#nav-user .nav-user-links { display: flex; flex-wrap: wrap; gap: .15rem var(--space-md); }
-#calcms_nav #nav-user .nav-user-links a { min-height: 1.75rem; color: var(--nav-text); }
-#calcms_nav #nav-user .nav-user-links a:hover .label { text-decoration: underline; }
-#calcms_nav #nav-user a#logout { color: var(--logout-color); }
-#nav-user.impersonating { color: var(--c-warn-text); background: var(--c-warn); border-bottom-color: transparent; }
-#calcms_nav #nav-user.impersonating .nav-user-links a, #calcms_nav #nav-user.impersonating a#logout { color: var(--c-warn-text); }
+#calcms_nav #nav-impersonation:hover { text-decoration: none; filter: brightness(1.06); }
+#nav-impersonation .label { display: flex; flex-direction: column; }
+#nav-impersonation small { text-decoration: underline; }
 body.impersonating::after {
     content: "";
     position: fixed;
@@ -490,6 +487,9 @@ body.impersonating::after {
 #calcms_nav sprite-icon { flex: 0 0 auto; }
 #calcms_nav .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #nav-account { margin-top: auto; flex-shrink: 0; }
+#calcms_nav .nav-group > a#logout { color: var(--logout-color); }
+/* Titel der Konto-Gruppe ist der Nutzername: Schreibweise wie angemeldet, nicht in Grossbuchstaben */
+#calcms_nav #nav-account > .nav-title { display: block; overflow: hidden; font-size: .875rem; font-weight: 600; letter-spacing: 0; text-transform: none; text-overflow: ellipsis; white-space: nowrap; }
 /* page actions while they live inside the menu */
 #nav-sub {
     display: flex;
@@ -514,10 +514,9 @@ body.impersonating::after {
     html.nav-collapsed #nav-top { justify-content: center; padding: var(--space-xs); }
     html.nav-collapsed #calcms_nav .nav-tool { margin: 0; }
     html.nav-collapsed #calcms_nav .nav-group > a,
+    html.nav-collapsed #calcms_nav #nav-impersonation,
     html.nav-collapsed #calcms_nav #nav-context > summary { justify-content: center; padding: 0; }
     html.nav-collapsed #calcms_nav #nav-context > summary::after { display: none; }
-    html.nav-collapsed #nav-user { align-items: center; padding: var(--space-sm) 0; }
-    html.nav-collapsed #nav-user .nav-user-links { flex-direction: column; align-items: center; }
 }
 /* 6. AKTIONSLEISTE (rechts, wenn Platz ist) ------------------------------ */
 #page-actions {

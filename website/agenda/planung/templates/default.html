@@ -5,15 +5,10 @@
 <nav id="calcms_nav" aria-label="Main">
 
   <div id="nav-head">
-    <!-- Konto ganz oben: angemeldeter Nutzer und Abmelden (#logout traegt die Sitzungsdauer fuer js/default.js).
-         Beim Rollenwechsel (users.cgi action=impersonate) in Warnfarbe "Ansicht als" und zurueck zum eigenen Konto (auth.pm) -->
-    <div id="nav-user"<TMPL_IF .presets.impersonated_by> class="impersonating"</TMPL_IF>>
-      <div class="nav-user-name" title="<TMPL_VAR .presets.user>"><sprite-icon name="person"></sprite-icon><span class="label"><TMPL_IF .presets.impersonated_by><TMPL_VAR .loc.impersonation_as> </TMPL_IF><strong><TMPL_VAR .presets.user></strong></span></div>
-      <div class="nav-user-links">
-        <TMPL_IF .presets.impersonated_by><a id="nav-impersonation" href="<TMPL_VAR .presets.logout_url>?authAction=end_impersonation" title="<TMPL_VAR .loc.impersonation_end> (<TMPL_VAR .presets.impersonated_by>)"><sprite-icon name="navigate-before"></sprite-icon><span class="label"><TMPL_VAR .loc.impersonation_end></span></a></TMPL_IF>
-        <a id="logout" href="<TMPL_VAR .presets.logout_url>?authAction=logout" title="<TMPL_VAR .loc.logout>" data-session-timeout="<TMPL_VAR .session_timeout>"><sprite-icon name="logout"></sprite-icon><span class="label"><TMPL_VAR .loc.logout></span></a>
-      </div>
-    </div>
+    <TMPL_IF .presets.impersonated_by>
+    <!-- Rollenwechsel (users.cgi action=impersonate): Ansicht als anderer Nutzer; der Link beendet ihn (auth.pm) -->
+    <a id="nav-impersonation" href="<TMPL_VAR .presets.logout_url>?authAction=end_impersonation" title="<TMPL_VAR .loc.impersonation_end> (<TMPL_VAR .presets.impersonated_by>)"><sprite-icon name="person"></sprite-icon><span class="label"><span><TMPL_VAR .loc.impersonation_as> <strong><TMPL_VAR .presets.user></strong></span><small><TMPL_VAR .loc.impersonation_end></small></span></a>
+    </TMPL_IF>
     <div id="nav-top">
       <div id="breadcrumb"></div>
       <!-- einheitlicher Knopf "Zurueck" auf allen Seiten (js/history.js goBack); id und Aussehen wie frueher "Menue einklappen" -->
@@ -34,7 +29,6 @@
       <!-- Sendereihen; "Sendungen anlegen" ist eine Aktion der Sendereihen-Liste (ohne Leserecht fuer Sendereihen: direkt dorthin) -->
       <TMPL_IF .allow.menu_series><a data-nav="series" href="<TMPL_IF .allow.read_series>series.cgi?action=list_series&<TMPL_ELSE>create-events.cgi?action=show_events&</TMPL_IF>" title="<TMPL_VAR .loc.series>"><sprite-icon name="list"></sprite-icon><span class="label"><TMPL_VAR .loc.series></span></a></TMPL_IF>
       <TMPL_IF .allow.menu_notify><a data-nav="notify" href="notify-events.cgi?" title="<TMPL_VAR .loc.notify-events>"><sprite-icon name="notify"></sprite-icon><span class="label"><TMPL_VAR .loc.notify-events></span></a></TMPL_IF>
-      <TMPL_IF .allow.menu_my_overview><a data-nav="my-overview" href="my-overview.cgi?" title="<TMPL_VAR .loc.my-overview>"><sprite-icon name="person"></sprite-icon><span class="label"><TMPL_VAR .loc.my-overview></span></a></TMPL_IF>
     </div>
   </TMPL_IF>
 
@@ -58,10 +52,14 @@
     <div id="nav-sub"></div>
   </div>
 
+  <!-- Konto: ueberschrieben mit dem Nutzernamen; Meine Uebersicht (Startseite), Einstellungen, Hilfe, Abmelden.
+       #logout traegt die Sitzungsdauer fuer js/default.js (Session) -->
   <div id="nav-account" class="nav-group">
-    <div class="nav-title"><TMPL_VAR .loc.nav_account></div>
+    <div class="nav-title" title="<TMPL_VAR .presets.user>"><TMPL_VAR .presets.user></div>
+    <TMPL_IF .allow.menu_my_overview><a data-nav="my-overview" href="my-overview.cgi?" title="<TMPL_VAR .loc.my-overview>"><sprite-icon name="person"></sprite-icon><span class="label"><TMPL_VAR .loc.my-overview></span></a></TMPL_IF>
     <a data-nav="settings" href="user-settings.cgi?" title="<TMPL_VAR .loc.profile>"><sprite-icon name="settings"></sprite-icon><span class="label"><TMPL_VAR .loc.profile></span></a>
     <a data-nav="help" href="help.cgi?" title="<TMPL_VAR .loc.help>"><sprite-icon name="help"></sprite-icon><span class="label"><TMPL_VAR .loc.help></span></a>
+    <a id="logout" href="<TMPL_VAR .presets.logout_url>?authAction=logout" title="<TMPL_VAR .loc.logout>" data-session-timeout="<TMPL_VAR .session_timeout>"><sprite-icon name="logout"></sprite-icon><span class="label"><TMPL_VAR .loc.logout></span></a>
   </div>
 
 </nav>
