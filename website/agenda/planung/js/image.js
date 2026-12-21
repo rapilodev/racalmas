@@ -65,7 +65,7 @@ class ImageManager {
         document.body.appendChild(this.container);
         this.onKey = (e) => {
             const dlg = document.getElementById("dialog");    // sichtbarer Dialog (z. B. Rückfrage) hat Vorrang
-            if (e.key === "Escape" && !(dlg && getComputedStyle(dlg).display !== "none")) this.close();
+            if (e.key === "Escape" && !e.defaultPrevented && !(dlg && getComputedStyle(dlg).display !== "none")) this.close();
         };
         document.addEventListener("keydown", this.onKey);
 

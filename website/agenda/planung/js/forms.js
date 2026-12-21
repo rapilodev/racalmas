@@ -484,9 +484,20 @@ function imageFieldHtml(ctx, name, label, filename, title, readonly = false) {
         + `</div><input type="hidden" name="${name}" value="${escapeHtml(filename ?? '')}"></div>`;
 }
 
+// Dialog ausblenden, solange die Bildverwaltung darüber liegt. Ohne seine id schließen ihn deren Rückfragen
+// (showDialog, closeDialog) nicht mit. Rückgabe: Funktion, die ihn wieder einblendet
+function parkDialog() {
+    const parked = ['dialog', 'dialog-backdrop'].map(id => [id, document.getElementById(id)]).filter(([, el]) => el);
+    parked.forEach(([, el]) => { el.removeAttribute('id'); el.style.display = 'none'; });
+    return () => {
+        closeDialog();                 // offene Rückfrage der Bildverwaltung
+        parked.forEach(([id, el]) => { el.id = id; el.style.display = ''; });
+    };
+}
+
 // verbindet das Bildfeld mit der Bildverwaltung; der Dialog wird währenddessen ausgeblendet
 function bindImageField(ui, ctx, { name = 'image', target, titleField = 'name' } = {}) {
-    const { dlg, form } = ui;
+    const { form } = ui;
     const input = form.elements[name];
     if (!input) return;
     const removeBtn = form.querySelector('.remove-image-field');
@@ -497,12 +508,10 @@ function bindImageField(ui, ctx, { name = 'image', target, titleField = 'name' }
         if (removeBtn) removeBtn.hidden = !filename;
     };
     form.querySelector('.select-image-field')?.addEventListener('click', () => {
-        dlg.hide();
-        $('#dialog-backdrop').hide();
         window.ImageManager.open({
             target, search: title(), filename: input.value,
             project_id: ctx.project_id ?? getProjectId(), studio_id: ctx.studio_id ?? getStudioId(),
-            onClose: () => { $('#dialog-backdrop').show(); dlg.show(); },
+            onClose: parkDialog(),
         }, image => setImage(image?.filename));
     });
     removeBtn?.addEventListener('click', () => setImage(''));
