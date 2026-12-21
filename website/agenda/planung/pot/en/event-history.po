@@ -60,3 +60,24 @@ msgstr "Please tick two versions of the same event."
 
 msgid "label_no_changes"
 msgstr "There are no changes yet."
+
+msgid "label_title"
+msgstr "title"
+
+msgid "label_excerpt"
+msgstr "excerpt"
+
+msgid "label_excerpt_extension"
+msgstr "excerpt extension"
+
+msgid "label_topics"
+msgstr "current topics"
+
+msgid "label_content"
+msgstr "Description"
+
+msgid "label_old_version"
+msgstr "older version"
+
+msgid "label_new_version"
+msgstr "newer version"

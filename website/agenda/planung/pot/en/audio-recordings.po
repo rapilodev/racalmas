@@ -89,3 +89,9 @@ msgstr "{0} left"
 
 msgid "name"
 msgstr "file"
+
+msgid "label_yes"
+msgstr "yes"
+
+msgid "label_no"
+msgstr "no"

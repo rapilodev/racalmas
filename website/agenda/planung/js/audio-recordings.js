@@ -138,6 +138,7 @@ function deleteFile(button) {
         });
         if (!json) return;
         button.closest('tr')?.remove();
+        jQuery('#audio_recordings').trigger('update', [true]);
         showInfo(loc.label_file_deleted ?? loc.button_delete);
     });
 }
@@ -146,6 +147,20 @@ function deleteFile(button) {
 window.calcms??={};
 window.calcms.init_audio_recordings = async function(el){
     await loadLocalization();
+
+    // Aufnahmen: nur sortieren, für Spaltenfilter sind es zu wenige; ohne Sortierung die Reihenfolge des Servers
+    const table = document.getElementById('audio_recordings');
+    if (table) {
+        formatDates(table);
+        if (table.tBodies[0].rows.length) sortableTable(table, [
+            { key: 'play', sorter: false }, { key: 'path' }, { key: 'created_by' },
+            { key: 'created_at', sorter: 'data-sort', order: 'desc' },
+            { key: 'size', sorter: 'data-sort' }, { key: 'event_duration' }, { key: 'audio_duration', sorter: 'data-sort' },
+            { key: 'rms_left', sorter: 'data-sort' }, { key: 'rms_right', sorter: 'data-sort' },
+            { key: 'processed' }, { key: 'mastered' }, { key: 'modified_at', sorter: 'data-sort', order: 'desc' },
+            { key: 'delete', sorter: false },
+        ].slice(0, table.tHead.rows[0].cells.length), { filter: false });
+    }
 
     $('#uploadButton').on('click', function() {
         uploadFile(this);

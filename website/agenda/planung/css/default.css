@@ -1013,7 +1013,7 @@ form.schedule-form.select-to-edit.selected { cursor: auto; }
 #content form.schedule-form[hidden], #content .schedule-group[hidden] { display: none; }
 
 /* Filter auch für Tabellenzeilen; tablesorter setzt display inline, daher !important */
-#content tr[data-end][hidden] { display: none !important; }
+#content :is(tr[data-end], table.list tbody tr)[hidden] { display: none !important; }
 #content form.schedule-form.is-past { opacity: .7; }
 .msg[hidden] { display: none; }
 
@@ -1295,3 +1295,13 @@ div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ search-selec
 
 /* Hinweis "Feld ist voll" (js/forms.js, maxlength aus der Datenbank) */
 .field-full { width: fit-content; margin: .15rem 0 .35rem; padding: .05rem .4rem; font-size: .8rem; color: var(--c-text); background: var(--c-warn-soft); border-radius: var(--radius-sm); }
+
+/* Vergleich zweier Fassungen (event-history-diff.html): entfernt rot durchgestrichen, neu grün */
+#history-diff { text-align: left; }
+#history-diff .diff-text { max-width: 60rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+#history-diff h3 { margin: var(--space-md) 0 var(--space-xs); font-weight: 600; }
+#history-diff .diff-legend { line-height: 2; }
+#history-diff :is(del, ins) { padding: 0 .15em; color: var(--c-text); border-radius: var(--radius-sm); }
+#history-diff del { text-decoration: line-through; background: var(--c-danger-soft); }
+#history-diff ins { text-decoration: none; background: var(--c-ok-soft); }
+#history-diff .diff-legend del { text-decoration: none; }

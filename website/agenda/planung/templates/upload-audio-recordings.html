@@ -10,8 +10,8 @@
 
 
 <div id="container" class="scrollable">
-<table>
-    <tr>
+<table id="audio_recordings" class="list">
+    <thead><tr>
         <th><TMPL_VAR loc.action></th>
         <th><TMPL_VAR loc.name></th>
         <th><TMPL_VAR loc.uploaded_by></th>
@@ -24,7 +24,9 @@
         <th><TMPL_VAR loc.processed></th>
         <th><TMPL_VAR loc.mastered></th>
         <th><TMPL_VAR loc.modified_at></th>
-    </tr>
+        <TMPL_IF .allow.delete_audio_recordings><th></th></TMPL_IF>
+    </tr></thead>
+    <tbody>
     <TMPL_LOOP audio_recordings>
         <tr class="<TMPL_IF active>active<TMPL_ELSE>inactive</TMPL_IF>" >
             <td><button onclick="playAudio('<TMPL_VAR path escape=js>');return false">
@@ -33,15 +35,15 @@
             </button></td>
             <td><TMPL_VAR path></td>
             <td><TMPL_VAR created_by></td>
-            <td><TMPL_VAR created_at></td>
-            <td><TMPL_VAR size></td>
+            <td data-sort="<TMPL_VAR created_at>"><span class="fmt-datetime"><TMPL_VAR created_at></span></td>
+            <td data-sort="<TMPL_VAR sort_size>"><TMPL_VAR size></td>
             <td><TMPL_VAR eventDuration></td>
-            <td><TMPL_VAR audioDuration escape="text"></td>
-            <td><TMPL_VAR rmsLeft escape="text"></td>
-            <td><TMPL_VAR rmsRight escape="text"></td>
-            <td><TMPL_VAR processed></td>
-            <td><TMPL_VAR mastered></td>
-            <td><TMPL_VAR modified_at></td>
+            <td data-sort="<TMPL_VAR sort_duration>"><TMPL_VAR audioDuration escape="text"></td>
+            <td data-sort="<TMPL_VAR sort_rms_left>"><TMPL_VAR rmsLeft escape="text"></td>
+            <td data-sort="<TMPL_VAR sort_rms_right>"><TMPL_VAR rmsRight escape="text"></td>
+            <td><TMPL_IF is_processed><TMPL_VAR .loc.label_yes><TMPL_ELSE><TMPL_VAR .loc.label_no></TMPL_IF></td>
+            <td><TMPL_IF is_mastered><TMPL_VAR .loc.label_yes><TMPL_ELSE><TMPL_VAR .loc.label_no></TMPL_IF></td>
+            <td data-sort="<TMPL_VAR modified_at>"><span class="fmt-datetime"><TMPL_VAR modified_at></span></td>
             <TMPL_IF .allow.delete_audio_recordings>
             <td>
                 <!-- Loeschen mit Rueckfrage (confirmDelete, js/audio-recordings.js) -->
@@ -54,6 +56,7 @@
             </TMPL_IF>
         </tr>
     </TMPL_LOOP>
+    </tbody>
 </table>
 </div>
 

@@ -90,3 +90,9 @@ msgstr "noch {0}"
 
 msgid "name"
 msgstr "Datei"
+
+msgid "label_yes"
+msgstr "ja"
+
+msgid "label_no"
+msgstr "nein"

@@ -243,6 +243,14 @@ sub show_audio_recording {
         event_id   => $params->{event_id},
     });
     for my $recording (@$audioRecordings) {
+        # Werte zum Sortieren (data-sort): gleich lang, Lautheit (negativ) verschoben
+        $recording->{sort_size}      = sprintf('%015d', $recording->{size} || 0);
+        $recording->{sort_duration}  = sprintf('%010.1f', $recording->{audioDuration} || 0);
+        $recording->{sort_rms_left}  = $recording->{rmsLeft}  ? sprintf('%08.2f', 1000 + $recording->{rmsLeft})  : '';
+        $recording->{sort_rms_right} = $recording->{rmsRight} ? sprintf('%08.2f', 1000 + $recording->{rmsRight}) : '';
+        $recording->{is_processed}   = $recording->{processed} ? 1 : 0;
+        $recording->{is_mastered}    = $recording->{mastered}  ? 1 : 0;
+
         $recording->{size} =~ s/(\d)(\d\d\d)$/$1\.$2/g;
         $recording->{size} =~ s/(\d)(\d\d\d\.\d\d\d)$/$1\.$2/g;
 

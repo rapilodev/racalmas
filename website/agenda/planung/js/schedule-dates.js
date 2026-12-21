@@ -7,7 +7,8 @@ if (window.namespace_schedule_dates_js) throw "stop"; window.namespace_schedule_
      <p class="empty dates-empty" hidden>…</p>
      <table id="schedule_table" class="list" hidden><thead>…</thead><tbody></tbody></table>
    data:    schon geladene Antwort ({ dates: [...] }) statt endpoint
-   columns: je Spalte { field, fmt } (fmt: datetime | date | time, sonst Text) oder { html: d => '…', cls }
+   columns: je Spalte { field, fmt } (fmt: datetime | date | time, sonst Text) oder { html: d => '…', cls };
+            sortiert und gefiltert mit sortableTable (js/default.js), Datum nach dem ISO-Wert
    row:     d => { Attribut: Wert } für <tr> (z. B. data-end für den Filter in js/schedule-tools.js);
             null/undefined/false lassen das Attribut weg
    count:   Elemente (oder Selektor), die die Anzahl der Termine zeigen
@@ -15,8 +16,8 @@ if (window.namespace_schedule_dates_js) throw "stop"; window.namespace_schedule_
 
 function _scheduleDateCell(d, col) {
     if (col.html) return `<td${col.cls ? ` class="${col.cls}"` : ''}>${col.html(d)}</td>`;
-    const cls = col.fmt ? ` class="fmt-${col.fmt}"` : '';
-    return `<td${cls}>${escapeHtml(d[col.field])}</td>`;
+    const value = escapeHtml(d[col.field]);
+    return col.fmt ? `<td data-sort="${value}"><span class="fmt-${col.fmt}">${value}</span></td>` : `<td>${value}</td>`;
 }
 
 function _scheduleDateRow(d, columns, row) {
@@ -26,7 +27,7 @@ function _scheduleDateRow(d, columns, row) {
     return `<tr${attrs}>${columns.map(col => _scheduleDateCell(d, col)).join('')}</tr>`;
 }
 
-async function loadScheduleDates(table, { endpoint, params = {}, data, columns, row, count, sorter = { widgets: ['filter'] } }) {
+async function loadScheduleDates(table, { endpoint, params = {}, data, columns, row, count }) {
     if (!table) return null;
     const json = data ?? await getJson(endpoint, { action: 'get_dates', ...contextIds(), ...params });
     if (!json) return null;
@@ -42,9 +43,7 @@ async function loadScheduleDates(table, { endpoint, params = {}, data, columns, 
     counters.forEach(el => { if (el) el.textContent = dates.length; });
 
     // tablesorter: einmal einrichten, danach nur neu einlesen (z. B. anderes Jahr)
-    if (window.jQuery && sorter) {
-        if (table.classList.contains('tablesorter')) jQuery(table).trigger('update');
-        else if (dates.length) jQuery(table).tablesorter(sorter);
-    }
+    if (table.classList.contains('tablesorter')) jQuery(table).trigger('update', [true]);
+    else if (dates.length) sortableTable(table, columns.map((c, i) => ({ key: c.field ?? i, sorter: c.fmt ? 'data-sort' : 'text' })));
     return dates;
 }

@@ -10,20 +10,14 @@ function initHistoryTable(table) {
         const box = e.target.closest('tr')?.querySelector('input[type=checkbox]');
         if (box) box.checked = !box.checked;
     });
-    if (!window.jQuery?.fn?.tablesorter) return;
-    addSortValueParser();   // js/default.js: Datum nach data-sort (ISO), gefiltert wird der angezeigte Text
-    jQuery(table).tablesorter({
-        headers: {
-            0: { sorter: false, filter: false },
-            1: { sorter: 'data-sort', sortInitialOrder: 'desc' },
-            4: { sorter: 'data-sort' },
-        },
-        sortList: [[1, 1]],
-        usNumberFormat: false,
-        sortLocaleCompare: true,
-        widgets: jQuery.tablesorter?.filter ? ['filter'] : [],
-        widgetOptions: { filter_ignoreCase: true, filter_searchDelay: 200, filter_hideFilters: false },
-    });
+    sortableTable(table, [
+        { key: 'check', sorter: false, filter: false },
+        { key: 'modified_at', sorter: 'data-sort', order: 'desc' },
+        { key: 'modified_by' },
+        { key: 'event' },
+        { key: 'start', sorter: 'data-sort' },
+        { key: 'status' },
+    ], { state: { sort: { key: 'modified_at', dir: 'desc' } } });
 }
 
 // genau zwei angekreuzte Fassungen einer Sendung vergleichen; vom Spaltenfilter ausgeblendete zählen nicht

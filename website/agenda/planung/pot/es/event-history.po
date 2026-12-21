@@ -60,3 +60,24 @@ msgstr "Marca dos versiones del mismo programa."
 
 msgid "label_no_changes"
 msgstr "Todavía no hay cambios."
+
+msgid "label_title"
+msgstr "Título"
+
+msgid "label_excerpt"
+msgstr "Extracto"
+
+msgid "label_excerpt_extension"
+msgstr "Extracto (redacción)"
+
+msgid "label_topics"
+msgstr "Temas actuales"
+
+msgid "label_content"
+msgstr "Descripción"
+
+msgid "label_old_version"
+msgstr "versión anterior"
+
+msgid "label_new_version"
+msgstr "versión más reciente"

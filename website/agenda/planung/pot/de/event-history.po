@@ -60,3 +60,24 @@ msgstr "Bitte zwei Fassungen derselben Sendung ankreuzen."
 
 msgid "label_no_changes"
 msgstr "Es gibt noch keine Änderungen."
+
+msgid "label_title"
+msgstr "Titel"
+
+msgid "label_excerpt"
+msgstr "Auszug"
+
+msgid "label_excerpt_extension"
+msgstr "Auszug (Redaktion)"
+
+msgid "label_topics"
+msgstr "aktuelle Themen"
+
+msgid "label_content"
+msgstr "Beschreibung"
+
+msgid "label_old_version"
+msgstr "ältere Fassung"
+
+msgid "label_new_version"
+msgstr "neuere Fassung"

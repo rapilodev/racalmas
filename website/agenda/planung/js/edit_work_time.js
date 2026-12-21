@@ -28,7 +28,6 @@ function showWorkDates() {
         ],
         row: d => ({ class: d.exclude ? 'exclude' : null, 'data-schedule-id': d.schedule_id }),
         count: '#count-work-dates',
-        sorter: null,
     });
 }
 

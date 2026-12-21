@@ -343,7 +343,6 @@ async function showSeriesDates() {
         ],
         row: d => ({ 'data-end': d.end, class: ['excluded', 'exclude_unused'].includes(d.status) ? 'exclude' : null }),
         count: '#count-series-dates',
-        sorter: { widgets: ['filter'], usNumberFormat: false },
     });
     applyScheduleFilter();
 }

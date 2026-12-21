@@ -1,0 +1,35 @@
+<!-- zwei Fassungen einer Sendung vergleichen (event-history.cgi?action=diff): geaenderte Texte mit Markierung -->
+<script src="js/event-history.js" type="text/javascript" defer></script>
+<TMPL_IF .allow.read_event>
+<main id="content"
+    data-js-init="calcms.init_event_history"
+    title="<TMPL_VAR .loc.label_diff>"
+    data-region="<TMPL_VAR loc.region escape=js>"
+>
+<TMPL_IF .series_id>
+<div class="sidebar nav">
+    <TMPL_INCLUDE series-nav.html>
+</div>
+</TMPL_IF>
+
+<div class="panel container scrollable" id="history-diff">
+    <p class="diff-legend">
+        <del><TMPL_VAR .loc.label_old_version></del>
+        <span class="fmt-datetime"><TMPL_VAR .old.modified_at></span> <TMPL_VAR .loc.label_modified_by> <TMPL_VAR .old.modified_by>
+        <br>
+        <ins><TMPL_VAR .loc.label_new_version></ins>
+        <span class="fmt-datetime"><TMPL_VAR .new.modified_at></span> <TMPL_VAR .loc.label_modified_by> <TMPL_VAR .new.modified_by>
+    </p>
+    <TMPL_IF changes>
+    <TMPL_LOOP changes>
+    <h3><TMPL_VAR label></h3>
+    <div class="diff-text"><TMPL_LOOP parts><TMPL_IF is_old><del><TMPL_VAR text></del><TMPL_ELSE><TMPL_IF is_new><ins><TMPL_VAR text></ins><TMPL_ELSE><TMPL_VAR text></TMPL_IF></TMPL_IF></TMPL_LOOP></div>
+    </TMPL_LOOP>
+    <TMPL_ELSE>
+    <p class="empty"><TMPL_VAR .loc.label_no_differences></p>
+    </TMPL_IF>
+</div>
+</main>
+</TMPL_IF>
+</body>
+</html>

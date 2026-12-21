@@ -4,18 +4,18 @@ if (window.namespace_user_stats_js) throw "stop"; window.namespace_user_stats_js
 /*
  * Nutzerstatistik und aktive Nutzer
  * - Daten kommen als JSON von user-stats.cgi?action=show_user_stats bzw. show_active_users
- * - Die Tabelle wird hier gebaut; Klick auf eine Spaltenüberschrift sortiert.
+ * - Die Tabelle wird hier gebaut; Sortieren und Spaltenfilter: sortableTable (js/default.js)
  * - Texte ausschließlich aus user-stats.po / all.po
  */
 
 window.calcms ??= {};
 (() => {
     const S = { rows: null, view: 'stats', query: '', showDisabled: false, token: 0 };
-    const SORT = { stats: { key: 'score', dir: -1 }, active: { key: 'last_login', dir: -1 } };
+    // Sortierung und Spaltenfilter je Ansicht
+    const TABLE = { stats: { sort: { key: 'score', dir: 'desc' } }, active: { sort: { key: 'last_login', dir: 'desc' } } };
 
     const T = tr;
     const esc = escapeHtml;
-    const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 
     // Spalten: key, Label, Typ (text|num|date), Gruppe (optional)
     const COLUMNS = {
@@ -59,10 +59,11 @@ window.calcms ??= {};
     const fmtDate = (v, dateOnly) => (v ? DTF[dateOnly ? 'date' : 'datetime'](String(v)) : '');
     const num = v => Number(v) || 0;
 
-    function visibleRows() {
+    // Suche und Schalter der Seitenleiste
+    function isVisible(r) {
         const q = S.query;
-        return S.rows.filter(r => (S.showDisabled || !r.disabled)
-            && (!q || [rowName(r), r.full_name, r.created_by].some(x => String(x ?? '').toLowerCase().includes(q))));
+        return (S.showDisabled || !r.disabled)
+            && (!q || [rowName(r), r.full_name, r.created_by].some(x => String(x ?? '').toLowerCase().includes(q)));
     }
 
     // Kopf: ein- oder zweizeilig (Gruppen Sendungen/Sendereihen); sortiert wird per jQuery tablesorter
@@ -83,67 +84,64 @@ window.calcms ??= {};
     function cell(c, r, max) {
         const v = r[c.key];
         if (c.key === 'user' || c.key === 'login') {
-            return `<td class="name" data-text="${esc(v)}"><strong>${esc(v)}</strong>${S.view === 'stats' && r.full_name ? `<small>${esc(r.full_name)}</small>` : ''}`
+            return `<td class="name"><strong>${esc(v)}</strong>${S.view === 'stats' && r.full_name ? `<small>${esc(r.full_name)}</small>` : ''}`
                 + (r.disabled ? `<span class="badge badge-danger">${esc(T('label_disabled'))}</span>` : '') + `</td>`;
         }
         if (c.key === 'score') {
             const w = max ? Math.round(num(v) / max * 100) : 0;
-            return `<td class="num score" data-text="${num(v)}"><span class="bar" style="width:${w}%"></span><b>${num(v)}</b></td>`;
+            return `<td class="num score"><span class="bar" style="width:${w}%"></span><b>${num(v)}</b></td>`;
         }
-        if (c.type === 'num') return `<td class="num ${num(v) ? '' : 'zero'}" data-text="${num(v)}">${num(v)}</td>`;
-        if (c.type === 'date') return `<td class="date" data-text="${esc(v ?? '')}">${esc(fmtDate(v, c.dateOnly)) || `<span class="muted">${esc(T('label_never'))}</span>`}</td>`;
+        if (c.type === 'num') return `<td class="num ${num(v) ? '' : 'zero'}">${num(v)}</td>`;
+        if (c.type === 'date') return `<td class="date" data-sort="${esc(v ?? '')}">${esc(fmtDate(v, c.dateOnly)) || `<span class="muted">${esc(T('label_never'))}</span>`}</td>`;
         return `<td>${esc(v)}</td>`;
     }
 
+    // Tabelle nur bei neuen Daten aufbauen; Suche und Schalter blenden Zeilen aus (applyFilters)
     function render() {
         const el = document.getElementById('stats_list');
         if (!el || !S.rows) return;
-        const rows = visibleRows();
         const max = Math.max(0, ...S.rows.map(r => num(r.score)));
-        const hidden = S.rows.length - S.rows.filter(r => S.showDisabled || !r.disabled).length;
         el.innerHTML = `<table class="list stats ${S.view}"><thead>${head()}</thead><tbody>`
-            + (rows.length ? rows.map(r => `<tr>${cols().map(c => cell(c, r, max)).join('')}</tr>`).join('')
-                : `<tr class="empty"><td colspan="${cols().length}">${esc(T('label_no_data'))}</td></tr>`)
-            + `</tbody></table><div class="summary">${esc(T('label_users_count', rows.length))}${hidden ? ' · ' + esc(T('label_users_hidden', hidden)) : ''}</div>`;
-        if (rows.length) sortable(el.querySelector('table'));
+            + S.rows.map((r, i) => `<tr data-row="${i}">${cols().map(c => cell(c, r, max)).join('')}</tr>`).join('')
+            + `</tbody></table><p class="empty" hidden>${esc(T('label_no_data'))}</p><div class="summary"></div>`;
+        applyFilters();
+        const SORTER = { num: 'digit', date: 'data-sort', text: 'text' };
+        if (S.rows.length) sortableTable(el.querySelector('table'),
+            cols().map(c => ({ key: c.key, sorter: SORTER[c.type], order: c.type === 'text' ? 'asc' : 'desc' })),
+            { state: TABLE[S.view], onFilter: showCount });
     }
 
-    // jQuery tablesorter; Sortierung bleibt beim Neuaufbau (Suche/Filter) erhalten
-    function sortable(table) {
-        const s = SORT[S.view];
-        const idx = Math.max(0, cols().findIndex(c => c.key === s.key));
-        const headers = {};
-        cols().forEach((c, i) => { headers[i] = { sorter: c.type === 'num' ? 'digit' : 'text', sortInitialOrder: c.type === 'num' ? 'desc' : 'asc' }; });
-        $(table)
-            .tablesorter({
-                headers,
-                sortList: [[idx, s.dir > 0 ? 0 : 1]],
-                usNumberFormat: true,
-                emptyTo: 'bottom',
-                sortLocaleCompare: true,
-                textExtraction: node => node.dataset.text ?? node.textContent,
-            })
-            .on('sortEnd', function () {
-                const l = this.config.sortList[0];
-                if (l) { s.key = cols()[l[0]].key; s.dir = l[1] ? -1 : 1; }
-            });
+    function applyFilters() {
+        if (!S.rows) return;
+        document.querySelectorAll('#stats_list tbody tr').forEach(row => { row.hidden = !isVisible(S.rows[row.dataset.row]); });
+        showCount();
     }
 
-    async function init(el) {
+    // Anzahl der gezeigten Nutzer (Suche, Schalter und Spaltenfilter)
+    function showCount() {
+        const el = document.getElementById('stats_list');
+        if (!el || !S.rows) return;
+        const count = el.querySelectorAll('tbody tr:not([hidden], .filtered)').length;
+        const hidden = S.showDisabled ? 0 : S.rows.filter(r => r.disabled).length;
+        el.querySelector('.empty').hidden = count > 0;
+        el.querySelector('.summary').textContent = T('label_users_count', count) + (hidden ? ' · ' + T('label_users_hidden', hidden) : '');
+    }
+
+    async function init() {
         await loadLocalization();
-        S.view = el?.dataset?.view === 'active' ? 'active' : 'stats';
+        S.view = document.getElementById('content')?.dataset.view === 'active' ? 'active' : 'stats';
         S.query = '';
         S.rows = null;
         S.showDisabled = loadPref();
         const cb = document.getElementById('show_disabled');
         if (cb) {
             cb.checked = S.showDisabled;
-            cb.addEventListener('change', () => { S.showDisabled = cb.checked; savePref(S.showDisabled); render(); });
+            cb.addEventListener('change', () => { S.showDisabled = cb.checked; savePref(S.showDisabled); applyFilters(); });
         }
         const search = document.getElementById('search');
         if (search) {
-            search.onInput = q => { S.query = q.trim().toLowerCase(); render(); };
-            search.onClear = () => { S.query = ''; render(); };
+            search.onInput = q => { S.query = q.trim().toLowerCase(); applyFilters(); };
+            search.onClear = () => { S.query = ''; applyFilters(); };
         }
         await load();
     }

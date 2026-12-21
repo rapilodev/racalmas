@@ -90,3 +90,9 @@ msgstr "encore {0}"
 
 msgid "name"
 msgstr "Fichier"
+
+msgid "label_yes"
+msgstr "oui"
+
+msgid "label_no"
+msgstr "non"

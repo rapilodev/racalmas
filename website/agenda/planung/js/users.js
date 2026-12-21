@@ -46,28 +46,19 @@ window.calcms ??= {};
 
     const seriesLabel = s => (s.single && !s.name ? T('label_single_events') : s.name);
 
-    // Sortierung per Klick auf die Spaltenköpfe (Standard: Nutzer mit Rechten bzw. Admins zuerst, dann nach Login)
-    const SORT = { key: '', dir: 1 };
+    // Sortieren und Spaltenfilter: sortableTable (js/default.js); Standard: Nutzer mit Rechten bzw. Admins zuerst, dann
+    // nach Login. TABLE behält Sortierung und Filter, wenn die Liste nach dem Speichern neu geladen wird
+    const TABLE = {};
     const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
-    const sortValue = {
-        name:      u => u.name,
-        full_name: u => u.full_name,
-        email:     u => u.email ?? '',
-        roles:     u => ({ global: 1000, project: 200, studio: 100 }[u.admin] ?? 0) + Math.max(0, ...u.role_ids.map(i => roleName(i)?.level ?? 0)),
-        series:    u => u.series.map(seriesLabel).sort(collator.compare)[0] ?? '',
-    };
     const byDefault = (a, b) => ((b.role_ids.length > 0) || !!b.admin) - ((a.role_ids.length > 0) || !!a.admin) || collator.compare(a.name, b.name);
-    const bySort = (a, b) => {
-        const f = sortValue[SORT.key], x = f(a), y = f(b);
-        return SORT.dir * (typeof x === 'number' ? x - y : collator.compare(x, y)) || collator.compare(a.name, b.name);
-    };
+    // Rechte sortieren nach Rang, nicht nach Namen
+    const rank = u => ({ global: 1000, project: 200, studio: 100 }[u.admin] ?? 0) + Math.max(0, ...u.role_ids.map(i => roleName(i)?.level ?? 0));
 
-    function visibleUsers() {
+    // Suche und Schalter der Seitenleiste
+    function isVisible(u) {
         const q = S.query;
-        return S.data.users
-            .filter(u => S.showDisabled || !u.disabled)
-            .filter(u => !q || `${u.name} ${u.full_name} ${u.email ?? ''} ${u.role_ids.map(i => roleName(i)?.role ?? '').join(' ')} ${u.series.map(s => s.name).join(' ')}`.toLowerCase().includes(q))
-            .sort(SORT.key ? bySort : byDefault);
+        return (S.showDisabled || !u.disabled)
+            && (!q || `${u.name} ${u.full_name} ${u.email ?? ''} ${u.role_ids.map(i => roleName(i)?.role ?? '').join(' ')} ${u.series.map(s => s.name).join(' ')}`.toLowerCase().includes(q));
     }
 
     function rowHtml(u) {
@@ -82,44 +73,47 @@ window.calcms ??= {};
             + `<td class="name">${esc(u.name)}${u.disabled ? `<span class="badge badge-danger">${esc(T('label_disabled'))}</span>` : ''}</td>`
             + `<td class="full_name">${esc(u.full_name)}</td>`
             + `<td class="email">${esc(u.email ?? '')}</td>`
-            + `<td class="col-roles"><div class="badges roles">${badges}</div></td>`
+            + `<td class="col-roles" data-sort="${String(rank(u)).padStart(5, '0')}"><div class="badges roles">${badges}</div></td>`
             + `<td class="col-series"><div class="badges series">${series}</div></td></tr>`;
     }
 
-    // Kopf nur bei neuen Daten; beim Sortieren/Suchen werden nur die Zeilen ersetzt
-    const COLS = [['name', 'label_name'], ['full_name', 'label_full_name'], ['email', 'label_email'], ['roles', 'label_roles'], ['series', 'label_series']];
-    function renderShell() {
+    // Tabelle nur bei neuen Daten aufbauen; Suche und Schalter blenden Zeilen aus (applyFilters)
+    const COLUMNS = [
+        { key: 'name',      label: 'label_name' },
+        { key: 'full_name', label: 'label_full_name' },
+        { key: 'email',     label: 'label_email' },
+        { key: 'roles',     label: 'label_roles', cls: 'col-roles', sorter: 'data-sort', order: 'desc' },
+        { key: 'series',    label: 'label_series', cls: 'col-series' },
+    ];
+    function render() {
         const el = document.getElementById('user_list');
         if (!el || !S.data) return;
+        const users = [...S.data.users].sort(byDefault);
         el.innerHTML = `<table class="list"><thead><tr>`
-            + COLS.map(([k, label]) => `<th class="sortable ${k === 'roles' ? 'col-roles' : k === 'series' ? 'col-series' : k}" data-sort="${k}" tabindex="0">${esc(T(label))}<span class="arrow"></span></th>`).join('')
-            + `</tr></thead><tbody></tbody></table><div class="summary"></div>`;
-        renderBody();
+            + COLUMNS.map(c => `<th class="${c.cls ?? c.key}">${esc(T(c.label))}</th>`).join('')
+            + `</tr></thead><tbody>${users.map(rowHtml).join('')}</tbody></table>`
+            + `<p class="empty" hidden>${esc(T('label_no_users'))}</p><div class="summary"></div>`;
+        applyFilters();
+        if (users.length) sortableTable(el.querySelector('table'), COLUMNS, { state: TABLE, onFilter: showCount });
     }
 
-    function renderBody() {
+    function applyFilters() {
+        if (!S.data) return;
+        const users = new Map(S.data.users.map(u => [idKey(u.id), u]));
+        document.querySelectorAll('#user_list tbody tr').forEach(row => { row.hidden = !isVisible(users.get(idKey(row.dataset.id))); });
+        showCount();
+    }
+
+    // Anzahl der gezeigten Nutzer (Suche, Schalter und Spaltenfilter)
+    function showCount() {
         const el = document.getElementById('user_list');
         if (!el || !S.data) return;
-        const users = visibleUsers();
-        const hidden = S.data.users.length - S.data.users.filter(u => S.showDisabled || !u.disabled).length;
-        el.querySelector('tbody').innerHTML = users.length
-            ? users.map(rowHtml).join('')
-            : `<tr class="empty"><td colspan="5">${esc(T('label_no_users'))}</td></tr>`;
-        el.querySelector('.summary').textContent = T('label_users_count', users.length) + (hidden ? ' · ' + T('label_users_hidden', hidden) : '');
-        el.querySelectorAll('th.sortable').forEach(th => {
-            const on = th.dataset.sort === SORT.key;
-            th.classList.toggle('sorted', on);
-            th.setAttribute('aria-sort', on ? (SORT.dir > 0 ? 'ascending' : 'descending') : 'none');
-            th.querySelector('.arrow').textContent = on ? (SORT.dir > 0 ? ' ▲' : ' ▼') : '';
-        });
+        const count = el.querySelectorAll('tbody tr:not([hidden], .filtered)').length;
+        const hidden = S.showDisabled ? 0 : S.data.users.filter(u => u.disabled).length;
+        el.querySelector('.empty').hidden = count > 0;
+        el.querySelector('.summary').textContent = T('label_users_count', count) + (hidden ? ' · ' + T('label_users_hidden', hidden) : '');
     }
 
-    function sortBy(key) {
-        if (SORT.key === key) SORT.dir = -SORT.dir; else { SORT.key = key; SORT.dir = 1; }
-        renderBody();
-    }
-
-    const render = renderShell;
     const editableUser = u => !!(u.can_update || u.can_roles || u.can_studio_admin || u.can_project_admin);
 
     // ------------------------------------------------------------ Dialoge (js/forms.js)
@@ -259,7 +253,7 @@ window.calcms ??= {};
         const cb = document.getElementById('show_disabled');
         if (cb) {
             cb.checked = S.showDisabled;
-            cb.addEventListener('change', () => { S.showDisabled = cb.checked; savePref(S.showDisabled); renderBody(); });
+            cb.addEventListener('change', () => { S.showDisabled = cb.checked; savePref(S.showDisabled); applyFilters(); });
         }
         const others = document.getElementById('show_others');
         if (others) {
@@ -268,15 +262,10 @@ window.calcms ??= {};
         } else S.showOthers = false;
         const search = document.getElementById('search');
         if (search) {
-            search.onInput = q => { S.query = q.trim().toLowerCase(); renderBody(); };
-            search.onClear = () => { S.query = ''; renderBody(); };
+            search.onInput = q => { S.query = q.trim().toLowerCase(); applyFilters(); };
+            search.onClear = () => { S.query = ''; applyFilters(); };
         }
         document.getElementById('add_user')?.addEventListener('click', addUser);
-
-        // Spaltenköpfe sortieren
-        const sorter = e => { const th = e.target.closest('th.sortable'); if (th && (e.type === 'click' || e.key === 'Enter')) sortBy(th.dataset.sort); };
-        document.getElementById('user_list').addEventListener('click', sorter);
-        document.getElementById('user_list').addEventListener('keydown', sorter);
 
         // Zeile anklicken (oder Enter) öffnet den Dialog; Links zu Sendereihen sind normale Links
         const list = document.getElementById('user_list');

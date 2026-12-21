@@ -6,7 +6,7 @@ th { text-align: center; }
 
 /* Text mittig neben den Knöpfen; die Grundregel (baseline, default.css) verschiebt ihn nach unten */
 #container td { vertical-align: middle; }
-#container td button { white-space: nowrap; }
+#container td :is(button, span, div) { white-space: nowrap; }
 
 /* aktive/inaktive Aufnahme: dünner Rahmen um die ganze Zeile (outline, weil Tabellenzeilen keinen Schatten zeigen) */
 tr.active { outline: 2px solid var(--c-ok); outline-offset: -2px; }

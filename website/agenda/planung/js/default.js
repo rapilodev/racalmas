@@ -616,6 +616,52 @@ function addSortValueParser() {
     });
 }
 
+/* Tabelle mit tablesorter: Sortieren je Spalte und Filterzeile, überall gleich.
+   columns: je Spalte { key, sorter, filter, order }; sorter: 'text' (Standard), 'digit', 'data-sort' (Wert aus
+            data-sort der Zelle, gefiltert wird der angezeigte Text) oder false; filter: false = kein Filterfeld;
+            order: 'desc' = erster Klick sortiert absteigend
+   state:   { sort: { key, dir: 'asc'|'desc' }, filters: { key: text } }: Vorgabe und Merker; dasselbe Objekt wieder
+            übergeben, damit ein Neuaufbau der Tabelle Sortierung und Filter behält
+   filter:  false = ohne Filterzeile;  onFilter: nach jedem Filtern (z. B. Anzahl anzeigen)
+   Kopfzeilen und Datumsangaben müssen vorher fertig formatiert sein. Nach geänderten Zeilen:
+   jQuery(table).trigger('update', [true]). */
+function sortableTable(table, columns, { state = {}, filter = true, onFilter } = {}) {
+    if (!table || !window.jQuery?.fn?.tablesorter) return;
+    addSortValueParser();
+    const withFilter = filter && !!jQuery.tablesorter.filter;
+    const headers = {};
+    columns.forEach((c, i) => {
+        headers[i] = { sorter: c.sorter ?? 'text', sortInitialOrder: c.order ?? 'asc' };
+        if (c.filter === false) headers[i].filter = false;
+    });
+    const idx = columns.findIndex(c => c.key === state.sort?.key);
+    // gemerkte Filter erst setzen, wenn tablesorter die Filterzeile eingerichtet hat (vorher ohne Wirkung)
+    const filters = columns.map(c => state.filters?.[c.key] ?? '');
+    if (withFilter && filters.some(Boolean))
+        jQuery(table).one('filterInit', () => jQuery.tablesorter.setFilters(table, filters, true));
+    jQuery(table)
+        .tablesorter({
+            headers,
+            sortList: idx >= 0 ? [[idx, state.sort.dir === 'desc' ? 1 : 0]] : [],
+            textExtraction: node => node.textContent.trim(),       // nicht data-text: gefiltert wird, was man sieht
+            usNumberFormat: false,
+            emptyTo: 'bottom',
+            sortLocaleCompare: true,
+            widgets: withFilter ? ['filter'] : [],
+            widgetOptions: { filter_ignoreCase: true, filter_searchDelay: 200, filter_hideFilters: false },
+        })
+        .on('sortEnd', function () {
+            const l = this.config.sortList[0];
+            if (l && columns[l[0]]) state.sort = { key: columns[l[0]].key, dir: l[1] ? 'desc' : 'asc' };
+        })
+        .on('filterEnd', function () {
+            const values = jQuery.tablesorter.getFilters(this) || [];
+            state.filters = {};
+            columns.forEach((c, i) => { if (values[i]) state.filters[c.key] = values[i]; });
+            onFilter?.();
+        });
+}
+
 function whenTabActive(panelId, load) {
     const group = document.getElementById(panelId)?.closest('tab-group');
     if (!group) { load(); return; }

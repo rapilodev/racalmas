@@ -4,9 +4,8 @@ use strict;
 use warnings;
 no warnings 'redefine';
 
-use URI::Escape();
-use MIME::Base64();
-use File::Temp qw(tempfile);
+use File::Temp();
+use Encode qw(decode);
 use Scalar::Util qw( blessed );
 use Try::Tiny;
 
@@ -67,13 +66,7 @@ sub show_history {
     $_->{full_title} = events::get_keys($_)->{full_title} for @$events;
     $params->{events} = $events if @$events;        # leere Liste gilt im Template als wahr
 
-    # Untermenue der Sendereihe (series-nav.html): die Aenderungen gehoeren zu "Sendungen"
-    if ($params->{series_id}) {
-        my $series = series::get($config, { project_id => $params->{project_id}, studio_id => $params->{studio_id},
-            series_id => $params->{series_id} });
-        $params->{has_single_events} = $series->[0]->{has_single_events} if @$series;
-        $params->{series_page_events} = 1;
-    }
+    set_series_navigation($config, $params);
 
     uac::set_template_permissions($permissions, $params);
     $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'series.po,event-history.po' });
@@ -81,7 +74,7 @@ sub show_history {
     return template::process( $config, template::check( $config, 'event-history' ), $params );
 }
 
-#show existing event history
+# zwei Fassungen einer Sendung vergleichen
 sub compare {
     my ($config, $request) = @_;
 
@@ -115,85 +108,69 @@ sub compare {
     uac::raise('ExistError', 'error_event_not_found') unless @$events == 1;
     my $v2 = $events->[0];
 
-    my $t1 = eventToText($v1);
-    my $t2 = eventToText($v2);
-
-    if ( $t1 eq $t2 ) {
-        my $loc = localization::for_request($config, $request, 'event-history.po');
-        return '<div class="panel">' . localization::text($loc, 'label_no_differences') . '</div>';
+    # Texte, die sich unterscheiden, je Feld mit Markierung (event-history.po: Beschriftungen)
+    my @fields = (
+        [ 'label_title',             sub { events::get_keys($_[0])->{full_title} } ],
+        [ 'label_excerpt',           sub { $_[0]->{excerpt} } ],
+        [ 'label_excerpt_extension', sub { $_[0]->{user_excerpt} } ],
+        [ 'label_topics',            sub { $_[0]->{topic} } ],
+        [ 'label_content',           sub { $_[0]->{content} } ],
+    );
+    my $loc = localization::for_request($config, $request, 'series.po', 'event-history.po');
+    my @changes;
+    for my $field (@fields) {
+        my ($label, $get) = @$field;
+        my ($old, $new) = map { my $t = $get->($_) // ''; $t =~ s/\r\n?/\n/g; $t =~ s/\s+\z//; $t } ($v1, $v2);
+        push @changes, { label => $loc->{$label} // $label, parts => word_diff($old, $new) } if $old ne $new;
     }
 
-    my ($fh1,$f1) = tempfile();
-    my ($fh2,$f2) = tempfile();
-    #binmode $f1, ":utf8";
-    #binmode $f2, ":utf8";
-    print $fh1 $t1; close $fh1 or die;
-    print $fh2 $t2; close $fh2 or die;
-
-    my $diff = qx{git diff -U10000 --diff-algorithm=minimal --no-prefix --no-index --minimal --color=always --word-diff=color $f1 $f2 | ansi2html};
-    $diff =~s{.*\@\@.*\n}{};
-    my $out = qq{
-        <style>
-        pre {
-    font-family: monospace;
-    font-weight: normal;
-    color: #bbb;
-    white-space: -moz-pre-wrap;
-    white-space: -o-pre-wrap;
-    white-space: -pre-wrap;
-    white-space: pre-wrap;
-    word-wrap: break-word;
-    overflow-wrap: break-word;
+    uac::set_template_permissions($request->{permissions}, $params);
+    set_series_navigation($config, $params);
+    return template::process($config, template::check($config, 'event-history-diff'), {
+        %$params,
+        loc     => $loc,
+        old     => $v1,
+        new     => $v2,
+        @changes ? (changes => \@changes) : (),
+    });
 }
-b {font-weight: normal}
-b.BOLD {color: #fff}
-b.ITA {font-style: italic}
-b.UND {text-decoration: underline}
-b.STR {text-decoration: line-through}
-b.UNDSTR {text-decoration: underline line-through}
-b.BLK {color: #000000}
-b.RED {color: #aa0000}
-b.GRN {color: #00aa00}
-b.YEL {color: #aa5500}
-b.BLU {color: #0000aa}
-b.MAG {color: #aa00aa}
-b.CYN {color: #00aaaa}
-b.WHI {color: #aaaaaa}
-b.HIK {color: #555555}
-b.HIR {color: #ff5555}
-b.HIG {color: #55ff55}
-b.HIY {color: #ffff55}
-b.HIB {color: #5555ff}
-b.HIM {color: #ff55ff}
-b.HIC {color: #55ffff}
-b.HIW {color: #ffffff}
-b.BBLK {background-color: #000000}
-b.BRED {background-color: #aa0000}
-b.BGRN {background-color: #00aa00}
-b.BYEL {background-color: #aa5500}
-b.BBLU {background-color: #0000aa}
-b.BMAG {background-color: #aa00aa}
-b.BCYN {background-color: #00aaaa}
-b.BWHI {background-color: #aaaaaa}
-    </style>
+
+# Untermenue der Sendereihe (series-nav.html): die Aenderungen gehoeren zu "Sendungen"
+sub set_series_navigation {
+    my ($config, $params) = @_;
+    return unless $params->{series_id};
+    my $series = series::get($config, { map { $_ => $params->{$_} } qw(project_id studio_id series_id) });
+    $params->{has_single_events} = $series->[0]->{has_single_events} if @$series;
+    $params->{series_page_events} = 1;
+}
+
+# Wortweiser Vergleich zweier Texte mit git: Liste aus { text, is_old | is_new }, gleiche Teile ohne Kennzeichen
+sub word_diff {
+    my ($old, $new) = @_;
+    my @files = map {
+        my $file = File::Temp->new();       # wird mit dem Objekt geloescht
+        binmode $file, ':utf8';
+        print $file "$_\n";
+        close $file or AppError->throw(error => "cannot write temporary file: $!");
+        $file;
+    } ($old, $new);
+    my ($f1, $f2) = map { $_->filename } @files;
+    my $diff = decode('UTF-8',
+        qx{git diff -U10000000 --minimal --no-color --no-ext-diff --no-index --word-diff=porcelain '$f1' '$f2'});
+    AppError->throw(error => 'git diff failed') unless $diff =~ s/\A.*?^\@\@[^\n]*\n//ms;
+
+    # porcelain: je Zeile ein Teil (" " gleich, "-" alt, "+" neu), "~" = Zeilenende
+    my @parts;
+    my $add = sub {
+        my ($kind, $text) = @_;
+        if (@parts && $parts[-1]->{kind} eq $kind) { $parts[-1]->{text} .= $text }
+        else { push @parts, { kind => $kind, text => $text } }
     };
-    $diff = substr($diff, index($diff, "<body>")+6);
-    $diff = substr($diff, 0, index($diff, "</body>"));
-    $out .= qq{<div class="panel">$diff</div>};
-
-}
-
-sub eventToText {
-    my $event = shift;
-
-    my $s = "# " .events::get_keys($event)->{full_title} . "\n";
-    $s .= $event->{excerpt} . "\n";
-    $s .= $event->{user_excerpt} . "\n";
-    $s .= $event->{topic} . "\n";
-    $s .= $event->{content} . "\n";
-
-    return $s;
-
+    for my $line (split /\n/, $diff) {
+        if    ($line eq '~')            { $add->(' ', "\n") }
+        elsif ($line =~ /^([ +-])(.*)/) { $add->($1, $2) }
+    }
+    return [ map { { text => $_->{text}, is_old => $_->{kind} eq '-', is_new => $_->{kind} eq '+' } } @parts ];
 }
 
 sub check_params {

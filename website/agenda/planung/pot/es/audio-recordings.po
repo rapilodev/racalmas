@@ -90,3 +90,9 @@ msgstr "quedan {0}"
 
 msgid "name"
 msgstr "Archivo"
+
+msgid "label_yes"
+msgstr "sí"
+
+msgid "label_no"
+msgstr "no"

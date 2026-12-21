@@ -60,3 +60,24 @@ msgstr "Veuillez cocher deux versions de la même émission."
 
 msgid "label_no_changes"
 msgstr "Il n’y a pas encore de modifications."
+
+msgid "label_title"
+msgstr "Titre"
+
+msgid "label_excerpt"
+msgstr "Extrait"
+
+msgid "label_excerpt_extension"
+msgstr "Extrait (rédaction)"
+
+msgid "label_topics"
+msgstr "Sujets actuels"
+
+msgid "label_content"
+msgstr "Description"
+
+msgid "label_old_version"
+msgstr "version antérieure"
+
+msgid "label_new_version"
+msgstr "version plus récente"

@@ -276,6 +276,9 @@ function sortable(table, columns) {
     const s = LE.prefs.sort ?? DEFAULT_SORT;
     const idx = columns.findIndex(c => c.key === s.key);
     const hasFilter = !!$.tablesorter?.filter;
+    // gemerkte Spaltenfilter erst setzen, wenn tablesorter die Filterzeile eingerichtet hat (vorher ohne Wirkung)
+    const filters = columns.map(c => LE.colFilters[c.key] ?? '');
+    if (hasFilter && filters.some(Boolean)) $(table).one('filterInit', () => $.tablesorter.setFilters(table, filters, true));
     $(table)
         .tablesorter({
             headers,
@@ -304,10 +307,6 @@ function sortable(table, columns) {
             savePrefs();
         })
         .on('filterEnd', function () { rememberColumnFilters(this, columns); });
-    // gemerkte Spaltenfilter wieder setzen
-    if (hasFilter && Object.keys(LE.colFilters).length) {
-        $.tablesorter.setFilters(table, columns.map(c => LE.colFilters[c.key] ?? ''), true);
-    }
 }
 
 // Parameter der Seite: Serie oder Suche (im Browser-URL)
