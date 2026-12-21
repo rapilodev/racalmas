@@ -4,6 +4,10 @@ h2 { font-size: var(--fs-xl); line-height: 2rem; }
 .thin { font-weight: 100; }
 th { text-align: center; }
 
+/* Text mittig neben den Knöpfen; die Grundregel (baseline, default.css) verschiebt ihn nach unten */
+#container td { vertical-align: middle; }
+#container td button { white-space: nowrap; }
+
 /* aktive/inaktive Aufnahme: dünner Rahmen um die ganze Zeile (outline, weil Tabellenzeilen keinen Schatten zeigen) */
 tr.active { outline: 2px solid var(--c-ok); outline-offset: -2px; }
 tr.inactive { outline: 2px solid var(--c-danger); outline-offset: -2px; }

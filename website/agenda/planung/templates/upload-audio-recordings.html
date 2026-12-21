@@ -28,7 +28,7 @@
     <TMPL_LOOP audio_recordings>
         <tr class="<TMPL_IF active>active<TMPL_ELSE>inactive</TMPL_IF>" >
             <td><button onclick="playAudio('<TMPL_VAR path escape=js>');return false">
-                <sprite-icon name="play">
+                <sprite-icon name="play"></sprite-icon>
                 <TMPL_VAR .loc.play>
             </button></td>
             <td><TMPL_VAR path></td>
