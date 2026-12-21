@@ -189,7 +189,7 @@ window.calcms ??= {};
             ? `<div class="tab-series"><span class="field-label">${esc(T('label_series'))}</span><div class="badges series">${u.series.map(s => `<a class="badge series-link" href="${esc(seriesUrl(s.id))}">${esc(seriesLabel(s))}</a>`).join('')}</div></div>` : '';
 
         const ui = showForm({
-            title: esc(T(u.can_update ? 'title_edit_user' : 'title_view_user', u.name)), width: 'min(46rem, 94vw)', buttons,      // Platz für vier Knöpfe
+            title: esc(T(u.can_update ? 'title_edit_user' : 'title_view_user', u.name)), width: 'min(34rem, 94vw)', buttons,
             danger: [T('button_delete_user')],
             tabs: [{ key: 'account', label: T('label_tab_account'), content: account }, { key: 'roles', label: T('label_roles'), content: roles }],
             content: series,

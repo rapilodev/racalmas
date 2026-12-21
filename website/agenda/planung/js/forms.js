@@ -185,6 +185,7 @@ async function saveFromDialog(work) {
     } finally { list.forEach(b => { b.disabled = false; }); }
 }
 
+// options.width ist die Mindestbreite: der Dialog wird so breit, dass alle Knöpfe nebeneinander passen (.fit-buttons)
 function showFormDialog(options, onSubmit) {
     let content = options.content ?? '';
     if (options.tabs?.length) {
@@ -193,11 +194,12 @@ function showFormDialog(options, onSubmit) {
             + content;
     }
     const dlg = showDialog({
-        ...options,
+        ...options, width: undefined,
         // options.limits: Tabelle(n) für die Feldlängen (applyFieldLimits)
         content: `<form autocomplete="off" novalidate${options.limits ? ` data-limits="${escapeHtml(options.limits)}"` : ''}>`
             + `<div class="editor">${content}</div><button type="submit" hidden></button></form>`,
     });
+    dlg.addClass('fit-buttons').css('min-width', options.width ? `max(${options.width}, min(32rem, 94vw))` : '');   // 32rem: #dialog in default.css
     const form = dlg.find('form').get(0);
 
     const showTab = key => {

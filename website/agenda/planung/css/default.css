@@ -903,6 +903,11 @@ tab-group > [role="tabpanel"][hidden] { display: none; }
 #dialog .check-list { min-width: 0; width: 100%; }
 #dialog form .editor label { text-align: left; }
 #dialog form .editor input:not([type="checkbox"]), #dialog form .editor textarea, #dialog form .editor select { width: 100%; max-width: none; }
+/* Formular-Dialoge (showFormDialog): die Breite richtet sich nach der Knopfzeile; Titel und Felder füllen sie nur aus,
+   lange Texte machen den Dialog nicht breiter */
+#dialog.fit-buttons > :is(#title, form) { width: 0; min-width: 100%; }
+#dialog.fit-buttons > #title { justify-content: center; }
+#dialog.fit-buttons form :is(.editor, .check-list) { min-width: 0; }
 #dialog:has(> form) #buttons { align-self: stretch; justify-content: flex-end; }
 #dialog #buttons button.danger { order: -1; margin-right: auto; }   /* Loeschen links, abgesetzt */
 #dialog img { padding: var(--space-md); }
