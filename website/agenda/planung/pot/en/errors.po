@@ -1,0 +1,112 @@
+# Fehlermeldungen des Servers (uac::raise, uac::user_message in lib/calcms/uac.pm)
+
+msgid "error_missing_permission"
+msgstr "You need the permission: {0}."
+
+msgid "error_permission"
+msgstr "You are not allowed to do this."
+
+msgid "error_technical"
+msgstr "The action failed. Technical details: {0}"
+
+msgid "error_database"
+msgstr "Database access failed. See the server log for details."
+
+msgid "error_account_disabled"
+msgstr "This account is disabled."
+
+msgid "error_start_missing"
+msgstr "Please enter a start."
+
+msgid "error_end_time_missing"
+msgstr "Please enter an end time."
+
+msgid "error_end_missing"
+msgstr "Please enter the day until which to repeat."
+
+msgid "error_frequency_missing"
+msgstr "Please enter how often to repeat."
+
+msgid "error_weekday_missing"
+msgstr "Please select weekday and week of month."
+
+msgid "error_duration_range"
+msgstr "The duration must be between {0} and {1} minutes."
+
+msgid "error_source_days_range"
+msgstr "The source may be {0} to {1} days old."
+
+msgid "error_end_before_start"
+msgstr "The end must be after the start."
+
+msgid "error_schedule_not_found"
+msgstr "This schedule no longer exists. Please reload the page."
+
+msgid "error_series_name_missing"
+msgstr "Please enter a name for the series."
+
+msgid "error_series_exists"
+msgstr "A series “{0}” already exists in this studio. Please enter another name or title."
+
+msgid "error_predecessor_self"
+msgstr "A series cannot be its own predecessor."
+
+msgid "error_predecessor_not_found"
+msgstr "The preceding series does not exist in this studio."
+
+msgid "error_series_unassigned"
+msgstr "The series does not belong to this studio."
+
+msgid "error_series_not_in_studio"
+msgstr "The series “{0}” does not belong to the studio “{1}”."
+
+msgid "error_same_series"
+msgstr "The event already belongs to this series."
+
+msgid "error_event_not_found"
+msgstr "This event no longer exists here. Please reload the page."
+
+msgid "error_event_other_studio"
+msgstr "The event belongs to another studio."
+
+msgid "error_user_not_in_studio"
+msgstr "You have no role in the studio “{0}”."
+
+msgid "error_series_update_not_allowed"
+msgstr "You may not edit events of the series “{0}”."
+
+msgid "error_series_create_not_allowed"
+msgstr "You may not create events for the series “{0}”."
+
+msgid "error_outside_timeslots"
+msgstr "The event is outside the timeslots of “{0}”. This is only possible as a draft."
+
+msgid "error_event_too_old"
+msgstr "The event ended too long ago (more than {0} days) and can no longer be changed."
+
+msgid "error_no_schedule_date"
+msgstr "No date is scheduled for the series “{0}” at this time."
+
+msgid "error_draft_foreign"
+msgstr "Drafts of other studios cannot be taken over."
+
+msgid "error_no_dates_selected"
+msgstr "Please select at least one date."
+
+msgid "error_upload_over"
+msgstr "The event is over, uploading is no longer possible."
+
+msgid "error_upload_early"
+msgstr "Uploading is possible one week before the event at the earliest."
+
+msgid "error_upload_too_large"
+msgstr "The file is too large, the limit is {0}."
+
+msgid "error_upload_failed"
+msgstr "The file could not be saved. Please upload it again."
+
+msgid "error_recording_not_found"
+msgstr "This recording no longer exists. Please reload the page."
+
+msgid "error_select_project"
+msgstr "Please select a project."

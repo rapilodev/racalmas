@@ -14,6 +14,11 @@ use mail;
 use uac;
 use db;
 use auth;
+use localization();
+use user_settings();
+use email_changes();
+
+our $VALID_SECONDS = 10 * 60;    # so lange gilt der Link aus der E-Mail
 
 sub get_columns ($) {
     my ($config) = @_;
@@ -132,48 +137,38 @@ sub sendToken ($$) {
     $entry->{max_attempts} = 0;
     $entry->{token}        = Session::Token->new->get;
 
-    my $baseUrl = $config->{locations}->{source_base_url} . $config->{locations}->{editor_base_url};
-    my $url     = $baseUrl . "/request-password.cgi?token=" . $entry->{token};
-    my $content = "Hi " . ($user->{full_name} || $user->{name}) . ",\n\n";
-    $content .= "Someone has just tried to reset your password for $baseUrl.\n\n";
-    $content .= "If you want to set a new password, please follow this link\n";
-    $content .= $url . "\n\n";
-    $content .= "If you do not want to set a new password, please ignore this mail.\n";
-
-    mail::send(
-        {
-            "From"    => $config->{locations}->{email},
-            "To"      => $user->{email},
-            "Subject" => "request to change password for $baseUrl",
-            "Data"    => $content
-        }
-    );
+    # E-Mail in der Sprache des Nutzers; lang im Link: Sprache der Seite, auch wenn der Link nicht mehr gilt
+    my $lang    = user_settings::get_language($config, $user->{name});
+    my $loc     = localization::get($config, { language => $lang, file => 'request-password.po' });
+    my $text    = sub { my ($key, @args) = @_; localization::text($loc, $key, @args) };
+    my $minutes = $VALID_SECONDS / 60;
+    my $url     = email_changes::editor_url($config, "request-password.cgi?token=$entry->{token}&lang=$lang");
+    mail::send({
+        From    => $config->{locations}->{email},
+        To      => $user->{email},
+        Subject => $text->('mail_subject'),
+        Data    => join("\n\n",
+            $text->('mail_greeting', $user->{full_name} || $user->{name}),
+            $text->('mail_intro', $user->{name}, email_changes::editor_url($config, '')),
+            $text->('mail_link', $minutes) . "\n" . $url,
+            $text->('mail_ignore')) . "\n",
+    });
     password_requests::insert($config, $entry);
     return 1;
 }
 
+# neues Passwort setzen; Rueckgabe { success => 1 } oder { error => Schluessel }
+# (error_password_* der Regeln in all.po, error_password_mismatch in der po-Datei der Seite)
 sub changePassword ($$$) {
     my ($config, $request, $userName) = @_;
 
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
+    my $params = $request->{params}->{checked};
+    my $user   = uac::get_user($config, $userName);     # wirft, wenn es den Nutzer nicht gibt
 
-    if (($userName//'') eq '') {
-        return { error => 'The User could not be found.' };
+    if (my $problem = password_problem($params->{user_password})) {
+        return { error => $problem };
     }
-
-    my $user = uac::get_user($config, $userName);
-    if ((!defined $user) || (($user->{id}//'') eq '')) {
-        return { error => 'The User ID could not be found.' };
-    }
-
-    if (my $msg = password_requests::isPasswordInvalid($params->{user_password})) {
-        return { error => $msg } if $msg;
-    }
-
-    if ($params->{user_password} ne $params->{user_password2}) {
-        return { error => 'The passwords entered do not match.' };
-    }
+    return { error => 'error_password_mismatch' } if $params->{user_password} ne ($params->{user_password2} // '');
 
     my $crypt = auth::crypt_password($params->{user_password});
     $user = { id => $user->{id} };
@@ -181,8 +176,8 @@ sub changePassword ($$$) {
     $user->{pass} = $crypt->{crypt};
 
     local $config->{access}->{write} = 1;
-    my $result = uac::update_user($config, $user);
-    return { success => "The password was changed for $userName." };
+    uac::update_user($config, $user);
+    return { success => 1 };
 }
 
 # Regel, gegen die ein Passwort verstoesst, als Schluessel fuer die po-Dateien (all.po: error_password_*),
@@ -196,20 +191,6 @@ sub password_problem($) {
     return 'error_password_upper' unless $password =~ /[A-Z]/;
     return 'error_password_digit' unless $password =~ /[0-9]/;
     return '';
-}
-
-# englischer Text der Regel (oeffentliche Seite request-password.cgi ohne Sprachwahl); 0 wenn gut
-sub isPasswordInvalid($) {
-    my ($password) = @_;
-    my %text = (
-        error_password_empty => 'The password must not be empty.',
-        error_password_short => 'The password must have at least 8 characters.',
-        error_password_lower => 'The password must contain at least one lowercase letter.',
-        error_password_upper => 'The password must contain at least one uppercase letter.',
-        error_password_digit => 'The password must contain at least one digit.',
-    );
-    my $problem = password_problem($password);
-    return $problem ? $text{$problem} : 0;
 }
 
 #do not delete last line!

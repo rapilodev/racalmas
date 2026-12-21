@@ -4,7 +4,6 @@ use strict;
 use warnings;
 no warnings 'redefine';
 
-use Data::Dumper;
 use Scalar::Util qw(blessed);
 use Try::Tiny;
 
@@ -14,6 +13,9 @@ use entry();
 use db();
 use auth();
 use password_requests();
+use localization();
+use user_settings();
+use template();
 use time();
 
 binmode STDOUT, ":utf8";
@@ -24,132 +26,67 @@ my ($params, $error) = params::get($r);
 my $config = config::get('../config/config.cgi');
 $params = check_params($config, $params);
 
-print "Content-type:text/html\n\n";
-print qq{<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-</head>
-<style>
-    * {text-align:center; font-family: sans-serif;}
-    div,input {padding:6px;margin:6px;}
-    .error {background:red; color:white;}
-    .info {background:blue; color:white;}
-</style>
-<body>
-<h1>Change your password</h1>
+# Seite in der Sprache des Kontos (Nutzer bzw. Nutzer des Links), sonst lang aus dem Link der E-Mail
+my $entry = defined $params->{user} ? undef : password_requests::get($config, { token => $params->{token} // '' });
+my $account = $params->{user} // ($entry ? $entry->{user} : undef);
+my $lang = $params->{lang};
+$lang = user_settings::get_language($config, $account) if ($account // '') ne '';
+$params->{loc} = localization::get($config, { language => $lang || 'en', file => 'request-password.po,all.po' });
+
+# result: { info | error => Schluessel, args => Werte, form => 1, forward => 1 }
+my $result = try {
+    defined $params->{user} ? send_token($config, $params) : check_token($config, $params, $entry);
+} catch {
+    warn 'request-password: ' . (blessed $_ && $_->can('error') ? $_->error : $_) . "\n";
+    { error => defined $params->{user} ? 'error_mail_not_sent' : 'error_password_not_changed' };
 };
 
-sub info{
-    print qq{<div class="info">$_[0]</div>\n};
-}
-sub error{
-    print qq{<div class="error">$_[0]</div>\n};
-}
+print "Content-type:text/html; charset=utf-8\n\n";
+print template::process($config, 'templates/request-password.html', {
+    loc     => $params->{loc},
+    lang    => $lang || 'en',
+    token   => $params->{token},
+    info    => $result->{info}  ? localization::text($params->{loc}, $result->{info}, $result->{arg}) : '',
+    error   => $result->{error} ? localization::text($params->{loc}, $result->{error}) : '',
+    form    => $result->{form},
+    forward => $result->{forward},
+});
 
-if (defined $params->{user}) {
-    sendToken($config, $params);
-} else {
-    checkToken($config, $params);
-}
-
-sub sendToken {
-    my $config = shift;
-    my $params = shift;
+sub send_token {
+    my ($config, $params) = @_;
     local $config->{access}->{write} = 1;
-    my $entry  = password_requests::sendToken($config, { user => $params->{user} });
-    if (defined $entry) {
-        info "Please check you mails.";
-    } else {
-        error "Sorry.";
-    }
+    return { error => 'error_mail_not_sent' } unless password_requests::sendToken($config, { user => $params->{user} });
+    return { info => 'info_mail_sent', arg => $password_requests::VALID_SECONDS / 60 };
 }
 
-sub checkToken {
-    my $config = shift;
-    my $params = shift;
-
+sub check_token {
+    my ($config, $params, $entry) = @_;
     my $token = $params->{token};
 
-    my $entry = password_requests::get($config, { token => $token });
-    unless (defined $entry) {
-        return error "The token is invalid.";
-    }
-
-    my $created_at = $entry->{created_at};
-    unless (defined $created_at) {
-        return error "The token age is invalid.";
-    }
-
-    my $age = time() - time::datetime_to_time($created_at);
-    if ($age > 600) {
-        error "The token is too old.";
-        local $config->{access}->{write} = 1;
-        password_requests::delete($config, { token => $token });
-        return undef;
-    }
+    return { error => 'error_link_invalid' } unless defined $entry && defined $entry->{created_at};
 
     local $config->{access}->{write} = 1;
+    if (time() - time::datetime_to_time($entry->{created_at}) > $password_requests::VALID_SECONDS) {
+        password_requests::delete($config, { token => $token });
+        return { error => 'error_link_expired' };
+    }
+
     $entry->{max_attempts}++;
     password_requests::update($config, $entry);
-
     if ($entry->{max_attempts} > 10) {
-        error "Too many failed attempts. Please request a new token by mail.";
-        local $config->{access}->{write} = 1;
         password_requests::delete($config, { token => $token });
-        return undef;
+        return { error => 'error_too_many_attempts' };
     }
 
-    unless ((defined $params->{user_password}) && (defined $params->{user_password2})) {
-        printForm($token);
-        return undef;
-    }
+    # das neue Passwort nur per POST annehmen
+    return { form => 1 } unless ($params->{action} // '') eq 'change' && params::method($r) eq 'POST';
 
-    # das neue Passwort nur per POST annehmen (Formular unten)
-    if (($params->{action} // '') eq 'change' && params::method($r) ne 'POST') {
-        printForm($token);
-        return undef;
-    }
+    my $request = { config => $config, params => { checked => $params } };
+    my $result  = password_requests::changePassword($config, $request, $entry->{user});
+    return { error => $result->{error}, form => 1 } if $result->{error};
 
-    if (($params->{action} // '') eq 'change') {
-        my $user    = $entry->{user};
-        my $request = {
-            config => $config,
-            params => { checked => $params }
-        };
-        my $result = password_requests::changePassword($config, $request, $user);
-        if (defined $result->{error}) {
-            error $result->{error};
-            printForm($token);
-        }
-
-        if (defined $result->{success}) {
-            info $result->{success};
-            local $config->{access}->{write} = 1;
-            password_requests::delete($config, { user => $user });
-            my $url = $config->{locations}->{editor_base_url};
-            print qq{
-                <script type="text/javascript">
-                setTimeout(() => window.location = "$url", 3000);
-                </script>
-                You will be forwarded to $url …
-            };
-        }
-    }
-
-}
-
-sub printForm {
-    my $token = shift;
-    print qq{
-        <form method="post">
-            <input type="hidden" name="token" value="$token">
-            <input type="password" name="user_password" placeholder="Please enter a password">
-            <input type="password" name="user_password2" placeholder="Please repeat the password">
-            <input type="submit" name="action" value="change">
-        </form>
-    };
-
+    password_requests::delete($config, { user => $entry->{user} });
+    return { info => 'info_changed', forward => 1 };
 }
 
 sub check_params {
@@ -160,6 +97,7 @@ sub check_params {
         'user', 'token', 'user_password', 'user_password2']);
 
     $checked->{action} = entry::element_of($params->{action}, ['change']);
+    $checked->{lang}   = entry::element_of($params->{lang}, \@user_settings::LANGUAGES);
 
     return $checked;
 }

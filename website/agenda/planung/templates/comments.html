@@ -11,27 +11,27 @@ var selectImageId='';
     data-js-init="calcms.init_comments"
     title="<TMPL_VAR .loc.title>"
 >
-    <select id="selectCommentsByAge" onchange="showCommentsByAge($(this).val())">
-        <option value="">w&auml;hlen</option>
-        <option value="1">Stunde </option>
-        <option value="6">6 Stunden</option>
-        <option value="24">24 Stunden</option>
-        <option value="168">Woche</option>
-        <option value="720">Monat</option>
-        <option value="2160">3 Monate</option>
-        <option value="4360">6 Monate</option>
-        <option value="999999999">alle</option>
+    <select id="selectCommentsByAge" aria-label="<TMPL_VAR .loc.label_period>" onchange="showCommentsByAge($(this).val())">
+        <option value=""><TMPL_VAR .loc.period_choose></option>
+        <option value="1"><TMPL_VAR .loc.period_1></option>
+        <option value="6"><TMPL_VAR .loc.period_6></option>
+        <option value="24"><TMPL_VAR .loc.period_24></option>
+        <option value="168"><TMPL_VAR .loc.period_168></option>
+        <option value="720"><TMPL_VAR .loc.period_720></option>
+        <option value="2160"><TMPL_VAR .loc.period_2160></option>
+        <option value="4360"><TMPL_VAR .loc.period_4360></option>
+        <option value="999999999"><TMPL_VAR .loc.period_all></option>
     </select>
 
     <div class="align-right">
         <form action="comment.cgi">
-            <input name="search" value="<TMPL_VAR search escape=0>" class="field"/>
-            <input type="submit" value="suchen" class="button"/>
+            <input name="search" value="<TMPL_VAR search>" class="field"/>
+            <input type="submit" value="<TMPL_VAR .loc.button_search>" class="button"/>
         </form>
     </div>
 
     <div id="print_header">
-        <TMPL_IF comment_count><TMPL_VAR comment_count> <TMPL_VAR .loc.label_comments> in</TMPL_IF>
+        <TMPL_IF comment_count><TMPL_VAR comment_count> <TMPL_VAR .loc.label_comments_in></TMPL_IF>
         <TMPL_IF event_count><TMPL_VAR event_count> <TMPL_VAR .loc.label_events></TMPL_IF>
     </div>
     <TMPL_IF is_empty><TMPL_VAR .loc.label_no_comments_found>
@@ -40,12 +40,12 @@ var selectImageId='';
             <div>
                 <table class="event_comments"><tbody><tr>
                     <td class="event_show_comments" >
-                        <a href="#event_<TMPL_VAR id>_comments" onclick="showEventComments('<TMPL_VAR id escape=js>');return false;" title="zeige Kommentare">
+                        <a href="#event_<TMPL_VAR id>_comments" onclick="showEventComments('<TMPL_VAR id escape=js>');return false;" title="<TMPL_VAR .loc.label_show_comments>">
                             <TMPL_VAR comment_count> <TMPL_VAR .loc.label_comments>
                         </a>
                     </td>
                     <td class="event_title">
-                        <a href="<TMPL_VAR widget_render_url>/<TMPL_VAR .controllers.event escape=url>/<TMPL_VAR id>.html#comments" title="zeige Sendung">
+                        <a href="<TMPL_VAR widget_render_url>/<TMPL_VAR .controllers.event escape=url>/<TMPL_VAR id>.html#comments" title="<TMPL_VAR .loc.label_show_event>">
                             <TMPL_VAR series_name> - <TMPL_VAR title>
                         </a>
                     </td>

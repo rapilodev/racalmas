@@ -113,7 +113,7 @@ change data.
 | | **POST** `save` | `pid` (empty = new), `name`, `title`, `subtitle`, `start_date`, `end_date`, `image`, `email` |
 | | **POST** `studios` | `pid`, `studio_ids` |
 | | **POST** `delete` | `pid` |
-| `request-password.cgi` | – | `user` (send token), `token`; **POST** `change` with `user_password`, `user_password2` |
+| `request-password.cgi` | – | `user` (send token), `token`, `lang` (page language if the link is no longer valid); **POST** `change` with `user_password`, `user_password2` |
 | `roles.cgi` | `list` | – |
 | | **POST** `save`, `delete` | `id` (role), `role`, `permissions` |
 | | **POST** `order` | `ids` |

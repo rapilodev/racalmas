@@ -30,10 +30,12 @@
 
 
 <script defer>
-    $(function(){
-        $('table').tablesorter({
+    // jQuery wird mit defer geladen und ist erst dann da
+    document.addEventListener('DOMContentLoaded', () => {
+        $('#event_history').tablesorter({
             widgets        : ['zebra','filter'],
-            usNumberFormat : false
+            usNumberFormat : false,
+            headers        : { 0: { sorter: false, filter: false } }      // Ankreuzen zum Vergleichen
         });
     });
 

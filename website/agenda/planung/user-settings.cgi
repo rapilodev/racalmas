@@ -175,12 +175,9 @@ sub change_password {
     };
     uac::fail($loc, 'error_current_password') unless $ok;
     uac::fail($loc, 'error_password_same') if ($p->{user_password} // '') eq $p->{current_password};
-    # Regeln hier pruefen, damit die Meldung in der Sprache des Nutzers kommt (changePassword prueft englisch)
-    if (my $problem = password_requests::password_problem($p->{user_password})) { uac::fail($loc, $problem) }
-    uac::fail($loc, 'error_password_mismatch') if ($p->{user_password} // '') ne ($p->{user_password2} // '');
 
     my $result = password_requests::changePassword($config, $request, $request->{user});
-    UserError->throw(error => $result->{error}) if $result->{error};
+    uac::fail($loc, $result->{error}) if $result->{error};
     return { status => 'changed' };
 }
 

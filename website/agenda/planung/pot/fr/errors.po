@@ -1,0 +1,112 @@
+# Fehlermeldungen des Servers (uac::raise, uac::user_message in lib/calcms/uac.pm)
+
+msgid "error_missing_permission"
+msgstr "Il te manque le droit : {0}."
+
+msgid "error_permission"
+msgstr "Tu n’as pas le droit de faire cela."
+
+msgid "error_technical"
+msgstr "L’action a échoué. Détail technique : {0}"
+
+msgid "error_database"
+msgstr "Erreur d’accès à la base de données. Les détails figurent dans le journal du serveur."
+
+msgid "error_account_disabled"
+msgstr "Ce compte est bloqué."
+
+msgid "error_start_missing"
+msgstr "Veuillez indiquer un début."
+
+msgid "error_end_time_missing"
+msgstr "Veuillez indiquer une heure de fin."
+
+msgid "error_end_missing"
+msgstr "Veuillez indiquer jusqu’à quel jour répéter."
+
+msgid "error_frequency_missing"
+msgstr "Veuillez indiquer la fréquence de répétition."
+
+msgid "error_weekday_missing"
+msgstr "Veuillez choisir le jour et la semaine du mois."
+
+msgid "error_duration_range"
+msgstr "La durée doit être comprise entre {0} et {1} minutes."
+
+msgid "error_source_days_range"
+msgstr "La source peut remonter de {0} à {1} jours."
+
+msgid "error_end_before_start"
+msgstr "La fin doit être postérieure au début."
+
+msgid "error_schedule_not_found"
+msgstr "Ce plan n’existe plus. Veuillez recharger la page."
+
+msgid "error_series_name_missing"
+msgstr "Veuillez indiquer un nom pour la série."
+
+msgid "error_series_exists"
+msgstr "Une série « {0} » existe déjà dans ce studio. Veuillez indiquer un autre nom ou titre."
+
+msgid "error_predecessor_self"
+msgstr "Une série ne peut pas être son propre prédécesseur."
+
+msgid "error_predecessor_not_found"
+msgstr "La série précédente n’existe pas dans ce studio."
+
+msgid "error_series_unassigned"
+msgstr "La série n’appartient pas à ce studio."
+
+msgid "error_series_not_in_studio"
+msgstr "La série « {0} » n’appartient pas au studio « {1} »."
+
+msgid "error_same_series"
+msgstr "L’émission appartient déjà à cette série."
+
+msgid "error_event_not_found"
+msgstr "Cette émission n’existe plus ici. Veuillez recharger la page."
+
+msgid "error_event_other_studio"
+msgstr "L’émission appartient à un autre studio."
+
+msgid "error_user_not_in_studio"
+msgstr "Tu n’as aucun rôle dans le studio « {0} »."
+
+msgid "error_series_update_not_allowed"
+msgstr "Tu ne peux pas modifier les émissions de la série « {0} »."
+
+msgid "error_series_create_not_allowed"
+msgstr "Tu ne peux pas créer d’émissions pour la série « {0} »."
+
+msgid "error_outside_timeslots"
+msgstr "L’émission est hors des créneaux de « {0} ». Ce n’est possible que comme brouillon."
+
+msgid "error_event_too_old"
+msgstr "L’émission est terminée depuis trop longtemps (plus de {0} jours) et ne peut plus être modifiée."
+
+msgid "error_no_schedule_date"
+msgstr "Aucune date n’est planifiée pour la série « {0} » à ce moment."
+
+msgid "error_draft_foreign"
+msgstr "Les brouillons d’autres studios ne peuvent pas être repris."
+
+msgid "error_no_dates_selected"
+msgstr "Veuillez sélectionner au moins une date."
+
+msgid "error_upload_over"
+msgstr "L’émission est terminée, l’envoi n’est plus possible."
+
+msgid "error_upload_early"
+msgstr "L’envoi est possible au plus tôt une semaine avant l’émission."
+
+msgid "error_upload_too_large"
+msgstr "Le fichier est trop volumineux, la limite est de {0}."
+
+msgid "error_upload_failed"
+msgstr "Le fichier n’a pas pu être enregistré. Veuillez l’envoyer à nouveau."
+
+msgid "error_recording_not_found"
+msgstr "Cet enregistrement n’existe plus. Veuillez recharger la page."
+
+msgid "error_select_project"
+msgstr "Veuillez choisir un projet."

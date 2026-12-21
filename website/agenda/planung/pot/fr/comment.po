@@ -33,3 +33,48 @@ msgstr "marquer comme lu"
 
 msgid "label_status_unread"
 msgstr "marquer comme non lu"
+
+msgid "label_period"
+msgstr "Période"
+
+msgid "period_choose"
+msgstr "Choisir une période"
+
+msgid "period_1"
+msgstr "dernière heure"
+
+msgid "period_6"
+msgstr "6 dernières heures"
+
+msgid "period_24"
+msgstr "24 dernières heures"
+
+msgid "period_168"
+msgstr "dernière semaine"
+
+msgid "period_720"
+msgstr "dernier mois"
+
+msgid "period_2160"
+msgstr "3 derniers mois"
+
+msgid "period_4360"
+msgstr "6 derniers mois"
+
+msgid "period_all"
+msgstr "tous"
+
+msgid "button_search"
+msgstr "Rechercher"
+
+msgid "label_show_comments"
+msgstr "Afficher les commentaires"
+
+msgid "label_show_event"
+msgstr "Afficher l’émission"
+
+msgid "title"
+msgstr "Commentaires"
+
+msgid "label_comments_in"
+msgstr "commentaires dans"

@@ -1,0 +1,112 @@
+# Fehlermeldungen des Servers (uac::raise, uac::user_message in lib/calcms/uac.pm)
+
+msgid "error_missing_permission"
+msgstr "Dazu fehlt das Recht: {0}."
+
+msgid "error_permission"
+msgstr "Dazu fehlt die Berechtigung."
+
+msgid "error_technical"
+msgstr "Die Aktion ist fehlgeschlagen. Technischer Hinweis: {0}"
+
+msgid "error_database"
+msgstr "Fehler beim Zugriff auf die Datenbank. Einzelheiten stehen im Server-Log."
+
+msgid "error_account_disabled"
+msgstr "Dieses Konto ist gesperrt."
+
+msgid "error_start_missing"
+msgstr "Bitte einen Beginn angeben."
+
+msgid "error_end_time_missing"
+msgstr "Bitte eine Endzeit angeben."
+
+msgid "error_end_missing"
+msgstr "Bitte angeben, bis zu welchem Tag wiederholt wird."
+
+msgid "error_frequency_missing"
+msgstr "Bitte angeben, wie oft wiederholt wird."
+
+msgid "error_weekday_missing"
+msgstr "Bitte Wochentag und Woche im Monat wählen."
+
+msgid "error_duration_range"
+msgstr "Die Dauer muss zwischen {0} und {1} Minuten liegen."
+
+msgid "error_source_days_range"
+msgstr "Die Quelle darf {0} bis {1} Tage zurückliegen."
+
+msgid "error_end_before_start"
+msgstr "Das Ende muss nach dem Beginn liegen."
+
+msgid "error_schedule_not_found"
+msgstr "Diesen Plan gibt es nicht mehr. Bitte die Seite neu laden."
+
+msgid "error_series_name_missing"
+msgstr "Bitte einen Namen für die Sendereihe angeben."
+
+msgid "error_series_exists"
+msgstr "Eine Sendereihe „{0}“ gibt es in diesem Studio schon. Bitte einen anderen Namen oder Titel angeben."
+
+msgid "error_predecessor_self"
+msgstr "Eine Sendereihe kann nicht ihr eigener Vorgänger sein."
+
+msgid "error_predecessor_not_found"
+msgstr "Die Vorgänger-Sendereihe gibt es in diesem Studio nicht."
+
+msgid "error_series_unassigned"
+msgstr "Die Sendereihe gehört nicht zu diesem Studio."
+
+msgid "error_series_not_in_studio"
+msgstr "Die Sendereihe „{0}“ gehört nicht zum Studio „{1}“."
+
+msgid "error_same_series"
+msgstr "Die Sendung gehört schon zu dieser Sendereihe."
+
+msgid "error_event_not_found"
+msgstr "Diese Sendung gibt es hier nicht mehr. Bitte die Seite neu laden."
+
+msgid "error_event_other_studio"
+msgstr "Die Sendung gehört zu einem anderen Studio."
+
+msgid "error_user_not_in_studio"
+msgstr "Du hast keine Rolle im Studio „{0}“."
+
+msgid "error_series_update_not_allowed"
+msgstr "Du darfst Sendungen der Sendereihe „{0}“ nicht bearbeiten."
+
+msgid "error_series_create_not_allowed"
+msgstr "Du darfst für die Sendereihe „{0}“ keine Sendungen anlegen."
+
+msgid "error_outside_timeslots"
+msgstr "Die Sendung liegt außerhalb der Studiozeiten von „{0}“. Nur als Entwurf ist das möglich."
+
+msgid "error_event_too_old"
+msgstr "Die Sendung ist zu lange vorbei (mehr als {0} Tage) und lässt sich nicht mehr ändern."
+
+msgid "error_no_schedule_date"
+msgstr "Für die Sendereihe „{0}“ ist zu diesem Zeitpunkt kein Termin geplant."
+
+msgid "error_draft_foreign"
+msgstr "Entwürfe aus anderen Studios lassen sich nicht übernehmen."
+
+msgid "error_no_dates_selected"
+msgstr "Bitte mindestens einen Termin auswählen."
+
+msgid "error_upload_over"
+msgstr "Die Sendung ist vorbei, Hochladen ist nicht mehr möglich."
+
+msgid "error_upload_early"
+msgstr "Hochladen ist frühestens eine Woche vor der Sendung möglich."
+
+msgid "error_upload_too_large"
+msgstr "Die Datei ist zu groß, erlaubt sind höchstens {0}."
+
+msgid "error_upload_failed"
+msgstr "Die Datei konnte nicht gespeichert werden. Bitte noch einmal hochladen."
+
+msgid "error_recording_not_found"
+msgstr "Diese Aufnahme gibt es nicht mehr. Bitte die Seite neu laden."
+
+msgid "error_select_project"
+msgstr "Bitte ein Projekt wählen."

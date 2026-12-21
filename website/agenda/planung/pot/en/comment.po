@@ -33,3 +33,48 @@ msgstr "mark as unread"
 
 msgid "label_comments"
 msgstr "comments"
+
+msgid "label_period"
+msgstr "Period"
+
+msgid "period_choose"
+msgstr "Choose a period"
+
+msgid "period_1"
+msgstr "last hour"
+
+msgid "period_6"
+msgstr "last 6 hours"
+
+msgid "period_24"
+msgstr "last 24 hours"
+
+msgid "period_168"
+msgstr "last week"
+
+msgid "period_720"
+msgstr "last month"
+
+msgid "period_2160"
+msgstr "last 3 months"
+
+msgid "period_4360"
+msgstr "last 6 months"
+
+msgid "period_all"
+msgstr "all"
+
+msgid "button_search"
+msgstr "Search"
+
+msgid "label_show_comments"
+msgstr "Show comments"
+
+msgid "label_show_event"
+msgstr "Show event"
+
+msgid "title"
+msgstr "Comments"
+
+msgid "label_comments_in"
+msgstr "comments in"

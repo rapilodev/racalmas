@@ -1,0 +1,112 @@
+# Fehlermeldungen des Servers (uac::raise, uac::user_message in lib/calcms/uac.pm)
+
+msgid "error_missing_permission"
+msgstr "Te falta el permiso: {0}."
+
+msgid "error_permission"
+msgstr "No tienes permiso para hacer esto."
+
+msgid "error_technical"
+msgstr "La acción ha fallado. Detalle técnico: {0}"
+
+msgid "error_database"
+msgstr "Error al acceder a la base de datos. Los detalles están en el registro del servidor."
+
+msgid "error_account_disabled"
+msgstr "Esta cuenta está bloqueada."
+
+msgid "error_start_missing"
+msgstr "Indica un inicio."
+
+msgid "error_end_time_missing"
+msgstr "Indica una hora de fin."
+
+msgid "error_end_missing"
+msgstr "Indica hasta qué día se repite."
+
+msgid "error_frequency_missing"
+msgstr "Indica con qué frecuencia se repite."
+
+msgid "error_weekday_missing"
+msgstr "Elige el día y la semana del mes."
+
+msgid "error_duration_range"
+msgstr "La duración debe estar entre {0} y {1} minutos."
+
+msgid "error_source_days_range"
+msgstr "El origen puede tener de {0} a {1} días de antigüedad."
+
+msgid "error_end_before_start"
+msgstr "El fin debe ser posterior al inicio."
+
+msgid "error_schedule_not_found"
+msgstr "Este plan ya no existe. Vuelve a cargar la página."
+
+msgid "error_series_name_missing"
+msgstr "Indica un nombre para la serie."
+
+msgid "error_series_exists"
+msgstr "Ya existe una serie «{0}» en este estudio. Indica otro nombre o título."
+
+msgid "error_predecessor_self"
+msgstr "Una serie no puede ser su propia predecesora."
+
+msgid "error_predecessor_not_found"
+msgstr "La serie predecesora no existe en este estudio."
+
+msgid "error_series_unassigned"
+msgstr "La serie no pertenece a este estudio."
+
+msgid "error_series_not_in_studio"
+msgstr "La serie «{0}» no pertenece al estudio «{1}»."
+
+msgid "error_same_series"
+msgstr "El programa ya pertenece a esta serie."
+
+msgid "error_event_not_found"
+msgstr "Este programa ya no existe aquí. Vuelve a cargar la página."
+
+msgid "error_event_other_studio"
+msgstr "El programa pertenece a otro estudio."
+
+msgid "error_user_not_in_studio"
+msgstr "No tienes ningún rol en el estudio «{0}»."
+
+msgid "error_series_update_not_allowed"
+msgstr "No puedes editar programas de la serie «{0}»."
+
+msgid "error_series_create_not_allowed"
+msgstr "No puedes crear programas para la serie «{0}»."
+
+msgid "error_outside_timeslots"
+msgstr "El programa está fuera de las franjas de «{0}». Solo es posible como borrador."
+
+msgid "error_event_too_old"
+msgstr "El programa terminó hace demasiado tiempo (más de {0} días) y ya no se puede modificar."
+
+msgid "error_no_schedule_date"
+msgstr "No hay ninguna fecha planificada para la serie «{0}» a esa hora."
+
+msgid "error_draft_foreign"
+msgstr "Los borradores de otros estudios no se pueden usar."
+
+msgid "error_no_dates_selected"
+msgstr "Selecciona al menos una fecha."
+
+msgid "error_upload_over"
+msgstr "El programa ya ha terminado, no se puede subir nada."
+
+msgid "error_upload_early"
+msgstr "Solo se puede subir a partir de una semana antes del programa."
+
+msgid "error_upload_too_large"
+msgstr "El archivo es demasiado grande, el máximo es {0}."
+
+msgid "error_upload_failed"
+msgstr "No se pudo guardar el archivo. Vuelve a subirlo."
+
+msgid "error_recording_not_found"
+msgstr "Esta grabación ya no existe. Vuelve a cargar la página."
+
+msgid "error_select_project"
+msgstr "Elige un proyecto."
