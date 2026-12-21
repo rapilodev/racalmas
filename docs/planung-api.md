@@ -137,7 +137,7 @@ change data.
 | `set-user-day-start.cgi` | **POST** | `day_start` |
 | `show-image.cgi` | – | `filename`, `type`: `icons` (25×25 px), `thumbs` (100×100 px, default), `images` (600×600 px); `icon`, `thumb`, `image` are accepted too |
 | `studios.cgi` | `list` | – |
-| | **POST** `save` | `sid` (empty = new), `name`, `description`, `location`, `stream`, `image` |
+| | **POST** `save` | `sid` (empty = new), `name` (required), `description`, `location` (required), `stream`, `image` |
 | | **POST** `delete` | `sid` |
 | `studio-timeslots.cgi` | `show` | `year` |
 | | `get_dates` | `year` → `{ dates: [{ studio_id, studio_name, start, end }] }` |

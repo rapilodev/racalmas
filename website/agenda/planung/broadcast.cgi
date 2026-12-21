@@ -268,7 +268,9 @@ sub list_events {
     my ($from_date, $from_time) = ($params->{from_date}, $params->{from_time} // '00:00');
     my ($till_date, $till_time) = ($params->{till_date}, $params->{till_time} // '00:00');
     my $details  = $params->{details} ? 1 : 0;
-    my $location = $request->{studio}->{location} // '';
+    # Ohne ID des Studios gaebe es keinen Filter und der Kalender zeigte die Sendungen aller Studios
+    uac::fail(localization::for_request($config, $request, 'broadcast.po'), 'error_location_missing')
+        unless studios::has_location($request->{studio});
 
     my $options = {
         from_date => $from_date, from_time => $from_time,
@@ -277,8 +279,8 @@ sub list_events {
         excerpt     => $details ? 'summary' : 'none',
         description => $details ? 'text'    : 'none',
         project     => $request->{project}->{name},
+        location    => $request->{studio}->{location},
     };
-    $options->{location} = $location if $location =~ /\S/;
 
     my $request2 = {
         params => { checked => events::check_params($config, $options) },

@@ -68,6 +68,13 @@ sub get($;$) {
     return $studios;
 }
 
+# Ist die ID (location) eines Studios als Filter brauchbar? Sie grenzt die Sendungen im Kalender auf das Studio ein;
+# events.pm trennt am Komma und entfernt Leerzeichen und Apostrophe: Bliebe nichts uebrig, entfiele der Filter.
+sub has_location($) {
+    my ($studio) = @_;
+    return ($studio->{location} // '') =~ /[^\s,;']/ ? 1 : 0;
+}
+
 sub getImageById($$) {
     my ($config, $conditions) = @_;
 

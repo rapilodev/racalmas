@@ -1251,7 +1251,8 @@ CREATE TABLE `calcms_studios` (
   `modified_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE KEY `name_2` (`name`),
-  KEY `location` (`location`)
+  KEY `location` (`location`),
+  CONSTRAINT `studio_location_not_empty` CHECK (TRIM(`location`) <> '')
 ) ENGINE=InnoDB AUTO_INCREMENT=45 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

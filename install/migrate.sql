@@ -764,3 +764,24 @@ ALTER TABLE calcms_events DROP COLUMN disable_event_sync;
 ALTER TABLE calcms_event_history DROP COLUMN disable_event_sync;
 ALTER TABLE calcms_roles DROP COLUMN update_event_status_disable_event_sync;
 SET SESSION sql_mode = @calcms_sql_mode;
+
+-- 2026-12-21 Studios brauchen eine ID (location): Der Kalender filtert die Sendungen danach, ohne ID zeigte er die
+-- Sendungen aller Studios. Studios ohne ID bekommen ihren Namen, sonst (Name schon ID eines anderen Studios oder mit
+-- Komma, Semikolon, Apostroph) studio-<id>. Sendungen ohne ID bekommen die des Studios, dem sie zugeordnet sind.
+-- modified_at bleibt unveraendert; Nulldaten wie oben zulassen.
+SET @calcms_sql_mode = @@SESSION.sql_mode;
+SET SESSION sql_mode = TRIM(BOTH ',' FROM REPLACE(REPLACE(CONCAT(',', @@SESSION.sql_mode, ','),
+    ',NO_ZERO_IN_DATE,', ','), ',NO_ZERO_DATE,', ','));
+UPDATE calcms_studios s
+    LEFT JOIN (SELECT DISTINCT location FROM calcms_studios) other ON other.location = s.name
+    SET s.location = IF(other.location IS NULL AND TRIM(s.name) <> '' AND s.name NOT REGEXP '[,;'']',
+            s.name, CONCAT('studio-', s.id)),
+        s.modified_at = s.modified_at
+    WHERE s.location NOT REGEXP '[^ ,;'']';
+UPDATE calcms_events e
+    JOIN calcms_series_events se ON se.event_id = e.id
+    JOIN calcms_studios s ON s.id = se.studio_id
+    SET e.location = s.location, e.modified_at = e.modified_at
+    WHERE e.location IS NULL OR e.location NOT REGEXP '[^ ,;'']';
+ALTER TABLE calcms_studios ADD CONSTRAINT studio_location_not_empty CHECK (TRIM(location) <> '');
+SET SESSION sql_mode = @calcms_sql_mode;

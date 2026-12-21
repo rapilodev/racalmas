@@ -123,6 +123,7 @@ sub list_studios {
 sub check_fields {
     my ($config, $loc, $entry) = @_;
     uac::fail($loc, 'error_name_missing') if $entry->{name} eq '';
+    uac::fail($loc, 'error_location_missing') unless studios::has_location($entry);
     uac::fail($loc, 'error_too_long', $loc->{label_name}, 32)         if length($entry->{name})     > 32;
     uac::fail($loc, 'error_too_long', $loc->{label_location}, 100)    if length($entry->{location}) > 100;
     uac::fail($loc, 'error_too_long', $loc->{label_stream}, 100)      if length($entry->{stream})   > 100;

@@ -109,6 +109,9 @@ msgstr "No tienes permiso para leer programas en este estudio."
 msgid "error_event_not_in_series"
 msgstr "El programa no pertenece a esta serie en el estudio elegido."
 
+msgid "error_location_missing"
+msgstr "El estudio necesita un ID (Administración → Estudios)."
+
 msgid "error_field_too_long"
 msgstr "Entrada demasiado larga: {0} admite como máximo {1} caracteres."
 

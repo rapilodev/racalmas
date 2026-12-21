@@ -71,7 +71,8 @@ window.calcms ??= {};
     const fields = s => (S.data.can.read_image ? imageFieldHtml(imgCtx(s), 'image', tr('label_image'), s.image, s.name, !s.can_update) : '')
         + formField('name', tr('label_name'), s.name, `required maxlength="32"`)
         + formArea('description', tr('label_description'), s.description)
-        + formField('location', tr('label_location'), s.location, `maxlength="100"`)
+        + formField('location', tr('label_location'), s.location,
+            `required maxlength="100" pattern=".*[^\\s,;'].*" data-pattern-text="${esc(tr('error_location_missing'))}"`)
         + formField('stream', tr('label_stream'), s.stream, `type="url" maxlength="100" pattern="https?://.+"`);
 
     function openStudio(id) {
