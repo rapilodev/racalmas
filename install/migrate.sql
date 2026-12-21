@@ -785,3 +785,12 @@ UPDATE calcms_events e
     WHERE e.location IS NULL OR e.location NOT REGEXP '[^ ,;'']';
 ALTER TABLE calcms_studios ADD CONSTRAINT studio_location_not_empty CHECK (TRIM(location) <> '');
 SET SESSION sql_mode = @calcms_sql_mode;
+
+-- 2026-12-21 Sitzungen: Standardwert von expires_at ohne Nulldatum (sonst scheitern spaetere Aenderungen der Tabelle im
+-- SQL-Modus NO_ZERO_DATE, Standard bei MySQL 5.7/8). Die Anwendung setzt den Wert immer selbst; ohne Angabe gilt die
+-- Sitzung sofort als abgelaufen.
+SET @calcms_sql_mode = @@SESSION.sql_mode;
+SET SESSION sql_mode = TRIM(BOTH ',' FROM REPLACE(REPLACE(CONCAT(',', @@SESSION.sql_mode, ','),
+    ',NO_ZERO_IN_DATE,', ','), ',NO_ZERO_DATE,', ','));
+ALTER TABLE calcms_user_sessions MODIFY expires_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP;
+SET SESSION sql_mode = @calcms_sql_mode;

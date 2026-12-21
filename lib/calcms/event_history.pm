@@ -102,6 +102,7 @@ sub insert($$) {
         $event->{$column} = $entry->{$column} if defined $entry->{$column};
     }
     $event->{rerun}||=0;
+    $event->{recurrence_count} ||= 0 if $columns->{recurrence_count};    # events.pm liefert '' statt 0
 
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);

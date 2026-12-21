@@ -156,10 +156,14 @@ CREATE TABLE `calcms_event_history` (
   `comment_count` int unsigned NOT NULL DEFAULT '0',
   `tag_count` int unsigned NOT NULL DEFAULT '0',
   `image` varchar(200) DEFAULT NULL,
+  `image_label` varchar(200) DEFAULT NULL,
+  `series_image` varchar(200) DEFAULT NULL,
+  `series_image_label` varchar(200) DEFAULT NULL,
   `podcast_url` varchar(300) DEFAULT NULL,
   `media_url` varchar(300) DEFAULT NULL,
   `project` varchar(64) DEFAULT NULL,
   `recurrence` int NOT NULL DEFAULT '0',
+  `recurrence_count` int unsigned NOT NULL DEFAULT '0',
   `location` varchar(100) DEFAULT NULL,
   `user_title` varchar(200) DEFAULT NULL,
   `user_excerpt` longtext,
@@ -741,7 +745,6 @@ CREATE TABLE `calcms_series_events` (
   `studio_id` int unsigned NOT NULL,
   `series_id` int unsigned NOT NULL,
   `event_id` int unsigned NOT NULL,
-  `manual` int unsigned NOT NULL,
   KEY `event_id` (`event_id`),
   KEY `pse` (`project_id`,`studio_id`,`event_id`),
   KEY `series` (`series_id`,`project_id`,`studio_id`,`event_id`)
@@ -1213,8 +1216,12 @@ CREATE TABLE `calcms_studio_timeslot_schedule` (
   `studio_id` int unsigned NOT NULL,
   `start` datetime NOT NULL,
   `end` datetime NOT NULL,
-  `frequency` int unsigned NOT NULL,
+  `frequency` int unsigned DEFAULT NULL,
   `end_date` date NOT NULL,
+  `period_type` varchar(45) NOT NULL,
+  `weekday` int unsigned DEFAULT NULL,
+  `week_of_month` int unsigned DEFAULT NULL,
+  `month` int unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `project_id` (`project_id`),
   KEY `studio_id` (`studio_id`),
@@ -1229,7 +1236,7 @@ CREATE TABLE `calcms_studio_timeslot_schedule` (
 
 LOCK TABLES `calcms_studio_timeslot_schedule` WRITE;
 /*!40000 ALTER TABLE `calcms_studio_timeslot_schedule` DISABLE KEYS */;
-INSERT INTO `calcms_studio_timeslot_schedule` (`id`, `project_id`, `studio_id`, `start`, `end`, `frequency`, `end_date`) VALUES (152,1,1,'2023-02-01 12:00:00','2023-02-02 12:00:00',1,'2024-02-02');
+INSERT INTO `calcms_studio_timeslot_schedule` (`id`, `project_id`, `studio_id`, `start`, `end`, `frequency`, `end_date`, `period_type`) VALUES (152,1,1,'2023-02-01 12:00:00','2023-02-02 12:00:00',1,'2024-02-02','days');
 /*!40000 ALTER TABLE `calcms_studio_timeslot_schedule` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1471,7 +1478,7 @@ CREATE TABLE `calcms_user_sessions` (
   `as_user` varchar(30) DEFAULT NULL,
   `start` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `end` timestamp NULL DEFAULT NULL,
-  `expires_at` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `expires_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `timeout` int unsigned NOT NULL,
   `pid` int unsigned NOT NULL,
   PRIMARY KEY (`id`),
@@ -1726,7 +1733,7 @@ DROP TABLE IF EXISTS `calcms_user_selected_events`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `calcms_user_selected_events` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-  `user` varchar(45) NOT NULL,
+  `user` varchar(100) NOT NULL,
   `project_id` int(10) unsigned DEFAULT NULL,
   `studio_id` int(10) unsigned DEFAULT NULL,
   `series_id` int(10) unsigned DEFAULT NULL,
@@ -1751,7 +1758,7 @@ DROP TABLE IF EXISTS `calcms_user_day_start`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `calcms_user_day_start` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-  `user` varchar(45) NOT NULL,
+  `user` varchar(100) NOT NULL,
   `project_id` int(10) unsigned NOT NULL,
   `studio_id` int(10) unsigned NOT NULL,
   `day_start` int(10) unsigned DEFAULT '0',
