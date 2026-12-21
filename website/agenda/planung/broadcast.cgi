@@ -218,6 +218,7 @@ sub show_event {
         $params->{takeover_locked}       = $takeover->{locked};
     }
     $params->{series_page_events} = 1;    # Navigation (series-nav.html): die Sendung gehört zu "Sendungen"
+    $params->{tab_title} = events::get_tab_title($params) if $view;      # Browser-Tab; den Editor-Titel setzt js/edit-event.js
     set_next_episode($config, $params) unless $view;
     return template::process($config, template::check($config, $view ? 'show-event' : 'edit-event'),
         $params);

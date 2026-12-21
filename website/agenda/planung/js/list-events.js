@@ -318,7 +318,17 @@ function listParams() {
     return o;
 }
 
+// Browser-Tab: Suchergebnis zeigt den Suchtext, sonst steht dort die Sendereihe (Template)
+function updateListTitle() {
+    const main = document.getElementById('content');
+    if (!main) return;
+    LE.tabTitle ??= main.dataset.tabTitle ?? '';
+    const search = getUrlParameter('search');
+    setTabTitle(search ? `${T('tab_search')}: ${search}` : LE.tabTitle);
+}
+
 async function loadList() {
+    updateListTitle();
     const token = ++LE.token, el = document.getElementById('event_list');
     if (el) el.classList.add('loading');
     const p = listParams();

@@ -16,7 +16,6 @@ var event_id='<TMPL_VAR event_id escape=js>';
 <TMPL_IF .forced_change>pageHasChangedCounter=1;</TMPL_IF>
 document.addEventListener("DOMContentLoaded",
     function(){
-        set_breadcrumb('<TMPL_VAR .loc.title>');
         loadComments('<TMPL_VAR .event_id escape=js>', function(){
             // initially hide comments
             $('#event_<TMPL_VAR id>_comments').hide();

@@ -120,3 +120,6 @@ msgstr "+ Recipient"
 
 msgid "error_recipient_invalid"
 msgstr "Recipients must be series members or users of this studio with an e-mail address."
+
+msgid "tab_title"
+msgstr "Reminders"

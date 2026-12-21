@@ -273,3 +273,9 @@ msgstr "error"
 
 msgid "label_recurrence"
 msgstr "Rerun"
+
+msgid "tab_events"
+msgstr "Events"
+
+msgid "tab_search"
+msgstr "Search"

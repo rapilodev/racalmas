@@ -9,6 +9,7 @@
 <main id="content" class="cal-colors"
     data-js-init="calcms.init_list_events"
     title="<TMPL_IF series_id><TMPL_VAR .loc.button_event_list>: <TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name><TMPL_IF title> - <TMPL_VAR title></TMPL_IF></TMPL_IF><TMPL_ELSE><TMPL_VAR .loc.title></TMPL_IF>"
+    <TMPL_IF series_id>data-tab-title="<TMPL_VAR .loc.tab_events>: <TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name><TMPL_IF title> - <TMPL_VAR title></TMPL_IF></TMPL_IF>"</TMPL_IF>
     data-prefs="<TMPL_VAR event_list_prefs>"
     <TMPL_IF .allow.create_event_from_schedule>data-can-create="1"</TMPL_IF>
 >

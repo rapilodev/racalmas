@@ -73,3 +73,6 @@ msgstr "until date …"
 
 msgid "label_till"
 msgstr "End date (inclusive)"
+
+msgid "tab_title"
+msgstr "Create events"

@@ -278,3 +278,9 @@ msgstr "N°"
 
 msgid "label_recurrence"
 msgstr "Redif."
+
+msgid "tab_events"
+msgstr "Émissions"
+
+msgid "tab_search"
+msgstr "Recherche"

@@ -73,3 +73,6 @@ msgstr "jusqu’à la date …"
 
 msgid "label_till"
 msgstr "Date de fin (incluse)"
+
+msgid "tab_title"
+msgstr "Créer des émissions"

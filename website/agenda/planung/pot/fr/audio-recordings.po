@@ -96,3 +96,6 @@ msgstr "oui"
 
 msgid "label_no"
 msgstr "non"
+
+msgid "tab_title"
+msgstr "Audio"

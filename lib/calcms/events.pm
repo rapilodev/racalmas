@@ -1489,5 +1489,13 @@ sub get_keys($) {
     };
 }
 
+# kurzer Titel einer Sendung fuer den Browser-Tab: "<Titel> #<Folge> <Punkt> <Sendereihe>", ohne Sendereihe bei Einzelsendungen
+sub get_tab_title($) {
+    my ($event) = @_;
+    my $keys   = get_keys($event);
+    my $series = $keys->{skey} eq '_single_' ? '' : $keys->{skey};
+    return join(" \x{b7} ", grep { /\S/ } ($keys->{full_title_no_series}, $series));
+}
+
 #do not delete last line!
 1;

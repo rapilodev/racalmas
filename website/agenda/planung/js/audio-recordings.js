@@ -97,7 +97,8 @@ function uploadFile(uploadButton){
                         $('#progress_todo').css("width", (100-perc)+ "%")
                         $('#progress_done').html(loaded + " MB");
                         $('#progress_todo').html(tr('label_time_left', remaining));
-                        document.title = perc + "%" + $('#title').text();
+                        updateTabTitle();
+                        document.title = `${perc}% · ${document.title}`;
 
                         let content = total + " MB<br>";
                          $('#progressLabel').html(content);
@@ -111,12 +112,14 @@ function uploadFile(uploadButton){
         function(jqXHR, textStatus, errorThrown) {
             showError(jqXHR.responseJSON?.error || tr('label_error'));     // Meldung des Servers (uac::error_handler, Status 512)
             hideProgress();
+            updateTabTitle();      // Fortschritt wieder aus dem Browser-Tab nehmen
             hideInfo();
             $('#uploadButton').show();
         }
     ).done(
         function(data) {
             hideProgress();
+            updateTabTitle();      // Fortschritt wieder aus dem Browser-Tab nehmen
             hideError();
             $('#uploadButton').show();
             if (data.error) {

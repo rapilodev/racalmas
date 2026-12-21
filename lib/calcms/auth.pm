@@ -231,6 +231,7 @@ Content-type:text/html
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>$loc->{login} - calcms</title>
 <style type="text/css">
     *{
         font-family:Roboto,sans-serif;

@@ -36,7 +36,7 @@ window.calcms ??= {};
         S.pending.clear();
         if (!data.sections.some(sec => sec.table === S.table)) S.table = data.sections[0]?.table ?? null;
         const sec = data.sections.find(x => x.table === S.table);
-        if (sec && typeof set_breadcrumb === 'function') set_breadcrumb(`${T('title')} › ${sec.label}`);
+        if (sec) { set_breadcrumb(`${T('title')} › ${sec.label}`); setTabTitle(`${T('title')}: ${sec.label}`); }
         render();
     }
 

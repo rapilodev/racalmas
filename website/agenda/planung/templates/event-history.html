@@ -4,6 +4,7 @@
 <main id="content"
     data-js-init="calcms.init_event_history"
     title="<TMPL_VAR .loc.title>"
+    data-tab-title="<TMPL_VAR .loc.title><TMPL_IF .tab_title>: <TMPL_VAR .tab_title></TMPL_IF>"
     data-region="<TMPL_VAR loc.region escape=js>"
 >
 <TMPL_IF .series_id>

@@ -66,6 +66,8 @@ sub show_history {
     $_->{full_title} = events::get_keys($_)->{full_title} for @$events;
     $params->{events} = $events if @$events;        # leere Liste gilt im Template als wahr
 
+    # Browser-Tab: Sendung oder, ohne event_id, Sendereihe
+    $params->{tab_title} = $params->{event_id} && @$events ? events::get_tab_title($events->[0]) : '';
     set_series_navigation($config, $params);
 
     uac::set_template_permissions($permissions, $params);
@@ -129,6 +131,7 @@ sub compare {
     return template::process($config, template::check($config, 'event-history-diff'), {
         %$params,
         loc     => $loc,
+        tab_title => events::get_tab_title($v2),
         old     => $v1,
         new     => $v2,
         @changes ? (changes => \@changes) : (),
@@ -141,6 +144,7 @@ sub set_series_navigation {
     return unless $params->{series_id};
     my $series = series::get($config, { map { $_ => $params->{$_} } qw(project_id studio_id series_id) });
     $params->{has_single_events} = $series->[0]->{has_single_events} if @$series;
+    $params->{tab_title} ||= $series->[0]->{series_name} if @$series && !$series->[0]->{has_single_events};
     $params->{series_page_events} = 1;
 }
 

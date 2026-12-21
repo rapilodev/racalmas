@@ -73,3 +73,6 @@ msgstr "hasta la fecha …"
 
 msgid "label_till"
 msgstr "Fecha final (incluida)"
+
+msgid "tab_title"
+msgstr "Crear programas"

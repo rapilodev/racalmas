@@ -19,7 +19,11 @@ function initHelpToc(root, toc) {
     toc.innerHTML = chapters.map(h => `<a class="button" href="#${h.id}">${escapeHtml(h.textContent)}</a>`).join('');
 
     const links = new Map([...toc.querySelectorAll('a')].map(a => [a.getAttribute('href').slice(1), a]));
-    const mark = id => links.forEach((a, key) => key === id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    const page = document.getElementById('content')?.getAttribute('title') ?? '';
+    const mark = id => {
+        links.forEach((a, key) => key === id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+        if (links.has(id)) setTabTitle(`${page}: ${links.get(id).textContent}`);      // Browser-Tab: sichtbares Kapitel
+    };
     if (!chapters.length) return;
     mark(location.hash.slice(1) || chapters[0].id);
     if (!('IntersectionObserver' in window)) return;

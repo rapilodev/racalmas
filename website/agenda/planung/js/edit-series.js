@@ -33,7 +33,7 @@ async function saveSeries(selector, action) {
     if (form.dataset.name !== name || form.dataset.title !== title) {
         form.dataset.name = name; form.dataset.title = title;
         const head = [name === '_single_' ? tr('single_events') : name, title].filter(Boolean).join(' - ');
-        if (head) { document.title = head; if (typeof set_breadcrumb === 'function') set_breadcrumb(head); }
+        if (head) { set_breadcrumb(head); setTabTitle(`${tr('tab_template')}: ${head}`); }
     }
 }
 

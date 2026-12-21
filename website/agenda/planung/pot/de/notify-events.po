@@ -120,3 +120,6 @@ msgstr "+ Empfänger"
 
 msgid "error_recipient_invalid"
 msgstr "Empfänger müssen Mitglieder der Sendereihe oder Nutzer dieses Studios mit E-Mail-Adresse sein."
+
+msgid "tab_title"
+msgstr "Erinnerungen"

@@ -73,3 +73,6 @@ msgstr "bis Datum …"
 
 msgid "label_till"
 msgstr "Enddatum (einschließlich)"
+
+msgid "tab_title"
+msgstr "Sendungen anlegen"

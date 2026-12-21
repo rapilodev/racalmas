@@ -329,6 +329,8 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         sc.innerHTML = DAY() ? renderDay(m) : renderGrid(m, sc);
         applyFilters(); applySearch(); tickNow();
         $('#current_date').html(rangeLabel(m));
+        // Browser-Tab: Zeitraum zuerst, z. B. "21.12. – 27.12. Kalender"
+        setTabTitle(`${document.querySelector('#current_date b')?.textContent ?? ''} ${document.getElementById('content')?.getAttribute('title') ?? ''}`);
         if (S.first) {      // nach Navigation: zur aktuellen Uhrzeit scrollen, sonst Position behalten
             S.first = false;
             const n = sc.querySelector('.cal-now');

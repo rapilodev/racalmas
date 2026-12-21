@@ -224,3 +224,6 @@ msgstr "Vorproduktionen"
 
 msgid "label_next_episode"
 msgstr "nächste freie Folge"
+
+msgid "tab_new_event"
+msgstr "Neu"

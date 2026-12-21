@@ -212,7 +212,20 @@ function getEventTitle(){
     const name    = title.querySelector('input[name="title"]')?.value.trim() || '';
     const episode = title.querySelector('input[name="episode"]')?.value.trim() || '';
     const result = `${series}${name ? ' - ' + name : ''}${episode ? ' #' + episode : ''}`;
-    return result;}
+    return result;
+}
+
+// Browser-Tab: "Titel #5 · Sendereihe · Datum", neue Sendungen mit "Neu:" davor
+function updateEventTabTitle() {
+    const main = document.getElementById('content');
+    const value = name => document.querySelector(`#edit_event [name="${name}"]`)?.value.trim() || '';
+    const episode = value('episode');
+    const name = [value('title'), value('user_title')].filter(Boolean).join(': ') + (episode ? ` #${episode}` : '');
+    const series = document.getElementById('series_name')?.textContent.trim();
+    if (value('start')) main.dataset.tabDate = value('start');
+    const isNew = (getUrlParameter('action') ?? '').startsWith('show_new_event');
+    setTabTitle((isNew ? tr('tab_new_event') + ': ' : '') + [name.trim(), series].filter(Boolean).join(' · '));
+}
 
 async function copyEventToClipboard() {
     const val = name => document.querySelector(`#edit_event textarea[name="${name}"]`)?.value || '';
@@ -432,8 +445,7 @@ window.calcms.init_edit_event = async function(el) {
     });
     loadHelpTexts();
     registerImageHandler();
-    $('form').on('input', function() {
-        set_breadcrumb(getEventTitle());
-    });
-    set_breadcrumb(getEventTitle());
+    const showTitle = () => { set_breadcrumb(getEventTitle()); updateEventTabTitle(); };
+    $('form').on('input change', showTitle);
+    showTitle();
 }

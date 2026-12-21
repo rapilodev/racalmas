@@ -278,3 +278,9 @@ msgstr "N.º"
 
 msgid "label_recurrence"
 msgstr "Repet."
+
+msgid "tab_events"
+msgstr "Programas"
+
+msgid "tab_search"
+msgstr "Búsqueda"

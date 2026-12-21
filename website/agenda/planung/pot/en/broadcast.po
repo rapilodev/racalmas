@@ -227,3 +227,6 @@ msgstr "Upload audio"
 
 msgid "label_events"
 msgstr "events"
+
+msgid "tab_new_event"
+msgstr "New"

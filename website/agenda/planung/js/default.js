@@ -759,7 +759,29 @@ function set_breadcrumb(s) {
     const text = String(s ?? '');
     const el = document.getElementById('breadcrumb');
     if (el) el.textContent = text;
-    document.title = text;
+    updateTabTitle(text);
+}
+
+/* Titel des Browser-Tabs: kurz und das Unterscheidende zuerst, weil von einem Tab nur der Anfang zu sehen ist.
+   Angaben an <main id="content">:
+     data-tab-title   Text, z. B. "Planung: Nachtfunk"; ohne Angabe der Seitentitel
+     data-tab-date    Zeitpunkt der Sendung (ISO), wird als kurzes Datum angehängt
+     data-tab-studio  Seite zeigt das gewählte Studio: Name des Studios anhängen
+   setTabTitle(text) ändert den Text, z. B. nach einer Eingabe. */
+function updateTabTitle(fallback = '') {
+    const main = document.getElementById('content');
+    const parts = [main?.dataset.tabTitle || fallback || document.getElementById('breadcrumb')?.textContent];
+    const date = main?.dataset.tabDate ? toDate(main.dataset.tabDate) : null;
+    if (date) parts.push(new Intl.DateTimeFormat(window.loc?.locale || document.documentElement.lang || undefined, { day: 'numeric', month: 'numeric',
+        ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }).format(date));
+    if (main && 'tabStudio' in main.dataset) parts.push(document.getElementById('ctx-studio')?.textContent);
+    document.title = parts.map(s => String(s ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · ') || 'calcms';
+}
+
+function setTabTitle(text) {
+    const main = document.getElementById('content');
+    if (main) main.dataset.tabTitle = text ?? '';
+    updateTabTitle();
 }
 
 /* Meldungen: Text (kein HTML), Farbe nach Art; Fehler bleiben stehen (role=alert),
@@ -1546,7 +1568,6 @@ async function initComponents(container){
         let title = el.getAttribute("data-title") ?? el.getAttribute("title");
         if (title) {
             set_breadcrumb(title);
-            document.title = title;
         }
 
         if (typeof initFunc === 'function') {

@@ -240,6 +240,7 @@ if (window.Context) throw "stop";
                 const h = document.createElement('h2');
                 h.id = 'context-dialog-title';
                 h.textContent = T.title;
+                document.title = T.title;
                 dialog.append(h);
                 if (note) dialog.append(note);
                 // Projekte mit Logo; ein Klick auf ein Studio wechselt dorthin (wie im Hauptmenü)

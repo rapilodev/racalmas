@@ -269,6 +269,7 @@ sub show_audio_recording {
     }
 
     $params->{event}            = $event;
+    $params->{tab_title}        = events::get_tab_title($event);      # Browser-Tab
     $params->{audio_recordings} = $audioRecordings;
     # Untermenue der Sendereihe (series-nav.html): Aufnahmen gehoeren zu "Sendungen"
     my $serie = series::get($config, { uac::set($params, 'project_id', 'studio_id', 'series_id') })->[0] // {};
