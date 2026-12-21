@@ -607,3 +607,87 @@ msgstr "Übernehmen"
 # Aktion: Sendungen aus den Sendeplänen anlegen (create-events.cgi)
 msgid "button_create_events"
 msgstr "Sendungen anlegen"
+
+msgid "label_date_status"
+msgstr "Status / Sendung"
+
+msgid "date_plan_single"
+msgstr "einzelner Termin"
+
+msgid "date_show_plan"
+msgstr "Sendeplan zeigen"
+
+msgid "date_open_event"
+msgstr "Sendung öffnen"
+
+msgid "date_create_event"
+msgstr "Sendung anlegen"
+
+msgid "date_status_open"
+msgstr "offen"
+
+msgid "date_status_busy"
+msgstr "belegt durch andere Sendung"
+
+msgid "date_status_none"
+msgstr "keine Sendung"
+
+msgid "date_status_outside"
+msgstr "außerhalb der Studiozeit"
+
+msgid "date_status_after_timeslots"
+msgstr "nach Ende der Studiozeiten"
+
+msgid "date_status_excluded"
+msgstr "entfällt (Ausnahme)"
+
+msgid "date_status_exclude"
+msgstr "Termin entfällt"
+
+msgid "date_status_exclude_unused"
+msgstr "Ausnahme trifft keinen Termin"
+
+msgid "date_status_duplicate"
+msgstr "gleicher Beginn wie ein anderer Plan"
+
+msgid "dates_upcoming"
+msgstr "Kommende Termine: {0}."
+
+msgid "dates_past"
+msgstr "Vergangene Termine: {0}."
+
+msgid "dates_more"
+msgstr "… und {0} weitere"
+
+msgid "dates_none"
+msgstr "Dieser Plan erzeugt keine Termine."
+
+msgid "dates_some_outside"
+msgstr "Außerhalb der Studiozeiten: {0}."
+
+msgid "dates_all_outside"
+msgstr "Alle Termine liegen außerhalb der Studiozeiten."
+
+msgid "dates_timeslots_end"
+msgstr "Die Studiozeiten enden am {0}; werden sie verlängert, kommen die Termine automatisch dazu."
+
+msgid "dates_no_timeslots"
+msgstr "Das Studio hat noch keine Studiozeiten."
+
+msgid "dates_not_saveable"
+msgstr "So lässt sich der Plan nicht speichern."
+
+msgid "dates_exclude_unused"
+msgstr "Ausnahmen, die keinen Termin treffen: {0}."
+
+msgid "ask_save_outside"
+msgstr "{0} von {1} kommenden Terminen liegen außerhalb der Studiozeiten und werden nicht angelegt. Trotzdem speichern?"
+
+msgid "button_save_anyway"
+msgstr "Trotzdem speichern"
+
+msgid "error_schedule_outside"
+msgstr "Nicht gespeichert: Alle kommenden Termine liegen außerhalb der Studiozeiten."
+
+msgid "error_schedule_after_timeslots"
+msgstr "Nicht gespeichert: Für die kommenden Termine gibt es noch keine Studiozeiten. Bitte zuerst die Studiozeiten verlängern."

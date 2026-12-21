@@ -51,8 +51,8 @@
         </div>
     </div>
 
-    <!-- Plantermine (aus den Sendeplaenen berechnet, nur innerhalb der Studiozeiten); erst beim Oeffnen des Reiters
-         geladen: Tabelle fuellt js/schedule-dates.js (series-schedule.cgi?action=get_dates) -->
+    <!-- Termine aller Sendeplaene mit Plan, Status und Sendung, auch ausserhalb der Studiozeiten
+         (series-schedule.cgi?action=get_dates); Tabelle fuellt js/schedule-dates.js beim Oeffnen des Reiters -->
     <div id="tabs-dates" class="scrollable">
         <p class="empty dates-empty" hidden><TMPL_VAR .loc.label_no_schedule_dates></p>
         <table id="schedule_table" class="list" hidden>
@@ -60,6 +60,8 @@
             <tr>
                 <th><TMPL_VAR .loc.from></th>
                 <th><TMPL_VAR .loc.till></th>
+                <th><TMPL_VAR .loc.schedule></th>
+                <th><TMPL_VAR .loc.label_date_status></th>
             </tr>
             </thead>
             <tbody></tbody>

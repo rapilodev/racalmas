@@ -14,6 +14,14 @@ var TIMESLOT_OPTIONS = {
     onDirty: setUnsaved,                  // Warnung beim Verlassen: page-leave-handler.js
     selectToEdit: true,                   // Speichern/Löschen erst an der ausgewählten Studiozeit
     reload: () => showStudioTimeslots(),  // Termine werden neu berechnet
+    onSaved: json => {                    // Sendetermine der Sendereihen wurden mit berechnet: Änderungen nach dem Neuladen melden
+        const { added = 0, removed = 0, series_count = 0 } = json.series_dates ?? {};
+        if (!added && !removed) return false;
+        const text = tr(json.status === 'schedule deleted' ? 'label_schedule_deleted' : 'label_schedule_saved')
+            + '. ' + tr('extend_label_series_dates_changed', series_count, removed, added);
+        keepScheduleMessage(removed ? { warn: text } : { info: text });
+        return true;
+    },
 };
 
 function initTimeslotForm(form) {

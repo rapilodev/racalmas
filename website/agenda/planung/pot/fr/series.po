@@ -607,3 +607,87 @@ msgstr "Appliquer"
 # Aktion: Sendungen aus den Sendeplänen anlegen (create-events.cgi)
 msgid "button_create_events"
 msgstr "Créer des émissions"
+
+msgid "label_date_status"
+msgstr "Statut / émission"
+
+msgid "date_plan_single"
+msgstr "date unique"
+
+msgid "date_show_plan"
+msgstr "Afficher le plan de diffusion"
+
+msgid "date_open_event"
+msgstr "Ouvrir l’émission"
+
+msgid "date_create_event"
+msgstr "Créer l’émission"
+
+msgid "date_status_open"
+msgstr "ouvert"
+
+msgid "date_status_busy"
+msgstr "occupé par une autre émission"
+
+msgid "date_status_none"
+msgstr "pas d’émission"
+
+msgid "date_status_outside"
+msgstr "hors des créneaux du studio"
+
+msgid "date_status_after_timeslots"
+msgstr "après le dernier créneau"
+
+msgid "date_status_excluded"
+msgstr "supprimé (exception)"
+
+msgid "date_status_exclude"
+msgstr "la date est supprimée"
+
+msgid "date_status_exclude_unused"
+msgstr "l’exception ne touche aucune date"
+
+msgid "date_status_duplicate"
+msgstr "même début qu’un autre plan"
+
+msgid "dates_upcoming"
+msgstr "Dates à venir : {0}."
+
+msgid "dates_past"
+msgstr "Dates passées : {0}."
+
+msgid "dates_more"
+msgstr "… et {0} autres"
+
+msgid "dates_none"
+msgstr "Ce plan ne crée aucune date."
+
+msgid "dates_some_outside"
+msgstr "Hors des créneaux du studio : {0}."
+
+msgid "dates_all_outside"
+msgstr "Toutes les dates sont hors des créneaux du studio."
+
+msgid "dates_timeslots_end"
+msgstr "Les créneaux se terminent le {0} ; une fois prolongés, les dates sont ajoutées automatiquement."
+
+msgid "dates_no_timeslots"
+msgstr "Le studio n’a pas encore de créneaux."
+
+msgid "dates_not_saveable"
+msgstr "Le plan ne peut pas être enregistré ainsi."
+
+msgid "dates_exclude_unused"
+msgstr "Exceptions ne touchant aucune date : {0}."
+
+msgid "ask_save_outside"
+msgstr "{0} des {1} dates à venir sont hors des créneaux du studio et ne seront pas créées. Enregistrer quand même ?"
+
+msgid "button_save_anyway"
+msgstr "Enregistrer quand même"
+
+msgid "error_schedule_outside"
+msgstr "Non enregistré : toutes les dates à venir sont hors des créneaux du studio."
+
+msgid "error_schedule_after_timeslots"
+msgstr "Non enregistré : il n’y a pas encore de créneaux pour les dates à venir. Veuillez d’abord prolonger les créneaux du studio."

@@ -604,3 +604,87 @@ msgstr "Apply"
 # Aktion: Sendungen aus den Sendeplänen anlegen (create-events.cgi)
 msgid "button_create_events"
 msgstr "Create Events"
+
+msgid "label_date_status"
+msgstr "Status / event"
+
+msgid "date_plan_single"
+msgstr "single date"
+
+msgid "date_show_plan"
+msgstr "Show schedule"
+
+msgid "date_open_event"
+msgstr "Open event"
+
+msgid "date_create_event"
+msgstr "Create event"
+
+msgid "date_status_open"
+msgstr "open"
+
+msgid "date_status_busy"
+msgstr "taken by another event"
+
+msgid "date_status_none"
+msgstr "no event"
+
+msgid "date_status_outside"
+msgstr "outside the timeslots"
+
+msgid "date_status_after_timeslots"
+msgstr "after the last timeslot"
+
+msgid "date_status_excluded"
+msgstr "cancelled (exception)"
+
+msgid "date_status_exclude"
+msgstr "date is cancelled"
+
+msgid "date_status_exclude_unused"
+msgstr "exception matches no date"
+
+msgid "date_status_duplicate"
+msgstr "same start as another schedule"
+
+msgid "dates_upcoming"
+msgstr "Upcoming dates: {0}."
+
+msgid "dates_past"
+msgstr "Past dates: {0}."
+
+msgid "dates_more"
+msgstr "… and {0} more"
+
+msgid "dates_none"
+msgstr "This schedule creates no dates."
+
+msgid "dates_some_outside"
+msgstr "Outside the timeslots: {0}."
+
+msgid "dates_all_outside"
+msgstr "All dates are outside the timeslots."
+
+msgid "dates_timeslots_end"
+msgstr "The timeslots end on {0}; once they are extended, the dates are added automatically."
+
+msgid "dates_no_timeslots"
+msgstr "The studio has no timeslots yet."
+
+msgid "dates_not_saveable"
+msgstr "The schedule cannot be saved like this."
+
+msgid "dates_exclude_unused"
+msgstr "Exceptions matching no date: {0}."
+
+msgid "ask_save_outside"
+msgstr "{0} of {1} upcoming dates are outside the timeslots and will not be created. Save anyway?"
+
+msgid "button_save_anyway"
+msgstr "Save anyway"
+
+msgid "error_schedule_outside"
+msgstr "Not saved: all upcoming dates are outside the timeslots."
+
+msgid "error_schedule_after_timeslots"
+msgstr "Not saved: there are no timeslots yet for the upcoming dates. Please extend the timeslots first."

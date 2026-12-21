@@ -117,3 +117,6 @@ msgstr "La nouvelle date de fin peut être au plus {0} ans après l’actuelle."
 
 msgid "extend_error_nothing_selected"
 msgstr "Veuillez sélectionner au moins un plan."
+
+msgid "extend_label_series_dates_changed"
+msgstr "Dates de diffusion recalculées ({0} séries) : {1} supprimées, {2} ajoutées. Les émissions créées sont conservées."

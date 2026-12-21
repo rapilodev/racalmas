@@ -104,7 +104,15 @@ Die Sendungsliste zeigt die kommenden Sendungen der Sendereihe, auf Wunsch auch 
 
 == Planung
 
-Der Reiter „Planung“ zeigt die Sendepläne der Sendereihe, der Reiter „Termine“ die daraus geplanten Termine. „Sendeplan hinzufügen“ öffnet den Dialog für einen neuen Plan. Geplante Termine müssen innerhalb der Studiozeiten liegen. Die Filter „Zukünftige“ und „Vergangene“ in der Seitenleiste wirken unabhängig voneinander auf Pläne und Termine; daneben steht die Anzahl der passenden Einträge im gewählten Reiter.
+Der Reiter „Planung“ zeigt die Sendepläne der Sendereihe, der Reiter „Termine“ die daraus geplanten Termine. „Sendeplan hinzufügen“ öffnet den Dialog für einen neuen Plan.
+
+Unter jedem Plan steht, wie viele kommende Termine er erzeugt; aufgeklappt siehst du sie einzeln, auch schon vor dem Speichern.
+
+Geplante Termine müssen innerhalb der Studiozeiten liegen. Liegen alle kommenden Termine außerhalb, lässt sich der Plan nicht speichern; bei einzelnen fragt calcms nach und legt nur die passenden an. Enden nur die Studiozeiten zu früh, kommen die übrigen Termine dazu, sobald sie verlängert werden.
+
+Der Reiter „Termine“ zeigt zu jedem Termin den Sendeplan und den Status: Ein Klick auf den Titel öffnet die Sendung, „Sendung anlegen“ legt sie für einen offenen Termin an, ein Klick auf den Sendeplan führt zum Plan.
+
+Die Filter „Zukünftige“ und „Vergangene“ in der Seitenleiste wirken unabhängig voneinander auf Pläne und Termine; daneben steht die Anzahl der passenden Einträge im gewählten Reiter.
 
 === Arten von Sendeplänen
 
@@ -215,7 +223,7 @@ Erinnert die Redaktionen per E-Mail an ihre nächsten Sendungen. Vorausgewählt 
 
 == Studiozeiten
 
-Studiozeiten legen fest, wann ein Studio senden kann. Sie bestehen aus Beginn, Ende (Uhrzeit, höchstens 24 Stunden; vor dem Beginn = nächster Tag), Wiederholung und Enddatum. Komplexe Zeiten setzt du aus mehreren Einträgen zusammen; Ausnahmen nehmen einzelne Termine heraus. Der Reiter „Planung“ zeigt die Einträge je Studio, der Reiter „Termine“ die Termine des gewählten Jahres. „Studiozeiten verlängern“ gibt allen Einträgen mit demselben Enddatum ein neues. Die Filter „Zukünftige“ und „Vergangene“ in der Seitenleiste wirken unabhängig voneinander auf Pläne und Termine; daneben steht die Anzahl der passenden Einträge im gewählten Reiter.
+Studiozeiten legen fest, wann ein Studio senden kann. Sie bestehen aus Beginn, Ende (Uhrzeit, höchstens 24 Stunden; vor dem Beginn = nächster Tag), Wiederholung und Enddatum. Komplexe Zeiten setzt du aus mehreren Einträgen zusammen; Ausnahmen nehmen einzelne Termine heraus. Der Reiter „Planung“ zeigt die Einträge je Studio, der Reiter „Termine“ die Termine des gewählten Jahres. Änderst oder löschst du eine Studiozeit, werden die geplanten Termine der Sendereihen neu berechnet; angelegte Sendungen bleiben bestehen. „Studiozeiten verlängern“ gibt allen Einträgen mit demselben Enddatum ein neues. Die Filter „Zukünftige“ und „Vergangene“ in der Seitenleiste wirken unabhängig voneinander auf Pläne und Termine; daneben steht die Anzahl der passenden Einträge im gewählten Reiter.
 
 == Dienstplan
 

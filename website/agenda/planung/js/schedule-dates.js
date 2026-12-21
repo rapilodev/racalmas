@@ -6,14 +6,15 @@ if (window.namespace_schedule_dates_js) throw "stop"; window.namespace_schedule_
    der Tabelle aus dem Template füllen. Kopfzeile und Text "keine Termine" stehen im Template:
      <p class="empty dates-empty" hidden>…</p>
      <table id="schedule_table" class="list" hidden><thead>…</thead><tbody></tbody></table>
-   columns: je Spalte { field, fmt } (fmt: datetime | date | time, sonst Text) oder { html: d => '…' }
+   data:    schon geladene Antwort ({ dates: [...] }) statt endpoint
+   columns: je Spalte { field, fmt } (fmt: datetime | date | time, sonst Text) oder { html: d => '…', cls }
    row:     d => { Attribut: Wert } für <tr> (z. B. data-end für den Filter in js/schedule-tools.js);
             null/undefined/false lassen das Attribut weg
    count:   Elemente (oder Selektor), die die Anzahl der Termine zeigen
    Gibt die Termine zurück, bei Fehlern null (Meldung zeigt getJson). */
 
 function _scheduleDateCell(d, col) {
-    if (col.html) return `<td>${col.html(d)}</td>`;
+    if (col.html) return `<td${col.cls ? ` class="${col.cls}"` : ''}>${col.html(d)}</td>`;
     const cls = col.fmt ? ` class="fmt-${col.fmt}"` : '';
     return `<td${cls}>${escapeHtml(d[col.field])}</td>`;
 }
@@ -25,9 +26,9 @@ function _scheduleDateRow(d, columns, row) {
     return `<tr${attrs}>${columns.map(col => _scheduleDateCell(d, col)).join('')}</tr>`;
 }
 
-async function loadScheduleDates(table, { endpoint, params = {}, columns, row, count, sorter = { widgets: ['filter'] } }) {
+async function loadScheduleDates(table, { endpoint, params = {}, data, columns, row, count, sorter = { widgets: ['filter'] } }) {
     if (!table) return null;
-    const json = await getJson(endpoint, { action: 'get_dates', ...contextIds(), ...params });
+    const json = data ?? await getJson(endpoint, { action: 'get_dates', ...contextIds(), ...params });
     if (!json) return null;
     const dates = json.dates ?? [];
 

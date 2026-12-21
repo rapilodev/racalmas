@@ -129,9 +129,10 @@ change data.
 | `series-members.cgi` | `show`, `list_members` | `series_id` |
 | | **POST** `set_members` | `series_id`, `user_ids` |
 | `series-schedule.cgi` | `show` | `series_id`, `start`, `exclude`, `show_hint_to_add_schedule` |
-| | `get_dates` | `series_id` → `{ dates: [{ start, end, exclude }] }` |
+| | `get_dates` | `series_id` → `{ timeslot_end, schedules, dates: [{ schedule_id, start, end, status, past, outside, event_id, event_series_id, event_title }] }`; all dates of the schedules, also outside the timeslots (`outside`: `time`, `end`); `status`: `event`, `open`, `busy`, `none`, `outside`, `excluded`, `duplicate`, `exclude`, `exclude_unused` |
+| | `preview_schedule` | like `save_schedule`, stores nothing → dates of this schedule as in `get_dates` |
 | | `plan_takeovers` | `series_id`, `next_days` |
-| | **POST** `save_schedule` | `series_id`, `schedule_id` (empty = new), `start`, `duration`, `end`, `period_type` (`single`, `days`, `week_of_month`), `frequency`, `weekday`, `week_of_month`, `month`, `nextDay`, `exclude`, `source_project_id`, `source_studio_id`, `source_series_id`, `source_max_days` |
+| | **POST** `save_schedule` | `series_id`, `schedule_id` (empty = new), `start`, `duration`, `end`, `period_type` (`single`, `days`, `week_of_month`), `frequency`, `weekday`, `week_of_month`, `month`, `nextDay`, `exclude`, `source_project_id`, `source_studio_id`, `source_series_id`, `source_max_days`, `confirm_outside`; all upcoming dates outside the timeslots: error, some: `{ status: "confirm_outside", upcoming, outside, after_end, timeslot_end }`, saved with `confirm_outside=1` |
 | | **POST** `delete_schedule` | `series_id`, `schedule_id` |
 | | **POST** `apply_takeovers` | `series_id`, `next_days`, `keys`, `force` |
 | `set-user-day-start.cgi` | **POST** | `day_start` |
@@ -141,8 +142,8 @@ change data.
 | | **POST** `delete` | `sid` |
 | `studio-timeslots.cgi` | `show` | `year` |
 | | `get_dates` | `year` → `{ dates: [{ studio_id, studio_name, start, end }] }` |
-| | **POST** `save_schedule` | `schedule_id` (empty = new), `sid`, `start`, `end_time`, `end`, `period_type`, `frequency`, `weekday`, `week_of_month`, `month` |
-| | **POST** `delete_schedule` | `schedule_id` |
+| | **POST** `save_schedule` | `schedule_id` (empty = new), `sid`, `start`, `end_time`, `end`, `period_type`, `frequency`, `weekday`, `week_of_month`, `month` → `series_dates: { added, removed, outside, series_count }` (series dates of the studio are recalculated) |
+| | **POST** `delete_schedule` | `schedule_id` → `series_dates` as above |
 | `user-selected-event.cgi` | **POST** | `series_id`, `filter_project_studio`, `filter_series`, `selected_project`, `selected_studio`, `selected_series`, `selected_event` |
 | `user-settings.cgi` | `get`, `get_pref` | `name` |
 | | `confirm_email` | `token` (link in the mail) |

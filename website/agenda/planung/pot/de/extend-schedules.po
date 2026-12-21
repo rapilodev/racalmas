@@ -117,3 +117,6 @@ msgstr "Das neue Enddatum darf höchstens {0} Jahre nach dem bisherigen liegen."
 
 msgid "extend_error_nothing_selected"
 msgstr "Bitte mindestens einen Plan auswählen."
+
+msgid "extend_label_series_dates_changed"
+msgstr "Sendetermine neu berechnet ({0} Sendereihen): {1} entfallen, {2} neu. Angelegte Sendungen bleiben bestehen."

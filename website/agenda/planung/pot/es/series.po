@@ -607,3 +607,87 @@ msgstr "Aplicar"
 # Aktion: Sendungen aus den Sendeplänen anlegen (create-events.cgi)
 msgid "button_create_events"
 msgstr "Crear programas"
+
+msgid "label_date_status"
+msgstr "Estado / programa"
+
+msgid "date_plan_single"
+msgstr "fecha única"
+
+msgid "date_show_plan"
+msgstr "Mostrar el plan de emisión"
+
+msgid "date_open_event"
+msgstr "Abrir programa"
+
+msgid "date_create_event"
+msgstr "Crear programa"
+
+msgid "date_status_open"
+msgstr "pendiente"
+
+msgid "date_status_busy"
+msgstr "ocupado por otro programa"
+
+msgid "date_status_none"
+msgstr "sin programa"
+
+msgid "date_status_outside"
+msgstr "fuera de las franjas del estudio"
+
+msgid "date_status_after_timeslots"
+msgstr "después de la última franja"
+
+msgid "date_status_excluded"
+msgstr "cancelado (excepción)"
+
+msgid "date_status_exclude"
+msgstr "la fecha se cancela"
+
+msgid "date_status_exclude_unused"
+msgstr "la excepción no afecta a ninguna fecha"
+
+msgid "date_status_duplicate"
+msgstr "mismo inicio que otro plan"
+
+msgid "dates_upcoming"
+msgstr "Fechas futuras: {0}."
+
+msgid "dates_past"
+msgstr "Fechas pasadas: {0}."
+
+msgid "dates_more"
+msgstr "… y {0} más"
+
+msgid "dates_none"
+msgstr "Este plan no genera fechas."
+
+msgid "dates_some_outside"
+msgstr "Fuera de las franjas del estudio: {0}."
+
+msgid "dates_all_outside"
+msgstr "Todas las fechas están fuera de las franjas del estudio."
+
+msgid "dates_timeslots_end"
+msgstr "Las franjas terminan el {0}; al prolongarlas, las fechas se añaden automáticamente."
+
+msgid "dates_no_timeslots"
+msgstr "El estudio aún no tiene franjas."
+
+msgid "dates_not_saveable"
+msgstr "El plan no se puede guardar así."
+
+msgid "dates_exclude_unused"
+msgstr "Excepciones que no afectan a ninguna fecha: {0}."
+
+msgid "ask_save_outside"
+msgstr "{0} de {1} fechas futuras están fuera de las franjas del estudio y no se crearán. ¿Guardar de todos modos?"
+
+msgid "button_save_anyway"
+msgstr "Guardar de todos modos"
+
+msgid "error_schedule_outside"
+msgstr "No guardado: todas las fechas futuras están fuera de las franjas del estudio."
+
+msgid "error_schedule_after_timeslots"
+msgstr "No guardado: aún no hay franjas para las fechas futuras. Prolonga primero las franjas del estudio."

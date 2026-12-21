@@ -6,7 +6,7 @@ if (window.namespace_history_js) throw "stop"; window.namespace_history_js = tru
 //  - goBack():           Knopf "Zurück" (#nav-collapse, nav.js) auf allen Seiten
 //  - getBack():          zurück, wenn die Seite selbst verschwunden ist (Sendung gelöscht, Passwort geändert)
 //  - comeFromCalendar(): "Kalender" im Menü markiert lassen, solange eine Sendung bearbeitet wird
-//  - returnTarget():     nach dem Anlegen einer Sendung zurück in Kalender / Sendungsliste
+//  - returnTarget():     nach dem Anlegen einer Sendung zurück in Kalender / Sendungsliste / Planung
 // Gleiche Seite (gleiche Datei, action, series_id, event_id; z. B. Kalender mit anderem Datum) ersetzt den
 // obersten Eintrag. Eine Seite, die schon im Stapel liegt, kürzt ihn bis dorthin (kein Hin und Her).
 // Der Sendungs-Editor (broadcast.cgi) bekommt seine Herkunft zusätzlich als URL-Parameter "back" (withBack,
@@ -48,7 +48,16 @@ function appendHistory(url) {
 }
 
 var EDITOR = 'broadcast.cgi';
-var RETURN_PAGES = ['calendar.cgi', 'list-events.cgi'];   // origins the editor returns to
+var RETURN_PAGES = ['calendar.cgi', 'list-events.cgi', 'series-schedule.cgi'];   // origins the editor returns to
+
+// aktuelle Seite als Ziel für den Rückweg, samt Reiter (#hash); ohne die Vorbelegung von "Sendeplan hinzufügen",
+// sonst ginge der Dialog bei der Rückkehr wieder auf
+function returnHere() {
+    const u = new URL(window.location.href);
+    if (controllerOf(u.pathname) === 'series-schedule.cgi')
+        ['start', 'duration', 'exclude', 'show_hint_to_add_schedule'].forEach(k => u.searchParams.delete(k));
+    return controllerOf(u.pathname) + u.search + u.hash;
+}
 
 // "back" of the current URL, only same origin and only a return page
 function backUrl() {
@@ -65,13 +74,13 @@ function withBack(url) {
     const u = new URL(url, window.location.href);
     if (controllerOf(u.pathname) !== EDITOR || u.searchParams.has('back')) return u.toString();
     const here = controllerOf(window.location.pathname);
-    const back = RETURN_PAGES.includes(here) ? here + window.location.search
+    const back = RETURN_PAGES.includes(here) ? returnHere()
         : here === EDITOR ? new URL(window.location.href).searchParams.get('back') : null;
     if (back) u.searchParams.set('back', back);
     return u.toString();
 }
 
-// calendar or event list the editor was opened from, otherwise null
+// calendar, event list or series schedule the editor was opened from, otherwise null
 function returnTarget() {
     const back = backUrl();
     if (back) return back;
@@ -135,4 +144,3 @@ if (!window._backLinks) {
 window.calcms ??= {};
 window.calcms.init_history = function(el){
 }
-

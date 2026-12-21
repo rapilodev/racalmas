@@ -95,7 +95,7 @@ sub find($$$$) {
 # ausgewählte Pläne von $end auf $new_end verlängern und die Termine neu berechnen; Pläne außerhalb des
 # Bereichs oder mit anderem Enddatum werden übergangen.
 # -> { extended => Pläne, series_count => Sendereihen, dates => neue Termine, series_dates => neue Sendetermine
-#      (nur Studiozeiten), dates_outside => Sendetermine außerhalb der Studiozeiten }
+#      (nur Studiozeiten), dates_outside => kommende Sendetermine außerhalb der Studiozeiten }
 sub extend($$$$$$) {
     my ($config, $kind, $scope, $end, $new_end, $ids) = @_;
     my $t = _kind($kind);
@@ -142,14 +142,13 @@ sub extend($$$$$$) {
         }
     }
 
+    my %coverage;    # Studiozeiten je Studio nur einmal lesen
     for my $key (sort keys %series) {
         my $s = $series{$key};
-        my $count = sub { db::get($dbh, 'select count(*) n from calcms_series_dates where project_id=? and studio_id=? and series_id=?',
-            [ $s->{project_id}, $s->{studio_id}, $s->{series_id} ])->[0]->{n} };
-        my $before = $count->();
-        my $info = series_dates::update($config, $s) // '';
-        $result->{dates_outside} += $1 if $info =~ /^(\d+) dates out of studio times/;
-        $result->{ $kind eq 'timeslots' ? 'series_dates' : 'dates' } += $count->() - $before;
+        my $changes = series_dates::update($config, $s, { coverage => $coverage{ $s->{studio_id} } //=
+            studio_timeslot_dates::coverage($config, { project_id => $s->{project_id}, studio_id => $s->{studio_id} }) });
+        $result->{dates_outside} += $changes->{outside};
+        $result->{ $kind eq 'timeslots' ? 'series_dates' : 'dates' } += $changes->{added};
     }
     $result->{series_count} = scalar keys %series;
     return $result;

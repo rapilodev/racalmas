@@ -16,6 +16,7 @@ use project();
 use studios();
 use studio_timeslot_schedule();
 use studio_timeslot_dates();
+use series_dates();
 use localization();
 
 binmode STDOUT, ":utf8";
@@ -36,6 +37,8 @@ print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'sav
 #                                                          frequency (days) bzw. weekday, week_of_month, month (week_of_month),
 #                                                          end (wiederholen bis)
 # POST studio-timeslots.cgi action=delete_schedule         schedule_id
+#
+# Speichern und Löschen berechnen auch die Sendetermine der Sendereihen dieses Studios neu (series_dates::update_studio).
 #
 # Pläne eines Studios, das nicht (mehr) zum Projekt gehört, werden nur angezeigt und dürfen mit dem Recht im
 # aktuellen Studio gelöscht werden.
@@ -89,7 +92,8 @@ sub save_schedule {
         if $params->{period_type} eq 'week_of_month' && (!$params->{weekday} || !$params->{week_of_month});
 
     assert_studio($config, $request, $params->{sid});
-    assert_studio($config, $request, old_schedule($config, $request)->{studio_id}) if $params->{schedule_id};
+    my $old = $params->{schedule_id} ? old_schedule($config, $request) : undef;
+    assert_studio($config, $request, $old->{studio_id}) if $old;
 
     # Ende der ersten Studiozeit: Uhrzeit am Tag des Beginns, nicht nach dem Beginn -> nächster Tag
     my $slot = { start => $params->{start}, end => time::date_part($params->{start}) . " $params->{end_time}:00" };
@@ -123,11 +127,26 @@ sub save_schedule {
         studio_timeslot_schedule::update($config, $entry);
         $entry->{schedule_id} = $params->{schedule_id};
         my $updates = studio_timeslot_dates::update($config, $entry);
-        return { status => 'schedule saved', schedule_id => $params->{schedule_id}, updates => $updates };
+        return { status => 'schedule saved', schedule_id => $params->{schedule_id}, updates => $updates,
+            series_dates => update_series_dates($config, $params->{project_id}, $params->{sid}, $old->{studio_id}) };
     }
     my $id = studio_timeslot_schedule::insert($config, $entry);
     my $updates = studio_timeslot_dates::update($config, { %$entry, schedule_id => $id });
-    return { status => 'schedule added', schedule_id => $id, updates => $updates };
+    return { status => 'schedule added', schedule_id => $id, updates => $updates,
+        series_dates => update_series_dates($config, $params->{project_id}, $params->{sid}) };
+}
+
+# Sendetermine entstehen nur innerhalb der Studiozeiten: nach jeder Änderung für die betroffenen Studios neu berechnen
+# (nur Plantermine, angelegte Sendungen bleiben). -> kommende Termine { added, removed, outside, series_count }
+sub update_series_dates {
+    my ($config, $project_id, @studio_ids) = @_;
+    my $result = {};
+    my %done;
+    for my $studio_id (grep { !$done{$_}++ } @studio_ids) {
+        my $changes = series_dates::update_studio($config, { project_id => $project_id, studio_id => $studio_id });
+        $result->{$_} += $changes->{$_} for keys %$changes;
+    }
+    return $result;
 }
 
 sub delete_schedule {
@@ -143,7 +162,8 @@ sub delete_schedule {
     my $entry = { project_id => $params->{project_id}, studio_id => $old->{studio_id}, schedule_id => $params->{schedule_id} };
     studio_timeslot_schedule::delete($config, $entry);
     studio_timeslot_dates::delete($config, $entry);
-    return { status => 'schedule deleted', schedule_id => $params->{schedule_id} };
+    return { status => 'schedule deleted', schedule_id => $params->{schedule_id},
+        series_dates => update_series_dates($config, $params->{project_id}, $old->{studio_id}) };
 }
 
 # Pläne aller Studios des Projekts, je Studio eine Gruppe; ändern nur in Studios mit Recht

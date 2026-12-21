@@ -13,6 +13,8 @@ if (window.namespace_schedule_form_js) throw "stop"; window.namespace_schedule_f
        reload:   form => …,             // nach Speichern/Löschen (Termine werden neu berechnet)
        onDirty:  (key, dirty) => …,     // optional: ungespeicherte Änderungen melden
        selectToEdit: true,              // optional: Speichern/Löschen erst am ausgewählten Plan zeigen
+       confirm:  (json, form, save) => …, // optional: true, wenn die Antwort eine Rückfrage ist; save(params) speichert erneut
+       onSaved:  json => …,             // optional: true, wenn die Meldung nach Speichern/Löschen schon ausgegeben ist
    })
 
    selectToEdit: Klick oder Fokus (Tastatur) wählt einen Plan aus (.selected), Klick neben die Pläne hebt die
@@ -112,15 +114,17 @@ function updateScheduleSummary(f) {
         + escapeHtml(parts.filter(Boolean).join(' · ') || tr('label_new_schedule'));
 }
 
-async function saveScheduleForm(form, options) {
+async function saveScheduleForm(form, options, params = {}) {
     if (!form.elements.start.value) return showError(tr('label_missing_start'));
     if (!form.reportValidity()) return;
     const formData = new FormData(form);
     formData.append("action", "save_schedule");
+    Object.entries(params).forEach(([name, value]) => formData.append(name, value));
     const json = await postJson(options.endpoint, formData);
     if (!json) return;
+    if (options.confirm?.(json, form, more => saveScheduleForm(form, options, more))) return;
     options.onDirty?.('schedule_' + (form.dataset.scheduleId || 'new'), false);
-    showInfo(tr('label_schedule_saved'));
+    if (!options.onSaved?.(json)) showInfo(tr('label_schedule_saved'));
     options.reload?.(form);
 }
 
@@ -132,7 +136,7 @@ function deleteScheduleForm(form, options) {
         const json = await postJson(options.endpoint, formData);
         if (!json) return;
         options.onDirty?.('schedule_' + (form.dataset.scheduleId || 'new'), false);
-        showInfo(tr('label_schedule_deleted'));
+        if (!options.onSaved?.(json)) showInfo(tr('label_schedule_deleted'));
         options.reload?.(form);
     });
 }

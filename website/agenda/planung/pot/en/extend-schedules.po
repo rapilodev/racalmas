@@ -116,3 +116,6 @@ msgstr "The new end date may be at most {0} years after the current one."
 
 msgid "extend_error_nothing_selected"
 msgstr "Please select at least one schedule."
+
+msgid "extend_label_series_dates_changed"
+msgstr "Series dates recalculated ({0} series): {1} removed, {2} added. Existing events are kept."

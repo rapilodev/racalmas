@@ -9,6 +9,7 @@ var SERIES_SCHEDULE_OPTIONS = {
     endpoint: 'series-schedule.cgi',
     onDirty: setUnsaved,      // Warnung beim Verlassen: page-leave-handler.js
     selectToEdit: true,       // Speichern/Löschen erst am ausgewählten Plan
+    confirm: confirmOutside,  // Termine außerhalb der Studiozeiten: Rückfrage
     // Plantermine werden neu berechnet: Seite ohne Vorbelegung neu laden
     reload: form => showSeriesSchedule(form.elements.project_id.value, form.elements.studio_id.value,
                                        form.elements.series_id.value),
@@ -19,6 +20,142 @@ function initSeriesScheduleForm(form) {
     showDatePicker(form.querySelector('input.datetimepicker.end'));
     initScheduleForm(form, SERIES_SCHEDULE_OPTIONS);
     form.querySelector('button.edit-takeover')?.addEventListener('click', () => editTakeover(form));
+    // Termine des Plans mit den Angaben im Formular, auch vor dem Speichern
+    form.addEventListener('input', () => queueSchedulePreview(form));
+    form.addEventListener('change', () => queueSchedulePreview(form));
+}
+
+/* Termine der Sendepläne (series_dates::overview): je Termin Plan, Status und Sendung. Einmal geladen für die
+   Liste an jedem Plan und den Reiter "Termine"; ein geänderter Plan holt seine Termine als Vorschau. */
+var SERIES_DATES = null;      // { timeslot_end, dates, schedules }
+var SCHEDULE_DATES_MAX = 100; // so viele Termine zeigt ein Plan höchstens
+
+async function loadSeriesDates() {
+    SERIES_DATES = await getJson('series-schedule.cgi', { action: 'get_dates', ...contextIds(), series_id: getUrlParameter('series_id') });
+    if (!SERIES_DATES) return;
+    await Context.permissions();        // Links in dateStatusHtml: Context.can
+    document.querySelectorAll('#schedules form.schedule-form').forEach(form => {
+        if (form.classList.contains('dirty')) return;       // zeigt schon die Vorschau
+        renderScheduleDates(form, SERIES_DATES.dates.filter(d => String(d.schedule_id) === form.dataset.scheduleId), SERIES_DATES.timeslot_end);
+    });
+}
+
+function seriesUrl(cgi, params) {
+    return cgi + '?' + new URLSearchParams({ ...contextIds(), series_id: getUrlParameter('series_id'), ...params });
+}
+
+// Status eines Termins mit dem passenden Link: Sendung öffnen, Sendung anlegen, Studiozeiten.
+// preview: Termin eines ungespeicherten Plans, noch keine Sendung anlegen
+function dateStatusHtml(d, { preview = false } = {}) {
+    const badge = (key, cls = '') => `<span class="badge${cls ? ' badge-' + cls : ''}">${escapeHtml(tr(key))}</span>`;
+    const outside = d.outside ? badge(d.outside === 'end' ? 'date_status_after_timeslots' : 'date_status_outside', 'warn') : '';
+    const canOpen = ['read_event', 'update_event_of_series', 'update_event_of_others'].some(p => Context.can(p));
+    const title = escapeHtml(d.event_title || tr('date_open_event'));
+    const event = !d.event_id ? ''
+        : canOpen ? `<a href="${escapeHtml(seriesUrl('broadcast.cgi', { action: 'edit', series_id: d.event_series_id, event_id: d.event_id }))}">${title}</a>`
+        : title;
+    switch (d.status) {
+        case 'event':    return `${event} ${d.outside ? outside : ''}`;
+        case 'busy':     return `${badge('date_status_busy', 'warn')} ${event}`;
+        case 'excluded': return `${badge('date_status_excluded')} ${event}`;
+        case 'outside':  return outside + (Context.can('read_studio_timeslot_schedule')
+            ? ` <a href="${escapeHtml('studio-timeslots.cgi?' + new URLSearchParams(contextIds()))}">${escapeHtml(tr('button_studio_timeslots'))}</a>` : '');
+        case 'open':     return badge('date_status_open') + (!preview && Context.can('create_event_from_schedule')
+            ? ` <a href="${escapeHtml(seriesUrl('broadcast.cgi', { action: 'show_new_event_from_schedule', start: d.start }))}">${escapeHtml(tr('date_create_event'))}</a>` : '');
+        case 'exclude_unused': return badge('date_status_exclude_unused', 'warn');
+        default:         return badge('date_status_' + d.status, 'muted');     // none, duplicate, exclude
+    }
+}
+
+// Zahl der kommenden Termine und was daran nicht stimmt; Zählung wie series_dates::count_outside
+function scheduleDatesSummary(dates, timeslotEnd) {
+    const upcoming = dates.filter(d => !d.past);
+    const isException = dates.some(d => ['exclude', 'exclude_unused'].includes(d.status));
+    const real = upcoming.filter(d => isException || !['duplicate', 'excluded'].includes(d.status));   // finden statt
+    const parts = [escapeHtml(upcoming.length || !dates.length ? tr('dates_upcoming', real.length) : tr('dates_past', dates.length))];
+    const outside = isException ? [] : real.filter(d => d.outside);
+    const warn = [];
+    if (outside.length) {
+        const all = outside.length === real.length;
+        warn.push(tr(all ? 'dates_all_outside' : 'dates_some_outside', outside.length));
+        if (outside.every(d => d.outside === 'end'))
+            warn.push(timeslotEnd ? tr('dates_timeslots_end', DTF.datetime(timeslotEnd.slice(0, 16))) : tr('dates_no_timeslots'));
+        if (all) warn.push(tr('dates_not_saveable'));
+    }
+    const unused = upcoming.filter(d => d.status === 'exclude_unused').length;
+    if (unused) warn.push(tr('dates_exclude_unused', unused));
+    if (!dates.length) warn.push(tr('dates_none'));
+    if (warn.length) parts.push(`<span class="hint-warn">${escapeHtml(warn.join(' '))}</span>`);
+    return parts.join(' ');
+}
+
+// Termine unter dem Plan, aufklappbar; ohne kommende Termine die vergangenen
+function renderScheduleDates(form, dates, timeslotEnd, { preview = false } = {}) {
+    const box = form.querySelector('.schedule-dates');
+    if (!box) return;
+    const open = box.querySelector('details')?.open ?? false;
+    const upcoming = dates.filter(d => !d.past);
+    const list = upcoming.length ? upcoming : dates.slice(-SCHEDULE_DATES_MAX);
+    const summary = scheduleDatesSummary(dates, timeslotEnd);
+    if (!list.length) { box.innerHTML = `<p>${summary}</p>`; return; }
+    const rows = list.slice(0, SCHEDULE_DATES_MAX).map(d => `<li class="date-${escapeHtml(d.status)}">`
+        + `<span class="when">${escapeHtml(DTF.datetime(d.start))}–${escapeHtml(DTF.time(d.end))}</span> ${dateStatusHtml(d, { preview })}</li>`).join('');
+    const more = list.length > SCHEDULE_DATES_MAX ? `<li>${escapeHtml(tr('dates_more', list.length - SCHEDULE_DATES_MAX))}</li>` : '';
+    box.innerHTML = `<details${open ? ' open' : ''}><summary>${summary}</summary><ul>${rows}${more}</ul></details>`;
+}
+
+// Vorschau kurz nach der letzten Eingabe; veraltete Antworten werden verworfen
+function queueSchedulePreview(form) {
+    clearTimeout(form._previewTimer);
+    form.querySelector('.schedule-confirm')?.remove();        // Rückfrage gilt nur für die Angaben von eben
+    const request = form._previewRequest = (form._previewRequest ?? 0) + 1;
+    form._previewTimer = setTimeout(async () => {
+        const params = Object.fromEntries(new FormData(form));
+        const box = form.querySelector('.schedule-dates');
+        const complete = params.start && params.duration && (params.period_type === 'single' || params.end)
+            && (params.period_type !== 'days' || params.frequency > 0);
+        const json = complete && form.checkValidity()
+            ? await getJson('series-schedule.cgi', { ...params, action: 'preview_schedule' }, { showErrors: false }) : null;
+        if (request !== form._previewRequest) return;
+        if (json?.dates) renderScheduleDates(form, json.dates, json.timeslot_end, { preview: true });
+        else if (box) box.innerHTML = '';
+    }, 400);
+}
+
+/* Antwort { status: 'confirm_outside' } auf "Speichern": einige Termine liegen außerhalb der Studiozeiten.
+   Die Rückfrage steht am Plan statt in einem Dialog: Ein neuer Plan ist selbst schon in einem Dialog, und ein
+   zweiter würde ihn mit den Eingaben schließen. */
+function confirmOutside(json, form, save) {
+    if (json.status !== 'confirm_outside') return false;
+    document.getElementById('toast')?.remove();               // Meldung eines früheren Versuchs
+    form.querySelector('.schedule-confirm')?.remove();
+    const reason = json.after_end === json.outside && json.timeslot_end
+        ? ' ' + tr('dates_timeslots_end', DTF.datetime(json.timeslot_end.slice(0, 16))) : '';
+    const box = document.createElement('div');
+    box.className = 'schedule-confirm hint-warn';
+    box.setAttribute('role', 'alert');
+    box.innerHTML = `<p>${escapeHtml(tr('ask_save_outside', json.outside, json.upcoming) + reason)}</p>
+        <button type="button" class="primary save">${spriteIconHtml('save')}${escapeHtml(tr('button_save_anyway'))}</button>
+        <button type="button" class="text cancel">${escapeHtml(tr('button_cancel'))}</button>`;
+    box.querySelector('.save').addEventListener('click', () => { box.remove(); save({ confirm_outside: 1 }); });
+    box.querySelector('.cancel').addEventListener('click', () => box.remove());
+    form.append(box);
+    box.scrollIntoView({ block: 'nearest' });
+    box.querySelector('.cancel').focus();
+    return true;
+}
+
+// Reiter "Termine" -> Plan, aus dem der Termin stammt
+function showSchedulePlan(scheduleId) {
+    const form = document.getElementById(`schedule_${scheduleId}`);
+    if (!form) return;
+    document.getElementById('tabs').select('tabs-schedule', true);
+    if (form.hidden) {                                        // vom Filter Zukünftige/Vergangene ausgeblendet
+        const box = document.getElementById(form.classList.contains('is-past') ? 'show-past' : 'show-future');
+        if (box && !box.checked) box.click();
+    }
+    selectScheduleForm(form);
+    form.scrollIntoView({ block: 'center' });
 }
 
 /* Übernahme (lib/calcms/takeovers.pm): Quelle eines Sendeplans. Jeder Termin übernimmt die letzte
@@ -180,18 +317,29 @@ function addSeriesSchedule() {
     initSeriesScheduleForm(form);
     applyHelpTexts('calcms_series_schedule', form);
     form.elements.start.focus();
+    queueSchedulePreview(form);     // vorausgefüllt aus Kalender oder Sendung
 }
 
-// Plantermine laden (JSON) und Tabelle füllen, erst beim Öffnen des Reiters; data-end: Filter Zukünftige/Vergangene (js/schedule-tools.js)
+// Reiter "Termine" füllen, erst beim Öffnen: ein Eintrag je Termin. Ausgefallene Termine stehen beim Termin,
+// daher ohne die Ausnahme selbst (nur Ausnahmen, die nichts treffen); data-end: Filter Zukünftige/Vergangene (js/schedule-tools.js)
 async function showSeriesDates() {
+    if (!SERIES_DATES) return;
+    const plans = new Map(SERIES_DATES.schedules.map(s => [String(s.schedule_id), s]));
+    const planLabel = d => {
+        const s = plans.get(String(d.schedule_id));
+        if (!s) return '';
+        const text = s.period_type === 'single' ? tr('date_plan_single') : describeSchedule(s);
+        return `<button type="button" class="text show-plan" data-schedule-id="${escapeHtml(d.schedule_id)}" title="${escapeHtml(tr('date_show_plan'))}">${escapeHtml(text)}</button>`;
+    };
     await loadScheduleDates(document.getElementById('schedule_table'), {
-        endpoint: 'series-schedule.cgi',
-        params: { series_id: getUrlParameter('series_id') },
+        data: { dates: SERIES_DATES.dates.filter(d => !['exclude', 'duplicate'].includes(d.status)) },
         columns: [
             { field: 'start', fmt: 'datetime' },
             { field: 'end', fmt: 'datetime' },
+            { html: planLabel, cls: 'date-plan' },
+            { html: d => dateStatusHtml(d), cls: 'date-status' },
         ],
-        row: d => ({ 'data-end': d.end, class: d.exclude ? 'exclude' : null }),
+        row: d => ({ 'data-end': d.end, class: ['excluded', 'exclude_unused'].includes(d.status) ? 'exclude' : null }),
         count: '#count-series-dates',
         sorter: { widgets: ['filter'], usNumberFormat: false },
     });
@@ -207,12 +355,18 @@ window.calcms.init_series_schedule = async function(el) {
     const schedules = document.getElementById('schedules');
     if (schedules) applyHelpTexts('calcms_series_schedule', schedules);   // Hilfetexte als Tooltip
     initScheduleTools(document.getElementById('schedules'));
+    document.getElementById('schedule_table')?.addEventListener('click', e => {
+        const link = e.target.closest('button.show-plan');
+        if (link) showSchedulePlan(link.dataset.scheduleId);
+    });
     document.getElementById('add-schedule')?.addEventListener('click', addSeriesSchedule);
     document.getElementById('sync-takeovers')?.addEventListener('click', syncTakeovers);
 
     applyScheduleFilter();   // Filter Zukünftige/Vergangene der Pläne; Plantermine nach dem Laden
-    whenTabActive('tabs-dates', showSeriesDates);
 
     // aus Kalender oder Sendung: Dialog gleich vorausgefüllt öffnen
     if (document.getElementById('content')?.dataset.openAdd) addSeriesSchedule();
+
+    await loadSeriesDates();
+    whenTabActive('tabs-dates', showSeriesDates);
 };

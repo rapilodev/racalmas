@@ -117,3 +117,6 @@ msgstr "La nueva fecha de fin puede ser como máximo {0} años después de la ac
 
 msgid "extend_error_nothing_selected"
 msgstr "Selecciona al menos un plan."
+
+msgid "extend_label_series_dates_changed"
+msgstr "Fechas de emisión recalculadas ({0} series): {1} eliminadas, {2} nuevas. Los programas creados se conservan."

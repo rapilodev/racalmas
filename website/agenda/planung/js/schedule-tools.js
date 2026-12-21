@@ -171,6 +171,11 @@ function initScheduleTools(list) {
     }
 }
 
+// Meldung für die Zeit nach dem Neuladen der Seite merken (Ausgabe: initScheduleTools)
+function keepScheduleMessage(message) {
+    try { sessionStorage.setItem('schedule-tools.message', JSON.stringify(message)); } catch {}
+}
+
 /* ------------------------------------------------------------ Dialog "Pläne verlängern" */
 
 // "2026-12-31" + 1 Jahr (29.02. -> 28.02.)
@@ -303,7 +308,7 @@ async function openExtendSchedules(kind, end = '') {
             : tr('extend_label_extended_timeslots', json.extended, DTF.date(newEnd), json.dates, json.series_dates, json.series_count);
         const warn = json.dates_outside ? info + ' ' + tr('extend_label_dates_outside', json.dates_outside) : '';
         // Seite neu laden: Formulare und Termine zeigen das neue Enddatum; Meldung danach (initScheduleTools)
-        try { sessionStorage.setItem('schedule-tools.message', JSON.stringify({ info, warn })); } catch {}
+        keepScheduleMessage({ info, warn });
         closeDialog();
         location.reload();
     }
