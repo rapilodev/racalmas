@@ -577,9 +577,6 @@ msgstr "Synchroniser"
 msgid "label_no_series_selected"
 msgstr "Veuillez sélectionner une série."
 
-msgid "label_create_as_takeover"
-msgstr "créer comme reprise d’une autre série (le modèle est copié)"
-
 msgid "button_apply_takeover"
 msgstr "Appliquer"
 
@@ -670,3 +667,15 @@ msgstr "Non enregistré : toutes les dates à venir sont hors des créneaux du s
 
 msgid "error_schedule_after_timeslots"
 msgstr "Non enregistré : il n’y a pas encore de créneaux pour les dates à venir. Veuillez d’abord prolonger les créneaux du studio."
+
+msgid "button_import_series"
+msgstr "Importer une série"
+
+msgid "hint_import_series"
+msgstr "Copie le modèle d’une série, même d’un autre studio, dans une série propre à ce studio. Le nom et le titre viennent de la source si tu les laisses vides. Tu reprends ensuite les émissions avec un plan de diffusion."
+
+msgid "error_import_single_events"
+msgstr "Les émissions individuelles ne peuvent pas être importées comme série."
+
+msgid "error_series_exists"
+msgstr "Une série « {0} » existe déjà dans ce studio. Veuillez indiquer un autre nom ou titre."

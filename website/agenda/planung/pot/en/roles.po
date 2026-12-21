@@ -152,7 +152,7 @@ msgid "label_delete_series"
 msgstr "delete series (and its template)"
 
 msgid "label_scan_series_events"
-msgstr "import events into series"
+msgstr "assign a series to several studios"
 
 msgid "label_assign_series_member"
 msgstr "add members to series (The member requires to be assigned to a role with some event field permissions to make changes)"

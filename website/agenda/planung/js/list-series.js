@@ -8,8 +8,6 @@ function seriesListState() { return seriesListStore.json('series.list'); }
 function saveSeriesListState(patch) { seriesListStore.json('series.list', { ...seriesListState(), ...patch }); }
 
 // Neue Sendereihe im Dialog (wie Projekte/Studios); danach direkt zur neuen Reihe.
-// Optional als Übernahme einer anderen Sendereihe (series.cgi create_takeover_series): Vorlage wird kopiert,
-// die Quelle gemerkt; Name und Titel kommen dann aus der Quelle, wenn sie leer bleiben.
 function addSeries() {
     const button = document.getElementById('add-series');
     if (!button) return;
@@ -18,49 +16,52 @@ function addSeries() {
         width: 'min(48rem, 94vw)',
         limits: 'calcms_series',
         content: formField('series_name', tr('label_name'), '', 'required')
-            + formField('title', tr('label_title'), '')
-            + `<div class="takeover-option"><label><input type="checkbox" name="takeover" value="1"> ${escapeHtml(tr('label_create_as_takeover'))}</label></div>`
-            + `<div id="series-source" hidden></div><input type="hidden" id="seriesSourceId" value="-1">`,
+            + formField('title', tr('label_title'), ''),
         buttons: { [tr('button_create')]: () => ui.submit(), [tr('button_cancel')]: closeDialog },
     }, async form => {
-        const takeover = form.elements.takeover.checked;
-        const source = {
-            source_project_id: $('#dialog #selectSeries #projectId').val(),
-            source_studio_id:  $('#dialog #selectSeries #studioId').val(),
-            source_series_id:  $('#dialog #seriesSourceId').val(),
-        };
-        if (takeover && !(source.source_series_id > 0)) return showError(tr('label_no_series_selected'));
-        const json = await postJson('series.cgi', new URLSearchParams({
-            ...formValues(form, ['takeover']),
-            ...(takeover ? source : {}),
-            action: takeover ? 'create_takeover_series' : 'create_series',
-            project_id: getProjectId(),
-            studio_id: getStudioId(),
-            image: button.dataset.image || '',
-        }));
-        // Fehler zeigt postJson selbst an; der Dialog bleibt dann offen
-        if (!json) return;
-        if (json.status != 'series created') return showError(tr('label_error'));
-        closeDialog();
+        let json;
+        if (!await saveFromDialog(async () => json = await postAction('series.cgi', 'create_series',
+            { ...formValues(form), image: button.dataset.image || '' }))) return;
         showInfo(tr('label_series_created'));
         showSeries(json.entry.project_id, json.entry.studio_id, json.entry.series_id);
     });
-    const form = ui.form, box = form.querySelector('#series-source');
-    form.elements.takeover.addEventListener('change', async e => {
-        const on = e.target.checked;
-        box.hidden = !on;
-        form.elements.series_name.required = !on;     // leer: Name der Quelle
-        if (!on || box.childElementCount) return;
-        await loadHtmlFragment({
-            url: 'select-series.cgi?' + new URLSearchParams({
-                project_id: getProjectId(), studio_id: getStudioId(),
-                pid: getProjectId(), sid: getStudioId(),
-                result_elem_id: 'seriesSourceId', select_project_studio: 1, select_series: 1,
-            }).toString(),
-            target: '#dialog #series-source',
-        });
-        $('#dialog #selectSeries').removeClass('panel');
+}
+
+// Sendereihe aus einem anderen Studio (oder diesem) importieren: eigene Sendereihe mit kopierter Vorlage, die Quelle
+// wird gemerkt (series.cgi create_takeover_series). Name und Titel kommen aus der Quelle, wenn sie leer bleiben.
+// Danach zur Planung: Die Sendungen kommen über einen Sendeplan mit dieser Quelle.
+async function importSeries() {
+    const ui = showFormDialog({
+        title: escapeHtml(tr('button_import_series')),
+        width: 'min(48rem, 94vw)',
+        limits: 'calcms_series',
+        content: `<p class="hint">${escapeHtml(tr('hint_import_series'))}</p><div id="series-source"></div>`
+            + formField('series_name', tr('label_name'), '')
+            + formField('title', tr('label_title'), ''),
+        buttons: { [tr('button_import_series')]: () => ui.submit(), [tr('button_cancel')]: closeDialog },
+    }, async form => {
+        updateProjectStudioId('#dialog #selectSeries');
+        const value = id => document.querySelector(`#dialog #selectSeries #${id}`)?.value;
+        const source = {
+            source_project_id: value('projectId'),
+            source_studio_id:  value('studioId'),
+            source_series_id:  value('selectSeriesId'),       // die angezeigte Auswahl
+        };
+        if (!(source.source_series_id > 0)) return showError(tr('label_no_series_selected'));
+        let json;
+        if (!await saveFromDialog(async () => json = await postAction('series.cgi', 'create_takeover_series',
+            { ...formValues(form), ...source }))) return;
+        const { project_id, studio_id, series_id } = json.entry;
+        loadUrl('series-schedule.cgi?' + new URLSearchParams({ project_id, studio_id, series_id }));
     });
+    await loadHtmlFragment({
+        url: 'select-series.cgi?' + new URLSearchParams({
+            ...contextIds(), pid: getProjectId(), sid: getStudioId(),
+            result_elem_id: 'seriesSourceId', select_project_studio: 1, select_series: 1,
+        }),
+        target: '#dialog #series-source',
+    });
+    $('#dialog #selectSeries').removeClass('panel');
 }
 
 // Sortierung innerhalb jeder Gruppe; Einzelsendungen bleiben vorn
@@ -116,6 +117,7 @@ window.calcms.init_list_series = async function($el) {
     const state = seriesListState();
     initScheduleTools(null);   // Seitenleiste: "Sendepläne verlängern"
     document.getElementById('add-series')?.addEventListener('click', addSeries);
+    document.getElementById('import-series')?.addEventListener('click', importSeries);
 
     // Initialen für Karten ohne (oder mit kaputtem) Bild
     el.querySelectorAll('.series-card').forEach(card => {

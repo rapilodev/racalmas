@@ -469,6 +469,9 @@ sub list_series {
     $params->{image} = project::getImageById($config, { project_id => $params->{project_id} })
       if ((!defined $params->{image}) || ($params->{image} eq ''));
 
+    # Seitenleiste: Sendereihe importieren (create_takeover_series), nur mit allen Rechten, die der Server dort prüft
+    $params->{can_import_series} = 1
+        unless grep { !uac::allowed($request, $_) } 'create_series', @takeovers::TARGET_PERMISSIONS;
     # Seitenleiste: Sendepläne dieses Studios verlängern (schedule-tools.html)
     $params->{extend_kind} = uac::allowed($request, 'update_schedule') ? 'series' : '';
     $params->{loc} = localization::get($config,
@@ -705,7 +708,8 @@ sub create_takeover_series {
         series_id  => $entry->{source_series_id},
     }) };
     ExistError->throw(error => 'source series not found') unless $source;
-    ParamError->throw(error => 'single events cannot be taken over as a series') if $source->{has_single_events};
+    my $loc = localization::for_request($config, $request, 'series.po');
+    uac::fail($loc, 'error_import_single_events') if $source->{has_single_events};
 
     # Vorlage der Quelle (nicht: Zuordnung, Vorgänger, Einzelsendungen, Zeitstempel)
     for my $attr (qw(series_name title excerpt content html_content topic program image category
@@ -718,7 +722,7 @@ sub create_takeover_series {
     ParamError->throw(error => 'missing series_name') unless ($entry->{series_name} // '') ne '';
     $entry->{modified_by} = $request->{user};
 
-    InsertError->throw(error => 'insert, entry already exists')
+    uac::fail($loc, 'error_series_exists', join(' - ', grep { ($_ // '') ne '' } @{$entry}{qw(series_name title)}))
         if @{ series::get($config, { uac::set($entry, 'project_id', 'studio_id', 'series_name', 'title') }) };
 
     local $config->{access}->{write} = 1;

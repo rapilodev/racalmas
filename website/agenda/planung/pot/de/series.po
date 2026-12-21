@@ -577,9 +577,6 @@ msgstr "Abgleichen"
 msgid "label_no_series_selected"
 msgstr "Bitte eine Sendereihe auswählen."
 
-msgid "label_create_as_takeover"
-msgstr "als Übernahme einer anderen Sendereihe anlegen (Vorlage wird kopiert)"
-
 msgid "button_apply_takeover"
 msgstr "Übernehmen"
 
@@ -670,3 +667,15 @@ msgstr "Nicht gespeichert: Alle kommenden Termine liegen außerhalb der Studioze
 
 msgid "error_schedule_after_timeslots"
 msgstr "Nicht gespeichert: Für die kommenden Termine gibt es noch keine Studiozeiten. Bitte zuerst die Studiozeiten verlängern."
+
+msgid "button_import_series"
+msgstr "Sendereihe importieren"
+
+msgid "hint_import_series"
+msgstr "Kopiert die Vorlage einer Sendereihe, auch aus einem anderen Studio, in eine eigene Sendereihe dieses Studios. Name und Titel kommen aus der Quelle, wenn du sie leer lässt. Die Sendungen übernimmst du danach mit einem Sendeplan."
+
+msgid "error_import_single_events"
+msgstr "Einzelsendungen lassen sich nicht als Sendereihe importieren."
+
+msgid "error_series_exists"
+msgstr "Eine Sendereihe „{0}“ gibt es in diesem Studio schon. Bitte einen anderen Namen oder Titel angeben."

@@ -1022,7 +1022,6 @@ form.schedule-form .cell.takeover button.edit-takeover.active { color: var(--c-a
 form.schedule-form.is-exclude .cell.takeover { display: none; }
 #dialog .takeover-dialog { display: flex; flex-direction: column; gap: var(--space-md); width: 100%; text-align: left; }
 #dialog .takeover-dialog #takeover-max-days { width: 8rem; }
-#dialog .takeover-option { margin: var(--space-sm) 0; }
 #dialog .takeover-options { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); margin-bottom: var(--space-md); }
 #dialog #takeover-plan tr.takeover-ok, #dialog #takeover-plan tr.takeover-locked,
 #dialog #takeover-plan tr.takeover-manual, #dialog #takeover-plan tr.takeover-no_source { color: var(--c-text-muted); }

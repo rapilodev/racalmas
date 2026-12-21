@@ -37,12 +37,17 @@
 
     <p id="no-results" class="empty" hidden><TMPL_VAR .loc.label_no_results></p>
 </div>
-<!-- Aktionen und Filter: Sendereihe anlegen (Dialog, js/list-series.js), Sendungen anlegen (create-events.cgi),
+<!-- Aktionen und Filter: Sendereihe anlegen und importieren (Dialoge, js/list-series.js), Sendungen anlegen (create-events.cgi),
      Sendeplaene dieses Studios verlaengern (schedule-tools.html, js/schedule-tools.js), Suche und Sortierung -->
 <div class="sidebar action">
     <TMPL_IF .allow.create_series>
     <button id="add-series" type="button" class="primary" data-image="<TMPL_VAR .image>">
         <sprite-icon name="add"></sprite-icon><TMPL_VAR .loc.button_add_series>
+    </button>
+    </TMPL_IF>
+    <TMPL_IF .can_import_series>
+    <button id="import-series" type="button">
+        <sprite-icon name="rerun"></sprite-icon><TMPL_VAR .loc.button_import_series>
     </button>
     </TMPL_IF>
     <TMPL_IF .allow.menu_create_events>

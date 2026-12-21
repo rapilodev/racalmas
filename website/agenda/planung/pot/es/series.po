@@ -577,9 +577,6 @@ msgstr "Sincronizar"
 msgid "label_no_series_selected"
 msgstr "Selecciona una serie."
 
-msgid "label_create_as_takeover"
-msgstr "crear como retransmisión de otra serie (se copia la plantilla)"
-
 msgid "button_apply_takeover"
 msgstr "Aplicar"
 
@@ -670,3 +667,15 @@ msgstr "No guardado: todas las fechas futuras están fuera de las franjas del es
 
 msgid "error_schedule_after_timeslots"
 msgstr "No guardado: aún no hay franjas para las fechas futuras. Prolonga primero las franjas del estudio."
+
+msgid "button_import_series"
+msgstr "Importar serie"
+
+msgid "hint_import_series"
+msgstr "Copia la plantilla de una serie, también de otro estudio, en una serie propia de este estudio. El nombre y el título vienen del origen si los dejas vacíos. Después retransmites los programas con un plan de emisión."
+
+msgid "error_import_single_events"
+msgstr "Los programas sueltos no se pueden importar como serie."
+
+msgid "error_series_exists"
+msgstr "Ya existe una serie «{0}» en este estudio. Indica otro nombre o título."

@@ -179,9 +179,11 @@ async function editTakeover(form) {
     const optionText = (id, value) => [...(document.querySelector(`#dialog #${id}`)?.options ?? [])]
         .find(o => o.value === String(value))?.textContent.trim() ?? '';
     const apply = () => {
+        // die angezeigte Auswahl lesen, auch wenn sie vom Server vorausgewählt ist
+        updateProjectStudioId('#dialog #selectSeries');
         const project_id = document.querySelector('#dialog #selectSeries #projectId')?.value;
         const studio_id  = document.querySelector('#dialog #selectSeries #studioId')?.value;
-        const series_id  = document.querySelector('#dialog #takeoverSeriesId').value;
+        const series_id  = document.querySelector('#dialog #selectSeries #selectSeriesId')?.value;
         if (!(series_id > 0)) return showError(tr('label_no_series_selected'));
         const label = [optionText('selectProjectStudio', `${project_id}_${studio_id}`), optionText('selectSeriesId', series_id)]
             .filter(Boolean).join(' / ');

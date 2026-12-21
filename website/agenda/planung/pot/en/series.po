@@ -574,9 +574,6 @@ msgstr "Sync"
 msgid "label_no_series_selected"
 msgstr "Please select a series."
 
-msgid "label_create_as_takeover"
-msgstr "create as takeover of another series (template is copied)"
-
 msgid "button_apply_takeover"
 msgstr "Apply"
 
@@ -667,3 +664,15 @@ msgstr "Not saved: all upcoming dates are outside the timeslots."
 
 msgid "error_schedule_after_timeslots"
 msgstr "Not saved: there are no timeslots yet for the upcoming dates. Please extend the timeslots first."
+
+msgid "button_import_series"
+msgstr "Import series"
+
+msgid "hint_import_series"
+msgstr "Copies the template of a series, also from another studio, into a separate series of this studio. Name and title come from the source if left empty. You then take over the events with a schedule."
+
+msgid "error_import_single_events"
+msgstr "Single events cannot be imported as a series."
+
+msgid "error_series_exists"
+msgstr "A series “{0}” already exists in this studio. Please enter another name or title."

@@ -149,7 +149,7 @@ msgid "label_delete_series"
 msgstr "Supprimer une série"
 
 msgid "label_scan_series_events"
-msgstr "Importer une série"
+msgstr "Attribuer une série à plusieurs studios"
 
 msgid "label_assign_series_member"
 msgstr "Ajouter des utilisateurs à une série"

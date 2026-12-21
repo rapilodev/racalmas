@@ -149,7 +149,7 @@ msgid "label_delete_series"
 msgstr "Sendereihe löschen"
 
 msgid "label_scan_series_events"
-msgstr "Sendereihe importieren"
+msgstr "Sendereihe mehreren Studios zuordnen"
 
 msgid "label_assign_series_member"
 msgstr "Nutzer zu einer Sendereihe hinzufügen"
