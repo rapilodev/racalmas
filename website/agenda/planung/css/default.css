@@ -893,8 +893,8 @@ tab-group > [role="tabpanel"][hidden] { display: none; }
 #dialog #title { display: flex; align-items: center; font-weight: 600; }
 #dialog .commit-ask { display: flex; align-items: center; gap: var(--space-md); font-weight: normal; }
 #dialog .commit-ask sprite-icon { flex: none; font-size: 2rem; color: var(--c-warn); }
-#dialog #buttons { display: flex; flex-direction: row; align-items: center; gap: var(--space-sm); }
-#dialog #buttons button { display: inline-flex; align-items: center; gap: var(--space-xs); }
+#dialog #buttons { display: flex; flex-flow: row wrap; align-items: center; gap: var(--space-sm); }   /* zu schmal: umbrechen statt quetschen */
+#dialog #buttons button { display: inline-flex; flex: none; align-items: center; gap: var(--space-xs); white-space: nowrap; }
 #dialog #buttons button.cancel { color: var(--c-text-muted); }   /* Abbrechen/Schliessen: schwach (Textknopf) */
 #dialog #buttons button.cancel:hover { color: var(--c-text); }
 #dialog [hidden] { display: none !important; }
