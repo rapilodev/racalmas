@@ -31,7 +31,14 @@ sub show_events {
     my ($config, $request) = @_;
     my $params      = $request->{params}->{checked};
     uac::require_permission($request, 'read_event');
-    my $preset = user_selected_events::get($config, {
+    my $user_studios = [ map { +{
+            %{ $_->{studio} },
+            project_id   => $_->{project}->{project_id},
+            project_name => $_->{project}->{name},
+            logo         => $_->{studio}->{image} || $_->{project}->{image} || '',
+        } } @{ uac::get_accessible_studios($config, $request->{user}, 'read_event') } ];
+    # gemerkte Auswahl, nur beim Oeffnen: waehlt der Nutzer Studio oder Sendereihe selbst, gilt seine Wahl
+    my $preset = $params->{ignore_preset} ? undef : user_selected_events::get($config, {
         user                    => $request->{user},
         project_id              => $params->{pid},
         studio_id               => $params->{sid},
@@ -39,17 +46,15 @@ sub show_events {
         filter_project_studio   => $params->{select_project_studio},
         filter_series           => $params->{select_series},
     });
+    # gemerktes Studio ohne Leserecht (Rolle entzogen, Studio geloescht): Auswahl verwerfen
+    undef $preset if $preset && !grep {
+        $_->{project_id} eq $preset->{selected_project} && $_->{id} eq $preset->{selected_studio}
+    } @$user_studios;
     # the preset is user-writable: check the studio that is really used
     my ($eff_p, $eff_s) = $preset
         ? ($preset->{selected_project}, $preset->{selected_studio})
         : ($params->{pid}, $params->{sid});
     uac::assert_permission($config, $request->{user}, $eff_p, $eff_s, 'read_event');
-    my $user_studios = [ map { +{
-            %{ $_->{studio} },
-            project_id   => $_->{project}->{project_id},
-            project_name => $_->{project}->{name},
-            logo         => $_->{studio}->{image} || $_->{project}->{image} || '',
-        } } @{ uac::get_accessible_studios($config, $request->{user}, 'read_event') } ];
     for my $studio (@$user_studios) {
         my $project_id = $studio->{project_id};
         my $studio_id  = $studio->{id};
@@ -91,6 +96,8 @@ sub show_events {
     # no drafts from foreign studios
     $options->{draft} = 0 unless $eff_p == $request->{project_id} && $eff_s == $request->{studio_id};
     my $events = series::get_events($config, $options);
+    # die Sendung, die gerade bearbeitet wird, ist keine Vorlage fuer sich selbst
+    @$events = grep { $_->{id} != $params->{exclude_event_id} } @$events if $params->{exclude_event_id};
     for my $event (@$events) {
         $event->{selected} = 1 if $preset and $preset->{selected_event} eq $event->{id};
     }
@@ -102,13 +109,14 @@ sub show_events {
 }
 sub check_params {
     my ($config, $params) = @_;
-    entry::alias($params, p_id => 'pid', s_id => 'sid', resultElemId => 'result_elem_id',
+    entry::alias($params, p_id => 'pid', s_id => 'sid',
         selectProjectStudio => 'select_project_studio', selectSeries => 'select_series');
     my $checked = {};
     # pid/sid: das Studio, dessen Sendungen angezeigt werden (Standard: der aktuelle Kontext)
-    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'series_id', 'pid', 'sid' ]);
-    entry::set_bools($checked, $params, [ 'select_project_studio', 'select_series' ]);
-    $checked->{result_elem_id} = $1 if ($params->{result_elem_id} // '') =~ /^(\w+)$/;
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'series_id', 'pid', 'sid', 'exclude_event_id' ]);
+    entry::set_bools($checked, $params, [ 'select_project_studio', 'select_series', 'ignore_preset' ]);
+    # immer 0 oder 1: sonst faende die Auswahl "diese Sendereihe" auch die gemerkte Auswahl von "andere Sendung"
+    $checked->{$_} //= 0 for 'select_project_studio', 'select_series';
     for my $param ('from_date', 'till_date') {
         $checked->{$param} = time::find_date($params->{$param}) if defined time::find_date($params->{$param});
     }

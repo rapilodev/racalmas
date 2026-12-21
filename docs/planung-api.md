@@ -118,7 +118,7 @@ change data.
 | | **POST** `save`, `delete` | `id` (role), `role`, `permissions` |
 | | **POST** `order` | `ids` |
 | | **POST** `defaults` | – |
-| `select-event.cgi` | – | fragment: `pid`, `sid`, `series_id`, `from_date`, `till_date`, `result_elem_id`, `select_project_studio`, `select_series` |
+| `select-event.cgi` | – | fragment: `pid`, `sid`, `series_id`, `from_date`, `till_date`, `exclude_event_id`, `select_project_studio`, `select_series`, `ignore_preset` (ignore the remembered selection) |
 | `select-series.cgi` | – | fragment: `pid`, `sid`, `series_id`, `result_elem_id`, `select_project_studio`, `select_series` |
 | `series.cgi` | `list_series`, `show_series`, `preview_rebuild_episodes` | `series_id` |
 | | **POST** `create_series`, `save_series` | `series_id`, series fields (`series_name`, `title`, `excerpt`, `content`, `topic`, `image`, `set_image`, `comment`, `assign_event_series_name`, `assign_event_title`, `default_duration`, `live`, `count_episodes`, `predecessor_id`, `podcast_url`, `archive_url`, `content_format`) |

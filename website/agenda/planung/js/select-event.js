@@ -9,16 +9,31 @@ function updateSeriesId(){
     $('#selectEvent #seriesId').attr('value', seriesId);
 }
 
-// Zeitraum (fromDate/tillDate) kommt fest vom Aufrufer; keine Jahresauswahl mehr (die Auswahl hat eine Suche)
-function updateEventSelection(resultElemId){
+// angezeigte Auswahl; wird erst beim Übernehmen gelesen, so gilt auch eine vom Server vorausgewählte Sendung
+function selectedEvent() {
     updateProjectStudioId('#selectEvent');
     updateSeriesId();
+    return {
+        project_id: $('#selectEvent #projectId').val(),
+        studio_id:  $('#selectEvent #studioId').val(),
+        series_id:  $('#selectEvent #seriesId').val(),
+        event_id:   $('#selectEvent #eventId').val(),
+    };
+}
+
+// Zeitraum (fromDate/tillDate) kommt fest vom Aufrufer; keine Jahresauswahl mehr (die Auswahl hat eine Suche)
+function updateEventSelection(){
+    updateProjectStudioId('#selectEvent');
+    updateSeriesId();
+    // die bisherige Sendung gehört nicht mehr zur neuen Sendereihe
+    const event = document.querySelector('#selectEvent #eventId');
+    if (event) event.value = '-1';
     var projectId = $('#selectEvent #projectId').val();
     var studioId  = $('#selectEvent #studioId').val();
     var seriesId  = $('#selectEvent #seriesId').val();
-    //var eventId   = $('#selectEvent #eventId').val();
     var from_date = $('#selectEvent #fromDate').val();
     var till_date = $('#selectEvent #tillDate').val();
+    var exclude_event_id = $('#selectEvent #excludeEventId').val();
     if (projectId == null) return;
     if (studioId  == null) return;
     if (seriesId  == null) return;
@@ -29,10 +44,11 @@ function updateEventSelection(resultElemId){
       pid: projectId,
       sid: studioId,
       series_id: seriesId,
-      result_elem_id: resultElemId
+      ignore_preset: 1       // die gemerkte Auswahl darf die eben getroffene nicht ersetzen
     });
     if (from_date) params.set("from_date", from_date);
     if (till_date) params.set("till_date", till_date);
+    if (exclude_event_id) params.set("exclude_event_id", exclude_event_id);
     if ($('#selectEvent #selectProjectStudio').length) params.set("select_project_studio", 1);
     if ($('#selectEvent #selectSeries').length) params.set("select_series", 1);
     let url = `select-event.cgi?${params.toString()}`;
@@ -42,34 +58,21 @@ function updateEventSelection(resultElemId){
     $(elem).load(url);
 }
 
-// set selected eventId at external result selector
-async function selectEventAction(resultElemId){
-    var projectId = $('#selectEvent #projectId').val();
-    var studioId  = $('#selectEvent #studioId').val();
-    var seriesId  = $('#selectEvent #seriesId').val();
-    var eventId   = $('#selectEvent #eventId').val();
-    if (eventId<=0) return;
-    var filterProjectStudio =  $('#selectEvent #selectProjectStudio').length!=0 ? 1:0;
-    var filterSeries        =  $('#selectEvent #selectSeries').length!=0 ? 1:0;
-    const params = new URLSearchParams({
-      project_id: getProjectId(),
-      studio_id: getStudioId(),
-      series_id: getUrlParameter("series_id"),
-      filter_project_studio: filterProjectStudio,
-      filter_series: filterSeries,
-      selected_project: projectId,
-      selected_studio: studioId,
-      selected_series: seriesId,
-      selected_event: eventId
+// gewählte Sendung für das nächste Mal merken
+async function selectEventAction(){
+    const { project_id, studio_id, series_id, event_id } = selectedEvent();
+    if (!(event_id > 0)) return;
+    await postJson('user-selected-event.cgi', {
+        project_id: getProjectId(),
+        studio_id: getStudioId(),
+        series_id: getUrlParameter("series_id"),
+        filter_project_studio: $('#selectEvent #selectProjectStudio').length ? 1 : 0,
+        filter_series: $('#selectEvent #selectSeries').length ? 1 : 0,
+        selected_project: project_id,
+        selected_studio: studio_id,
+        selected_series: series_id,
+        selected_event: event_id
     });
-    let json = await postJson('user-selected-event.cgi', params);
-    if (!json) return;
-    console.log(`set: "${resultElemId}"="${eventId}"`)
-    // set the result value
-    $('#'+resultElemId).val( eventId );
-    // trigger the change event for invisble form elements
-    $('#'+resultElemId).trigger('change');
-    return 1;
 }
 
 // init function

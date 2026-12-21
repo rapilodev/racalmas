@@ -74,6 +74,8 @@ document.addEventListener("DOMContentLoaded",
     <input type="hidden" name="project_id" value="<TMPL_VAR .project_id>" />
     <input type="hidden" name="studio_id"  value="<TMPL_VAR .studio_id>" />
     <input type="hidden" name="series_id"  value="<TMPL_VAR .series_id>" />
+    <!-- Format der Texte im Formular; "Wiederholung von" setzt das der uebernommenen Sendung -->
+    <input type="hidden" name="content_format" value="<TMPL_VAR content_format>" />
     <TMPL_UNLESS new_event>
         <input type="hidden" name="event_id"   value="<TMPL_VAR .event_id>" />
     </TMPL_UNLESS>
@@ -367,13 +369,11 @@ document.addEventListener("DOMContentLoaded",
         </TMPL_IF>
     </TMPL_UNLESS>
 
-    <TMPL_UNLESS new_event>
+    <!-- auch beim Anlegen: Werte einer frueheren Sendung ins Formular uebernehmen -->
     <TMPL_IF .allow.update_event>
-        <button class="text"
-            onclick="selectRerun('rerunEventId', '<TMPL_VAR start_date escape=js>')"
+        <button type="button" class="text" onclick="selectRerun()"
         ><sprite-icon name="rerun"></sprite-icon><TMPL_VAR .loc.button_rerun></button>
     </TMPL_IF>
-    </TMPL_UNLESS>
 
     <TMPL_IF new_event>
         <TMPL_IF .allow.delete_schedule>

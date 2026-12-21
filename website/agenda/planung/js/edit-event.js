@@ -21,64 +21,60 @@ function onDateModified() {
 }
 
 /* ------------------------------------------------------------ Dialog "Wiederholung übernehmen"
-   Inhalt einer früheren Sendung (dieser Sendereihe oder beliebig) in die Sendung übernehmen.
-   Auswahl: Fragment select-event.cgi, das die gewählte Sendung in #rerunEventId schreibt. */
-function selectRerun(resultSelector, tillDate) {
+   Inhalt einer früheren Sendung (dieser Sendereihe oder beliebig) in die Sendung übernehmen, auch beim Anlegen.
+   Auswahl: Fragment select-event.cgi, gelesen mit selectedEvent() (js/select-event.js). */
+function selectRerun() {
     const content = `
         <fieldset class="rerun-source">
             <label class="check"><input type="radio" name="rerun_source" value="series" checked> ${escapeHtml(loc.label_rerun_select_old ?? '')}</label>
             <label class="check"><input type="radio" name="rerun_source" value="other"> ${escapeHtml(loc.label_rerun_select_other ?? '')}</label>
         </fieldset>
-        <input type="hidden" id="rerunEventId" value="-1">
         <div id="import_rerun" class="editor"></div>`;
     const dlg = showDialog({
         title: escapeHtml(`${loc.label_overwrite_event ?? ''} ${loc.label_rerun ?? ''}`.trim()),
         width: 'min(48rem, 94vw)',
         content,
         buttons: {
-            [loc.button_apply ?? 'OK']: () => copyFromEvent('rerunEventId'),
+            [loc.button_apply ?? 'OK']: () => copyFromEvent(),
             [loc.button_cancel ?? 'Cancel']: () => closeDialog(),
         },
     });
     const load = source => source === 'other'
-        ? selectOtherEvent('rerunEventId')
-        : selectOldEventFromSeries('rerunEventId', tillDate);
+        ? selectOtherEvent()
+        : selectOldEventFromSeries();
     dlg.find('input[name=rerun_source]').on('change', e => load(e.target.value));
     dlg.find('#buttons button').first().addClass('primary');
     load('series');
 }
 
-async function selectOldEventFromSeries(resultSelector, tillDate) {
-    var url='select-event.cgi?' + new URLSearchParams({
-        project_id : getProjectId(),
-        studio_id : getStudioId(),
-        series_id : getUrlParameter('series_id'),
-        result_elem_id: resultSelector,
-        till_date: tillDate,
-    }).toString();
-    await loadHtmlFragment({ url: url, target: '#dialog #import_rerun' });
+function loadRerunSelection(params) {
+    const eventId = getUrlParameter('event_id');      // fehlt beim Anlegen
+    return loadHtmlFragment({
+        url: 'select-event.cgi?' + new URLSearchParams({
+            ...contextIds(),
+            series_id: getUrlParameter('series_id'),
+            ...(eventId ? { exclude_event_id: eventId } : {}),
+            ...params,
+        }),
+        target: '#dialog #import_rerun',
+    });
 }
 
-async function selectOtherEvent(resultSelector) {
-    var url='select-event.cgi?' + new URLSearchParams({
-        project_id : getProjectId(),
-        studio_id : getStudioId(),
-        series_id : getUrlParameter('series_id'),
-        result_elem_id: resultSelector,
-        select_project_studio: 1,
-        select_series: 1,
-    }).toString();
-    await loadHtmlFragment({ url: url, target: '#dialog #import_rerun' });
+// Sendungen dieser Sendereihe bis zum Tag im Formular
+function selectOldEventFromSeries() {
+    const start = parseDateTime($('#start_date').val());
+    return loadRerunSelection(start ? { till_date: formatDate(start) } : {});
+}
+
+function selectOtherEvent() {
+    return loadRerunSelection({ select_project_studio: 1, select_series: 1 });
 }
 
 // gewählte Sendung in das Formular übernehmen (Felder werden ersetzt, gespeichert wird erst mit "Speichern")
-function copyFromEvent(resultSelector) {
-    var eventId = $('#' + resultSelector).val();
-    if (!(eventId > 0)) return showError(loc.label_no_event_selected ?? 'no valid event selected');
-    var projectId = $('#selectEvent #projectId').val();
-    var studioId  = $('#selectEvent #studioId').val();
-    var seriesId  = $('#selectEvent #seriesId').val();
-    loadEvent(projectId, studioId, seriesId, eventId, function() {
+function copyFromEvent() {
+    const { project_id, studio_id, series_id, event_id } = selectedEvent();
+    if (!(event_id > 0)) return showError(loc.label_no_event_selected ?? 'no valid event selected');
+    loadEvent(project_id, studio_id, series_id, event_id, function() {
         closeDialog();
         updateCheckBox( "#edit_event input[name='published']", 1);
     });
@@ -249,7 +245,8 @@ function deleteFromSchedule(project_id, studio_id, series_id, start) {
 }
 
 // Sendung in den Editor laden. asRerun (Standard, "von Sendung übernehmen"): als Wiederholung - der Server setzt
-// dann alle Status auf 0 und rerun auf 1. Nach dem Speichern die eigene Sendung mit asRerun=false neu laden,
+// dann alle Status auf 0 und rerun auf 1. Beginn und Dauer bleiben (Sendeplatz), die Folge kommt nur aus derselben
+// Sendereihe mit. Nach dem Speichern die eigene Sendung mit asRerun=false neu laden,
 // sonst zeigt der Editor die Status falsch an und das nächste Speichern schriebe sie so in die Datenbank.
 async function loadEvent(projectId,studioId,seriesId,eventId, callback, asRerun = true) {
     var url="broadcast.cgi?" + new URLSearchParams({
@@ -274,7 +271,8 @@ async function loadEvent(projectId,studioId,seriesId,eventId, callback, asRerun 
     // .val() statt .attr('value'): sonst bleibt ein bereits bearbeitetes Feld unverändert
     $("#edit_event input[name='title']").val(event.title ?? '');
     $("#edit_event input[name='user_title']").val(event.user_title ?? '');
-    $("#edit_event input[name='episode']").val(event.episode ?? '');
+    if (!asRerun || String(seriesId) === String(getUrlParameter('series_id')))
+        $("#edit_event input[name='episode']").val(event.episode ?? '');
     updateCheckBox( "#edit_event input[name='live']", event.live);
     updateCheckBox( "#edit_event input[name='published']", event.published);
     updateCheckBox( "#edit_event input[name='archived']", event.archived);
@@ -285,10 +283,11 @@ async function loadEvent(projectId,studioId,seriesId,eventId, callback, asRerun 
     for (let field of ['excerpt', 'user_excerpt', 'topic', 'content']) {
         $(`#edit_event textarea[name='${field}']`).val(event[field] ?? '').trigger('change');
     }
+    $("#edit_event input[name='content_format']").val(event.content_format ?? '');     // Format von topic und content
     if (event.image && document.querySelector("form > div#edit_event input.image")) updateImage(event.image);
     $("#edit_event input[name='podcast_url']").val(event.podcast_url ?? '');
     $("#edit_event input[name='archive_url']").val(event.archive_url ?? '');
-    updateDuration("#edit_event #duration", event.duration);
+    if (!asRerun) updateDuration("#edit_event #duration", event.duration);
     if (eventId != getUrlParameter('event_id')) $('#copy_event_line').hide();
     if (callback != null) callback();
     //showInfo("event loaded");

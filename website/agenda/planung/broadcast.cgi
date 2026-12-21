@@ -568,13 +568,14 @@ sub save_event {
 
     local $config->{access}->{write} = 1;
 
-    # Wiki-Sprache ist nicht mehr im Formular: massgeblich ist das gespeicherte Format der Sendung.
+    # Format der gesendeten Texte: aus dem Formular (nach "Wiederholung von" das der Quelle), sonst das gespeicherte.
     # Creole-Texte werden beim Speichern nach Markdown umgewandelt (nur die mitgeschickten Felder).
-    my $content_format = $entry->{content_format} // $event->{content_format} // '';
-    if ($content_format ne 'markdown' && (defined $entry->{content} || defined $entry->{topic})) {
+    my $content_format = $params->{content_format} || $event->{content_format} || '';
+    if (defined $entry->{content} || defined $entry->{topic}) {
         $entry->{content_format} = 'markdown';
         for my $field ('content', 'topic') {
-            $entry->{$field} = markup::creole_to_markdown($entry->{$field}) if defined $entry->{$field};
+            next if $content_format eq 'markdown' || !defined $entry->{$field};
+            $entry->{$field} = markup::creole_to_markdown($entry->{$field});
         }
     }
 
