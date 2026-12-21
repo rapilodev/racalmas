@@ -23,6 +23,7 @@ use markup();
 use studios();
 use event_history();
 use events();
+use series();
 use series_events();
 use localization();
 use utf8;
@@ -36,19 +37,6 @@ sub main {
     $params = $request->{params}->{checked};
 
     my $out = uac::page_header($config, $session, $request);
-
-    $out .= q{
-        <style>
-            pre{
-                font-family:monospace;
-            }
-            textarea{
-                height:fit-content;
-                min-height:500px;
-                width:50%;
-            }
-        </style>
-    };
 
     $config->{access}->{write} = 0;
     return $out . compare( $config, $request ) if $params->{action} eq 'diff';
@@ -64,24 +52,31 @@ sub show_history {
     my $permissions = $request->{permissions};
     for my $attr ('studio_id') {    # 'series_id','event_id'
         ParamError->throw(error=> "missing " . $attr . " to show changes" ) unless defined $params->{$attr};
-        }
+    }
     uac::require_permission($request, 'read_event');
 
     my $options = {
         project_id => $params->{project_id},
         studio_id  => $params->{studio_id},
-        limit      => 200
-};
+        limit      => 200,
+    };
     $options->{series_id} = $params->{series_id} if defined $params->{series_id};
     $options->{event_id}  = $params->{event_id}  if defined $params->{event_id};
 
     my $events = event_history::get($config, $options);
+    $_->{full_title} = events::get_keys($_)->{full_title} for @$events;
+    $params->{events} = $events if @$events;        # leere Liste gilt im Template als wahr
 
-    return unless defined $events;
-    $params->{events} = $events;
+    # Untermenue der Sendereihe (series-nav.html): die Aenderungen gehoeren zu "Sendungen"
+    if ($params->{series_id}) {
+        my $series = series::get($config, { project_id => $params->{project_id}, studio_id => $params->{studio_id},
+            series_id => $params->{series_id} });
+        $params->{has_single_events} = $series->[0]->{has_single_events} if @$series;
+        $params->{series_page_events} = 1;
+    }
 
     uac::set_template_permissions($permissions, $params);
-    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'event-history.po' });
+    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'series.po,event-history.po' });
 
     return template::process( $config, template::check( $config, 'event-history' ), $params );
 }
@@ -140,6 +135,7 @@ sub compare {
     my $out = qq{
         <style>
         pre {
+    font-family: monospace;
     font-weight: normal;
     color: #bbb;
     white-space: -moz-pre-wrap;

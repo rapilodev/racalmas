@@ -45,3 +45,18 @@ msgstr "Please tick exactly two versions to compare."
 
 msgid "label_no_differences"
 msgstr "Both versions have the same text."
+
+msgid "label_status"
+msgstr "Status"
+
+msgid "label_draft"
+msgstr "draft"
+
+msgid "hint_diff"
+msgstr "Tick two versions to compare their texts."
+
+msgid "error_same_event"
+msgstr "Please tick two versions of the same event."
+
+msgid "label_no_changes"
+msgstr "There are no changes yet."

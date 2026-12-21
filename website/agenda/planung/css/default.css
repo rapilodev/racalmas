@@ -610,6 +610,7 @@ table.list thead th, table.table thead th, table.data thead th, table.tablesorte
 }
 table.list tbody tr, table.table tbody tr, table.data tbody tr, table.tablesorter tbody tr { border-bottom: 1px solid var(--c-border-subtle); }
 table.list tbody tr:hover, table.table tbody tr:hover, table.data tbody tr:hover, table.tablesorter tbody tr:hover { background: var(--c-hover); }
+table.list :is(th, td).check { width: 2rem; }      /* Spalte zum Ankreuzen */
 table.list th.sortable { cursor: pointer; user-select: none; }
 table.list th.sortable:hover { background: var(--c-hover); }
 table.list th.sorted { font-weight: 700; }

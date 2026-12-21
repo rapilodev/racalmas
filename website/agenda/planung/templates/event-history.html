@@ -1,150 +1,63 @@
-<html>
-
-<head>
-<meta http-equiv="content-type" content="text/html; charset=utf-8" />
-<title><TMPL_VAR .doc.title></title>
-<link href="css/event.css" type="text/css" rel="stylesheet"/>
-<link href="css/theme.default.css" rel="stylesheet">
-
-<style>
-    table#event_history tr td{
-        vertical-align:middle;
-    }
-    table#event_history img{
-        width:24px;
-        height:24px;
-    }
-    table#event_history th.status{
-        width:16px;
-        word-break: break-all;
-    }
-    table#event_history td.status{
-        text-align:center;
-    }
-    #content{
-        max-width:fix-content;
-        min-width:600px;
-        background:white;
-    }
-</style>
-
-
-<script defer>
-    // jQuery wird mit defer geladen und ist erst dann da
-    document.addEventListener('DOMContentLoaded', () => {
-        $('#event_history').tablesorter({
-            widgets        : ['zebra','filter'],
-            usNumberFormat : false,
-            headers        : { 0: { sorter: false, filter: false } }      // Ankreuzen zum Vergleichen
-        });
-    });
-
-    function showDiff(){
-        var ids=[];
-        $('#event_history input.diff:checked').each(function(){
-            ids.push($(this).val());
-        });
-
-        if(ids.length!=2){
-            showError('<TMPL_VAR .loc.error_select_two escape=js>');
-            return;
-        }
-        console.log(ids)
-
-        // forward to comparator
-        project_id='<TMPL_VAR .project_id escape=js>';
-        studio_id='<TMPL_VAR .studio_id escape=js>';
-        series_id='<TMPL_VAR series_id escape=js>';
-        event_id="<TMPL_VAR event_id escape=js>";
-        if (project_id=='') return ;
-        if (studio_id=='')  return ;
-        if (event_id=='')   return ;
-        var url= 'event-history.cgi?';
-        url+='project_id='+project_id;
-        url+='&studio_id='+studio_id;
-        url+='&series_id='+series_id;
-        url+='&event_id='+event_id;
-        url+='&action=diff';
-        url+='&v1='+ids[0];
-        url+='&v2='+ids[1];
-        loadUrl(url);
-    }
-</script>
-
-</head>
-
-<body>
+<!-- Aenderungen einer Sendung (event-history.cgi): Fassungen mit Sortierung und Spaltenfiltern, zwei davon vergleichen -->
+<script src="js/event-history.js" type="text/javascript" defer></script>
 <TMPL_IF .allow.read_event>
-
-
 <main id="content"
-    data-js-init="calcms.init_history"
+    data-js-init="calcms.init_event_history"
     title="<TMPL_VAR .loc.title>"
     data-region="<TMPL_VAR loc.region escape=js>"
 >
-<div>
-
-<table id="event_history" class="tablesorter">
-    <thead>
-    <tr>
-        <th class="status" title="<TMPL_VAR .loc.label_diff>"><sprite-icon name="diff"></sprite-icon></th>
-        <th><TMPL_VAR .loc.label_event></th>
-        <th><TMPL_VAR .loc.label_start></th>
-        <th class="status" title="<TMPL_VAR .loc.label_live>"     ><sprite-icon name="mic"></sprite-icon></th>
-        <th class="status" title="<TMPL_VAR .loc.label_published>"><sprite-icon name="public"></sprite-icon></th>
-        <th class="status" title="<TMPL_VAR .loc.label_playout>"  ><sprite-icon name="play"></sprite-icon></th>
-        <th class="status" title="<TMPL_VAR .loc.label_archived>" ><sprite-icon name="archive"></sprite-icon></th>
-        <th class="status" title="<TMPL_VAR .loc.label_deleted>"  ><sprite-icon name="deleted"></sprite-icon></th>
-        <th><TMPL_VAR .loc.label_modified_at></th>
-        <th><TMPL_VAR .loc.label_modified_by></th>
-    </tr>
-    </thead>
-    <tbody>
-
-<TMPL_LOOP events>
-    <tr>
-        <td class="status">
-            <input type="checkbox" class="diff" value="<TMPL_VAR change_id>">
-        </td>
-
-        <td>
-            <!--<TMPL_VAR full_title>-->
-            <TMPL_UNLESS has_single_events>
-                <TMPL_VAR series_name>
-                <TMPL_IF title> - <TMPL_VAR title></TMPL_IF>
-            <TMPL_ELSE>
-                <TMPL_VAR title>
-            </TMPL_UNLESS>
-            <TMPL_IF user_title> : <TMPL_VAR user_title></TMPL_IF>
-            <TMPL_IF episode> #<TMPL_VAR episode>
-                <TMPL_IF rerun>(<TMPL_VAR .loc.label_rerun>)</TMPL_IF>
-            </TMPL_IF>
-        </td>
-
-        <td>
-            <TMPL_VAR start>
-        </td>
-
-        <td class="status"><TMPL_IF live>x<TMPL_ELSE>-</TMPL_IF></td>
-        <td class="status"><TMPL_IF published>x<TMPL_ELSE>-</TMPL_IF></td>
-        <td class="status"><TMPL_IF playout>x<TMPL_ELSE>-</TMPL_IF></td>
-        <td class="status"><TMPL_IF archived>x<TMPL_ELSE>-</TMPL_IF></td>
-        <td class="status"><TMPL_IF deleted>x<TMPL_ELSE>-</TMPL_IF></td>
-        <td><TMPL_VAR modified_at></td>
-        <td><TMPL_VAR modified_by></td>
-    </tr>
-</TMPL_LOOP>
-
-</tbody>
-
-</table>
-<button onclick="showDiff()"><TMPL_VAR loc.button_show_diff></button>
-
+<TMPL_IF .series_id>
+<!-- Seiten der Sendereihe; die Aenderungen gehoeren zur Sendung, daher ist "Sendungen" markiert -->
+<div class="sidebar nav">
+    <TMPL_INCLUDE series-nav.html>
 </div>
-
-</main>
-<!-- end edit -->
 </TMPL_IF>
 
+<div class="sidebar action">
+    <button type="button" id="show_diff" class="primary">
+        <sprite-icon name="diff"></sprite-icon>
+        <TMPL_VAR .loc.button_show_diff>
+    </button>
+    <p class="hint"><TMPL_VAR .loc.hint_diff></p>
+</div>
+
+<div class="panel container scrollable">
+    <TMPL_IF events>
+    <table id="event_history" class="list">
+        <thead><tr>
+            <th class="check" title="<TMPL_VAR .loc.label_diff>"></th>
+            <th><TMPL_VAR .loc.label_modified_at></th>
+            <th><TMPL_VAR .loc.label_modified_by></th>
+            <th><TMPL_VAR .loc.label_event></th>
+            <th><TMPL_VAR .loc.label_start></th>
+            <th><TMPL_VAR .loc.label_status></th>
+        </tr></thead>
+        <tbody>
+    <TMPL_LOOP events>
+        <tr class="clickable" data-event-id="<TMPL_VAR event_id>">
+            <td class="check"><input type="checkbox" value="<TMPL_VAR change_id>" aria-label="<TMPL_VAR .loc.label_diff>"></td>
+            <td data-sort="<TMPL_VAR modified_at>"><span class="fmt-datetime"><TMPL_VAR modified_at></span></td>
+            <td><TMPL_VAR modified_by></td>
+            <td><TMPL_VAR full_title></td>
+            <td data-sort="<TMPL_VAR start>"><span class="fmt-datetime"><TMPL_VAR start></span></td>
+            <td><span class="badges">
+                <TMPL_IF deleted><span class="badge badge-danger"><TMPL_VAR .loc.label_deleted></span></TMPL_IF>
+                <TMPL_IF draft><span class="badge badge-warn"><TMPL_VAR .loc.label_draft></span></TMPL_IF>
+                <TMPL_IF live><span class="badge"><TMPL_VAR .loc.label_live></span></TMPL_IF>
+                <TMPL_IF rerun><span class="badge"><TMPL_VAR .loc.label_rerun></span></TMPL_IF>
+                <TMPL_IF published><span class="badge"><TMPL_VAR .loc.label_published></span></TMPL_IF>
+                <TMPL_IF playout><span class="badge"><TMPL_VAR .loc.label_playout></span></TMPL_IF>
+                <TMPL_IF archived><span class="badge"><TMPL_VAR .loc.label_archived></span></TMPL_IF>
+            </span></td>
+        </tr>
+    </TMPL_LOOP>
+        </tbody>
+    </table>
+    <TMPL_ELSE>
+    <p class="empty"><TMPL_VAR .loc.label_no_changes></p>
+    </TMPL_IF>
+</div>
+</main>
+</TMPL_IF>
 </body>
 </html>

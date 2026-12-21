@@ -45,3 +45,18 @@ msgstr "Marca exactamente dos versiones para compararlas."
 
 msgid "label_no_differences"
 msgstr "Las dos versiones tienen el mismo texto."
+
+msgid "label_status"
+msgstr "Estado"
+
+msgid "label_draft"
+msgstr "borrador"
+
+msgid "hint_diff"
+msgstr "Marca dos versiones para comparar sus textos."
+
+msgid "error_same_event"
+msgstr "Marca dos versiones del mismo programa."
+
+msgid "label_no_changes"
+msgstr "Todavía no hay cambios."

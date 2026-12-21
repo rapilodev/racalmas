@@ -45,3 +45,18 @@ msgstr "Bitte genau zwei Fassungen zum Vergleichen ankreuzen."
 
 msgid "label_no_differences"
 msgstr "Die beiden Fassungen haben den gleichen Text."
+
+msgid "label_status"
+msgstr "Status"
+
+msgid "label_draft"
+msgstr "Entwurf"
+
+msgid "hint_diff"
+msgstr "Zwei Fassungen ankreuzen, um ihre Texte zu vergleichen."
+
+msgid "error_same_event"
+msgstr "Bitte zwei Fassungen derselben Sendung ankreuzen."
+
+msgid "label_no_changes"
+msgstr "Es gibt noch keine Änderungen."
