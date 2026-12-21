@@ -46,9 +46,6 @@ msgstr "Project"
 msgid "playout"
 msgstr "Playout"
 
-msgid "import"
-msgstr "Import"
-
 msgid "help"
 msgstr "Help"
 

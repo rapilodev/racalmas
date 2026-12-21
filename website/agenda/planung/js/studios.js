@@ -75,6 +75,13 @@ window.calcms ??= {};
             `required maxlength="100" pattern=".*[^\\s,;'].*" data-pattern-text="${esc(tr('error_location_missing'))}"`)
         + formField('stream', tr('label_stream'), s.stream, `type="url" maxlength="100" pattern="https?://.+"`);
 
+    // ID je Projekt eindeutig (prüft auch der Server, dort auch für andere Projekte des Studios)
+    const checkLocation = id => form => {
+        const location = form.elements.location.value.trim().toLowerCase();
+        const other = S.data.studios.find(x => idKey(x.id) !== idKey(id ?? '') && (x.location ?? '').toLowerCase() === location);
+        return { location: location && other ? tr('error_location_exists', form.elements.location.value.trim(), other.name) : '' };
+    };
+
     function openStudio(id) {
         const s = S.data.studios.find(x => idKey(x.id) === idKey(id));
         if (!s) return;
@@ -88,9 +95,11 @@ window.calcms ??= {};
         const ui = showFormDialog({
             title: esc(tr(ro ? 'title_view_studio' : 'title_edit_studio', s.name)), limits: 'calcms_studios',
             width: 'min(34rem, 94vw)', buttons, danger: [tr('button_delete')],
-            content: fields(s),
+            content: fields(s), validate: checkLocation(s.id),
         }, async form => {
-            if (await saveFromDialog(() => send('save', { ...formValues(form), sid: s.id }))) showInfo(tr('label_saved'));
+            let res;
+            if (await saveFromDialog(async () => res = await send('save', { ...formValues(form), sid: s.id })))
+                showInfo(res.moved_events ? tr('label_saved_events_moved', res.moved_events) : tr('label_saved'));
         });
         if (ro) disableForm(ui.form);
         else bindImageField(ui, imgCtx(s), { target: 'studio' });
@@ -112,7 +121,7 @@ window.calcms ??= {};
         const s = { name: '', description: '', location: '', stream: '', image: '', can_update: 1 };
         const ui = showFormDialog({
             title: esc(tr('title_new_studio')), width: 'min(34rem, 94vw)', limits: 'calcms_studios',
-            content: fields(s),
+            content: fields(s), validate: checkLocation(),
             buttons: { [tr('button_create')]: () => ui.submit(), [tr('button_cancel')]: closeDialog },
         }, async form => {
             if (await saveFromDialog(() => send('save', formValues(form)))) showInfo(tr('label_studio_created'));

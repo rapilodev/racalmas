@@ -178,27 +178,6 @@ msgstr "Añadir"
 msgid "button_remove_member"
 msgstr "Quitar"
 
-msgid "tab_import"
-msgstr "Importar/escanear BD"
-
-msgid "label_import"
-msgstr "Nombre y título de los programas que se asignarán a esta serie"
-
-msgid "label_import_series"
-msgstr "Serie"
-
-msgid "label_import_title"
-msgstr "Título"
-
-msgid "button_import_save"
-msgstr "guardar"
-
-msgid "label_import_scan"
-msgstr "Reasignar programas"
-
-msgid "button_import_scan"
-msgstr "Asignar"
-
 msgid "tab_delete"
 msgstr "Eliminar serie"
 

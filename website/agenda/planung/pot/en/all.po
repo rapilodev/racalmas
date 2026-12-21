@@ -112,6 +112,9 @@ msgstr "The event does not belong to this series in the selected studio."
 msgid "error_location_missing"
 msgstr "The studio needs an ID (Admin → Studios)."
 
+msgid "error_location_exists"
+msgstr "The ID “{0}” is already used by the studio “{1}”. Each studio of a project needs its own."
+
 msgid "error_field_too_long"
 msgstr "Input too long: {0} has at most {1} characters."
 

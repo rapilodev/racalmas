@@ -101,3 +101,6 @@ msgstr "L’URL du flux doit commencer par http:// ou https://."
 
 msgid "button_unassign"
 msgstr "Retirer"
+
+msgid "label_saved_events_moved"
+msgstr "Enregistré. Le nouvel ID s’applique aussi à {0} émissions du studio."

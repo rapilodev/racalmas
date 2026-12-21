@@ -794,3 +794,12 @@ SET SESSION sql_mode = TRIM(BOTH ',' FROM REPLACE(REPLACE(CONCAT(',', @@SESSION.
     ',NO_ZERO_IN_DATE,', ','), ',NO_ZERO_DATE,', ','));
 ALTER TABLE calcms_user_sessions MODIFY expires_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP;
 SET SESSION sql_mode = @calcms_sql_mode;
+
+-- 2026-12-21 Google-Kalender-Import: reference entfernt (nie geschrieben, vermutlich die Kennung des Google-Termins).
+-- Die Werte gehen dabei verloren; vorher ansehen: SELECT id, start, title, reference FROM calcms_events WHERE reference <> '';
+SET @calcms_sql_mode = @@SESSION.sql_mode;
+SET SESSION sql_mode = TRIM(BOTH ',' FROM REPLACE(REPLACE(CONCAT(',', @@SESSION.sql_mode, ','),
+    ',NO_ZERO_IN_DATE,', ','), ',NO_ZERO_DATE,', ','));
+ALTER TABLE calcms_events DROP COLUMN reference;
+ALTER TABLE calcms_event_history DROP COLUMN reference;
+SET SESSION sql_mode = @calcms_sql_mode;

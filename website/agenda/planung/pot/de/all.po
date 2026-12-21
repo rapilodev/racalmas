@@ -112,6 +112,9 @@ msgstr "Die Sendung gehört nicht zu dieser Sendereihe im gewählten Studio."
 msgid "error_location_missing"
 msgstr "Das Studio braucht eine ID (Verwaltung → Studios)."
 
+msgid "error_location_exists"
+msgstr "Die ID „{0}“ verwendet schon das Studio „{1}“. Jedes Studio eines Projekts braucht eine eigene."
+
 msgid "error_field_too_long"
 msgstr "Eingabe zu lang: {0} hat höchstens {1} Zeichen."
 

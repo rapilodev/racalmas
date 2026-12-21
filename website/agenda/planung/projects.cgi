@@ -269,6 +269,14 @@ sub set_studios {
         uac::fail($loc, 'error_studio_in_use', $known{$sid} // $sid, $usage->{$sid}{series} // 0, $usage->{$sid}{events} // 0)
             if in_use($usage->{$sid});
     }
+    # Studios eines Projekts brauchen verschiedene IDs (location)
+    my %removed  = map { $_ => 1 } @remove;
+    my @members  = ((grep { !$removed{$_} } @current), @add);
+    my %location = map { $_->{id} => $_->{location} } @{ studios::get($config) };
+    for my $sid (@add) {
+        my $other = studios::location_conflict($config, $location{$sid}, \@members, $sid) or next;
+        uac::fail($loc, 'error_location_exists', $location{$sid}, $other->{name});
+    }
 
     local $config->{access}->{write} = 1;
     for my $sid (@remove) {

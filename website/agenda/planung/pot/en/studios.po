@@ -101,3 +101,6 @@ msgstr "The stream URL must start with http:// or https://."
 
 msgid "button_unassign"
 msgstr "Remove"
+
+msgid "label_saved_events_moved"
+msgstr "Saved. The new ID also applies to {0} events of the studio."

@@ -75,6 +75,36 @@ sub has_location($) {
     return ($studio->{location} // '') =~ /[^\s,;']/ ? 1 : 0;
 }
 
+# Studio aus der Liste $studio_ids, das die ID (location) $location schon verwendet, ohne $own_id; sonst undef.
+# Innerhalb eines Projekts muss die ID eindeutig sein, sonst zeigt der Kalender beider Studios dieselben Sendungen.
+sub location_conflict($$$;$) {
+    my ($config, $location, $studio_ids, $own_id) = @_;
+    my @ids = grep { !defined $own_id || $_ != $own_id } @$studio_ids;
+    return undef unless @ids;
+    return db::get(db::connect($config), 'select id, name, location from calcms_studios where location=? and id in ('
+        . join(',', ('?') x @ids) . ') order by name limit 1', [ $location, @ids ])->[0];
+}
+
+# ID (location) eines Studios geaendert: seine Sendungen mitziehen, sonst fehlen sie im Kalender. Das sind die Sendungen
+# seiner Sendereihen und, wenn kein anderes Studio die alte ID verwendet, auch die ohne Sendereihe.
+# modified_at bleibt (Abgleich der Uebernahmen). Liefert die Zahl der Sendungen.
+sub move_events($$$$) {
+    my ($config, $studio_id, $old, $new) = @_;
+    local $config->{access}->{write} = 1;
+    return db::put(db::connect($config), q{
+        update calcms_events e
+        set    e.location = ?, e.modified_at = e.modified_at
+        where  e.location = ?
+        and (
+            exists (select 1 from calcms_series_events se where se.event_id = e.id and se.studio_id = ?)
+            or (
+                not exists (select 1 from calcms_series_events se where se.event_id = e.id)
+                and not exists (select 1 from calcms_studios s where s.location = ? and s.id <> ?)
+            )
+        )
+    }, [ $new, $old, $studio_id, $old, $studio_id ]) // 0;
+}
+
 sub getImageById($$) {
     my ($config, $conditions) = @_;
 

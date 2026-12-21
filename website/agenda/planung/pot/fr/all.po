@@ -112,6 +112,9 @@ msgstr "L’émission n’appartient pas à cette série dans le studio choisi."
 msgid "error_location_missing"
 msgstr "Le studio a besoin d’un ID (Administration → Studios)."
 
+msgid "error_location_exists"
+msgstr "Le studio « {1} » utilise déjà l’ID « {0} ». Chaque studio d’un projet a besoin du sien."
+
 msgid "error_field_too_long"
 msgstr "Saisie trop longue : {0} accepte au plus {1} caractères."
 

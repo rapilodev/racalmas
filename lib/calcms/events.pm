@@ -823,7 +823,6 @@ sub get_query($$$) {
             ,e.image_label
             ,e.series_image
             ,e.series_image_label
-            ,e.reference
             ,e.recurrence
             ,e.recurrence_count
             ,e.podcast_url

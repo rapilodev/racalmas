@@ -178,27 +178,6 @@ msgstr "Ajouter"
 msgid "button_remove_member"
 msgstr "Retirer"
 
-msgid "tab_import"
-msgstr "Import/Scan BD"
-
-msgid "label_import"
-msgstr "Nom et titre des émissions à attribuer à cette série"
-
-msgid "label_import_series"
-msgstr "Série"
-
-msgid "label_import_title"
-msgstr "Titre"
-
-msgid "button_import_save"
-msgstr "enregistrer"
-
-msgid "label_import_scan"
-msgstr "Réattribuer les émissions"
-
-msgid "button_import_scan"
-msgstr "Attribuer"
-
 msgid "tab_delete"
 msgstr "Supprimer la série"
 

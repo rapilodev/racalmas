@@ -30,7 +30,8 @@ print uac::init($r, \&check_params, \&main, {context => 'project', post => [ 'sa
 
 # GET  studios.cgi                          Seite (Geruest), Studios kommen per JSON
 # GET  studios.cgi?action=list       Studios des aktuellen Projekts mit Rechten je Studio
-# POST studios.cgi action=save       Studio anlegen (ohne sid) oder aendern (sid)
+# POST studios.cgi action=save       Studio anlegen (ohne sid) oder aendern (sid); eine neue ID (location) gilt auch
+#                                           fuer die Sendungen des Studios (moved_events: Anzahl)
 # POST studios.cgi action=delete     Studio aus dem Projekt entfernen; geloescht wird es erst,
 #                                           wenn es keinem anderen Projekt mehr zugeordnet ist
 #
@@ -121,7 +122,7 @@ sub list_studios {
 # ---------------------------------------------------------------- save
 
 sub check_fields {
-    my ($config, $loc, $entry) = @_;
+    my ($config, $loc, $entry, $project_id) = @_;
     uac::fail($loc, 'error_name_missing') if $entry->{name} eq '';
     uac::fail($loc, 'error_location_missing') unless studios::has_location($entry);
     uac::fail($loc, 'error_too_long', $loc->{label_name}, 32)         if length($entry->{name})     > 32;
@@ -135,6 +136,15 @@ sub check_fields {
     for my $s (@{ studios::get($config, { name => $entry->{name} }) }) {
         uac::fail($loc, 'error_name_exists', $entry->{name})
             if !defined $entry->{id} || $s->{id} != $entry->{id};
+    }
+
+    # ID ist in jedem Projekt eindeutig, zu dem das Studio gehoert
+    my @project_ids = defined $entry->{id}
+        ? map { $_->{project_id} } @{ project::get_studio_assignments($config, { studio_id => $entry->{id} }) }
+        : $project_id;
+    my @studio_ids = map { $_->{studio_id} } map { @{ project::get_studio_assignments($config, { project_id => $_ }) } } @project_ids;
+    if (my $other = studios::location_conflict($config, $entry->{location}, \@studio_ids, $entry->{id})) {
+        uac::fail($loc, 'error_location_exists', $entry->{location}, $other->{name});
     }
 }
 
@@ -152,11 +162,15 @@ sub save_studio {
 
     my $entry = { map { $_ => $p->{$_} // '' } qw(name description location stream image) };
     $entry->{id} = $id if defined $id;
-    check_fields($config, $loc, $entry);
+    check_fields($config, $loc, $entry, $p->{project_id});
 
     local $config->{access}->{write} = 1;
     my $status = 'updated';
+    my $moved  = 0;
     if (defined $id) {
+        # Sendungen vor dem Studio umstellen: bricht es dazwischen ab, holt erneutes Speichern den Rest nach
+        my $old = studios::get($config, { studio_id => $id })->[0]->{location};
+        $moved = studios::move_events($config, $id, $old, $entry->{location}) if $old ne $entry->{location};
         studios::update($config, $entry);
     } else {
         $id = $entry->{id} = studios::insert($config, $entry);
@@ -178,7 +192,7 @@ sub save_studio {
             modified_by       => $request->{user},
         });
     }
-    return { status => $status, id => $id };
+    return { status => $status, id => $id, moved_events => $moved };
 }
 
 # ---------------------------------------------------------------- delete

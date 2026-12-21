@@ -112,6 +112,9 @@ msgstr "El programa no pertenece a esta serie en el estudio elegido."
 msgid "error_location_missing"
 msgstr "El estudio necesita un ID (Administración → Estudios)."
 
+msgid "error_location_exists"
+msgstr "El estudio «{1}» ya usa el ID «{0}». Cada estudio de un proyecto necesita uno propio."
+
 msgid "error_field_too_long"
 msgstr "Entrada demasiado larga: {0} admite como máximo {1} caracteres."
 

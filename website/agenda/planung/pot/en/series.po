@@ -169,27 +169,6 @@ msgstr "remove user"
 msgid "nextDay"
 msgstr "Night"
 
-msgid "tab_import"
-msgstr "Import"
-
-msgid "label_import"
-msgstr "series name and title of all events to be assigned to this series"
-
-msgid "label_import_series"
-msgstr "series"
-
-msgid "label_import_title"
-msgstr "title"
-
-msgid "button_import_save"
-msgstr "save"
-
-msgid "label_import_scan"
-msgstr "Assign all events to this series that match to the series name and title."
-
-msgid "button_import_scan"
-msgstr "scan"
-
 msgid "tab_delete"
 msgstr "Delete"
 

@@ -178,27 +178,6 @@ msgstr "Hinzufügen"
 msgid "button_remove_member"
 msgstr "Entfernen"
 
-msgid "tab_import"
-msgstr "DB Import/Scan"
-
-msgid "label_import"
-msgstr "Name und Titel der Sendungen, die zu der Sendereihe hinzugefügt werden sollen"
-
-msgid "label_import_series"
-msgstr "Sendereihe"
-
-msgid "label_import_title"
-msgstr "Titel"
-
-msgid "button_import_save"
-msgstr "speichern"
-
-msgid "label_import_scan"
-msgstr "Sendungen neu zuordnen"
-
-msgid "button_import_scan"
-msgstr "Zuordnen"
-
 msgid "tab_delete"
 msgstr "Sendereihe löschen"
 

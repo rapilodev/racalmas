@@ -101,3 +101,6 @@ msgstr "La URL del stream debe empezar por http:// o https://."
 
 msgid "button_unassign"
 msgstr "Quitar"
+
+msgid "label_saved_events_moved"
+msgstr "Guardado. El nuevo ID también se aplica a {0} programas del estudio."
