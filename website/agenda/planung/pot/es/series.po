@@ -469,9 +469,6 @@ msgstr "sin fin"
 msgid "label_new_schedule"
 msgstr "nuevo plan de emisión"
 
-msgid "label_missing_start"
-msgstr "Indica un inicio."
-
 msgid "label_past_events"
 msgstr "Programas pasados"
 
@@ -676,6 +673,3 @@ msgstr "Copia la plantilla de una serie, también de otro estudio, en una serie 
 
 msgid "error_import_single_events"
 msgstr "Los programas sueltos no se pueden importar como serie."
-
-msgid "error_series_exists"
-msgstr "Ya existe una serie «{0}» en este estudio. Indica otro nombre o título."

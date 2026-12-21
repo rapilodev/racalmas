@@ -226,9 +226,6 @@ msgstr "no end"
 msgid "label_new_schedule"
 msgstr "new timeslot"
 
-msgid "label_missing_start"
-msgstr "Please enter a start."
-
 msgid "label_schedule_saved"
 msgstr "Timeslot saved"
 
@@ -250,3 +247,8 @@ msgstr "next day"
 msgid "label_not_in_project"
 msgstr "not part of the project"
 
+msgid "exception"
+msgstr "exception"
+
+msgid "period_type_single"
+msgstr "no"

@@ -232,9 +232,6 @@ msgstr "sans fin"
 msgid "label_new_schedule"
 msgstr "nouveau créneau"
 
-msgid "label_missing_start"
-msgstr "Veuillez indiquer un début."
-
 msgid "label_schedule_saved"
 msgstr "Créneau enregistré"
 
@@ -255,4 +252,3 @@ msgstr "jour suivant"
 
 msgid "label_not_in_project"
 msgstr "n’appartient pas au projet"
-

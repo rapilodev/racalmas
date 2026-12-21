@@ -208,9 +208,6 @@ msgstr "sans fin"
 msgid "label_new_schedule"
 msgstr "nouveau plan"
 
-msgid "label_missing_start"
-msgstr "Veuillez indiquer un début."
-
 msgid "nextDay"
 msgstr "jour suivant"
 
@@ -222,4 +219,3 @@ msgstr "Plan supprimé"
 
 msgid "label_remove_schedule"
 msgstr "Ajouter une exception"
-

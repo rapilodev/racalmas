@@ -460,9 +460,6 @@ msgstr "no end"
 msgid "label_new_schedule"
 msgstr "new schedule"
 
-msgid "label_missing_start"
-msgstr "Please enter a start."
-
 msgid "label_past_events"
 msgstr "Past events"
 
@@ -674,5 +671,5 @@ msgstr "Copies the template of a series, also from another studio, into a separa
 msgid "error_import_single_events"
 msgstr "Single events cannot be imported as a series."
 
-msgid "error_series_exists"
-msgstr "A series “{0}” already exists in this studio. Please enter another name or title."
+msgid "label_remove_schedule"
+msgstr "Add exception"

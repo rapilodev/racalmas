@@ -111,6 +111,9 @@ sub delete_series {
     });
 }
 
+# Sendereihe in Meldungen: Name - Titel
+sub series_label { return join ' - ', grep { ($_ // '') ne '' } @{ $_[0] }{qw(series_name title)} }
+
 sub save_series {
     my ($config, $request) = @_;
 
@@ -119,10 +122,10 @@ sub save_series {
 
     ParamError->throw(error => "save_series: missing $_")
         for uac::missing($params, 'project_id', 'studio_id');
-    ParamError->throw(error => "please set at least series name!")
+    uac::raise('ParamError', 'error_series_name_missing')
         if ($params->{title} // '') eq '' && ($params->{series_name} // '') eq '';
     # eine Sendung dauert höchstens 24 Stunden (wie die Sendepläne, save_schedule)
-    ParamError->throw(error => 'default duration must be between 1 and 1440 minutes')
+    uac::raise('ParamError', 'error_duration_range', 1, 1440)
         if ($params->{default_duration} // '') ne '' && ($params->{default_duration} < 1 || $params->{default_duration} > 1440);
 
     # fill series entry
@@ -132,12 +135,11 @@ sub save_series {
 
     # Vorgaenger: eine andere Sendereihe desselben Projekts und Studios
     if ($entry->{predecessor_id}) {
-        ParamError->throw(error => sprintf("Predecessor %s must be different from series id %s.",
-            $entry->{predecessor_id}, $entry->{series_id})) if $entry->{predecessor_id} eq $entry->{series_id};
+        uac::raise('ParamError', 'error_predecessor_self') if $entry->{predecessor_id} eq $entry->{series_id};
         # ein bereits gespeicherter Vorgaenger (evtl. aus anderem Studio) bleibt erlaubt
         my ($stored) = $entry->{series_id}
             ? @{ series::get($config, { uac::set($entry, 'project_id', 'studio_id', 'series_id') }) } : ();
-        ExistError->throw(error => "predecessor $entry->{predecessor_id} not found in this studio")
+        uac::raise('ExistError', 'error_predecessor_not_found')
             unless ($stored && ($stored->{predecessor_id} // '') eq $entry->{predecessor_id})
                 || @{ series::get($config, { project_id => $entry->{project_id}, studio_id => $entry->{studio_id},
                                              series_id => $entry->{predecessor_id} }) };
@@ -168,7 +170,7 @@ sub save_series {
         uac::require_permission($request, 'create_series');
         AssignError->throw(error => 'series is already assigned to project!')
             if project::is_series_assigned($config, $entry) == 1;
-        InsertError->throw(error => 'insert, entry already exists')
+        uac::raise('InsertError', 'error_series_exists', series_label($entry))
             if scalar(@$series_ids) > 0;
 
         local $config->{access}->{write} = 1;
@@ -191,15 +193,11 @@ sub save_series {
         ParamError->throw(error => 'update. missing parameter series_id')
             unless (defined $params->{series_id})
             && ($params->{series_id} ne '');
-        AssignError->throw(error => 'series is not assigned to project!')
+        uac::raise('AssignError', 'error_series_unassigned')
             unless project::is_series_assigned($config, $entry) == 1;
 
-        UpdateError->throw(error =>
-            qq{update due to series already exists multiple times with name "$entry->{series_name}" and title "$entry->{title}"}
-        ) if scalar(@$series_ids) > 1;
-        PermissionError->throw(error =>
-            'update due to series id does not match to existing entry'
-        ) if (scalar(@$series_ids) == 1)
+        uac::raise('UpdateError', 'error_series_exists', series_label($entry)) if scalar(@$series_ids) > 1;
+        uac::raise('UserError', 'error_series_exists', series_label($entry)) if (scalar(@$series_ids) == 1)
             && ($series_ids->[0]->{series_id} ne $params->{series_id});
 
         my ($stored) = @{ series::get($config, { uac::set($entry, 'project_id', 'studio_id', 'series_id') }) };
@@ -266,12 +264,12 @@ sub assign_event {
     # is event in studio
     my $studio = studios::get($config, {uac::set($entry,'project_id','studio_id')})->[0]
         or ExistError->throw(error => 'unknown studio');
-    AssignError->throw(error => 'event location does not match studio')
+    uac::raise('AssignError', 'error_event_other_studio')
         unless ($event->{location}//'') eq ($studio->{location}//'');
     my $elsewhere = db::get(db::connect($config),
         'select 1 from calcms_series_events where event_id=? and (project_id<>? or studio_id<>?)',
         [$entry->{event_id}, $entry->{project_id}, $entry->{studio_id}]);
-    AssignError->throw(error => 'event is assigned to another studio') if @$elsewhere;
+    uac::raise('AssignError', 'error_event_other_studio') if @$elsewhere;
 
     #is series assigned to studio
     my $result = series_events::check_permission(
@@ -405,9 +403,9 @@ sub reassign_event {
 
     my $old_series_id = $params->{series_id};
     my $new_series_id = $params->{new_series_id};
-    ParamError->throw(error => 'new series is the same as the old one') if $old_series_id == $new_series_id;
+    uac::raise('ParamError', 'error_same_series') if $old_series_id == $new_series_id;
     # erst pruefen, dass die Sendung in der alten Reihe ist, sonst haengt sie danach an zwei Reihen
-    ExistError->throw(error => "event $params->{event_id} is not assigned to series $old_series_id")
+    uac::raise('ExistError', 'error_event_not_found')
         unless defined series::get_event($config, { uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id') });
 
     {
@@ -489,7 +487,7 @@ sub show_series {
         ParamError->throw(error => "missing $param")
             unless defined $params->{$param};
     }
-    AssignError->throw(error => 'series is not assigned to project!')
+    uac::raise('AssignError', 'error_series_unassigned')
         unless project::is_series_assigned($config, $params) == 1;
 
     #this will be updated later (especially allow_update_events)
@@ -596,7 +594,7 @@ sub set_rebuild_episodes {
             unless defined $params->{$param};
     }
 
-    AssignError->throw(error => 'series is not assigned to project!')
+    uac::raise('AssignError', 'error_series_unassigned')
         unless project::is_series_assigned($config, $params) == 1;
 
     #this will be updated later (especially allow_update_events)
@@ -634,7 +632,7 @@ sub preview_rebuild_episodes {
             unless defined $params->{$param};
     }
 
-    AssignError->throw(error => 'series is not assigned to project!')
+    uac::raise('AssignError', 'error_series_unassigned')
         unless project::is_series_assigned($config, $params) == 1;
 
     #this will be updated later (especially allow_update_events)
@@ -722,7 +720,7 @@ sub create_takeover_series {
     ParamError->throw(error => 'missing series_name') unless ($entry->{series_name} // '') ne '';
     $entry->{modified_by} = $request->{user};
 
-    uac::fail($loc, 'error_series_exists', join(' - ', grep { ($_ // '') ne '' } @{$entry}{qw(series_name title)}))
+    uac::raise('InsertError', 'error_series_exists', series_label($entry))
         if @{ series::get($config, { uac::set($entry, 'project_id', 'studio_id', 'series_name', 'title') }) };
 
     local $config->{access}->{write} = 1;

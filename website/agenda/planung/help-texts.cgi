@@ -171,7 +171,7 @@ sub checked_column {
     my ($config, $request) = @_;
     my $table  = checked_table($request);
     my $column = $request->{params}->{checked}->{column} // '';
-    UserError->throw(error => get_loc($config, $request)->{error_field_unknown} // 'unknown field')
+    uac::fail(get_loc($config, $request), 'error_field_unknown')
         unless $FIELD{"$table.$column"};
     return $column;
 }
@@ -231,7 +231,7 @@ sub save_text {
     return delete_text($config, $request) if $text eq '';
 
     my $loc = get_loc($config, $request);
-    UserError->throw(error => ($loc->{error_too_long} // 'text too long, max {0} characters') =~ s/\{0\}/$MAX_LENGTH/r)
+    uac::fail($loc, 'error_too_long', $MAX_LENGTH)
         if length($text) > $MAX_LENGTH;
 
     local $config->{access}->{write} = 1;

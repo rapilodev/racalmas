@@ -93,3 +93,6 @@ msgstr "Vista como"
 
 msgid "impersonation_end"
 msgstr "Volver a mi cuenta"
+
+msgid "nav_context"
+msgstr "Elegir proyecto y estudio"

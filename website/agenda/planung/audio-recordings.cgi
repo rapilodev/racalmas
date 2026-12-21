@@ -83,16 +83,16 @@ sub upload_recording {
         unless series::can_user_upload_audio($request, { uac::set($params, 'project_id', 'studio_id', 'series_id') });
 
     local $config->{access}->{write} = 1;
-    ParamError->throw(error => 'Could not get file handle') unless defined $fh;
+    uac::raise('ParamError', 'error_upload_failed') unless defined $fh;
     print STDERR "start upload\n";
 
     my ($event, $start, $end) = get_event($config, $request);
     my $now      = time();
     if ($now > $end) {
-        AppError->throw("upload is expired due to the show is over");
+        uac::raise('AppError', 'error_upload_over');
     }
     my $days = 24 * 60 * 60;
-    AppError->throw("show is more than a week ahead") if ($now + 7 * $days) < $start;
+    uac::raise('AppError', 'error_upload_early') if ($now + 7 * $days) < $start;
 
     events::set_upload_status($config, {
         event_id => $params->{event_id},
@@ -121,9 +121,7 @@ sub upload_recording {
             event_id => $params->{event_id},
             upload_status => 'upload failed'
         });
-        AppError->throw(error => "audio file size is limited to "
-                . int(70000000 / 1000000) . " MB!"
-                . "Please make it smaller and try again!")
+        uac::raise('AppError', 'error_upload_too_large', $config->{permissions}->{audio_upload_limit})
             if $params->{error} =~ /limit/;
     }
     return uac::json{status=>"uploaded"};
@@ -171,8 +169,7 @@ sub delete_recording {
         path       => $params->{path}
     });
 
-    ParamError->throw(
-        error => "could not find audio file $params->{path} in database")
+    uac::raise('ParamError', 'error_recording_not_found')
         unless defined $audioRecordings && scalar @$audioRecordings > 0;
 
     my $targetDir = $config->{locations}->{local_audio_recordings_dir};
@@ -209,7 +206,7 @@ sub get_event {
         series_id  => $params->{series_id},
         event_id   => $params->{event_id}
     });
-    AppError->throw(error => "event not found") unless defined $event;
+    uac::raise('AppError', 'error_event_not_found') unless defined $event;
     my $timeZone = $config->{date}->{time_zone};
     my $start    = time::datetime_to_epoch($event->{start}, $timeZone);
     my $end      = time::datetime_to_epoch($event->{end}, $timeZone);
@@ -326,12 +323,12 @@ sub upload_file {
 
     my $start = time();
     open my $out, '>', $tempFile
-        or AppError->throw("error" => "Could not save upload $! $tempFile");
+        or do { warn "could not save upload $tempFile: $!"; uac::raise('AppError', 'error_upload_failed') };
     binmode $out;
     my $buffer='';
     print $out $buffer while read($fh, $buffer, 4096);
     close $out
-        or AppError->throw("error" => "Could not save upload $! $tempFile");
+        or do { warn "could not save upload $tempFile: $!"; uac::raise('AppError', 'error_upload_failed') };
 
     my $size = (stat($tempFile))[7];
     return {

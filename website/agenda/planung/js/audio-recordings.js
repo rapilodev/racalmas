@@ -22,10 +22,10 @@ function changeFile(fileInput){
     $('#uploadSize').html(size + " MB");
     if (size < 1){
         $('#uploadButton').hide();
-        showError("File is too small!");
+        showError(tr('error_file_too_small', 1));
     } else if (size > 700){
         $('#uploadButton').hide();
-        showError("File is too big!");
+        showError(tr('error_file_too_large', 700));
     }else{
         $('#uploadButton').show();
         $('#uploadButton').focus();
@@ -96,7 +96,7 @@ function uploadFile(uploadButton){
                         $('#progress_done').css("width", perc + "%")
                         $('#progress_todo').css("width", (100-perc)+ "%")
                         $('#progress_done').html(loaded + " MB");
-                        $('#progress_todo').html(remaining+" left");
+                        $('#progress_todo').html(tr('label_time_left', remaining));
                         document.title = perc + "%" + $('#title').text();
 
                         let content = total + " MB<br>";
@@ -109,7 +109,7 @@ function uploadFile(uploadButton){
         }
     }).fail(
         function(jqXHR, textStatus, errorThrown) {
-            showError("error: " + errorThrown);
+            showError(jqXHR.responseJSON?.error || tr('label_error'));     // Meldung des Servers (uac::error_handler, Status 512)
             hideProgress();
             hideInfo();
             $('#uploadButton').show();
@@ -120,9 +120,9 @@ function uploadFile(uploadButton){
             hideError();
             $('#uploadButton').show();
             if (data.error) {
-                showError("error: " + data.error);
+                showError(data.error);
             } else {
-                showInfoAndReload("upload finished");
+                showInfoAndReload(tr('label_upload_finished'));
         }
         }
     );

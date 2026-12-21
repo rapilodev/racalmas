@@ -208,9 +208,6 @@ msgstr "no end"
 msgid "label_new_schedule"
 msgstr "new schedule"
 
-msgid "label_missing_start"
-msgstr "Please enter a start."
-
 msgid "nextDay"
 msgstr "next day"
 
@@ -222,4 +219,3 @@ msgstr "Schedule deleted"
 
 msgid "label_remove_schedule"
 msgstr "Add exception"
-

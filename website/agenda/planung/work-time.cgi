@@ -55,7 +55,7 @@ sub save_schedule {
     my $params = $request->{params}->{checked};
     uac::require_permission($request, 'update_schedule');
 
-    ParamError->throw(error => 'missing start') unless $params->{start};
+    uac::raise('ParamError', 'error_start_missing') unless $params->{start};
     ParamError->throw(error => 'no period type selected') unless $params->{period_type};
 
     my $entry = {
@@ -70,21 +70,21 @@ sub save_schedule {
         month       => $params->{month} || 1,
     };
 
-    ParamError->throw(error => 'duration must be between 1 and 1440 minutes')
+    uac::raise('ParamError', 'error_duration_range', 1, 1440)
         unless ($entry->{duration} // 0) >= 1 && $entry->{duration} <= 1440;
 
     if ($entry->{period_type} ne 'single') {
         $entry->{end} = $params->{end} if $params->{end};
-        ParamError->throw(error => 'start date should be before end date')
+        uac::raise('ParamError', 'error_end_before_start')
             if $entry->{end} && $entry->{end} le time::date_part($entry->{start});
     }
     if ($entry->{period_type} eq 'days') {
-        ParamError->throw(error => 'missing frequency') unless $params->{frequency};
+        uac::raise('ParamError', 'error_frequency_missing') unless $params->{frequency};
         $entry->{frequency} = $params->{frequency};
     }
     if ($entry->{period_type} eq 'week_of_month') {
         for my $attr ('weekday', 'week_of_month') {
-            ParamError->throw(error => "missing $attr") unless $params->{$attr};
+            uac::raise('ParamError', 'error_weekday_missing') unless $params->{$attr};
             $entry->{$attr} = $params->{$attr};
         }
     }
@@ -94,7 +94,7 @@ sub save_schedule {
     if ($params->{schedule_id}) {
         my $existing = work_schedule::get($config, {
             uac::set($params, 'project_id', 'studio_id', 'schedule_id') });
-        ExistError->throw(error => 'schedule not found') unless @$existing;
+        uac::raise('ExistError', 'error_schedule_not_found') unless @$existing;
         $entry->{schedule_id} = $params->{schedule_id};
         work_schedule::update($config, $entry);
         $status = 'schedule saved';
@@ -120,7 +120,7 @@ sub delete_schedule {
 
     my $entry = { uac::set($params, 'project_id', 'studio_id', 'schedule_id') };
     my $existing = work_schedule::get($config, $entry);
-    ExistError->throw(error => 'schedule not found') unless @$existing;
+    uac::raise('ExistError', 'error_schedule_not_found') unless @$existing;
 
     local $config->{access}->{write} = 1;
     work_schedule::delete($config, $entry);

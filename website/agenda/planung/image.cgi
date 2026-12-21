@@ -236,7 +236,7 @@ sub image_usage {
 sub delete_image {
     my ($config, $request, $user) = @_;
     my $old = get_image_row($config, $request->{params}{checked}{filename}, $request->{params}{checked}{project_id});
-    PermissionError->throw(error => 'Missing permission to delete image')
+    uac::raise('PermissionError', 'error_permission')
         unless image_permissions($config, $request, $old, {})->{delete_image};
     images::delete($config, { map { $_ => $old->{$_} } qw(project_id studio_id filename) });
     return uac::json({ result => 'deleted' });

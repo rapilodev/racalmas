@@ -44,7 +44,7 @@ sub check_request {
     my ($config, $request) = @_;
     my $params = $request->{params}->{checked};
     ParamError->throw(error => "missing $_") for uac::missing($params, 'project_id', 'studio_id', 'series_id');
-    AssignError->throw(error => 'series is not assigned to project!')
+    uac::raise('AssignError', 'error_series_unassigned')
         unless project::is_series_assigned($config, $params) == 1;
 }
 
@@ -115,7 +115,7 @@ sub show_members {
     check_request($config, $request);
 
     my $serie = series::get($config, { uac::set($params, 'project_id', 'studio_id', 'series_id') })->[0]
-        // AssignError->throw(error => 'series not assigned to studio');
+        // uac::raise('AssignError', 'error_series_unassigned');
     $params->{$_} = $serie->{$_} for qw(series_name title has_single_events);
 
     my $members = series::get_users($config, { uac::set($params, 'project_id', 'studio_id', 'series_id') });

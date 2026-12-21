@@ -93,3 +93,6 @@ msgstr "Viewing as"
 
 msgid "impersonation_end"
 msgstr "Back to my account"
+
+msgid "nav_context"
+msgstr "Select project and studio"

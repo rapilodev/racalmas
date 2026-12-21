@@ -75,3 +75,18 @@ msgstr "Solo la redacción de la serie y la programación pueden subir audio."
 
 msgid "button_show_event"
 msgstr "Volver al programa"
+
+msgid "error_file_too_small"
+msgstr "El archivo es demasiado pequeño (mínimo {0} MB)."
+
+msgid "error_file_too_large"
+msgstr "El archivo es demasiado grande (máximo {0} MB)."
+
+msgid "label_upload_finished"
+msgstr "Subida completada"
+
+msgid "label_time_left"
+msgstr "quedan {0}"
+
+msgid "name"
+msgstr "Archivo"

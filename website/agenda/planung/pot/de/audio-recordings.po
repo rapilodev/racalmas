@@ -75,3 +75,18 @@ msgstr "Audio hochladen dürfen nur die Redaktion der Sendereihe und die Program
 
 msgid "button_show_event"
 msgstr "Zur Sendung"
+
+msgid "error_file_too_small"
+msgstr "Die Datei ist zu klein (mindestens {0} MB)."
+
+msgid "error_file_too_large"
+msgstr "Die Datei ist zu groß (höchstens {0} MB)."
+
+msgid "label_upload_finished"
+msgstr "Hochladen abgeschlossen"
+
+msgid "label_time_left"
+msgstr "noch {0}"
+
+msgid "name"
+msgstr "Datei"

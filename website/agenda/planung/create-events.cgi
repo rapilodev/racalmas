@@ -128,7 +128,7 @@ sub create_events {
 
     # nur Termine, die tatsaechlich offen sind; Auswahl ueber "dates"
     my %wanted = map { $_ => 1 } grep { length } split /,/, $params->{dates} // '';
-    ParamError->throw(error => 'no dates selected') unless %wanted;
+    uac::raise('ParamError', 'error_no_dates_selected') unless %wanted;
     my @dates = grep { $wanted{ $_->{key} } } @{ get_dates($config, $request) };
 
     my ($created, @failed) = (0);
@@ -137,8 +137,7 @@ sub create_events {
             create_event($config, $request, { %$date, uac::set($params, 'project_id', 'studio_id') });
             $created++;
         } catch {
-            my $error = blessed($_) && $_->can('error') ? $_->error : "$_";
-            $error =~ s/\s+at \S+ line \d+.*//s;
+            my $error = uac::user_message($config, $request->{user}, $_);
             push @failed, { start => $date->{start}, series_name => $date->{series_name}, error => $error };
         };
     }

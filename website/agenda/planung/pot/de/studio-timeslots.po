@@ -232,9 +232,6 @@ msgstr "ohne Ende"
 msgid "label_new_schedule"
 msgstr "neue Studiozeit"
 
-msgid "label_missing_start"
-msgstr "Bitte einen Beginn angeben."
-
 msgid "label_schedule_saved"
 msgstr "Studiozeit gespeichert"
 
@@ -255,4 +252,3 @@ msgstr "nächster Tag"
 
 msgid "label_not_in_project"
 msgstr "gehört nicht zum Projekt"
-

@@ -112,19 +112,20 @@ sub compare {
     };
 
     my $events = event_history::get($config, $options);
-    return unless @$events == 1;
+    uac::raise('ExistError', 'error_event_not_found') unless @$events == 1;
     my $v1 = $events->[0];
 
     $options->{change_id} = $params->{v2};
     $events = event_history::get($config, $options);
-    return unless @$events == 1;
+    uac::raise('ExistError', 'error_event_not_found') unless @$events == 1;
     my $v2 = $events->[0];
 
     my $t1 = eventToText($v1);
     my $t2 = eventToText($v2);
 
     if ( $t1 eq $t2 ) {
-        return "no changes\n";
+        my $loc = localization::for_request($config, $request, 'event-history.po');
+        return '<div class="panel">' . localization::text($loc, 'label_no_differences') . '</div>';
     }
 
     my ($fh1,$f1) = tempfile();

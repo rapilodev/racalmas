@@ -114,9 +114,34 @@ function updateScheduleSummary(f) {
         + escapeHtml(parts.filter(Boolean).join(' · ') || tr('label_new_schedule'));
 }
 
+/* Prüfung vor dem Speichern: Pflichtfelder und Grenzen der sichtbaren Felder, Meldung unter dem Feld in der Sprache der
+   Oberfläche. Nicht checkForm: Das Datumsfeld selbst ist versteckt und sein Anzeigefeld schreibgeschützt, beides
+   nimmt der Browser von der Prüfung aus. */
+function checkScheduleForm(form) {
+    form.querySelectorAll('.field-error').forEach(el => el.remove());
+    form.querySelectorAll('[aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
+    let first = null;
+    for (const el of form.elements) {
+        const cell = el.closest('.cell');
+        if (!el.name || !cell || cell.hidden) continue;
+        const missing = (el.required || el.name === 'start') && !el.value.trim();
+        if (!missing && el.validity.valid) continue;
+        const label = cell.querySelector('label')?.textContent.trim() ?? '';
+        // sichtbares Feld: Anzeigefeld des Pickers statt des versteckten Originals
+        const field = el._flatpickr?.altInput ?? el[PICKER_LAZY]?.stub ?? el;
+        const box = Object.assign(document.createElement('div'), {
+            className: 'field-error', textContent: missing ? uiText('field_required', label) : _validityText(el) });
+        box.setAttribute('role', 'alert');
+        cell.append(box);
+        field.setAttribute('aria-invalid', 'true');
+        first ??= field;
+    }
+    first?.focus();
+    return !first;
+}
+
 async function saveScheduleForm(form, options, params = {}) {
-    if (!form.elements.start.value) return showError(tr('label_missing_start'));
-    if (!form.reportValidity()) return;
+    if (!checkScheduleForm(form)) return;
     const formData = new FormData(form);
     formData.append("action", "save_schedule");
     Object.entries(params).forEach(([name, value]) => formData.append(name, value));
@@ -161,6 +186,7 @@ function initScheduleSelection() {
 function initScheduleForm(f, options = {}) {
     if (f.dataset.scheduleInit) return;
     f.dataset.scheduleInit = '1';
+    f.noValidate = true;               // Meldungen in der Sprache der Oberfläche: checkScheduleForm
     f.querySelectorAll('select[data-value]').forEach(select => {
         const value = select.dataset.value;
         if (value !== '' && [...select.options].some(o => o.value === value)) select.value = value;
@@ -177,6 +203,7 @@ function initScheduleForm(f, options = {}) {
         initScheduleSelection();
     }
     const changed = () => {
+        f.querySelectorAll('.field-error').forEach(el => el.remove());
         if (saveButton) f.classList.add('dirty');
         updateScheduleFields(f);
         if (saveButton) { saveButton.disabled = false; options.onDirty?.(key, true); }

@@ -206,7 +206,7 @@ sub send_mail {
         event_id   => $p->{event_id},
         draft      => 0,
     });
-    ExistError->throw(error => localization::text($loc, 'error_event_not_found')) unless $events && @$events == 1;
+    uac::fail($loc, 'error_event_not_found') unless $events && @$events == 1;
     my $event = $events->[0];
 
     # Empfaenger: Mitglieder der Sendereihe und Nutzer dieses Studios, jeweils mit E-Mail-Adresse
@@ -215,8 +215,8 @@ sub send_mail {
     my @ids = grep { /^\d+$/ } split /,/, ($p->{user_ids} // '');
     my %seen;
     my @to = map { $member{$_} } grep { !$seen{$_}++ } @ids;
-    UserError->throw(error => localization::text($loc, 'error_recipient')) unless @to;
-    UserError->throw(error => localization::text($loc, 'error_recipient_invalid')) if grep { !defined } @to;
+    uac::fail($loc, 'error_recipient') unless @to;
+    uac::fail($loc, 'error_recipient_invalid') if grep { !defined } @to;
 
     # ohne eigenen Text: Vorschlag (Senden direkt aus der Liste)
     my $proposal = proposal($config, $request, $loc, $event, $members);
@@ -225,11 +225,11 @@ sub send_mail {
     $subject =~ s/^\s+|\s+$//g;
     my $content = ($p->{content} // '') =~ /\S/ ? $p->{content} : $proposal->{content};
     $content =~ s/\r\n?/\n/g;
-    UserError->throw(error => localization::text($loc, 'error_subject')) if $subject eq '' || length($subject) > $MAX_SUBJECT;
-    UserError->throw(error => localization::text($loc, 'error_content')) if $content !~ /\S/ || length($content) > $MAX_CONTENT;
+    uac::fail($loc, 'error_subject') if $subject eq '' || length($subject) > $MAX_SUBJECT;
+    uac::fail($loc, 'error_content') if $content !~ /\S/ || length($content) > $MAX_CONTENT;
 
     my $sender = $config->{locations}->{event_sender_email}
-        or UserError->throw(error => localization::text($loc, 'error_no_sender'));
+        or uac::fail($loc, 'error_no_sender');
     my @cc = ($sender);
     if ($p->{copy_me}) {
         my $me = uac::get_user($config, $request->{user});

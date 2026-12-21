@@ -274,7 +274,7 @@ sub check_permission($$) {
     for my $permission (split /\,/, $options->{permission}) {
         $found = 1 if (defined $permissions->{$permission}) && ($permissions->{$permission}) eq '1';
     }
-    PermissionError->throw(error => 'missing permission to ' . $options->{permission}) if $found == 0;
+    uac::raise('PermissionError', 'error_missing_permission', split /,/, $options->{permission}) if $found == 0;
     delete $options->{permission};
 
     #convert check list to hash
@@ -314,32 +314,30 @@ sub check_permission($$) {
 
     #check all items from checklist
     if ((defined $check->{user}) && (uac::is_user_assigned_to_studio($request, $options) == 0)) {
-        AssignError->throw(error =>
-            "User '$request->{user}' is not assigned to studio $studio_name($options->{studio_id})");
+        uac::raise('AssignError', 'error_user_not_in_studio', $studio_name);
         }
 
     if ((defined $check->{studio}) && (project::is_series_assigned($config, $options) == 0)) {
-        AssignError->throw(error =>
-            "Series '$series_name'($options->{series_id}) is not assigned to studio '$studio_name'($options->{studio_id})");
+        uac::raise('AssignError', 'error_series_not_in_studio', $series_name, $studio_name);
     }
 
     # check series and can user update events
     if ((defined $check->{series}) && (series::can_user_update_events($request, $options) == 0)) {
         PermissionError->throw(error => "unknown series") unless defined $series;
-        PermissionError->throw(error => "User $request->{user} cannot update events for series '$series_name'($options->{series_id})");
+        uac::raise('PermissionError', 'error_series_update_not_allowed', $series_name);
     }
 
     # check series and can user create events
     if ((defined $check->{create_events}) && (series::can_user_create_events($request, $options) == 0)) {
         PermissionError->throw(error => "unknown series") unless defined $series;
-        PermissionError->throw(error => "User $request->{user} cannot create events for series '$series_name'($options->{series_id})");
+        uac::raise('PermissionError', 'error_series_create_not_allowed', $series_name);
     }
 
     if (($draft == 0)
         && (defined $check->{studio_timeslots})
         && (studio_timeslot_dates::can_studio_edit_events($config, $options) == 0)
     ) {
-        PermissionError->throw(error => "requested time is not assigned to studio '$studio_name'($options->{studio_id})");
+        uac::raise('PermissionError', 'error_outside_timeslots', $studio_name);
     }
 
     #check if event is assigned to user,project,studio,series,location
@@ -355,9 +353,7 @@ sub check_permission($$) {
           ($permissions->{update_event_after_week} // 0) ? 9999999
         : ($permissions->{update_event_after_day}  // 0) ? 7
         : 1;
-        PermissionError->throw(
-            error => "show is over for more than $max_age days"
-        ) if (series::is_event_older_than_days(
+        uac::raise('PermissionError', 'error_event_too_old', $max_age) if (series::is_event_older_than_days(
             $config,
             {
                 project_id => $options->{project_id},
@@ -376,7 +372,7 @@ sub check_permission($$) {
 
         #TODO: check "is_event_scheduled" if start_at could be moved to start_date
         $options->{start_at} = $options->{start_date};
-        PermissionError->throw(error =>  "No event scheduled for series '$series_name'($options->{series_id})")
+        uac::raise('PermissionError', 'error_no_schedule_date', $series_name)
           if series_dates::is_event_scheduled($request, $options) == 0;
     }
 

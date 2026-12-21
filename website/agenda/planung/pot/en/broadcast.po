@@ -221,3 +221,9 @@ msgstr "Comments"
 
 msgid "label_next_episode"
 msgstr "next free episode"
+
+msgid "button_upload_audio"
+msgstr "Upload audio"
+
+msgid "label_events"
+msgstr "events"

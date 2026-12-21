@@ -306,7 +306,7 @@ function createEvent(selector, action) {
     params.append('action', action);
     modifyEvent(params, function(doc) {
         if (doc.status != 'created') {
-            showError(doc.error ?? 'could not create');
+            showError(doc.error ?? tr('label_error'));
             return 1;
         }
         showInfo(loc.label_event_created);

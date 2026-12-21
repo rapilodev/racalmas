@@ -54,7 +54,7 @@ sub missing_permissions($$$$) {
 sub assert_permissions($$$$) {
     my ($config, $user, $target, $source) = @_;
     my @missing = missing_permissions($config, $user, $target, $source);
-    PermissionError->throw(error => 'takeover needs permissions: ' . join(', ', @missing)) if @missing;
+    uac::raise('PermissionError', 'error_missing_permission', @missing) if @missing;
     return 1;
 }
 
@@ -401,7 +401,7 @@ sub apply($$$) {
             save($config, $entry);
             1;
         } or do {
-            my $error = ref $@ && $@->can('error') ? $@->error : "$@";
+            my $error = uac::user_message($config, $request->{user}, $@);
             $error =~ s/\s+at \S+ line \d+.*//s;
             chomp $error;
             push @{ $result{failed} }, { start => $item->{start}, error => $error };

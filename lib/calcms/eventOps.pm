@@ -67,7 +67,7 @@ sub setAttributesFromSchedule ($$$){
     );
 
     if (@$schedules != 1) {
-        ExistError->throw(error=>"schedule not found");
+        uac::raise('ExistError', 'error_no_schedule_date', $event->{series_name} // '');
     }
 
     my $schedule = $schedules->[0];

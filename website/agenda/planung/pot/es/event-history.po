@@ -39,3 +39,9 @@ msgstr "Diferencias"
 
 msgid "button_show_diff"
 msgstr "Mostrar diferencias"
+
+msgid "error_select_two"
+msgstr "Marca exactamente dos versiones para compararlas."
+
+msgid "label_no_differences"
+msgstr "Las dos versiones tienen el mismo texto."

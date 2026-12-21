@@ -469,9 +469,6 @@ msgstr "sans fin"
 msgid "label_new_schedule"
 msgstr "nouveau plan de diffusion"
 
-msgid "label_missing_start"
-msgstr "Veuillez indiquer un début."
-
 msgid "label_past_events"
 msgstr "Émissions passées"
 
@@ -676,6 +673,3 @@ msgstr "Copie le modèle d’une série, même d’un autre studio, dans une sé
 
 msgid "error_import_single_events"
 msgstr "Les émissions individuelles ne peuvent pas être importées comme série."
-
-msgid "error_series_exists"
-msgstr "Une série « {0} » existe déjà dans ce studio. Veuillez indiquer un autre nom ou titre."

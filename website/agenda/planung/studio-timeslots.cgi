@@ -75,7 +75,7 @@ sub old_schedule {
     my $params = $request->{params}->{checked};
     return studio_timeslot_schedule::get($config,
         { project_id => $params->{project_id}, schedule_id => $params->{schedule_id} })->[0]
-        // ExistError->throw(error => 'schedule not found');
+        // uac::raise('ExistError', 'error_schedule_not_found');
 }
 
 # Plan anlegen oder ändern, Termine neu berechnen
@@ -85,10 +85,13 @@ sub save_schedule {
     uac::require_permission($request, 'update_studio_timeslot_schedule');
 
     ParamError->throw(error => "missing $_")
-        for uac::missing($params, 'project_id', 'studio_id', 'sid', 'start', 'end_time', 'period_type', 'end');
-    ParamError->throw(error => 'missing frequency')
+        for uac::missing($params, 'project_id', 'studio_id', 'sid', 'period_type');
+    for my $field ('start', 'end_time', 'end') {
+        uac::raise('ParamError', "error_${field}_missing") unless defined $params->{$field};
+    }
+    uac::raise('ParamError', 'error_frequency_missing')
         if $params->{period_type} eq 'days' && !($params->{frequency} // 0);
-    ParamError->throw(error => 'missing weekday or week of month')
+    uac::raise('ParamError', 'error_weekday_missing')
         if $params->{period_type} eq 'week_of_month' && (!$params->{weekday} || !$params->{week_of_month});
 
     assert_studio($config, $request, $params->{sid});
@@ -99,7 +102,7 @@ sub save_schedule {
     my $slot = { start => $params->{start}, end => time::date_part($params->{start}) . " $params->{end_time}:00" };
     $slot->{end} = time::add_days_to_date(time::date_part($params->{start}), 1) . " $params->{end_time}:00"
         if $slot->{end} le $slot->{start};
-    ParamError->throw(error => 'start date should be before end date')
+    uac::raise('ParamError', 'error_end_before_start')
         if $params->{end} lt time::date_part($slot->{end});
 
     my $entry = {

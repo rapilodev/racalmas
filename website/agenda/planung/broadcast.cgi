@@ -95,7 +95,7 @@ sub show_event {
         { uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id') }
     );
     unless (defined $event) {
-        EventExistError->throw(error => "event not found");
+        uac::raise('ExistError', 'error_event_not_found');
     }
 
     my $max_age =
@@ -336,9 +336,9 @@ sub get_json {
     }
     my $event = series::get_event($config, {%$src});
     unless (defined $event) {
-        ParamError->throw(error => "event not found");
+        uac::raise('ExistError', 'error_event_not_found');
     }
-    ParamError->throw(error => "draft of another studio") if $foreign && $event->{draft};
+    uac::raise('ParamError', 'error_draft_foreign') if $foreign && $event->{draft};
 
     $event->{rerun} = 1 if ($event->{rerun} // '') =~ /[a-z]/;
     $event->{series_id} = $src->{series_id};
@@ -544,7 +544,7 @@ sub save_event {
         }
     );
     unless (defined $event) {
-        ExistError->throw(error => "event not found");
+        uac::raise('ExistError', 'error_event_not_found');
     }
 
     # set series image

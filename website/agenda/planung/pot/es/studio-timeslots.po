@@ -232,9 +232,6 @@ msgstr "sin fin"
 msgid "label_new_schedule"
 msgstr "nueva franja"
 
-msgid "label_missing_start"
-msgstr "Indica un inicio."
-
 msgid "label_schedule_saved"
 msgstr "Franja guardada"
 
@@ -255,4 +252,3 @@ msgstr "día siguiente"
 
 msgid "label_not_in_project"
 msgstr "no pertenece al proyecto"
-

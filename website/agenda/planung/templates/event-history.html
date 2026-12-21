@@ -44,7 +44,7 @@
         });
 
         if(ids.length!=2){
-            showError("Please select two versions to compare")
+            showError('<TMPL_VAR .loc.error_select_two escape=js>');
             return;
         }
         console.log(ids)
@@ -85,7 +85,7 @@
 <table id="event_history" class="tablesorter">
     <thead>
     <tr>
-        <th class="status" title="<TMPL_VAR .loc.label_diff"><sprite-icon name="diff"></sprite-icon></th>
+        <th class="status" title="<TMPL_VAR .loc.label_diff>"><sprite-icon name="diff"></sprite-icon></th>
         <th><TMPL_VAR .loc.label_event></th>
         <th><TMPL_VAR .loc.label_start></th>
         <th class="status" title="<TMPL_VAR .loc.label_live>"     ><sprite-icon name="mic"></sprite-icon></th>
@@ -115,7 +115,7 @@
             </TMPL_UNLESS>
             <TMPL_IF user_title> : <TMPL_VAR user_title></TMPL_IF>
             <TMPL_IF episode> #<TMPL_VAR episode>
-                <TMPL_IF rerun>Wdhlg</TMPL_IF>
+                <TMPL_IF rerun>(<TMPL_VAR .loc.label_rerun>)</TMPL_IF>
             </TMPL_IF>
         </td>
 

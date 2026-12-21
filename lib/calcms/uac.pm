@@ -507,7 +507,7 @@ sub has_permission($$$$$) {
 
 sub assert_permission($$$$$) {
     my ($config, $user, $project_id, $studio_id, $permission) = @_;
-    PermissionError->throw(error => "missing permission to $permission in project $project_id / studio $studio_id")
+    raise('PermissionError', 'error_missing_permission', $permission)
         unless has_permission($config, $user, $project_id, $studio_id, $permission);
 }
 
@@ -874,7 +874,7 @@ sub allowed($$) {
 sub require_permission($@) {
     my ($request, @permissions) = @_;
     for my $permission (@permissions) {
-        PermissionError->throw(error => "Missing permission to $permission") unless allowed($request, $permission);
+        raise('PermissionError', 'error_missing_permission', $permission) unless allowed($request, $permission);
     }
     return 1;
 }
@@ -883,7 +883,7 @@ sub require_permission($@) {
 sub require_any_permission($@) {
     my ($request, @permissions) = @_;
     return 1 if grep { allowed($request, $_) } @permissions;
-    PermissionError->throw(error => 'Missing permission to ' . join(' or ', @permissions));
+    raise('PermissionError', 'error_missing_permission', @permissions);
 }
 
 sub is_global_admin_request($) {
@@ -892,8 +892,52 @@ sub is_global_admin_request($) {
 }
 
 # übersetzte Fehlermeldungen: deny($loc, 'key', @args) / fail($loc, 'key', @args)
-sub deny($$@) { PermissionError->throw(error => &localization::text(@_)) }
-sub fail($$@) { UserError->throw(error => &localization::text(@_)) }
+sub deny($$@) { _throw_text('PermissionError', &localization::text(@_)) }
+sub fail($$@) { _throw_text('UserError', &localization::text(@_)) }
+
+sub _throw_text {
+    my ($class, $text) = @_;
+    my $e = $class->new(error => $text);
+    $e->{is_translated} = 1;
+    $e->rethrow;
+}
+
+# Fehlermeldung mit po-Schlüssel aus errors.po, wo Sprache bzw. $loc nicht bekannt sind (Bibliothek):
+#   uac::raise('ParamError', 'error_duration_range', 1, 1440)
+# Übersetzt wird erst bei der Ausgabe (user_message); im Server-Log stehen Schlüssel und Werte.
+sub raise($$@) {
+    my ($class, $key, @args) = @_;
+    my $e = $class->new(error => join(' ', $key, map { $_ // '' } @args));
+    $e->{text_key}  = $key;
+    $e->{text_args} = [@args];
+    $e->rethrow;
+}
+
+# Text eines Fehlers für den Nutzer, in seiner Sprache: Texte von deny/fail unverändert, Schlüssel von raise übersetzt,
+# alles andere (technische Fehler der Bibliothek, englisch) mit einer allgemeinen Meldung davor.
+sub user_message {
+    my ($config, $user, $e) = @_;
+    my $object = blessed $e && !$e->isa('APR::Request::Error') ? $e : undef;
+    my $detail = $object ? ($object->can('error') ? $object->error : undef) // "$e"
+        : blessed $e ? $e->{func} // "$e" : "$e";
+    $detail =~ s/\s+at \S+ line \d+\.?\s*\z//;
+    $detail =~ s/\s+\z//;
+    return $detail if $object && $object->{is_translated};
+
+    my $loc = eval { localization::get($config, { user => $user, file => 'errors.po' }) } or return $detail;
+    if ($object && (my $key = $object->{text_key})) {
+        my @args = @{ $object->{text_args} };
+        if ($key eq 'error_missing_permission') {
+            # Namen der Rechte wie auf der Rollenseite; auch "recht (Projekt/Studio)" aus takeovers.pm
+            my $roles = eval { localization::get($config, { user => $user, file => 'roles.po' }) } // {};
+            @args = join ', ', map { s/^(\w+)/$roles->{"label_$1"} \/\/ $1/er } @args;
+        }
+        return localization::text($loc, $key, @args);
+    }
+    return localization::text($loc, 'error_permission') if $object && $object->isa('PermissionError');
+    return localization::text($loc, 'error_database')   if $object && $object->isa('DatabaseError');
+    return localization::text($loc, 'error_technical', $detail);
+}
 
 # ---- Seitenaufbau ----
 
@@ -986,7 +1030,7 @@ sub error_handler {
 sub init{
     my ($r, $check_params, $main, $options) = @_;
     $options //= {};
-    my ($config, $request);     # auch im catch: Meldungen in der Sprache des Nutzers
+    my ($config, $request, $user);     # auch im catch: Meldungen in der Sprache des Nutzers
     try {
         my ($params, $fh) = params::get($r, $options);
         $config = config::get('../config/config.cgi');
@@ -1014,13 +1058,14 @@ sub init{
         return '' if defined $error && $error eq ' ';
         return $error if $error;
         $params = $session->{params};
+        $user   = $session->{user};
 
         # Rollenwechsel: ab hier gilt das Konto, als das der globale Admin arbeitet ($session->{user})
         uac::check_impersonation($config, $session);
 
         # check valid user
         my $account = uac::get_user($config, $session->{user});
-        PermissionError->throw(error => 'account disabled') if $account->{disabled};
+        raise('PermissionError', 'error_account_disabled') if $account->{disabled};
 
         # the one and only validation of project_id / studio_id
         my $user_presets = uac::get_user_presets($config, {
@@ -1069,6 +1114,10 @@ sub init{
             my $loc = try { localization::for_request($config, $request) } catch { +{} };
             my $message = localization::text($loc, 'error_field_too_long', $e->column, $e->max);
             @_ = (\$message);     # error_handler: Text als Skalar-Referenz
+        } elsif ($config && $user && !(blessed $e && $e->isa('APR::Error'))) {
+            my $message = user_message($config, $user, $e);
+            warn 'error: ' . (blessed $e && $e->can('error') ? $e->error // $e : $e) . "\n";     # Original ins Log
+            @_ = (\$message);
         }
         print STDERR uac::error_handler(@_);
         exit if blessed($e) && $e->isa("APR::Error");

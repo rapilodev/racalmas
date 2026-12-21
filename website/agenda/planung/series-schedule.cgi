@@ -65,18 +65,18 @@ sub main {
 
 sub series_entry {
     my ($config, $params) = @_;
-    AssignError->throw(error => 'series is not assigned to project!')
+    uac::raise('AssignError', 'error_series_unassigned')
         unless project::is_series_assigned($config, $params) == 1;
     my $series = series::get($config, { uac::set($params, 'project_id', 'studio_id', 'series_id') });
-    AssignError->throw(error => 'series not assigned to studio') unless @$series == 1;
+    uac::raise('AssignError', 'error_series_unassigned') unless @$series == 1;
     return $series->[0];
 }
 
 # Angaben eines Sendeplans aus dem Formular lesen und prüfen (speichern und Vorschau)
 sub schedule_entry {
     my ($config, $params) = @_;
-    ParamError->throw(error => "missing $_") for
-        uac::missing($params, 'project_id', 'studio_id', 'series_id', 'start');
+    ParamError->throw(error => "missing $_") for uac::missing($params, 'project_id', 'studio_id', 'series_id');
+    uac::raise('ParamError', 'error_start_missing') unless defined $params->{start};
 
     my $entry = { map { $_ => $params->{$_} } grep { defined $params->{$_} } (
         'project_id', 'studio_id', 'series_id',     'start',
@@ -85,7 +85,7 @@ sub schedule_entry {
         'nextDay'
     ) };
 
-    AssignError->throw(error => 'series is not assigned to project!')
+    uac::raise('AssignError', 'error_series_unassigned')
         unless project::is_series_assigned($config, $entry) == 1;
     ParamError->throw(error => 'no period type selected!')
         unless ($entry->{period_type} // '') =~ m/^(single|days|week_of_month)$/;
@@ -94,15 +94,15 @@ sub schedule_entry {
     $entry->{nextDay} = (($entry->{nextDay} // '') eq '1') ? 1 : 0;
 
     # eine Sendung dauert höchstens einen Tag
-    ParamError->throw(error => 'duration must be between 1 and 1440 minutes')
+    uac::raise('ParamError', 'error_duration_range', 1, 1440)
         if defined $entry->{duration} && ($entry->{duration} < 1 || $entry->{duration} > 1440);
-    DateTimeError->throw(error => 'start date should be before end date!')
+    uac::raise('DateTimeError', 'error_end_before_start')
         if ($entry->{end} // '') ne '' && $entry->{end} le $entry->{start};
     # wiederholte Termine brauchen ihre Angaben
     if ($entry->{period_type} ne 'single') {
-        ParamError->throw(error => 'missing frequency (days)')
+        uac::raise('ParamError', 'error_frequency_missing')
             if $entry->{period_type} eq 'days' && !($entry->{frequency} // 0);
-        ParamError->throw(error => 'missing weekday or week of month')
+        uac::raise('ParamError', 'error_weekday_missing')
             if $entry->{period_type} eq 'week_of_month' && (!defined $entry->{weekday} || !defined $entry->{week_of_month});
     }
     return $entry;
@@ -159,7 +159,7 @@ sub save_schedule {
     if (!$entry->{exclude} && ($params->{source_series_id} // '') ne '') {
         $entry->{$_} = $params->{$_} for qw(source_project_id source_studio_id source_series_id);
         $entry->{source_max_days} = $params->{source_max_days} || 14;
-        ParamError->throw(error => 'source_max_days must be between 1 and 365')
+        uac::raise('ParamError', 'error_source_days_range', 1, 365)
             if $entry->{source_max_days} < 1 || $entry->{source_max_days} > 365;
         takeovers::check_source($config, $request->{user}, $entry);
     } else {
@@ -205,7 +205,7 @@ sub delete_schedule {
         uac::missing($params, 'project_id', 'studio_id', 'series_id', 'schedule_id');
 
     my $entry = { uac::set($params, 'project_id', 'studio_id', 'series_id', 'schedule_id') };
-    AssignError->throw(error => 'series is not assigned to project!')
+    uac::raise('AssignError', 'error_series_unassigned')
         unless project::is_series_assigned($config, $entry) == 1;
 
     local $config->{access}->{write} = 1;

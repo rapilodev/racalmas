@@ -469,9 +469,6 @@ msgstr "ohne Ende"
 msgid "label_new_schedule"
 msgstr "neuer Sendeplan"
 
-msgid "label_missing_start"
-msgstr "Bitte einen Beginn angeben."
-
 msgid "label_past_events"
 msgstr "Vergangene Sendungen"
 
@@ -676,6 +673,3 @@ msgstr "Kopiert die Vorlage einer Sendereihe, auch aus einem anderen Studio, in 
 
 msgid "error_import_single_events"
 msgstr "Einzelsendungen lassen sich nicht als Sendereihe importieren."
-
-msgid "error_series_exists"
-msgstr "Eine Sendereihe „{0}“ gibt es in diesem Studio schon. Bitte einen anderen Namen oder Titel angeben."

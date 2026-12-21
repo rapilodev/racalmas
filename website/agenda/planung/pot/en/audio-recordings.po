@@ -74,3 +74,18 @@ msgstr "Only the editorial team of the series and the program planning may uploa
 
 msgid "button_show_event"
 msgstr "Back to event"
+
+msgid "error_file_too_small"
+msgstr "The file is too small (at least {0} MB)."
+
+msgid "error_file_too_large"
+msgstr "The file is too large (at most {0} MB)."
+
+msgid "label_upload_finished"
+msgstr "Upload finished"
+
+msgid "label_time_left"
+msgstr "{0} left"
+
+msgid "name"
+msgstr "file"

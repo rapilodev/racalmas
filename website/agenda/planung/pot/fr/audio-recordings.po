@@ -75,3 +75,18 @@ msgstr "Seules la rédaction de la série et la programmation peuvent envoyer de
 
 msgid "button_show_event"
 msgstr "Retour à l’émission"
+
+msgid "error_file_too_small"
+msgstr "Le fichier est trop petit (au moins {0} Mo)."
+
+msgid "error_file_too_large"
+msgstr "Le fichier est trop volumineux (au plus {0} Mo)."
+
+msgid "label_upload_finished"
+msgstr "Envoi terminé"
+
+msgid "label_time_left"
+msgstr "encore {0}"
+
+msgid "name"
+msgstr "Fichier"

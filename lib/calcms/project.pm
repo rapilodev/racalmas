@@ -445,8 +445,8 @@ sub get_months ($$;$) {
 sub check ($$) {
     my ($config, $options) = @_;
     ParamError->throw(error=> "missing project_id at checking project") unless defined $options->{project_id};
-    ParamError->throw(error=> "Please select a project") if ($options->{project_id} eq '-1');
-    ParamError->throw(error=> "Please select a project") if ($options->{project_id} eq '');
+    uac::raise('ParamError', 'error_select_project') if ($options->{project_id} eq '-1');
+    uac::raise('ParamError', 'error_select_project') if ($options->{project_id} eq '');
     my $projects = project::get($config, { project_id => $options->{project_id} });
     ProjectError->throw(error=> "Unknown project") unless defined $projects;
 }
