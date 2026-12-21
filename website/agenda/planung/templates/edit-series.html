@@ -40,12 +40,12 @@
                 data-series_id="<TMPL_VAR series_id>"
             >
                 <img id="imagePreview" class="cover-art" alt="" title="<TMPL_VAR image>"
-                    src="show-image.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&filename=<TMPL_VAR image escape=url>&type=thumbs">
+                    src="show-image.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&type=thumbs&filename=<TMPL_VAR image escape=url>">
             </button>
             <input type="hidden" name="image" value="<TMPL_VAR own_image>" class="image">
             <TMPL_ELSE>
             <img class="cover-art" alt="" title="<TMPL_VAR image>"
-                src="show-image.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&filename=<TMPL_VAR image escape=url>&type=thumbs">
+                src="show-image.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&type=thumbs&filename=<TMPL_VAR image escape=url>">
             </TMPL_IF>
         </div>
         </TMPL_IF>

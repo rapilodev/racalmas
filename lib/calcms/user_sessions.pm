@@ -114,17 +114,23 @@ sub start($$) {
     return $session->{session_id};
 }
 
-# expand session by timeout
+# Sitzung verlaengern, hoechstens einmal je Minute (kurze Sitzungen: je Zehntel der Dauer): Eine Seite mit vielen
+# Bildern schreibt sonst fuer jedes Bild dieselbe Zeile. js/default.js (Session.touch) rechnet mit demselben Abzug.
+# Geschrieben werden nur die eigenen Spalten: eine gleichzeitige Anfrage darf as_user (Rollenwechsel) und end
+# (Abmelden) nicht mit alten Werten ueberschreiben.
 sub keep_alive ($$) {
     my ($config, $entry) = @_;
 
     SessionError->throw unless defined $entry;
 
-    $entry->{pid}        = $$;
-    $entry->{expires_at} = time::time_to_datetime(time() + $entry->{timeout});
+    my $now   = time();
+    my $slack = $entry->{timeout} / 10;
+    $slack = 60 if $slack > 60;
+    return if $entry->{expires_at} gt time::time_to_datetime($now + $entry->{timeout} - $slack);
 
-    my $dbh = db::connect($config);
-    return update($config, $entry);
+    $entry->{pid}        = $$;
+    $entry->{expires_at} = time::time_to_datetime($now + $entry->{timeout});
+    return update($config, { map { $_ => $entry->{$_} } qw(session_id pid expires_at) });
 }
 
 # get session by session id and expand session if valid

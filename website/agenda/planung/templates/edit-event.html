@@ -98,7 +98,7 @@ document.addEventListener("DOMContentLoaded",
                     onclick="return false"
                 >
                 <img id="imagePreview" class="cover-art" title="<TMPL_VAR image>"
-                    src="show-image.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR studio_id>&filename=<TMPL_VAR image>&type=thumbs"
+                    src="show-image.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR studio_id>&type=thumbs&filename=<TMPL_VAR image escape=url>"
                 >
                 </button>
                 <input type="hidden" id="image_<TMPL_VAR event_id>" name="image" value="<TMPL_VAR image>" class="image" placeholder=" " />

@@ -751,7 +751,7 @@ function button({ id, text, onClick, title = "" }) {
 function icon(project_id, studio_id, filename) {
     return element('img', {
         id: "imagePreview",
-        src: `show-image.cgi?project_id=${project_id}&studio_id=${studio_id}&filename=${filename}&type=thumbs`
+        src: imageUrl({ project_id, studio_id }, filename)
     });
 }
 
@@ -1321,7 +1321,8 @@ var Session = {
     // erfolgreiche Anfrage: Sitzung wurde verlaengert
     touch() {
         if (!this.timeout || this.ended) return;
-        this.deadline = Date.now() + this.timeout;
+        // der Server verlängert höchstens einmal je Minute (user_sessions.pm keep_alive)
+        this.deadline = Date.now() + this.timeout - Math.min(60000, this.timeout / 10);
         if (this.warned) { this.warned = false; document.getElementById('toast')?.remove(); }
     },
 

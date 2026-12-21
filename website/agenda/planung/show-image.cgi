@@ -44,7 +44,9 @@ sub showImage {
     PermissionError->throw(error=>"Missing permission to read $path, $image->{error}") if defined $image->{error};
 
     binmode STDOUT;
-    return "Content-type:image/jpeg; charset=UTF-8;\n\n" . $image->{content};
+    # Der Dateiname ist die Pruefsumme des Inhalts (image-upload.cgi): Unter einer Adresse aendert sich ein Bild nie, der
+    # Browser darf es behalten und fragt nicht mehr nach. private: nicht in gemeinsamen Zwischenspeichern (Rechte).
+    return "Content-Type: image/jpeg\nCache-Control: private, max-age=31536000, immutable\n\n" . $image->{content};
 }
 
 sub check_params {

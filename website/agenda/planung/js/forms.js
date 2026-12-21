@@ -458,10 +458,12 @@ if (!window._checkListEvents) {
 }
 
 /* ------------------------------------------------------------ Bilder (Logos)
-   Bilddateien sind global; show-image.cgi braucht nur einen gültigen Kontext (project_id, studio_id). */
+   Bilddateien sind global; show-image.cgi braucht nur einen gültigen Kontext (project_id, studio_id).
+   Reihenfolge der Parameter überall project_id, studio_id, type, filename (auch in den Templates): Der Browser behält
+   Bilder je Adresse, eine andere Reihenfolge lädt dasselbe Bild noch einmal. */
 function imageUrl(ctx, filename, type = 'thumbs') {
     return 'show-image.cgi?' + new URLSearchParams({
-        project_id: ctx.project_id ?? getProjectId(), studio_id: ctx.studio_id ?? getStudioId(), filename, type,
+        project_id: ctx.project_id ?? getProjectId(), studio_id: ctx.studio_id ?? getStudioId(), type, filename,
     }).toString();
 }
 

@@ -38,7 +38,7 @@ class ImageManager {
     ctx(extra = {}) { return { project_id: this.projectId, studio_id: this.studioId, ...extra }; }
 
     thumbUrl(filename, type = "thumbs") {
-        return `show-image.cgi?project_id=${this.projectId}&studio_id=${this.studioId}&type=${type}&filename=${encodeURIComponent(filename)}`;
+        return imageUrl(this.ctx(), filename, type);
     }
 
     isPublic(image) { return image?.public == 1; }
@@ -509,7 +509,7 @@ function registerImageHandler() {
                 const hiddenInput = parent.querySelector("input.image");
                 const previewImg = parent.querySelector("#imagePreview");
                 if (hiddenInput) hiddenInput.value = image.filename;
-                if (previewImg) previewImg.src = `show-image.cgi?project_id=${btn.dataset.project_id}&studio_id=${btn.dataset.studio_id}&filename=${encodeURIComponent(image.filename)}&type=thumbs`;
+                if (previewImg) previewImg.src = imageUrl(btn.dataset, image.filename);
                 btn.dataset.filename = image.filename;
             });
         });

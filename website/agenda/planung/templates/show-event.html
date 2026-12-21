@@ -61,7 +61,7 @@
         </div>
         <TMPL_IF .allow.read_image><TMPL_IF image>
         <img class="cover-art" alt="" title="<TMPL_VAR image>"
-            src="show-image.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&filename=<TMPL_VAR image escape=url>&type=thumbs">
+            src="show-image.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&type=thumbs&filename=<TMPL_VAR image escape=url>">
         </TMPL_IF></TMPL_IF>
     </header>
 
