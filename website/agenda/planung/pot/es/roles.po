@@ -100,9 +100,6 @@ msgstr "Cambiar el estado reposición"
 msgid "label_update_event_status_draft"
 msgstr "Cambiar el estado borrador"
 
-msgid "label_update_event_status_disable_event_sync"
-msgstr "Bloquear la importación de Google"
-
 msgid "label_update_event_time"
 msgstr "Cambiar fecha y hora de los programas"
 

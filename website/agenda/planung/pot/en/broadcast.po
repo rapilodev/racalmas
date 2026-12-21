@@ -115,9 +115,6 @@ msgstr "archived"
 msgid "label_rerun"
 msgstr "rerun"
 
-msgid "label_no_sync"
-msgstr "no sync"
-
 msgid "label_modified_at"
 msgstr "modified at"
 

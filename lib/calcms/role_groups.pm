@@ -26,8 +26,7 @@ our @GROUPS = (
                     update_event_field_image update_event_field_podcast_url update_event_field_archive_url)] },
     { key => 'event_status',
       edit   => [qw(update_event_status_draft update_event_status_published update_event_status_live
-                    update_event_status_rerun update_event_status_playout update_event_status_archived
-                    update_event_status_disable_event_sync)] },
+                    update_event_status_rerun update_event_status_playout update_event_status_archived)] },
     { key => 'series',
       read   => [qw(read_series)],
       edit   => [qw(create_series update_series update_series_template)],
@@ -114,5 +113,3 @@ sub template_permissions {
 
 #do not delete last line!
 1;
-
-

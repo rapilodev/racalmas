@@ -97,7 +97,7 @@ sub setAttributesFromOtherEvent ($$$){
     if (defined $event2) {
         for my $attr (
             'title',       'user_title',  'excerpt',      'user_excerpt', 'content',       'html_content',
-            'topic',      'image',       'series_image', 'live',         'disable_event_sync', 'podcast_url',
+            'topic',      'image',       'series_image', 'live',         'podcast_url',
             'archive_url', 'image_label', 'series_image_label', 'content_format'
         )
         {
@@ -186,9 +186,8 @@ sub getNewEvent($$$) {
     );
     delete $event->{episode} if $event->{episode} == 0;
 
-    $event->{disable_event_sync} = 1;
-    $event->{published}          = 1;
-    $event->{new_event}          = 1;
+    $event->{published} = 1;
+    $event->{new_event} = 1;
 
     return $event;
 }

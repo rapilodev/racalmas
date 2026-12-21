@@ -25,9 +25,6 @@ msgstr "archived"
 msgid "label_rerun"
 msgstr "rerun"
 
-msgid "label_no_sync"
-msgstr "no sync"
-
 msgid "label_deleted"
 msgstr "deleted"
 
@@ -42,4 +39,3 @@ msgstr "differences"
 
 msgid "button_show_diff"
 msgstr "show differences"
-

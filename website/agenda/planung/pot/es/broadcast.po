@@ -113,9 +113,6 @@ msgstr "en emisión (playout)"
 msgid "label_archived"
 msgstr "archivado"
 
-msgid "label_no_sync"
-msgstr "sin importación de Google"
-
 msgid "label_modified_at"
 msgstr "modificado el"
 

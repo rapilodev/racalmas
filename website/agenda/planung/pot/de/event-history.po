@@ -25,9 +25,6 @@ msgstr "archiviert"
 msgid "label_rerun"
 msgstr "Wiederholung"
 
-msgid "label_no_sync"
-msgstr "kein Google Import"
-
 msgid "label_deleted"
 msgstr "gelöscht"
 
@@ -42,4 +39,3 @@ msgstr "Unterschiede"
 
 msgid "button_show_diff"
 msgstr "Unterschiede zeigen"
-

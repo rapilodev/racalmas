@@ -113,9 +113,6 @@ msgstr "im Playout"
 msgid "label_archived"
 msgstr "archiviert"
 
-msgid "label_no_sync"
-msgstr "kein Google Import"
-
 msgid "label_modified_at"
 msgstr "bearbeitet am"
 

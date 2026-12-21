@@ -58,9 +58,6 @@ msgstr "publicado"
 msgid "label_live"
 msgstr "Directo"
 
-msgid "label_disable_event_sync"
-msgstr "sin importación de Google"
-
 msgid "label_date"
 msgstr "Fecha"
 

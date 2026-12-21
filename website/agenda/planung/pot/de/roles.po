@@ -100,9 +100,6 @@ msgstr "Wiederholung-Sende Status ändern "
 msgid "label_update_event_status_draft"
 msgstr "Sendungsentwurf-Status ändern"
 
-msgid "label_update_event_status_disable_event_sync"
-msgstr "Google-Import blockieren"
-
 msgid "label_update_event_time"
 msgstr "Sendedatum/zeit ändern"
 

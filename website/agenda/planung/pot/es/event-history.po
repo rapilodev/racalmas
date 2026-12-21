@@ -25,9 +25,6 @@ msgstr "archivado"
 msgid "label_rerun"
 msgstr "reposición"
 
-msgid "label_no_sync"
-msgstr "sin importación de Google"
-
 msgid "label_deleted"
 msgstr "eliminado"
 

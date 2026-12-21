@@ -29,8 +29,7 @@ sub get_content_columns($) {
     'html_topic',   'episode',            'image',              'image_label',
     'series_image', 'series_image_label', 'podcast_url',        'archive_url',
     'live',         'published',          'playout',            'archived',
-    'rerun',        'draft',              'disable_event_sync', 'modified_by',
-    'content_format'
+    'rerun',        'draft',              'modified_by',        'content_format'
     );
 }
 
@@ -441,7 +440,7 @@ sub insert_event ($$) {
     }
 
     #add event status
-    for my $attr ('live', 'published', 'playout', 'archived', 'rerun', 'draft', 'disable_event_sync') {
+    for my $attr ('live', 'published', 'playout', 'archived', 'rerun', 'draft') {
         $event->{$attr} = $params->{$attr} || 0;
     }
 

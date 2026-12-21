@@ -128,7 +128,7 @@ sub show_event {
                 'content',            'topic',
                 'image',              'image_label',
                 'series_image',       'series_image_label',
-                'live', 'disable_event_sync', 'podcast_url',
+                'live',               'podcast_url',
                 'archive_url',        'content_format'
            )
             {
@@ -361,7 +361,7 @@ sub get_json {
     # for rerun
     if ($params->{get_rerun} == 1) {
         $event->{recurrence} = eventOps::getRecurrenceBaseId($event);
-        for my $key ('live', 'published', 'playout', 'archived', 'disable_event_sync', 'draft'){
+        for my $key ('live', 'published', 'playout', 'archived', 'draft'){
             $event->{$key} = 0;
         }
         $event->{rerun} = 1;
@@ -525,9 +525,7 @@ sub save_event {
     }
 
     #status field
-    for my $key ('live', 'published', 'playout', 'archived', 'rerun',
-      'disable_event_sync', 'draft'
-    ) {
+    for my $key ('live', 'published', 'playout', 'archived', 'rerun', 'draft') {
         if (uac::allowed($request, 'update_event_status_' . $key)) {
             $entry->{$key} = $params->{$key} || 0;
             $found++;
@@ -769,8 +767,8 @@ sub check_params {
     $checked->{episode} = 0 if defined $params->{episode} && $params->{episode} =~ /^\s*$/;
 
     entry::set_bools($checked, $params, [
-        'live',  'published', 'playout',            'archived',
-        'rerun', 'draft',     'disable_event_sync', 'get_rerun', 'details'
+        'live',  'published', 'playout',   'archived',
+        'rerun', 'draft',     'get_rerun', 'details'
     ]);
 
     entry::set_strings($checked, $params, [

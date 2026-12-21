@@ -76,7 +76,7 @@ change data.
 | | `get_json` | `series_id`, `event_id`, `get_rerun`, origin `source_project_id`, `source_studio_id`, `source_series_id` |
 | | `list` | `from_date`, `till_date`, optional `from_time`, `till_time`, `details` |
 | | `download`, `download_audio` | `series_id`, `event_id` |
-| | **POST** `save` | `series_id`, `event_id`, event fields (`title`, `excerpt`, `content`, `topic`, `episode`, `image`, `series_image`, `user_title`, `user_excerpt`, `podcast_url`, `archive_url`, `content_format`, `live`, `published`, `playout`, `archived`, `rerun`, `draft`, `disable_event_sync`), `start`, `duration` |
+| | **POST** `save` | `series_id`, `event_id`, event fields (`title`, `excerpt`, `content`, `topic`, `episode`, `image`, `series_image`, `user_title`, `user_excerpt`, `podcast_url`, `archive_url`, `content_format`, `live`, `published`, `playout`, `archived`, `rerun`, `draft`), `start`, `duration` |
 | | **POST** `create_event`, `create_event_from_schedule` | as `save`, plus `source_event_id` (copy) |
 | | **POST** `delete` | `series_id`, `event_id` |
 | `calendar.cgi` | – | page; `date`, `from_date`, `till_date`, `range` (days or `month`) |

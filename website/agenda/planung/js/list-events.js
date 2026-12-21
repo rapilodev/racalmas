@@ -102,7 +102,7 @@ function rowData(e, now) {
     if (e.scheduled) cls.push('scheduled');
     if (e.error) cls.push('error');
     if (!e.schedule && (e.series_id ?? '-1') === '-1') cls.push('no_series');
-    for (const k of ['rerun', 'archived', 'playout', 'published', 'live', 'disable_event_sync', 'draft']) if (flag(k)) cls.push(k);
+    for (const k of ['rerun', 'archived', 'playout', 'published', 'live', 'draft']) if (flag(k)) cls.push(k);
     if (!flag('live')) cls.push('preproduced');
     if (!flag('playout')) cls.push('no_playout');
     if (!flag('rerun')) cls.push('no_rerun');

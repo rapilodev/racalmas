@@ -753,3 +753,14 @@ SET SESSION sql_mode = TRIM(BOTH ',' FROM REPLACE(REPLACE(CONCAT(',', @@SESSION.
     ',NO_ZERO_IN_DATE,', ','), ',NO_ZERO_DATE,', ','));
 ALTER TABLE calcms_user_sessions ADD COLUMN as_user varchar(30) NULL DEFAULT NULL AFTER user;
 SET SESSION sql_mode = @calcms_sql_mode;
+
+-- 2026-12-21 Reste des Google-Kalender-Imports entfernt: Kennzeichen "kein Google Import" der Sendungen und das
+-- Recht dazu. Erst den neuen Code einspielen, dann diese Migration (der alte Code schreibt die Spalten noch).
+-- Alte Zeilen koennen Nulldaten enthalten: NO_ZERO_DATE / NO_ZERO_IN_DATE wie oben fuer die Aenderung abschalten.
+SET @calcms_sql_mode = @@SESSION.sql_mode;
+SET SESSION sql_mode = TRIM(BOTH ',' FROM REPLACE(REPLACE(CONCAT(',', @@SESSION.sql_mode, ','),
+    ',NO_ZERO_IN_DATE,', ','), ',NO_ZERO_DATE,', ','));
+ALTER TABLE calcms_events DROP COLUMN disable_event_sync;
+ALTER TABLE calcms_event_history DROP COLUMN disable_event_sync;
+ALTER TABLE calcms_roles DROP COLUMN update_event_status_disable_event_sync;
+SET SESSION sql_mode = @calcms_sql_mode;

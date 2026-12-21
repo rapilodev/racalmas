@@ -169,8 +169,8 @@ sub get_event {
         push @class,  "error x$event->{error}" if defined $event->{error};
 
         for my $filter(
-            'rerun', 'archived',           'playout', 'published',
-            'live',  'disable_event_sync', 'draft'
+            'rerun', 'archived', 'playout', 'published',
+            'live',  'draft'
         ) {
             push @class,  $filter if defined $event->{$filter} && $event->{$filter} eq '1';
         }

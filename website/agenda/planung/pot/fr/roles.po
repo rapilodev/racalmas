@@ -100,9 +100,6 @@ msgstr "Modifier le statut rediffusion"
 msgid "label_update_event_status_draft"
 msgstr "Modifier le statut brouillon"
 
-msgid "label_update_event_status_disable_event_sync"
-msgstr "Bloquer l’import Google"
-
 msgid "label_update_event_time"
 msgstr "Modifier la date et l’heure des émissions"
 
