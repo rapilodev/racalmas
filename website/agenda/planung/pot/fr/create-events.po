@@ -28,9 +28,6 @@ msgstr "4 semaines"
 msgid "8week"
 msgstr "8 semaines"
 
-msgid "13week"
-msgstr "13 semaines"
-
 msgid "label_series"
 msgstr "Série"
 
