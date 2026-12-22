@@ -31,18 +31,18 @@ END:VTIMEZONE
 <TMPL_LOOP NAME=events><TMPL_IF NAME=dtstart>BEGIN:VEVENT
 DTSTART;TZID=<TMPL_VAR time_zone>:<TMPL_VAR NAME=dtstart>
 <TMPL_IF NAME=dtend>DTEND;TZID=<TMPL_VAR time_zone>:<TMPL_VAR NAME=dtend>
-</TMPL_IF>DTSTAMP;TZID=<TMPL_VAR time_zone>:<TMPL_VAR modified_at>
+</TMPL_IF>DTSTAMP:<TMPL_VAR modified_at_ical>
 UID:<TMPL_VAR NAME=event_id>
 CLASS:PUBLIC
-CREATED;TZID=<TMPL_VAR time_zone>:<TMPL_VAR created_at>
+CREATED:<TMPL_VAR created_at_ical>
 DESCRIPTION:<TMPL_VAR NAME=content_ical>
-LAST-MODIFIED;TZID=<TMPL_VAR time_zone>:<TMPL_VAR modified_at>
-LOCATION:<TMPL_VAR location_mapped>
+LAST-MODIFIED:<TMPL_VAR modified_at_ical>
+LOCATION:<TMPL_VAR location_mapped_ical>
 SEQUENCE:0
 STATUS:CONFIRMED
-SUMMARY:<TMPL_VAR full_title>
-URL:<TMPL_VAR widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR event_id>.html#<TMPL_VAR event_uri>
+SUMMARY:<TMPL_VAR full_title_ical>
+URL:<TMPL_VAR .absolute_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR event_id>.html#<TMPL_VAR event_uri escape=url>
 TRANSP:OPAQUE
-CATEGORIES:<TMPL_VAR project_title>
+CATEGORIES:<TMPL_VAR project_title_ical>
 END:VEVENT
 </TMPL_IF></TMPL_LOOP>END:VCALENDAR

@@ -7,7 +7,7 @@ Access-Control-Allow-Origin: *
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <script src="/agenda/js/jquery.min.js" defer>
+    <script src="/agenda/js/jquery.min.js" defer></script>
     <link rel="stylesheet" type="text/css" href="/agenda/css/calcms.css">
 
     <style>
@@ -42,7 +42,7 @@ Access-Control-Allow-Origin: *
         href="#"
     >
         <b><TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF></b>
-        <TMPL_IF TITLE> - <TMPL_VAR title></TMPL_IF>
+        <TMPL_IF title> - <TMPL_VAR title></TMPL_IF>
         <div class="buttons">
             <button onclick="$(this).parent().parent().find('#calcms_list').load('/agenda/suche/all/<TMPL_VAR series_name escape=url>/vergangene/').show();return false;" >&#x2BC7; vergangene</button>
             <button onclick="$(this).parent().parent().find('#calcms_list').load('/agenda/suche/all/<TMPL_VAR series_name  escape=url>/kommende/').show();  return false;" >&#x2BC8; kommende</button>
@@ -52,6 +52,7 @@ Access-Control-Allow-Origin: *
 
     </div>
 </TMPL_LOOP>
+</div>
 </div>
 
 </body>

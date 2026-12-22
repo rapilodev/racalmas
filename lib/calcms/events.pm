@@ -122,6 +122,12 @@ sub modify_results ($$$$) {
         if (defined $params->{template}) {
             if ($is_ics) {
                 markup::plain_to_ical($result, qw(content title user_title excerpt user_excerpt series_name));
+                # Zeitstempel in UTC
+                for my $field (qw(modified_at created_at)) {
+                    my $utc = ($result->{$field} // '') =~ /[1-9]/
+                        ? time::datetime_to_utc_datetime($result->{$field}, $time_zone) : undef;
+                    ($result->{$field . '_ical'} = $utc // $result->{modified_at_ical} // '') =~ s/[:-]//g;
+                }
                 $result->{created_at} = time::datetime_to_rfc5545($result->{created_at});
                 $result->{modified_at} = time::datetime_to_rfc5545($result->{modified_at});
 
@@ -267,6 +273,7 @@ sub modify_results ($$$$) {
                 $result->{ $name . '_mapped' } = $val if $val;
             }
         }
+        markup::plain_to_ical($result, qw(full_title location_mapped project_title)) if $is_ics;
         $previous_result = $result;
 
         $result->{ 'counter_' . $counter } = 1;
@@ -412,7 +419,7 @@ sub calc_dates {
     $result->{end_time} = $end->{'time'};
     $result->{end_time_name} = $end->{'time_hm'};
 
-    $result->{weekday} = $start->{dow};
+    $result->{weekday} = $start->{dow_iso};
     $result->{weekday_name} = $start->{weekday_long};
     $result->{weekday_short_name} = $start->{weekday_short};
     return $result;
@@ -965,7 +972,7 @@ sub render($$$;$) {
       if (defined $config->{permissions}->{hide_event_images})
       && ($config->{permissions}->{hide_event_images} == 1);
 
-    for my $attr (qw(no_result events_title events_description)){
+    for my $attr (qw(no_result_message events_title events_description)){
         $tparams->{$attr} = $config->{$attr};
     }
 

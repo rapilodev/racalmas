@@ -4,10 +4,10 @@ Access-Control-Allow-Origin: *
 <!DOCTYPE html>
 <html>
 <head>
-<meta http-equiv="refresh" content="0; url=<TMPL_LOOP NAME=events><TMPL_VAR widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR event_id>.html#<TMPL_VAR event_uri escape=url></TMPL_LOOP>" />
+<TMPL_LOOP NAME=events><meta http-equiv="refresh" content="0; url=<TMPL_VAR widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR event_id>.html#<TMPL_VAR event_uri escape=url>" /></TMPL_LOOP>
 </head>
 
-<body></body>
+<body>
+<TMPL_IF no_search_result>Keine kommende Sendung gefunden.</TMPL_IF>
+</body>
 </html>
-
-

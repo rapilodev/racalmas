@@ -9,8 +9,8 @@ Access-Control-Allow-Origin: *
     <meta http-equiv="Content-Style-Type" content="text/css" />
     <title>Playlist <TMPL_VAR project_title></title>
     <style type="text/css">
-        .vevent a    {font-size:0.8em;line-height:120%;text-decoration:none;color:#444;Verdana,sans-serif};
-        .vevent .event    {font-size:0.8em;line-height:120%;text-decoration:none;color:#444;Verdana,sans-serif};
+        .vevent a    {font-size:0.8em;line-height:120%;text-decoration:none;color:#444;font-family:Verdana,sans-serif;}
+        .vevent .event    {font-size:0.8em;line-height:120%;text-decoration:none;color:#444;font-family:Verdana,sans-serif;}
         .vevent a:hover    {text-decoration:underline;}
     </style>
 </head>
@@ -20,7 +20,7 @@ Access-Control-Allow-Origin: *
     <div id="event_<TMPL_VAR event_id>" class="event">
         <div class="event" >
             <TMPL_VAR weekday_short_name> <TMPL_VAR start_time_name>
-            <span class="title" title="<TMPL_VAR full_title escape=url>, <TMPL_VAR excerpt escape=url>">
+            <span class="title" title="<TMPL_VAR full_title><TMPL_IF excerpt>, <TMPL_VAR excerpt></TMPL_IF>">
                 <a    target="top"
                                 href="<TMPL_VAR base_url><TMPL_VAR .controllers.event>/<TMPL_VAR event_id>/<TMPL_VAR event_uri escape=url>"
                 >
@@ -32,4 +32,3 @@ Access-Control-Allow-Origin: *
 </TMPL_LOOP>
 </body>
 </html>
-

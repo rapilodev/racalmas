@@ -9,6 +9,7 @@ use HTML::Template::Compiled();
 use HTML::Template::Compiled::Plugin::XMLEscape();
 use HTML::Template::Compiled::Plugin::Hyphen();
 
+use Encode();
 use JSON();
 use Cwd();
 use Digest::MD5 qw(md5_hex);
@@ -25,6 +26,11 @@ sub process($$$) {
     for my $key (keys %{ $config->{locations} }) {
         $params->{$key} = $config->{locations}->{$key} if ($key =~ /\_url$/ && $key !~/local/);
     }
+
+    # vollstaendige Adressen fuer Feeds und Kalender (die uebrigen verlieren in setRelativeUrls das Protokoll)
+    ($params->{absolute_url} = $config->{locations}->{base_domain} // '') =~ s/\/+$//;
+    $params->{absolute_render_url} = $params->{absolute_url} . ($config->{locations}->{widget_render_url} // '');
+    $params->{controllers} //= $config->{controllers};
 
     # add current project
     unless (defined $params->{project_title}) {
@@ -60,12 +66,36 @@ sub process($$$) {
 
     $html_template->param($params);
     my $out = $html_template->output();
+    $out =~ tr/\t/ / if $filename =~ /\.js(?:on)?$/;    # Tabulatoren sind in JSON-Texten ungueltig
+    return format_ical($out) if $filename =~ /\.ics$/;
     my $version = "?v=".substr(md5_hex(join("",(stat "js",stat "css",stat "image"))),0,8);
     $out =~ s{(src="js/.*\.js)"}{$1$version"}g;
     $out =~ s{(href="js/.*\.js)"}{$1$version"}g;
     $out =~ s{(href="css/.*\.css)"}{$1$version"}g;
     $out =~ s{(src="image/.*\.svg)"}{$1$version"}g;
     return $out;
+}
+
+# RFC 5545: Zeilen enden mit CRLF und sind hoechstens 75 Bytes lang, Fortsetzungen beginnen mit einem Leerzeichen
+sub format_ical($) {
+    my ($out) = @_;
+    my ($header, $body) = split /\n\n/, $out, 2;
+    return $out unless defined $body;
+    my @lines;
+    for my $line (grep { $_ ne '' } split /\r?\n/, $body) {
+        my ($part, $length) = ('', 0);
+        for my $char (split //, $line) {
+            my $bytes = length Encode::encode('UTF-8', $char);
+            if ($length + $bytes > 75) {
+                push @lines, $part;
+                ($part, $length) = (' ', 1);
+            }
+            $part .= $char;
+            $length += $bytes;
+        }
+        push @lines, $part;
+    }
+    return "$header\n\n" . join('', map { "$_\r\n" } @lines);
 }
 
 sub initTemplate($) {
@@ -123,7 +153,7 @@ sub setRelativeUrls {
     if (ref($params) eq 'HASH') {
         for my $key (keys %$params) {
 
-            #next unless ($key eq 'icon') || ($key eq 'thumb');
+            next if $key =~ /^absolute_|_ical$/;
             my $val = $params->{$key};
             next unless defined $val;
             if (ref($val) eq '') {

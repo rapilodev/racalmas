@@ -763,7 +763,12 @@ sub _date_object {
 sub format_datetime_parts {
     my ($datetime, $timezone, $locale) = @_;
     require Datetime::Hash;    # externes Modul, nur für Sendungsdaten gebraucht (wie bisher über events.pm)
-    return Datetime::Hash::format_datetime_cached($datetime, $timezone, $locale);
+    my $parts = Datetime::Hash::format_datetime_cached($datetime, $timezone, $locale);
+    # Das Modul liefert UTF-8-Bytes ("mi\xc3\xa9rcoles"): einmal in Zeichen umwandeln (der Hash liegt im Cache des Moduls)
+    for my $value (values %{ $parts // {} }) {
+        utf8::decode($value) unless utf8::is_utf8($value);
+    }
+    return $parts;
 }
 
 # ============ Funktionen für einzelne Anwendungsfälle ============
@@ -847,3 +852,5 @@ sub nth_weekday_dates {
 
 #do not delete last line!
 1;
+
+

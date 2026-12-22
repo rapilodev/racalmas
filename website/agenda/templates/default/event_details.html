@@ -15,6 +15,9 @@ body { font-family: sans-serif; }
 .vevent .excerpt { padding-bottom:1rem; border-bottom:1px solid black;}
 .vevent .description {display: flex; flex-direction:column;}
 .vevent img {max-width:min(600px , 40vw); float:right; padding-left: 1rem;}
+.vevent table {border-collapse: collapse; margin: 1rem 0;}
+.vevent th, .vevent td {border: 1px solid #ccc; padding: 0.3rem 0.6rem; text-align: left; vertical-align: top;}
+.vevent th:empty {border: 0; padding: 0;}
 @media (max-width: 600px) {
     .vevent img {max-width:96vw; width: 100vw; float:none; padding: 0;}
     figure { padding: 0; margin: 0;}
@@ -53,7 +56,11 @@ body { font-family: sans-serif; }
         <TMPL_IF location_mapped><span class="location"><TMPL_VAR location_mapped></span></TMPL_IF>
         <TMPL_IF program> (<TMPL_VAR program>)</TMPL_IF>
     </div>
-    <TMPL_IF excerpt><div class="excerpt"><TMPL_VAR excerpt ><TMPL_VAR user_excerpt></div></TMPL_IF>
+    <TMPL_IF excerpt>
+        <div class="excerpt"><TMPL_VAR excerpt> <TMPL_VAR user_excerpt></div>
+    <TMPL_ELSE>
+        <TMPL_IF user_excerpt><div class="excerpt"><TMPL_VAR user_excerpt></div></TMPL_IF>
+    </TMPL_IF>
     <TMPL_IF no_image_in_text>
         <TMPL_IF .hide_event_images>
             <TMPL_IF series_thumb_url>

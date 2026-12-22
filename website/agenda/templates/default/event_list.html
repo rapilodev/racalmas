@@ -54,7 +54,7 @@ Access-Control-Allow-Origin: *
             </a>
             <div class="excerpt"><TMPL_VAR excerpt> <TMPL_VAR user_excerpt> </div>
             <TMPL_UNLESS no_comment>
-            <a href="<TMPL_VAR widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR event_id>.html#<TMPL_VAR event_uri>#comments"
+            <a href="<TMPL_VAR widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR event_id>.html#comments"
             >
                 <span class="submitted<TMPL_IF comment_count> comments</TMPL_IF>"><TMPL_VAR comment_count> Kommentar<TMPL_UNLESS one_comment>e</TMPL_UNLESS></span>
             </a>
@@ -78,4 +78,3 @@ Access-Control-Allow-Origin: *
 </div>
 </body>
 </html>
-

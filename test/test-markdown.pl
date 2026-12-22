@@ -119,4 +119,6 @@ like(markup::markdown_to_html("* 1. Stunde\n        * a\n        * b\n* #x"),
     qr/<li>1\. Stunde\s*<ul>\s*<li>a<\/li>\s*<li>b<\/li>\s*<\/ul>\s*<\/li>\s*<li>#x/, 'Anzeige: verschachtelte Liste');
 like(markup::markdown_to_html("[x](http://a.de/War_(Film)) y"), qr/War_%28Film%29">x<\/a> y/, 'Anzeige: Klammer im Link');
 
+is(markup::markdown_to_plain("x\n\n|  |  |\n| --- | --- |\n| a | **b** |\n| c | d |\n\ny | z"), "x\n\na | b\nc | d\n\ny | z", 'Klartext: Tabelle');
+
 done_testing();

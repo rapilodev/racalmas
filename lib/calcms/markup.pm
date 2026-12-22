@@ -297,6 +297,12 @@ sub markdown_to_plain {
     my ($s) = @_;
     return '' unless defined $s;
     $s =~ s/\r\n?/\n/g;
+    # Tabellen: Zellen durch " | " getrennt, ohne Trennzeile, Rand und leere Kopfzeile
+    $s =~ s{^([ \t]*\|[^\n]*)\n[ \t]*\|(?:[ \t]*:?-+:?[ \t]*\|)+[ \t]*((?:\n[ \t]*\|[^\n]*)*)$}{
+        my @rows = grep { /[^\s|]/ } split /\n/, $1 . $2;
+        s!^[ \t]*\|[ \t]*|[ \t]*\|[ \t]*$!!g for @rows;
+        join "\n", @rows;
+    }gme;
     $s =~ s/!\[[^\]\n]*\]\([^()\s]*(?:\([^()\s]*\)[^()\s]*)*(?:\s+"[^"\n]*")?\)//g;
     $s =~ s/(?<!\\)\[([^\[\]\n]*)\]\([^()\s]*(?:\([^()\s]*\)[^()\s]*)*(?:\s+"[^"\n]*")?\)/$1/g;
     $s =~ s/<((?:https?|ftp):\/\/[^\s<>]+|[^\s<>@]+@[^\s<>]+)>/$1/g;

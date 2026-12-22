@@ -4,8 +4,6 @@ use strict;
 use warnings;
 no warnings 'redefine';
 
-use Data::Dumper;
-
 use params();
 use config();
 use entry();
@@ -14,7 +12,6 @@ use studios();
 use series();
 
 binmode STDOUT, ":utf8";
-print "Content-Type: text/html; charset=utf-8\n\n";
 
 my $r = shift;
 my ($params, $error) = params::get($r);
@@ -31,6 +28,7 @@ sub list_series {
     my $project_id = $params->{project_id};
     my $studio_id  = $params->{studio_id};
     my $location   = $params->{location};
+    my $template   = template::check($config, 'series.html');
 
     if (defined $location) {
         my $studios = studios::get(
@@ -48,10 +46,10 @@ sub list_series {
     $conditions->{studio_id}  = $studio_id  if defined $studio_id;
 
     if (scalar(keys %$conditions) == 0) {
-        $params->{info} .= "missing parameters";
+        $params->{info} = "missing parameters";
+        print template::process($config, $template, $params);
         return;
     }
-    $params->{info} .= Dumper($conditions);
 
     my $series = series::get_event_age($config, $conditions);
     my $series2 = [];
@@ -64,10 +62,9 @@ sub list_series {
     }
     $params->{series} = $series2;
 
-    $params->{info} .= "no results found" if scalar(@$series) == 0;
-    $params->{info} = '';
+    $params->{info} = "no results found" if scalar(@$series2) == 0;
 
-    print template::process( $config, 'templates/series.html', $params );
+    print template::process($config, $template, $params);
 }
 
 sub check_params {
@@ -82,4 +79,3 @@ sub check_params {
 
     return $checked;
 }
-
