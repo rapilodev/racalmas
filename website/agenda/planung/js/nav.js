@@ -142,7 +142,7 @@ window.Nav = (function () {
       const d = { ArrowLeft: 16, ArrowRight: -16 }[e.key];      // left = wider (handle is on the left side)
       if (!d) return;
       e.preventDefault();
-      setActionsWidth(actionsWidth() + d, true);
+      setActionsWidth(actions.offsetWidth + d, true);
     });
   }
 

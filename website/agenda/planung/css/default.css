@@ -592,6 +592,7 @@ body.impersonating::after {
 #page-actions {
     flex: 0 0 var(--actions-width);
     width: var(--actions-width);
+    min-width: min-content;         /* nie schmaler als das längste Wort eines Knopfs, auch wenn die Leiste kleiner gezogen ist */
     height: 100dvh;
     display: flex;
     flex-direction: column;
@@ -627,6 +628,9 @@ body.impersonating::after {
 }
 .sidebar > * { width: 100%; text-align: left; }
 .sidebar .formField input { min-width: 100%; }
+/* Suche, Filter, Hinweise bestimmen die Mindestbreite der Leiste (#page-actions) nicht mit, nur die Knöpfe */
+#page-actions .sidebar > :not(button, a.button) { width: 0; min-width: 100%; }
+.sidebar :is(search-select, input[type="file"]), #content .sidebar input[type="file"] { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; margin-left: 0; margin-right: 0; }
 /* Seitenleiste: Buttons und Button-Links untereinander, Nebenaktionen ohne Fläche */
 .sidebar > button, .sidebar > a.button { display: flex; justify-content: flex-start; align-items: center; gap: 1ch; width: 100%; margin: 0; }
 .sidebar > button:not(.primary, .danger), .sidebar > a.button:not(.primary, .danger),
