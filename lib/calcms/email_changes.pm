@@ -48,7 +48,7 @@ sub request($$$) {
 
     my $url  = editor_url($config, 'user-settings.cgi?action=confirm_email&token=' . $token);
     my $name = $user->{full_name} || $user->{name};
-    mail::send({
+    mail::send($config, {
         From    => $config->{locations}->{email},
         To      => $email,
         Subject => 'calcms: E-Mail-Adresse bestaetigen / confirm e-mail address',
@@ -85,7 +85,7 @@ sub confirm($$$) {
 
     # alte Adresse informieren
     if (($user->{email} // '') ne '' && $user->{email} ne $row->{email}) {
-        mail::send({
+        mail::send($config, {
             From    => $config->{locations}->{email},
             To      => $user->{email},
             Subject => 'calcms: E-Mail-Adresse geaendert / e-mail address changed',

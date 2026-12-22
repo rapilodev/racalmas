@@ -38,8 +38,9 @@ sub read_config {
     while (my $line = <$fh>) {
         chomp $line;
 
-        # comments
-        $line =~ s/\#.*//;
+        # comments, \# is a literal #
+        $line =~ s/(?<!\\)\#.*//;
+        $line =~ s/\\\#/#/g;
 
         # trim
         $line =~ s/(^\s+)|(\s+)$//g;
