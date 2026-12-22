@@ -6,7 +6,6 @@
 #content .edit_event.row:has(> .image-col) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: var(--gap); }
 #content .edit_event.row:has(> .image-col) > * { grid-column: 1; }
 #content .edit_event.row > .image-col { grid-column: 2; grid-row: 1 / span 4; }
-#content sprite-icon.has-recording { color: var(--c-accent); }
 /* Titel und Beschreibung sind das Wichtigste: Sie nutzen die freie Breite */
 html:has(#page-actions > .sidebar > *) main#content:has(.event-editor) { flex: 1 1 0; max-width: 64rem; }
 #content .event-editor textarea { max-width: none; }
@@ -18,17 +17,15 @@ html:has(#page-actions > .sidebar > *) main#content:has(.event-editor) { flex: 1
 #content .event-editor textarea[name="content"] { min-height: 14rem; }
 #content .event-editor #event_status { min-width: 13rem; }
 #content .event-editor #event_status_hint { margin: 0; }
+#content .event-editor input.url { width: 100% !important; }     /* statt der Breite nach Inhalt */
 #content .event-editor .row.editor:has(> #event_status_field) { align-items: center; }
+#content .event-editor #event_recurrence { min-width: 2.5rem; text-align: center; color: var(--c-text-muted); cursor: default; }
+#content .event-editor #event_recurrence_field[hidden] { display: none; }
 /* Badge zum Audio (js/playout.js renderEventAudio), auch in der Leseansicht */
 #content #event-audio { display: inline-flex; cursor: help; }
 #content #event-audio[hidden] { display: none; }
 #content .event-editor #event_live { min-width: 11rem; }
 #content .event-editor :is(#event-audio, #event_rerun) { flex: none; align-self: flex-end; margin-bottom: var(--space-md); }
-/* Technisches: zugeklappt, gesetzte Angaben in der Überschrift */
-#content #event_technical { border-top: 1px solid var(--c-border-subtle); padding-top: var(--space-md); border-radius: 0; }
-#content #event_technical > summary { cursor: pointer; font-weight: 600; }
-#content #event_technical > summary .hint { margin-left: var(--space-sm); font-weight: normal; }
-#content #event_technical > .editor { padding-top: var(--space-md); }
 
 /* Sendung lesen (show-event.html) */
 #content .event-view-msgs, #content .panel > .msg { margin-bottom: var(--space-md); }

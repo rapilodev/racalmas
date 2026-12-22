@@ -37,7 +37,6 @@ our @SECTIONS = (
             [ end_date       => 'label_end' ],
             [ live           => 'label_live' ],
             [ published      => 'label_published' ],
-            [ playout        => 'label_playout' ],
             [ archived       => 'label_archived' ],
             [ rerun          => 'label_rerun' ],
             [ draft          => 'label_draft' ],

@@ -234,9 +234,6 @@ msgstr "New"
 msgid "label_unpublished"
 msgstr "not published"
 
-msgid "label_technical"
-msgstr "Technical details"
-
 msgid "hint_status_draft"
 msgstr "Shown pale in the calendar; the slot stays free. May be outside the studio timeslots."
 
@@ -254,3 +251,15 @@ msgstr "pre-production"
 
 msgid "label_first_event"
 msgstr "First broadcast"
+
+msgid "label_recurrence"
+msgstr "Rerun"
+
+msgid "hint_recurrence"
+msgstr "Counts the broadcasts: b is the second, c the third. Assigned automatically."
+
+msgid "hint_recurrence_open"
+msgstr "The count is assigned when saving."
+
+msgid "hint_status_archived"
+msgstr "Broadcast and archived, still visible in the public programme."

@@ -231,9 +231,6 @@ msgstr "Neu"
 msgid "label_unpublished"
 msgstr "nicht veröffentlicht"
 
-msgid "label_technical"
-msgstr "Technisches"
-
 msgid "hint_status_draft"
 msgstr "Steht blass im Kalender; der Sendeplatz bleibt frei. Darf außerhalb der Studiozeiten liegen."
 
@@ -251,3 +248,15 @@ msgstr "Vorproduktion"
 
 msgid "label_first_event"
 msgstr "Erstsendung"
+
+msgid "label_recurrence"
+msgstr "Wdh."
+
+msgid "hint_recurrence"
+msgstr "Zählung der Ausstrahlungen: b ist die zweite, c die dritte. Wird automatisch vergeben."
+
+msgid "hint_recurrence_open"
+msgstr "Die Zählung steht nach dem Speichern fest."
+
+msgid "hint_status_archived"
+msgstr "Ausgestrahlt und archiviert, weiterhin im öffentlichen Programm zu sehen."

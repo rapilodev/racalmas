@@ -8,15 +8,15 @@ if (window.namespace_page_head_js) throw "stop"; window.namespace_page_head_js =
      data-crumb-series-title  Untertitel der Sendereihe, grau dahinter
      data-crumb-event    Name der Sendung           (Link zum Editor, event_id aus der URL), dazu data-tab-date
      data-crumb-page     Name der Seite; ohne Angabe der Seitentitel (title), außer bei Sendereihe oder Sendung
-     data-event-status   draft | published | unpublished: Status rechts
+     data-event-status   draft | unpublished | published | archived: Status rechts
    Der letzte Teil ist die aktuelle Seite und kein Link. Nach Änderungen: setCrumb({ event: '…' }) bzw. setEventStatus(). */
 
-Object.assign(UI_TEXTS.de, { back_to: 'Zurück: {0}', back: 'Zurück', unsaved: 'nicht gespeichert', status_draft: 'Entwurf', status_published: 'veröffentlicht', status_unpublished: 'nicht veröffentlicht' });
-Object.assign(UI_TEXTS.en, { back_to: 'Back: {0}', back: 'Back', unsaved: 'not saved', status_draft: 'draft', status_published: 'published', status_unpublished: 'not published' });
-Object.assign(UI_TEXTS.es, { back_to: 'Volver: {0}', back: 'Volver', unsaved: 'sin guardar', status_draft: 'borrador', status_published: 'publicado', status_unpublished: 'no publicado' });
-Object.assign(UI_TEXTS.fr, { back_to: 'Retour : {0}', back: 'Retour', unsaved: 'non enregistré', status_draft: 'brouillon', status_published: 'publié', status_unpublished: 'non publié' });
+Object.assign(UI_TEXTS.de, { back_to: 'Zurück: {0}', back: 'Zurück', unsaved: 'nicht gespeichert', status_draft: 'Entwurf', status_published: 'veröffentlicht', status_unpublished: 'nicht veröffentlicht', status_archived: 'archiviert' });
+Object.assign(UI_TEXTS.en, { back_to: 'Back: {0}', back: 'Back', unsaved: 'not saved', status_draft: 'draft', status_published: 'published', status_unpublished: 'not published', status_archived: 'archived' });
+Object.assign(UI_TEXTS.es, { back_to: 'Volver: {0}', back: 'Volver', unsaved: 'sin guardar', status_draft: 'borrador', status_published: 'publicado', status_unpublished: 'no publicado', status_archived: 'archivado' });
+Object.assign(UI_TEXTS.fr, { back_to: 'Retour : {0}', back: 'Retour', unsaved: 'non enregistré', status_draft: 'brouillon', status_published: 'publié', status_unpublished: 'non publié', status_archived: 'archivé' });
 
-var STATUS_BADGE = { draft: 'badge-warn', published: 'badge-ok', unpublished: '' };
+var STATUS_BADGE = { draft: 'badge-warn', published: 'badge-ok', archived: 'badge-ok', unpublished: '' };
 var _pageTitle = '';
 
 function pageCrumbs() {

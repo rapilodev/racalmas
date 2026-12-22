@@ -46,7 +46,7 @@
             <h2>
                 <TMPL_VAR title>
                 <TMPL_IF user_title><span class="user-title"><TMPL_VAR user_title></span></TMPL_IF>
-                <TMPL_UNLESS has_single_events><TMPL_IF episode><span class="episode">#<TMPL_VAR episode></span></TMPL_IF></TMPL_UNLESS>
+                <TMPL_UNLESS has_single_events><TMPL_IF episode><span class="episode">#<TMPL_VAR episode><TMPL_VAR recurrence_count_alpha></span></TMPL_IF></TMPL_UNLESS>
             </h2>
             <div class="event-view-when">
                 <span class="fmt-datetime"><TMPL_VAR start></span> &ndash; <TMPL_VAR end_time>

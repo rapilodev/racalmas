@@ -173,15 +173,24 @@ function updateCheckBox(selector, value) {
 }
 
 /* ------------------------------------------------------------ Status
-   Eine Auswahl (#event_status) für die Felder "draft" und "published". Die Felder gibt es nur mit dem jeweiligen Recht;
+   Eine Auswahl (#event_status) für die Felder "draft", "published" und "archived". Die Felder gibt es nur mit dem jeweiligen Recht;
    eine Auswahl, die ein Feld ohne Recht ändern müsste, ist gesperrt. */
-var EVENT_STATUS = { draft: { draft: 1, published: 0 }, unpublished: { draft: 0, published: 0 }, published: { draft: 0, published: 1 } };
+var EVENT_STATUS = {
+    draft:       { draft: 1, published: 0, archived: 0 },
+    unpublished: { draft: 0, published: 0, archived: 0 },
+    published:   { draft: 0, published: 1, archived: 0 },
+    archived:    { draft: 0, published: 1, archived: 1 },       // archiviert heißt immer auch veröffentlicht
+};
 var isNewEvent = () => (getUrlParameter('action') ?? '').startsWith('show_new_event');
 var statusFlag = name => document.querySelector(`#event_flags input[name="${name}"]`);
 
+// Wert eines Felds, ohne Recht der gespeicherte
+const flagValue = name => statusFlag(name)?.checked ?? document.getElementById('event_flags')?.dataset[name] === '1';
+
 function eventStatus() {
-    const value = name => statusFlag(name)?.checked ?? document.getElementById('event_flags')?.dataset[name] === '1';
-    return value('draft') ? 'draft' : value('published') ? 'published' : 'unpublished';
+    if (flagValue('draft')) return 'draft';
+    if (!flagValue('published')) return 'unpublished';
+    return flagValue('archived') ? 'archived' : 'published';
 }
 
 // Felder -> Auswahl, Erklärung, Kopfzeile
@@ -189,39 +198,48 @@ function syncEventStatus() {
     const select = document.getElementById('event_status');
     if (!select) return;
     const now = eventStatus();
-    document.getElementById('event_status_field').hidden = !statusFlag('draft') && !statusFlag('published');
+    document.getElementById('event_status_field').hidden = !['draft', 'published', 'archived'].some(statusFlag);
     for (const option of select.options)
-        option.disabled = Object.entries(EVENT_STATUS[option.value]).some(([name, on]) => on !== EVENT_STATUS[now][name] && !statusFlag(name));
+        option.disabled = option.value !== now && Object.entries(EVENT_STATUS[option.value]).some(([name, on]) => !!on !== flagValue(name) && !statusFlag(name));
     select.value = now;
     document.getElementById('event_status_hint').textContent = document.getElementById('event_status_hint').dataset[now] ?? '';
     setEventStatus(isNewEvent() ? '' : now);           // Kopfzeile (js/page-head.js); eine neue Sendung hat noch keinen Status
-    showTechnicalSummary();
 }
+
+// Zählung einer Wiederholung neben der Folge, wie in der Sendungsliste (list-events.js recurrence): b = zweite Ausstrahlung.
+// Der Server zählt beim Speichern (series::update_recurring_events); bis dahin steht dort "?"
+function syncRecurrence(isRerun) {
+    const field = document.getElementById('event_recurrence_field'), out = document.getElementById('event_recurrence');
+    if (!field || !out) return;
+    const open = !out.dataset.count && (isNewEvent() || out.dataset.pending === '1');
+    field.hidden = !isRerun && !out.dataset.count;
+    out.dataset.title ??= out.title;
+    out.textContent = out.dataset.count || (open ? '?' : 'b');
+    out.title = open ? out.dataset.open : out.dataset.title;
+}
+function setRecurrence(count, pending) {
+    const out = document.getElementById('event_recurrence');
+    if (out) { out.dataset.count = count ?? ''; out.dataset.pending = pending ? '1' : ''; }
+}
+// Folge für Titel: "#3b"
+const episodeLabel = episode => episode ? ` #${episode}${document.getElementById('event_recurrence')?.dataset.count ?? ''}` : '';
 
 // Auswahl "live / Vorproduktion", Badge "Wiederholung" und Bereich "Vorproduktion" zu den versteckten Feldern
 function syncProduction() {
-    const value = name => statusFlag(name)?.checked ?? document.getElementById('event_flags')?.dataset[name] === '1';
+    const value = flagValue;
     const select = document.getElementById('event_live'), rerun = document.getElementById('event_rerun');
     if (select) select.value = value('live') ? '1' : '0';
     if (rerun) {
         rerun.hidden = !value('rerun');
         if (rerun.dataset.first) rerun.title = `${rerun.dataset.first}, ${DTF.datetime(rerun.dataset.start)}`;
     }
+    syncRecurrence(value('rerun'));
     calcms.playout.renderEventAudio(value('live') ? 1 : 0);
 }
 
 function onEventStatus(e) {
     const flags = EVENT_STATUS[e.target.value];
     for (const name in flags) if (statusFlag(name)) updateCheckBox(`#event_flags input[name='${name}']`, flags[name]);
-}
-
-// zugeklappter Bereich "Technisches": was gesetzt ist, steht in der Überschrift
-function showTechnicalSummary() {
-    const box = document.getElementById('event_technical'), out = document.getElementById('technical_summary');
-    if (!box || !out) return;
-    const text = field => field.closest('div')?.querySelector('label')?.textContent.trim();
-    out.textContent = [...box.querySelectorAll('input[name]')]
-        .filter(f => f.type === 'checkbox' ? f.checked : f.value.trim()).map(text).filter(Boolean).join(' · ');
 }
 
 function checkExcerptField() {
@@ -266,7 +284,7 @@ function getEventTitle(){
     const series  = title.querySelector('#series_name')?.textContent.trim() || '';
     const name    = title.querySelector('input[name="title"]')?.value.trim() || '';
     const episode = title.querySelector('input[name="episode"]')?.value.trim() || '';
-    const result = `${series}${name ? ' - ' + name : ''}${episode ? ' #' + episode : ''}`;
+    const result = `${series}${name ? ' - ' + name : ''}${episodeLabel(episode)}`;
     return result;
 }
 
@@ -275,7 +293,7 @@ function updateEventTabTitle() {
     const main = document.getElementById('content');
     const value = name => document.querySelector(`#edit_event [name="${name}"]`)?.value.trim() || '';
     const episode = value('episode');
-    const name = [value('title'), value('user_title')].filter(Boolean).join(': ') + (episode ? ` #${episode}` : '');
+    const name = [value('title'), value('user_title')].filter(Boolean).join(': ') + episodeLabel(episode);
     const series = document.getElementById('series_name')?.textContent.trim();
     if (value('start')) main.dataset.tabDate = value('start');
     const prefix = isNewEvent() ? tr('tab_new_event') + ': ' : '';
@@ -342,11 +360,11 @@ async function loadEvent(projectId,studioId,seriesId,eventId, callback, asRerun 
     $("#edit_event input[name='user_title']").val(event.user_title ?? '');
     if (!asRerun || String(seriesId) === String(getUrlParameter('series_id')))
         $("#edit_event input[name='episode']").val(event.episode ?? '');
+    setRecurrence(asRerun ? '' : event.recurrence_count_alpha, asRerun);
     updateCheckBox( "#edit_event input[name='live']", event.live);
     updateCheckBox( "#edit_event input[name='published']", event.published);
     updateCheckBox( "#edit_event input[name='archived']", event.archived);
     updateCheckBox( "#edit_event input[name='rerun']", event.rerun);
-    updateCheckBox( "#edit_event input[name='playout']", event.playout);
     updateCheckBox( "#edit_event input[name='draft']", event.draft);
     // "of" statt "in": "in" lieferte die Indizes 0..3, die Texte wurden nie übernommen
     for (let field of ['excerpt', 'user_excerpt', 'topic', 'content']) {
@@ -460,8 +478,16 @@ function downloadRecording(project_id, studio_id, series_id, event_id) {
 }
 
 // Hilfetexte als Tooltip an die Felder des Sendungseditors haengen (applyHelpTexts in default.js)
-function loadHelpTexts () {
-    applyHelpTexts('calcms_events');
+async function loadHelpTexts () {
+    await applyHelpTexts('calcms_events');
+    // Hilfetexte der versteckten Felder an die Auswahl bzw. das Badge, die sie ersetzen
+    const show = (target, names) => {
+        const el = document.getElementById(target), text = names.map(n => statusFlag(n)?.title).filter(Boolean).join('\n');
+        const label = el?.closest('div')?.querySelector('label');
+        if (el && text) { el.title = text; if (label && el.tagName === 'SELECT') label.title = text; }
+    };
+    show('event_status', ['draft', 'published', 'archived']);
+    show('event_live', ['live']);
 }
 
 // Folgenfeld: ist es leer, beim Anklicken, Hineinspringen oder Leeren den Vorschlag (datalist, nächste freie Folge)
@@ -501,13 +527,7 @@ window.calcms.init_edit_event = async function(el) {
     document.getElementById('event_live')?.addEventListener('change', e => updateCheckBox("#event_flags input[name='live']", e.target.value));
     syncEventStatus();
     syncProduction();
-    const technical = document.getElementById('event_technical');
-    if (technical) {
-        const store = prefStore('calcms');
-        technical.open = store('event.technical') === '1';
-        technical.addEventListener('toggle', () => store('event.technical', technical.open ? '1' : '0'));
-    }
-    const showTitle = () => { set_breadcrumb(getEventTitle()); updateEventTabTitle(); showTechnicalSummary(); };
+    const showTitle = () => { set_breadcrumb(getEventTitle()); updateEventTabTitle(); };
     // ungespeicherte Änderungen: Hinweis in der Kopfzeile und Rückfrage beim Verlassen (page-leave-handler.js)
     $('#edit_event').closest('form').on('input change', e => {
         showTitle();

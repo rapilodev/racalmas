@@ -75,7 +75,8 @@ sub save_content($$) {
     # rerun can be 0, 1, or "b" or ""
     $entry->{rerun} = $entry->{rerun} ? 1 : 0;
     $entry->{episode}   = undef if (defined $entry->{episode}) && ($entry->{episode} eq '0');
-    $entry->{published} = 0     if (defined $entry->{draft})   && ($entry->{draft} eq '1');
+    # ein Entwurf ist weder veroeffentlicht noch archiviert
+    @$entry{qw(published archived)} = (0, 0) if ($entry->{draft} // '') eq '1';
 
     my $values = join(",", map { $_ . '=?' } (@keys));
     my @bind_values = map { $entry->{$_} } (@keys);

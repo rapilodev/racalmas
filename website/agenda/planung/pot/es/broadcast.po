@@ -234,9 +234,6 @@ msgstr "Nuevo"
 msgid "label_unpublished"
 msgstr "no publicado"
 
-msgid "label_technical"
-msgstr "Detalles técnicos"
-
 msgid "hint_status_draft"
 msgstr "Aparece atenuado en el calendario; la franja queda libre. Puede estar fuera de las franjas del estudio."
 
@@ -254,3 +251,15 @@ msgstr "preproducción"
 
 msgid "label_first_event"
 msgstr "Primera emisión"
+
+msgid "label_recurrence"
+msgstr "Rep."
+
+msgid "hint_recurrence"
+msgstr "Cuenta las emisiones: b es la segunda, c la tercera. Se asigna automáticamente."
+
+msgid "hint_recurrence_open"
+msgstr "La numeración se asigna al guardar."
+
+msgid "hint_status_archived"
+msgstr "Emitido y archivado, sigue visible en la programación pública."

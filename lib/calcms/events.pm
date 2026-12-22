@@ -1503,7 +1503,9 @@ sub set_page_head($$) {
     my $keys = get_keys($event);
     $params->{crumb_series} = $keys->{skey};
     $params->{crumb_event}  = $keys->{full_title_no_series};
-    $params->{event_status} = ($event->{draft} // '') eq '1' ? 'draft' : ($event->{published} // '') eq '1' ? 'published' : 'unpublished';
+    $params->{event_status} = ($event->{draft} // '') eq '1' ? 'draft'
+        : ($event->{published} // '') ne '1' ? 'unpublished'
+        : ($event->{archived} // '') eq '1' ? 'archived' : 'published';
 }
 
 #do not delete last line!

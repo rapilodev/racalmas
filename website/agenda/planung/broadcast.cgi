@@ -567,7 +567,8 @@ sub save_event {
     }
 
     #status field
-    for my $key ('live', 'published', 'playout', 'archived', 'rerun', 'draft') {
+    # nicht playout: das setzt der Abgleich mit dem Playout (playout::sync, playout.cgi)
+    for my $key ('live', 'published', 'archived', 'rerun', 'draft') {
         if (uac::allowed($request, 'update_event_status_' . $key)) {
             $entry->{$key} = $params->{$key} || 0;
             $found++;
@@ -810,7 +811,7 @@ sub check_params {
     $checked->{episode} = 0 if defined $params->{episode} && $params->{episode} =~ /^\s*$/;
 
     entry::set_bools($checked, $params, [
-        'live',  'published', 'playout',   'archived',
+        'live',  'published', 'archived',
         'rerun', 'draft',     'get_rerun', 'details'
     ]);
 
