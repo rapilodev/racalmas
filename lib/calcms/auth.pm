@@ -10,6 +10,7 @@ use Authen::Passphrase::BlowfishCrypt();
 use user_sessions();
 use localization();
 use user_settings();
+use ldap_auth();
 
 my $defaultExpiration = 60;
 
@@ -166,7 +167,8 @@ sub delete_session($$) {
     user_sessions::stop($config, { session_id => $session_id });
 }
 
-#check user authentication
+# Passwort pruefen: gegen die Datenbank oder, wenn eingerichtet, gegen LDAP (ldap_auth.pm). Das Konto muss es in
+# beiden Faellen in calcms geben, und es darf nicht gesperrt sein.
 sub authenticate($$$) {
     my ($config, $user, $password) = @_;
 
@@ -181,11 +183,11 @@ sub authenticate($$$) {
     LoginError->throw(user => $user, message => 'authentication_failed')
         if scalar(@$users) != 1;
 
-    my $salt = $users->[0]->{salt};
-    my $ppr = Authen::Passphrase::BlowfishCrypt->from_crypt($users->[0]->{pass},
-        $users->[0]->{salt});
-    LoginError->throw(user => $user, message => 'authentication_failed')
-        unless $ppr->match($password);
+    my $name = $users->[0]->{name};
+    my $ok = ldap_auth::is_ldap_user($config, $name)
+        ? ldap_auth::check_password($config, $name, $password)
+        : Authen::Passphrase::BlowfishCrypt->from_crypt($users->[0]->{pass}, $users->[0]->{salt})->match($password);
+    LoginError->throw(user => $user, message => 'authentication_failed') unless $ok;
     LoginError->throw(user => $user, message => 'authentication_failed')
         if $users->[0]->{disabled} == 1;
 
@@ -211,10 +213,11 @@ sub show_login_form ($$$) {
     $uri =~ s/^([^?]*)&/$1?/;          # entfernter erster Parameter
     $uri =~ s/\?$//;
     my $esc = sub { my $v = shift // ''; $v =~ s/&/&amp;/g; $v =~ s/</&lt;/g; $v =~ s/>/&gt;/g; $v =~ s/"/&quot;/g; $v };
+    my $account = $user;
     $uri  = $esc->($uri);
     $user = $esc->($user);
     my $requestReset = '';
-    if ($user && $message) {
+    if ($user && $message && !ldap_auth::is_ldap_user($config, $account)) {
         $requestReset = qq{
             <a href="request-password.cgi?user=$user">$loc->{password_lost}</a>
         };

@@ -101,6 +101,8 @@ apt-get install <deb-package>
     libtext-unidecode
     libtext-wikicreole-perl
     liburi-escape-xs-perl
+    libnet-ldap-perl        # only for login via LDAP
+    libio-socket-ssl-perl   # only for login via LDAP
     perlmagick
     sox
     libsox-fmt-all
@@ -160,6 +162,57 @@ Now you can open the web gui at http://<localhost>/programm/
 To edit your radio programm open http://<localhost>/agenda/planung/
 ccAdmin
 shug!3Lu
+
+#### Login via LDAP (optional)
+
+calcms can check passwords against an LDAP server or Active Directory instead of its own database.
+Only the password check is delegated: accounts, roles and locks are still managed in calcms. An account must exist
+in calcms, and its login must match the name in LDAP. Accounts are not created automatically.
+
+Install `libnet-ldap-perl` and `libio-socket-ssl-perl`, add this section to `config.cgi` (inside `<config>`):
+
+    <ldap>
+        # 1 = check passwords via LDAP, 0 = off (default)
+        enabled             1
+
+        # one or more servers (comma separated, the first one that answers is used)
+        url                 ldaps://ldap.example.org
+
+        # accounts that keep their password in calcms (comma separated), for emergencies if LDAP is down
+        local_users         ccAdmin
+
+        # variant 1: the name of the user entry is known, {user} is replaced by the login
+        user_dn             uid={user},ou=people,dc=example,dc=org
+        # Active Directory:
+        # user_dn           {user}@example.org
+
+        # variant 2 (if user_dn is not set): search the entry, then check the password
+        # base_dn           ou=people,dc=example,dc=org
+        # filter            (uid={user})
+        # Active Directory: (sAMAccountName={user})
+        # restrict to a group: (&(uid={user})(memberOf=cn=radio,ou=groups,dc=example,dc=org))
+        # account used for the search, leave out for anonymous search
+        # bind_dn           cn=calcms,dc=example,dc=org
+        # bind_password     secret
+
+        # certificate check: 1 = yes (default), 0 = no; ca_file only for your own certificate authority
+        # verify            1
+        # ca_file           /etc/ssl/certs/my-ca.pem
+
+        # encrypt ldap:// connections with STARTTLS: 1 = yes (default), 0 = no (passwords are sent in clear text!)
+        # starttls          1
+
+        # seconds to wait for the server
+        # timeout           5
+    </ldap>
+
+- `#` starts a comment in `config.cgi`, so `bind_password` must not contain `#`.
+- List at least one global admin in `local_users`, otherwise nobody can log in while the LDAP server is down.
+- Accounts checked via LDAP cannot change or reset their password in calcms.
+- Locking an account in LDAP prevents new logins; running sessions end after their timeout. To stop a user
+  immediately, lock the account in calcms.
+- Problems (server not reachable, wrong certificate, wrong configuration) are written to the Apache error log
+  with the prefix `ldap:`. The login form only says that the login server is unavailable.
 
 # inject calcms into your website
 

@@ -24,3 +24,6 @@ msgstr "Ta session a expiré. Merci de te reconnecter."
 
 msgid "logged_out"
 msgstr "Tu as été déconnecté avec succès."
+
+msgid "ldap_unavailable"
+msgstr "Le serveur de connexion est actuellement indisponible. Merci de réessayer plus tard."

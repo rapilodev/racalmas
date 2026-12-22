@@ -211,3 +211,6 @@ msgstr "Globale Admins lassen sich nicht übernehmen."
 
 msgid "error_impersonate_disabled"
 msgstr "Gesperrte Konten lassen sich nicht übernehmen."
+
+msgid "hint_password_ldap"
+msgstr "Die Anmeldung läuft über LDAP: Der Login muss dem Namen im LDAP entsprechen, das Passwort bleibt leer. Nur Konten, die laut Konfiguration ein lokales Passwort haben, brauchen hier eines."

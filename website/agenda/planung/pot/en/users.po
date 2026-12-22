@@ -211,3 +211,6 @@ msgstr "Global admins cannot be impersonated."
 
 msgid "error_impersonate_disabled"
 msgstr "Disabled accounts cannot be impersonated."
+
+msgid "hint_password_ldap"
+msgstr "Login uses LDAP: the login must match the name in LDAP, leave the password empty. Only accounts configured to have a local password need one here."

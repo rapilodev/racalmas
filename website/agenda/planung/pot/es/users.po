@@ -211,3 +211,6 @@ msgstr "No se puede actuar como un administrador global."
 
 msgid "error_impersonate_disabled"
 msgstr "No se puede actuar como una cuenta bloqueada."
+
+msgid "hint_password_ldap"
+msgstr "El inicio de sesión se realiza mediante LDAP: el nombre de usuario debe coincidir con el de LDAP y la contraseña se deja vacía. Solo las cuentas configuradas con contraseña local necesitan una aquí."

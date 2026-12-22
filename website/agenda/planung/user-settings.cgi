@@ -18,6 +18,7 @@ use uac();
 use params();
 use user_settings();
 use JSON();
+use ldap_auth();
 use password_requests();
 use email_changes();
 use localization();
@@ -96,6 +97,7 @@ sub get_settings {
     my $pending = email_changes::get_pending($config, $user->{id});
     return {
         user          => $request->{user},
+        password_ldap => ldap_auth::is_ldap_user($config, $request->{user}),     # Passwort hier nicht aenderbar
         full_name     => $user->{full_name} // '',
         email         => $user->{email} // '',
         pending_email => $pending ? $pending->{email} : '',
@@ -166,6 +168,7 @@ sub change_password {
     my $loc = get_loc($config, $request);
     my $p   = $request->{params}->{checked};
 
+    uac::fail($loc, 'error_password_ldap') if ldap_auth::is_ldap_user($config, $request->{user});
     uac::fail($loc, 'error_current_password') if ($p->{current_password} // '') eq '';
     my $ok = try {
         auth::authenticate($config, $request->{user}, $p->{current_password});

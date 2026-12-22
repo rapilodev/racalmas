@@ -124,3 +124,6 @@ msgstr "Planification"
 
 msgid "tab_dates"
 msgstr "Dates"
+
+msgid "error_password_ldap"
+msgstr "Ton mot de passe est géré de manière centralisée (LDAP) et ne peut pas être modifié dans calcms."

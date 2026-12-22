@@ -145,12 +145,12 @@ change data.
 | | **POST** `save_schedule` | `schedule_id` (empty = new), `sid`, `start`, `end_time`, `end`, `period_type`, `frequency`, `weekday`, `week_of_month`, `month` → `series_dates: { added, removed, outside, series_count }` (series dates of the studio are recalculated) |
 | | **POST** `delete_schedule` | `schedule_id` → `series_dates` as above |
 | `user-selected-event.cgi` | **POST** | `series_id`, `filter_project_studio`, `filter_series`, `selected_project`, `selected_studio`, `selected_series`, `selected_event` |
-| `user-settings.cgi` | `get`, `get_pref` | `name` |
+| `user-settings.cgi` | `get`, `get_pref` | `name`; `get` answers `password_ldap` = 1 if the password is managed in LDAP (`password` is refused then) |
 | | `confirm_email` | `token` (link in the mail) |
 | | **POST** `profile`, `email`, `email_cancel`, `language`, `password`, `set_pref` | `full_name`, `email`, `language`, `current_password`, `user_password`, `user_password2`, `name`, `value` |
 | `user-stats.cgi` | `show_user_stats`, `show_active_users` | – |
-| `users.cgi` | `list` | `others` |
-| | **POST** `save` | `user_id` (empty = new), `user_name`, `user_full_name`, `user_email`, `user_password`, `user_password2`, `disabled` |
+| `users.cgi` | `list` | `others`; answer `ldap` = 1 if passwords are checked via LDAP |
+| | **POST** `save` | `user_id` (empty = new), `user_name`, `user_full_name`, `user_email`, `user_password`, `user_password2` (ignored for accounts checked via LDAP), `disabled` |
 | | **POST** `assign` | `user_id`, `role_ids` |
 | | **POST** `delete` | `user_id` |
 | | **POST** `admin` | `user_id`, `scope` (`project`, `studio`), `on` |

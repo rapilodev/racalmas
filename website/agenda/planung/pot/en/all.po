@@ -124,3 +124,6 @@ msgstr "Schedule"
 
 msgid "tab_dates"
 msgstr "Dates"
+
+msgid "error_password_ldap"
+msgstr "Your password is managed centrally (LDAP) and cannot be changed in calcms."

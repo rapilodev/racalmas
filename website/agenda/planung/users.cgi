@@ -24,6 +24,8 @@ use studios();
 use params();
 use localization();
 use password_requests();
+use ldap_auth();
+use Session::Token();
 
 binmode STDOUT, ":utf8";
 
@@ -235,6 +237,7 @@ sub list_users {
     return {
         project_id => $pid,
         studio_id  => $sid,
+        ldap       => ldap_auth::is_enabled($config) ? 1 : 0,
         can        => {
             create_user    => ($manage > 0) ? 1 : 0,
             manage_members => ($manage > 0) ? 1 : 0,
@@ -403,8 +406,14 @@ sub create_user {
         if uac::is_reserved_name($config, $name) && !$request->{permissions}->{is_global_admin};
     check_user_fields($loc, $config, $p, undef);
 
-    if (my $problem = password_requests::password_problem($p->{user_password})) { uac::fail($loc, $problem) }
-    uac::fail($loc, 'error_password_mismatch') if ($p->{user_password} // '') ne ($p->{user_password2} // '');
+    my $password = $p->{user_password};
+    if (ldap_auth::is_ldap_user($config, $name)) {
+        # Passwort kommt aus dem LDAP: zufaelliges, unbekanntes Passwort speichern (Spalte ist Pflicht)
+        $password = Session::Token->new->get;
+    } else {
+        if (my $problem = password_requests::password_problem($password)) { uac::fail($loc, $problem) }
+        uac::fail($loc, 'error_password_mismatch') if $password ne ($p->{user_password2} // '');
+    }
 
     # Rollen zuerst pruefen, damit kein halb angelegter Nutzer entsteht
     my $plan;
@@ -413,7 +422,7 @@ sub create_user {
         $plan = plan_role_changes($config, $request, undef, $wanted);
     }
 
-    my $crypt = auth::crypt_password($p->{user_password});
+    my $crypt = auth::crypt_password($password);
     my $user = {
         name       => $name,
         full_name  => $p->{user_full_name} // '',

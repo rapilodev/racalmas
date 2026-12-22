@@ -12,6 +12,7 @@ use config();
 use entry();
 use db();
 use auth();
+use ldap_auth();
 use password_requests();
 use localization();
 use user_settings();
@@ -54,6 +55,7 @@ print template::process($config, 'templates/request-password.html', {
 
 sub send_token {
     my ($config, $params) = @_;
+    return { error => 'error_password_ldap' } if ldap_auth::is_ldap_user($config, $params->{user});
     local $config->{access}->{write} = 1;
     return { error => 'error_mail_not_sent' } unless password_requests::sendToken($config, { user => $params->{user} });
     return { info => 'info_mail_sent', arg => $password_requests::VALID_SECONDS / 60 };
@@ -64,6 +66,7 @@ sub check_token {
     my $token = $params->{token};
 
     return { error => 'error_link_invalid' } unless defined $entry && defined $entry->{created_at};
+    return { error => 'error_password_ldap' } if ldap_auth::is_ldap_user($config, $entry->{user});
 
     local $config->{access}->{write} = 1;
     if (time() - time::datetime_to_time($entry->{created_at}) > $password_requests::VALID_SECONDS) {

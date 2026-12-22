@@ -14,6 +14,7 @@ use mail;
 use uac;
 use db;
 use auth;
+use ldap_auth();
 use localization();
 use user_settings();
 use email_changes();
@@ -118,6 +119,7 @@ sub sendToken ($$) {
     my ($config, $entry) = @_;
 
     return undef unless defined $entry->{user};
+    return undef if ldap_auth::is_ldap_user($config, $entry->{user});
     # vollstaendiger Datensatz: Name, Anzeigename und E-Mail werden fuer die Mail gebraucht
     my $user = uac::get_user($config, $entry->{user}) or die "invalid user\n";
 
@@ -165,6 +167,7 @@ sub changePassword ($$$) {
     my $params = $request->{params}->{checked};
     my $user   = uac::get_user($config, $userName);     # wirft, wenn es den Nutzer nicht gibt
 
+    return { error => 'error_password_ldap' } if ldap_auth::is_ldap_user($config, $user->{name});
     if (my $problem = password_problem($params->{user_password})) {
         return { error => $problem };
     }

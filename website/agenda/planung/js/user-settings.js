@@ -49,6 +49,7 @@ window.calcms ??= {};
     }
 
     function passwordHtml(d) {
+        if (d.password_ldap) return `<section class="card"><h2>${esc(T('label_change_password'))}</h2><div class="hint">${esc(T('error_password_ldap'))}</div></section>`;
         const field = (name, label, auto) => `<label>${esc(T(label))}<input type="password" name="${name}" autocomplete="${auto}" required></label>`;
         return `<section class="card"><h2>${esc(T('label_change_password'))}</h2>`
             + `<form id="password_form" novalidate>`

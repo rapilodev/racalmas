@@ -24,3 +24,6 @@ msgstr "Tu sesión ha caducado. Vuelve a iniciar sesión."
 
 msgid "logged_out"
 msgstr "Has cerrado la sesión correctamente."
+
+msgid "ldap_unavailable"
+msgstr "El servidor de inicio de sesión no está disponible en este momento. Inténtalo de nuevo más tarde."

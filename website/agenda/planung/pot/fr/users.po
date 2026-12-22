@@ -211,3 +211,6 @@ msgstr "Impossible d’agir en tant qu’administrateur global."
 
 msgid "error_impersonate_disabled"
 msgstr "Impossible d’agir en tant que compte bloqué."
+
+msgid "hint_password_ldap"
+msgstr "La connexion passe par LDAP : l’identifiant doit correspondre au nom dans LDAP, le mot de passe reste vide. Seuls les comptes configurés avec un mot de passe local en ont besoin ici."

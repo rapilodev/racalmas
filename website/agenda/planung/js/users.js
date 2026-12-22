@@ -215,14 +215,17 @@ window.calcms ??= {};
 
     function addUser() {
         if (!S.data?.can.create_user) return;
+        const ldap = !!S.data.ldap;     // Passwort nur für Konten nötig, die nicht über LDAP geprüft werden
+        const required = ldap ? '' : 'required ';
         const canRoles = S.data.can.manage_members && S.data.roles.some(r => r.assignable);
         const ui = showForm({
             title: esc(T('title_new_user')), width: 'min(34rem, 94vw)',
             content: field('user_name', T('label_name'), '', `required minlength="2" maxlength="30" pattern="[A-Za-z0-9._@\\-]+" autocapitalize="off" data-pattern-text="${esc(T('error_name_invalid'))}"`)
                 + field('user_full_name', T('label_full_name'), '', 'maxlength="30"')
                 + field('user_email', T('label_email'), '', 'type="email" required maxlength="300"')
-                + field('user_password', T('label_password'), '', 'type="password" required autocomplete="new-password"')
-                + field('user_password2', T('label_password2'), '', 'type="password" required autocomplete="new-password"')
+                + (ldap ? `<div class="hint">${esc(T('hint_password_ldap'))}</div>` : '')
+                + field('user_password', T('label_password'), '', `type="password" ${required}autocomplete="new-password"`)
+                + field('user_password2', T('label_password2'), '', `type="password" ${required}autocomplete="new-password"`)
                 + (canRoles ? roleListHtml([]) : ''),
             buttons: { [T('button_create_user')]: () => ui.submit(), [T('button_cancel')]: closeDialog },
             // dieselben Regeln wie users.cgi, Meldungen in der Sprache der Oberfläche
