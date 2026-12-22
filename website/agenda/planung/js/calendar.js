@@ -21,6 +21,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     const S = { date: '', range: '28', dayStart: 6, gen: 0, cache: new Map(), data: {}, first: true, view: null, pointAt: null, byId: new Map(), q: '' };
     const DAY = () => S.range === '1';
     const todayNo = () => Math.floor((nowMin() - S.dayStart * 60) / 1440);
+    const nowOfDay = () => nowMin() - S.dayStart * 60 - todayNo() * 1440;      // Minuten seit Beginn des Sendetags
     const FILTERS = [['event', 'e', 'show_events', 'label_events', 1], ['schedule', 's', 'show_schedule', 'label_schedule', 1],
                      ['work', 'w', 'show_worktime', 'label_worktime', 0]];
 
@@ -243,8 +244,11 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         let mn = 1440, mx = 0;
         for (const c of cols) { c.segs.forEach(s => { mn = Math.min(mn, s.from - c.cs); mx = Math.max(mx, s.to - c.cs); }); layout(c.segs); }
         if (mx <= mn) [mn, mx] = [0, 1440];
+        // Heute im Zeitraum: Stunden bis zur aktuellen Zeit erweitern, sonst fehlt die Jetzt-Linie außerhalb der Sendezeiten
+        const last = m.days[m.days.length - 1], now = nowOfDay();
+        if (d0 <= tn && tn <= last) [mn, mx] = [Math.min(mn, now), Math.max(mx, now + 1)];
         const top = Math.floor(mn / 60), bot = Math.ceil(mx / 60);
-        S.view = { top, hh }; S.shown = [cols[0].d, cols[cols.length - 1].d];
+        S.view = { top, bot, hh, first: d0, last }; S.shown = [cols[0].d, cols[cols.length - 1].d];
         sc.style.setProperty('--hh', hh + 'px');
 
         const wd = d => fmt({ weekday: 'short' }).format(new Date(d * 864e5)), dm = d => fmt({ day: '2-digit', month: '2-digit' }).format(new Date(d * 864e5));
@@ -271,18 +275,20 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
             if (i && Math.floor((c.d + 3) / 7) !== Math.floor((cols[i - 1].d + 3) / 7)) { tpl.push('.4rem'); head.push('<i class="cal-gap"></i>'); body.push('<i class="cal-gap"></i>'); }   // Wochentrenner
             tpl.push('minmax(3.4rem,1fr)'); head.push(dayHead(c.d, i)); body.push(colHtml(c));
         });
+        sc.style.setProperty('--gaps', tpl.length - 1 - cols.length);
         const t = tpl.join(' ');
         return `<div class="cal-head" style="grid-template-columns:${t}">${head.join('')}</div>`
             + `<div class="cal-body" style="grid-template-columns:${t};height:${(bot - top) * hh}px">${body.join('')}</div>`;
     }
 
-    // rote Linie "jetzt": über die ganze Breite des Kalenders (alle Tage und Zeitspalte), solange heute angezeigt wird
+    // rote Linie "jetzt": über die ganze Breite des Kalenders (alle Tage und Zeitspalte), solange heute im Zeitraum liegt,
+    // auch wenn der heutige Tag ohne Sendezeit und Einträge keine eigene Spalte hat
     function tickNow() {
         document.querySelectorAll('.cal-now').forEach(l => l.remove());
-        if (!S.view) return;
-        const n = nowMin(), c = [...document.querySelectorAll('#calendar .cal-col')].find(c => n >= +c.dataset.cs && n < +c.dataset.cs + 1440);
-        const y = c ? (n - c.dataset.cs - S.view.top * 60) * S.view.hh / 60 : -1;
-        if (c && y >= 0) c.closest('.cal-body')?.insertAdjacentHTML('beforeend', `<div class="cal-now" style="top:${y}px"></div>`);
+        const v = S.view, tn = todayNo(), h = nowOfDay() / 60;
+        if (!v || tn < v.first || tn > v.last) return;
+        if (h < v.top || h >= v.bot) return render();       // Uhrzeit hat die gezeigten Stunden verlassen: Raster erweitern
+        document.querySelector('#calendar .cal-body')?.insertAdjacentHTML('beforeend', `<div class="cal-now" style="top:${(h - v.top) * v.hh}px"></div>`);
     }
 
     /* ============ Tagesansicht: Agenda mit mehr Details ============ */

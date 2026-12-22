@@ -14,9 +14,9 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
     & .cal-scroll { height: 100%; overflow: auto; position: relative; --hh: 90px; }
 
     /* ---- Raster: Kopf und Körper teilen sich dieselben Spalten ---- */
-    & .cal-head, & .cal-body { display: grid; min-width: calc(4.5rem + var(--n, 7) * 3.4rem); }
+    & .cal-head, & .cal-body { display: grid; min-width: calc(4.5rem + var(--n, 7) * 3.4rem + var(--gaps, 0) * .4rem); }
     & .cal-body { position: relative; }   /* Bezug für die Jetzt-Linie */
-    & .cal-head { position: sticky; top: 0; z-index: 30; background: var(--c-surface); box-shadow: 0 1px 0 var(--c-border); }
+    & .cal-head { position: sticky; top: 0; z-index: 30; background: var(--c-surface); box-shadow: 0 1px 0 var(--c-border); border-radius: 0;}
     & .cal-corner, & .cal-times { position: sticky; left: 0; background: var(--c-surface); z-index: 26; }
     & .cal-corner { z-index: 31; display: flex; align-items: center; justify-content: center; padding: .2rem; font-size: .7rem; text-align: center; overflow: hidden; }
     & .cal-dayhead { display: flex; flex-direction: column; align-items: center; padding: .4rem .2rem; font-size: .85rem; line-height: 1.3; white-space: nowrap; overflow: hidden; cursor: pointer; border-radius: 0; }
