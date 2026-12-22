@@ -88,15 +88,6 @@ msgstr "URL del archivo"
 msgid "template_predecessor_id"
 msgstr "ID de la serie anterior"
 
-msgid "template_content_format"
-msgstr "Lenguaje wiki"
-
-msgid "template_content_format_markdown"
-msgstr "Markdown"
-
-msgid "template_content_format_creole"
-msgstr "Creole"
-
 msgid "tab_schedule"
 msgstr "Planificación"
 

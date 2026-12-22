@@ -24,6 +24,7 @@ use uac();
 
 use time();
 use markup();
+use creole_markdown();
 use project();
 use studios();
 use events();
@@ -185,6 +186,8 @@ sub show_event {
 
     uac::set_template_permissions($permissions, $params);
 
+    # der Editor zeigt immer Markdown, auch bei noch nicht umgewandelten Sendungen
+    creole_markdown::convert_entry($event, $event->{content_format});
     for my $key (sort keys %$event) {
         $params->{$key} = $event->{$key};
     }
@@ -202,14 +205,8 @@ sub show_event {
         # Thema und Beschreibung formatiert wie im Programm
         for my $field ('topic', 'content') {
             my $text = $params->{$field} // '';
-            $params->{"${field}_html"} = $text eq '' ? ''
-                : ($params->{content_format} // '') eq 'markdown' ? markup::markdown_to_html($text)
-                : markup::creole_to_html(markup::fix_line_ends($text));
+            $params->{"${field}_html"} = $text eq '' ? '' : markup::markdown_to_html($text);
         }
-    }
-
-    for my $value ('markdown', 'creole') {
-        $params->{"content_format_$value"}=1 if ($params->{content_format}//'') eq $value;
     }
 
     $params->{loc} =
@@ -382,6 +379,7 @@ sub get_json {
 
     $event->{rerun} = 1 if ($event->{rerun} // '') =~ /[a-z]/;
     $event->{series_id} = $src->{series_id};
+    creole_markdown::convert_entry($event, $event->{content_format});
     $event->{start} = time::strip_seconds($event->{start});
     $event->{end}   = time::strip_seconds($event->{end});
 
@@ -460,10 +458,6 @@ sub show_new_event {
 
     #set permissions to template
     uac::set_template_permissions($permissions, $params);
-
-    for my $value ('markdown', 'creole'){
-        $params->{"content_format_$value"}=1 if ($params->{content_format}//'') eq $value;
-    }
 
     $params->{loc} =
         localization::get($config,
@@ -548,7 +542,7 @@ sub save_event {
     for my $key (
         'content',            'topic',       'title',        'excerpt',
         'episode',            'image',       'series_image', 'image_label',
-        'series_image_label', 'podcast_url', 'archive_url',  'content_format'
+        'series_image_label', 'podcast_url', 'archive_url'
     ) {
         if (uac::allowed($request, 'update_event_field_' . $key)) {
             next unless defined $params->{$key};
@@ -609,14 +603,13 @@ sub save_event {
 
     local $config->{access}->{write} = 1;
 
-    # Format der gesendeten Texte: aus dem Formular (nach "Wiederholung von" das der Quelle), sonst das gespeicherte.
-    # Creole-Texte werden beim Speichern nach Markdown umgewandelt (nur die mitgeschickten Felder).
-    my $content_format = $params->{content_format} || $event->{content_format} || '';
+    # Gespeichert wird nur Markdown. Format der gesendeten Texte: aus dem Formular, sonst das gespeicherte.
+    # Bei alten Sendungen auch das Feld umwandeln, das nicht mitgeschickt wurde (fehlendes Recht).
     if (defined $entry->{content} || defined $entry->{topic}) {
-        $entry->{content_format} = 'markdown';
+        creole_markdown::convert_entry($entry, $params->{content_format} || $event->{content_format});
+        my $stored = creole_markdown::convert_entry({ uac::set($event, 'content', 'topic') }, $event->{content_format});
         for my $field ('content', 'topic') {
-            next if $content_format eq 'markdown' || !defined $entry->{$field};
-            $entry->{$field} = markup::creole_to_markdown($entry->{$field});
+            $entry->{$field} //= $stored->{$field} if ($event->{content_format} // '') ne 'markdown' && defined $stored->{$field};
         }
     }
 

@@ -119,15 +119,6 @@ msgstr "modificado el"
 msgid "label_modified_by"
 msgstr "por"
 
-msgid "label_content_format"
-msgstr "Lenguaje wiki"
-
-msgid "label_content_format_markdown"
-msgstr "Markdown"
-
-msgid "label_content_format_creole"
-msgstr "Creole"
-
 msgid "button_event_list"
 msgstr "Mostrar programas"
 

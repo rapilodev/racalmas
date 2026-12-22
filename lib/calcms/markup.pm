@@ -10,9 +10,10 @@ use HTML::Parse();
 use HTML::FormatText();
 use Encode();
 use HTML::Entities();
-use Text::Markdown();
+use Text::Markdown::Discount();
 
 use log();
+use creole_markdown();
 
 our @EXPORT_OK =
   qw(fix_line_ends html_to_creole creole_to_html creole_to_plain plain_to_ical ical_to_plain ical_to_xml html_to_plain fix_utf8 uri_encode compress base26);
@@ -144,11 +145,124 @@ sub creole_to_html ($) {
     return $s;
 }
 
+# Discount: nur Standard-Markdown und Tabellen, ohne eigene Erweiterungen (hochgestellt ^, Listen mit a., Definitionen,
+# Kopfzeilen mit %, [text](class:x)) und ohne typografische Ersetzungen
+my $MARKDOWN_FLAGS = 0;
+for my $name (qw(NOHEADER NOPANTS NOSUPERSCRIPT NOALPHALIST NODLIST NODIVQUOTE NO_EXT FENCEDCODE)) {
+    my $flag = Text::Markdown::Discount->can("MKD_$name");    # fehlen in alten Versionen teilweise
+    $MARKDOWN_FLAGS |= $flag->() if $flag;
+}
+
 sub markdown_to_html($){
     my $text = $_[0] // '';
-    my $html = Text::Markdown::markdown($text);
-    $html=~s!(\s)(https?://[^\s]+)(\s)!$1<a href="$2">$2</a>$3!g;
+    # Zeichen statt UTF-8-Bytes: Discount erwartet UTF-8 (Bytes aus Parametern bleiben Bytes)
+    my $copy = $text;
+    utf8::upgrade($text) unless utf8::is_utf8($text) || utf8::decode($copy);
+    $text =~ s/\r\n?/\n/g;
+    $text =~ s/[\x00-\x08\x0b\x0c\x0e-\x1f]//g;
+
+    # Discount macht aus "Autor*innen und Hoerer*innen" Kursives und verlinkt keine blossen Adressen.
+    # Links, HTML-Tags und Code bleiben unveraendert.
+    $text =~ s{(?<skip>`[^`\n]+`|<a\b[^>]*>.*?</a\s*>|<[a-z/!][^<>]*>|\]\([^()\n]*(?:\([^()\n]*\)[^()\n]*)*\))
+              |(?<url>\b(?:https?://|(?<![\w.\@/-])www\.(?=[\w-]+\.))[^\s<>"\[\]|]+)
+              |(?<=[^\W_])(?<mark>[*_])(?=[^\W_])
+        }{
+            my $url = $+{url};
+            defined $+{skip} ? _link_brackets($+{skip}) : defined $url ? _autolink($url, substr($text, 0, $-[0])) : "\\$+{mark}";
+        }gsexi;
+
+    # Discount zaehlt jede Liste ab 1: Nummern im Text markieren, die erste einer Liste wird zu <ol start>
+    $text =~ s/^([ ]*(\d{1,9})\.[ \t]+)(?=\S)/$1\{\{#$2#\}\}/gm;
+    # "* 1. Stunde" ist ein Punkt mit Nummer, keine Liste in der Liste
+    $text =~ s/^([ ]*[*+-][ \t]+\d{1,9})(?=\.[ \t])/$1\\/gm;
+    $text =~ s/^([ ]*[*+-][ \t]+)(?=#)/$1\\/gm;
+    $text = _lone_emphasis($text);
+    $text = _list_structure($text);
+    my $html = Text::Markdown::Discount::markdown($text, $MARKDOWN_FLAGS);
+    $html =~ s/<ol>(\s*<li>(?:\s*<p>)?)\{\{#0*(\d+)#\}\}/$2 eq '1' ? "<ol>$1" : "<ol start=\"$2\">$1"/ge;
+    $html =~ s/\{\{#\d+#\}\}//g;
     return $html;
+}
+
+# Discount beendet Links bei der ersten Klammer: [x](http://a.de/War_(Film))
+sub _link_brackets {
+    my ($link) = @_;
+    return $link unless $link =~ /^\]\((.*\(.*)\)$/;
+    (my $url = $1) =~ s/(^\S+)/my $u = $1; $u =~ s!\(!%28!g; $u =~ s!\)!%29!g; $u/e;
+    return "]($url)";
+}
+
+# Discount beginnt auch mit einem * vor einem Leerzeichen eine Betonung ("women* are", "Frauen*-Verein"): solche Sternchen bleiben Zeichen,
+# wenn im Absatz keine Betonung offen ist, die sie beenden
+sub _lone_emphasis {
+    my ($text) = @_;
+    my %open;
+    $text =~ s{(?<skip>\n[ \t]*(?=\n)|\n[ \t]*(?:[*+-]|\d+\.)[ \t]|\\.|`[^`\n]+`|<[a-z/!][^<>]*>|\]\([^()\n]*\)|^[ \t]*[*+-][ \t]|^[*_ \t]+$)
+              |(?<mark>\*+|_+)(?=(?<next>.?))(?<note>(?=<(?:https?:|www)[^<>]*>(?!\k<mark>)))?
+        }{
+            if (defined $+{skip}) {
+                %open = () if substr($+{skip}, 0, 1) eq "\n";
+                $+{skip};
+            } else {
+                my ($mark, $next) = ($+{mark}, $+{next});
+                my $note = defined $+{note};    # Fussnote: *http://...
+                my $before = $-[0] ? substr($text, $-[0] - 1, 1) : ' ';
+                if ($before =~ /\S/ && $open{$mark}) {
+                    $open{$mark} = 0;
+                } elsif ($next =~ /\S/ && !($before =~ /\w/ && $next =~ /\W|_/) && !$note) {
+                    $open{$mark} = 1;
+                } elsif (($before =~ /\S/ || $note) && !grep { $_ } values %open) {
+                    $mark =~ s/(.)/\\$1/g;
+                }
+                $mark;
+            }
+        }gmsexi;
+    return $text;
+}
+
+# Discount haengt "* c" nach "2. b" und einer Leerzeile an die nummerierte Liste an (und umgekehrt): Listen trennen.
+# Einrueckungen auf vier Leerzeichen je Ebene bringen, zu weit eingerueckte Eintraege werden sonst zu Code.
+sub _list_structure {
+    my ($text) = @_;
+    my ($type, $blank, $fence) = ('', 0, 0);
+    my @indents;    # Einrueckungen der offenen Ebenen
+    my @lines;
+    for my $line (split /\n/, $text, -1) {
+        $fence = !$fence if $line =~ /^[ ]{0,3}(?:```|~~~)/;
+        if ($fence) {
+            # Code bleibt unveraendert
+        } elsif ($line !~ /\S/) {
+            $blank = 1;
+        } else {
+            if ($line =~ /^([ ]*)(?:[*+-]|\d+\.)[ \t]+\S/ && (@indents || length($1) < 4)) {
+                my $indent = length $1;
+                pop @indents while @indents && $indent < $indents[-1];
+                push @indents, $indent if !@indents || $indent > $indents[-1] + 1;
+                $line =~ s/^[ ]*([*+-]|\d+\.)[ \t]+/' ' x (4 * $#indents) . "$1 "/e;
+            } elsif ($blank && $line !~ /^(?:[ ]{2,}|\t)/) {
+                @indents = ();
+            }
+            my $new = $line =~ /^[ ]{0,2}[*+-][ \t]+\S/ ? '*' : $line =~ /^[ ]{0,2}\d+\.[ \t]+\S/ ? '1' : '';
+            push @lines, '<!-- -->', '' if $new ne '' && $type ne '' && $new ne $type && $blank;
+            $type = $new if $new ne '' || ($blank && $line !~ /^(?:[ ]{2,}|\t)/);
+            $blank = 0;
+        }
+        push @lines, $line;
+    }
+    return join "\n", @lines;
+}
+
+# blosse Adresse im Markdown-Text als Link, Satzzeichen am Ende gehoeren nicht dazu; im Linktext [..](..) bleibt sie Text
+sub _autolink {
+    my ($url, $before) = @_;
+    my $end = '';
+    $end = $1 . $end while $url =~ s/([.,;:!?*'\x{201c}\x{201d}\x{201e}\x{bb}]|&\w+;)$// || (($url =~ tr/)//) > ($url =~ tr/(//) && $url =~ s/(\))$//);
+    (my $line = $before) =~ s/.*\n//s;
+    if ($line =~ /(?<!\\)\[[^\[\]]*$/) {
+        $url =~ s/([*_])/\\$1/g;
+        return $url . $end;
+    }
+    return ($url =~ /^www\./i ? "[$url](http://$url)" : "<$url>") . $end;
 }
 
 sub creole_to_plain($) {
@@ -172,35 +286,34 @@ sub creole_to_plain($) {
     return $s;
 }
 
+# Creole und Reste davon nach Markdown, mehrfach anwendbar (creole_markdown.pm)
 sub creole_to_markdown {
-    my ($input) = @_;
+    my ($text) = @_;
+    return creole_markdown::convert($text, creole => 1);
+}
 
-    return $input
-      unless ($input =~ /\[\[.*?\]\]/
-        || $input =~ /^=/m
-        || $input =~ /^#[^#].*\n#/m
-        || $input =~ /^\*/m
-        || $input =~ /\/\/.*?\/\//);
-
-    my $output = $input;
-    $output =~ s/\xA0/ /g;
-
-    $output =~ s/^===[ \t]*(.*?)[ \t]*=*$/### $1/mg;
-    $output =~ s/^==[ \t]*(.*?)[ \t]*=*$/## $1/mg;
-    $output =~ s/^[ \t]*=[ \t]*(.*?)[ \t]*=*$/# $1/mg;
-    $output =~ s/^((?:#[ \t]+.*\n){1,}#[ \t]+.*)/
-        my $block = $1;
-        $block =~ s|^#[ \t]+|1. |mg;
-        $block;
-    /mge;
-    $output =~ s/^\*[ \t]+/* /mg;
-    $output =~ s/\{\{([^|\}]+)\|([^\}]+)\}\]/![$2]($1)/g;
-    $output =~ s/\{\{([^\}]+)\}\]/![]($1)/g;
-    $output =~ s/\[\[([^|\]]+)\|([^\]]+)\]\]/[$2]($1)/g;
-    $output =~ s/\[\[([^\]]+)\]\]/[$1]($1)/g;
-    $output =~ s/(?<!:)\/\/(.*?)\/\//_$1_/g;
-
-    return $output;
+# Markdown als reiner Text: Links ohne Adresse, Bilder entfallen, Listen und Absaetze bleiben
+sub markdown_to_plain {
+    my ($s) = @_;
+    return '' unless defined $s;
+    $s =~ s/\r\n?/\n/g;
+    $s =~ s/!\[[^\]\n]*\]\([^()\s]*(?:\([^()\s]*\)[^()\s]*)*(?:\s+"[^"\n]*")?\)//g;
+    $s =~ s/(?<!\\)\[([^\[\]\n]*)\]\([^()\s]*(?:\([^()\s]*\)[^()\s]*)*(?:\s+"[^"\n]*")?\)/$1/g;
+    $s =~ s/<((?:https?|ftp):\/\/[^\s<>]+|[^\s<>@]+@[^\s<>]+)>/$1/g;
+    $s =~ s/<\/?[a-z][^<>]*>//gi;
+    $s =~ s/^[ \t]*#{1,6}[ \t]+(.*?)[ \t]*#*[ \t]*$/$1/gm;
+    $s =~ s/^[ \t]*(?:-[ \t]*){3,}$//gm;
+    $s =~ s/^>[ \t]?//gm;
+    $s =~ s/^([ \t]*)[*+][ \t]+/$1- /gm;
+    # Auszeichnungen nur an Wortgrenzen: Autor*innen, a_b_c und Adressen bleiben
+    $s =~ s/(?<![\w\\*])\*\*(?=\S)([^\n]+?)(?<=\S)\*\*(?![\w*])/$1/g;
+    $s =~ s/(?<![\w\\*\/])([*_])(?=[^\s*_])([^\n]+?)(?<=[^\s*_\\])\1(?![\w*\/])/$2/g;
+    $s =~ s/\\([\\`*_{}\[\]()>#+.!-])/$1/g;
+    $s = HTML::Entities::decode_entities($s);
+    $s =~ s/[ \t]+$//gm;
+    $s =~ s/\n{3,}/\n\n/g;
+    $s =~ s/^\s+|\s+\z//g;
+    return $s;
 }
 
 sub html_to_plain ($) {
@@ -228,10 +341,13 @@ sub plain_to_ical {
     my ($entry, @fields) = @_;
     for (@fields) {
         my $val = $entry->{$_}//'';
-        $val =~ s/\[\[.*?\|(.+?)\]\]/$1/g;
-        $val =~ s/\{\{.*?\}\}//g;
+        if ($_ eq 'content' || $_ eq 'topic') {
+            # Texte noch nicht umgewandelter Datenbanken sind Creole
+            $val = creole_to_markdown($val) if ($entry->{content_format} // '') ne 'markdown';
+            $val = markdown_to_plain($val);
+        }
         $val =~ s/^\s+//;
-        $val =~ s/([;,])/\\$1/g;
+        $val =~ s/([\\;,])/\\$1/g;
         $val =~ tr/\r\n/\n/s;
         $val =~ s/\n/\\n/g;
         $val =~ tr/\t/ /;

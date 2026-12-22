@@ -12,6 +12,7 @@ use time();
 use studios();
 use series_events();
 use user_stats();
+use creole_markdown();
 
 our @EXPORT_OK = qw(
   setAttributesFromSeriesTemplate
@@ -188,6 +189,9 @@ sub getNewEvent($$$) {
 
     $event->{published} = 1;
     $event->{new_event} = 1;
+
+    # der Editor zeigt immer Markdown (Vorlage aus einer alten Reihe oder Sendung wird umgewandelt)
+    creole_markdown::convert_entry($event, $event->{content_format});
 
     return $event;
 }

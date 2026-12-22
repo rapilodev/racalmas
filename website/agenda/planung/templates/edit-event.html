@@ -76,7 +76,7 @@ document.addEventListener("DOMContentLoaded",
     <input type="hidden" name="studio_id"  value="<TMPL_VAR .studio_id>" />
     <input type="hidden" name="series_id"  value="<TMPL_VAR .series_id>" />
     <!-- Format der Texte im Formular; "Wiederholung von" setzt das der uebernommenen Sendung -->
-    <input type="hidden" name="content_format" value="<TMPL_VAR content_format>" />
+    <input type="hidden" name="content_format" value="markdown" />
     <TMPL_UNLESS new_event>
         <input type="hidden" name="event_id"   value="<TMPL_VAR .event_id>" />
     </TMPL_UNLESS>

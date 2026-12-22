@@ -92,7 +92,6 @@ function rowData(e, now) {
     const past = (e.end || e.start || '') < now;
 
     const cls = [e.schedule ? 'schedule' : 'event'];
-    if (!e.schedule && e.content_format !== 'markdown') cls.push('creole');
     if (e.scheduled) cls.push('scheduled');
     if (e.error) cls.push('error');
     if (!e.schedule && (e.series_id ?? '-1') === '-1') cls.push('no_series');

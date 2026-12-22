@@ -97,7 +97,7 @@ apt-get install <deb-package>
     libhtml-template-compiled-perl
     libmime-tools-perl
     libsession-token-perl
-    libtext-multimarkdown-perl
+    libtext-markdown-discount-perl
     libtext-unidecode
     libtext-wikicreole-perl
     liburi-escape-xs-perl
@@ -141,7 +141,7 @@ apt-get install <deb-package>
     ModPerl::Util
     Session::Token
     Text::Diff::FormatedHtml
-    Text::Markdown
+    Text::Markdown::Discount
     Text::WikiCreole
     Time::Moment
     URI::Escape
@@ -230,6 +230,14 @@ you may have to update the paths inside update_page.sh
 if using plesk, use
 
     mysql_tzinfo_to_sql /usr/share/zoneinfo | mysql -u admin mysql -p`cat /etc/psa/.psa.shadow`
+
+## convert descriptions from Creole to Markdown
+
+Backup first, then preview and convert. The script can be run repeatedly.
+
+    mysqldump <database> calcms_series calcms_events > before-markdown.sql
+    perl tools/convert-to-markdown.pl --diff | less
+    perl tools/convert-to-markdown.pl --write
 
 ## create database schema deltas for updates
 

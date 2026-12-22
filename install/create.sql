@@ -241,7 +241,7 @@ CREATE TABLE `calcms_events` (
   `image_label` varchar(200) DEFAULT NULL,
   `series_image` varchar(200) DEFAULT NULL,
   `series_image_label` varchar(200) DEFAULT NULL,
-  `content_format` varchar(45) DEFAULT NULL,
+  `content_format` varchar(45) DEFAULT 'markdown',
   `listen_key` varchar(100) DEFAULT NULL,
   `upload_status` varchar(45) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -627,7 +627,7 @@ CREATE TABLE `calcms_series` (
   `source_project_id` int unsigned DEFAULT NULL,
   `source_studio_id` int unsigned DEFAULT NULL,
   `source_series_id` int unsigned DEFAULT NULL,
-  `content_format` varchar(45) DEFAULT NULL,
+  `content_format` varchar(45) DEFAULT 'markdown',
   PRIMARY KEY (`id`),
   KEY `location` (`location`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1224 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -640,7 +640,7 @@ CREATE TABLE `calcms_series` (
 LOCK TABLES `calcms_series` WRITE;
 /*!40000 ALTER TABLE `calcms_series` DISABLE KEYS */;
 INSERT INTO `calcms_series` (`id`, `series_name`, `title`, `excerpt`, `content`, `html_content`, `topic`, `program`, `image`, `project`, `location`, `modified_at`, `modified_by`, `category`, `created_at`, `assign_event_series_name`, `assign_event_title`, `default_duration`, `comment`, `live`, `archive_url`, `podcast_url`, `count_episodes`, `has_single_events`, `predecessor_id`, `content_format`) VALUES (1,'Night Train','Is Coming','','','\n','','','p5skauKk_DoI_lsrsBfxiw.jpg',NULL,NULL,'2023-02-19 21:33:05','ccAdmin',NULL,NULL,'Berliner Runde','Hauptstadtteam',60,'',0,'','',0,0,0,'markdown');
-INSERT INTO `calcms_series` (`id`, `series_name`, `title`, `excerpt`, `content`, `html_content`, `topic`, `program`, `image`, `project`, `location`, `modified_at`, `modified_by`, `category`, `created_at`, `assign_event_series_name`, `assign_event_title`, `default_duration`, `comment`, `live`, `archive_url`, `podcast_url`, `count_episodes`, `has_single_events`, `predecessor_id`, `content_format`) VALUES (1223,'_single_',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2023-02-19 21:17:18','ccAdmin',NULL,'2023-02-19 21:17:18',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,1,NULL,NULL);
+INSERT INTO `calcms_series` (`id`, `series_name`, `title`, `excerpt`, `content`, `html_content`, `topic`, `program`, `image`, `project`, `location`, `modified_at`, `modified_by`, `category`, `created_at`, `assign_event_series_name`, `assign_event_title`, `default_duration`, `comment`, `live`, `archive_url`, `podcast_url`, `count_episodes`, `has_single_events`, `predecessor_id`, `content_format`) VALUES (1223,'_single_',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2023-02-19 21:17:18','ccAdmin',NULL,'2023-02-19 21:17:18',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,1,NULL,'markdown');
 /*!40000 ALTER TABLE `calcms_series` ENABLE KEYS */;
 UNLOCK TABLES;
 

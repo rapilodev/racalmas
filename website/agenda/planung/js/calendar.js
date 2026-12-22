@@ -173,7 +173,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     function cls(it) {
         const r = it.r, c = [it.kind];
         if (it.kind === 'event' || it.kind === 'schedule') {
-            if (it.kind === 'event') { if (r.content_format !== 'markdown') c.push('creole'); if (it.series_id < 0) c.push('no_series'); }
+            if (it.kind === 'event') { if (it.series_id < 0) c.push('no_series'); }
             for (const k of ['rerun', 'archived', 'playout', 'published', 'live', 'draft']) if (on(r[k])) c.push(k);
             if (!on(r.live)) c.push('preproduced'); if (!on(r.playout)) c.push('no_playout'); if (!on(r.rerun)) c.push('no_rerun');
             if (it.error) c.push('error');

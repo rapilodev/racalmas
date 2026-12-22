@@ -23,6 +23,7 @@ use studios();
 use events();
 use series();
 use markup();
+use creole_markdown();
 use localization();
 use series_events();
 use user_stats();
@@ -155,18 +156,16 @@ sub save_series {
                                              series_id => $entry->{predecessor_id} }) };
     }
 
-    # Wiki-Sprache ist nicht mehr im Formular: gespeichertes Format der Reihe verwenden
-    my $content_format = $entry->{content_format};
-    if (!defined $content_format && $entry->{series_id}) {
+    # Neue Reihen sind Markdown; Creole-Texte bestehender werden beim Speichern umgewandelt (wie broadcast.cgi).
+    # Das Formular sendet immer markdown; ohne Angabe (Schnittstelle) gilt das gespeicherte Format der Reihe
+    my $content_format = $entry->{content_format} || 'markdown';
+    if (!$entry->{content_format} && $entry->{series_id}) {
         my ($current) = @{ series::get($config, { uac::set($entry, 'project_id', 'studio_id', 'series_id') }) };
         $content_format = $current->{content_format} if $current;
+        $entry->{topic} //= $current->{topic} if $current;
     }
-    if (($content_format // '') eq "markdown") {
-        $entry->{html_content} = markup::markdown_to_html($entry->{content});
-    } else {
-        $entry->{html_content} = markup::creole_to_html($entry->{content});
-        $entry->{html_content} =~ s/([^\>])\n+([^\<])/$1<br\/><br\/>$2/g;
-    }
+    creole_markdown::convert_entry($entry, $content_format);
+    $entry->{html_content} = markup::markdown_to_html($entry->{content});
 
     $entry->{modified_at} = time::time_to_datetime(time());
     $entry->{modified_by} = $request->{user};
@@ -552,12 +551,9 @@ sub show_series {
             { project_id => $params->{project_id} })
         if (!defined $serie->{image}) || ($serie->{image} eq '');
 
-    if (($serie->{content_format} // '') eq 'markdown') {
-        $serie->{html_content} = markup::markdown_to_html($serie->{content});
-    } else {
-        $serie->{html_content} = markup::creole_to_html($serie->{content});
-        $serie->{html_content} =~ s/([^\>])\n+([^\<])/$1<br\/><br\/>$2/g;
-    }
+    # der Editor zeigt immer Markdown, auch bei noch nicht umgewandelten Reihen
+    creole_markdown::convert_entry($serie, $serie->{content_format});
+    $serie->{html_content} = markup::markdown_to_html($serie->{content});
 
     # Vorgaenger: Auswahl aus den Reihen dieses Studios (statt ID eintippen)
     $serie->{predecessor_options} = [
@@ -580,10 +576,6 @@ sub show_series {
     #copy series to params
     for my $key (keys %$serie) {
         $params->{$key} = $serie->{$key};
-    }
-
-    for my $value ('markdown', 'creole'){
-        $params->{"content_format_$value"}=1 if ($params->{content_format}//'') eq $value;
     }
 
     $params->{series_page_template} = 1;    # Navigation (series-nav.html)
@@ -725,6 +717,8 @@ sub create_takeover_series {
                      default_duration live archive_url podcast_url count_episodes content_format)) {
         $entry->{$attr} = $source->{$attr} if defined $source->{$attr};
     }
+    creole_markdown::convert_entry($entry, $entry->{content_format});
+    $entry->{html_content} = markup::markdown_to_html($entry->{content});
     for my $attr ('series_name', 'title') {
         $entry->{$attr} = $params->{$attr} if ($params->{$attr} // '') ne '';
     }

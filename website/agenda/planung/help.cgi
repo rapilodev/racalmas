@@ -18,6 +18,7 @@ use auth();
 use uac();
 use studios();
 use markup();
+use creole_markdown();
 use localization();
 use user_settings();
 
@@ -42,17 +43,19 @@ sub main {
 >
 <div id="help-toc" class="sidebar nav"></div>
 <article id="help" class="panel">
-} . markup::creole_to_html(getHelp($config, $loc->{region} // 'en')) . qq{
+} . markup::markdown_to_html(getHelp($config, $loc->{region} // 'en')) . qq{
 </article>
 </main>
 };
 }
 
-# templates/help-<Sprache>.html, sonst Englisch
+# templates/help-<Sprache>.html (Markdown), sonst Englisch. Eigene, noch in Creole geschriebene Hilfeseiten einer
+# Installation (Ueberschriften mit =) werden fuer die Anzeige umgewandelt
 sub getHelp {
     my ($config, $region) = @_;
     my $language = (grep { $_ eq ($region // '') } @user_settings::LANGUAGES) ? $region : 'en';
-    return template::process( $config, template::check( $config, "help-$language.html" ), {} );
+    my $text = template::process( $config, template::check( $config, "help-$language.html" ), {} );
+    return $text =~ /^={1,6}[ \t]+\S/m ? creole_markdown::convert($text, creole => 1) : $text;
 }
 
 sub check_params {

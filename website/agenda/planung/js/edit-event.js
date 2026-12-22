@@ -370,7 +370,7 @@ async function loadEvent(projectId,studioId,seriesId,eventId, callback, asRerun 
     for (let field of ['excerpt', 'user_excerpt', 'topic', 'content']) {
         $(`#edit_event textarea[name='${field}']`).val(event[field] ?? '').trigger('change');
     }
-    $("#edit_event input[name='content_format']").val(event.content_format ?? '');     // Format von topic und content
+    $("#edit_event input[name='content_format']").val(event.content_format || 'markdown');     // Format von topic und content
     if (event.image && document.querySelector("form > div#edit_event input.image")) updateImage(event.image);
     $("#edit_event input[name='podcast_url']").val(event.podcast_url ?? '');
     $("#edit_event input[name='archive_url']").val(event.archive_url ?? '');

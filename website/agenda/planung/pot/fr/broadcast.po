@@ -119,15 +119,6 @@ msgstr "modifié le"
 msgid "label_modified_by"
 msgstr "par"
 
-msgid "label_content_format"
-msgstr "Langage wiki"
-
-msgid "label_content_format_markdown"
-msgstr "Markdown"
-
-msgid "label_content_format_creole"
-msgstr "Creole"
-
 msgid "button_event_list"
 msgstr "Afficher les émissions"
 

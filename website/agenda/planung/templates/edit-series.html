@@ -74,6 +74,7 @@
         <textarea name="excerpt" maxlength="250" placeholder=" "<TMPL_UNLESS has_single_events> required</TMPL_UNLESS>><TMPL_VAR excerpt></textarea>
     </div>
     <div>
+        <input type="hidden" name="content_format" value="markdown">
         <label><TMPL_VAR .loc.template_topic></label>
         <textarea name="topic" placeholder=" "><TMPL_VAR topic></textarea>
     </div>

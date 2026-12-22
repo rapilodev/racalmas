@@ -818,3 +818,8 @@ SET @calcms_sql = IF(EXISTS (SELECT 1 FROM information_schema.statistics WHERE t
     'ALTER TABLE calcms_events DROP INDEX series_name', 'DO 0');
 PREPARE calcms_stmt FROM @calcms_sql; EXECUTE calcms_stmt; DEALLOCATE PREPARE calcms_stmt;
 SET SESSION sql_mode = @calcms_sql_mode;
+
+-- 2026-12-22 Texte sind immer Markdown: Standardwert fuer neue Sendungen und Sendereihen. Vorhandene Eintraege aendert
+-- das nicht, die wandelt tools/convert-to-markdown.pl --write um. Wiederholbar.
+ALTER TABLE calcms_events ALTER COLUMN content_format SET DEFAULT 'markdown';
+ALTER TABLE calcms_series ALTER COLUMN content_format SET DEFAULT 'markdown';

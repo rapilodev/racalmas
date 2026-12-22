@@ -7,6 +7,7 @@ no warnings 'redefine';
 use Data::Dumper;
 
 use markup();
+use creole_markdown();
 use db();
 use log();
 use time();
@@ -52,13 +53,11 @@ sub save_content($$) {
         $entry->{$attr} = images::normalizeName($entry->{$attr}) if defined $entry->{$attr};
     }
 
+    # gespeichert wird nur Markdown
+    creole_markdown::convert_entry($entry, $entry->{content_format})
+        if defined $entry->{content} || defined $entry->{topic};
     for my $attr ('content', 'topic') {
-        next unless defined $entry->{$attr};
-        if (($entry->{content_format}//'') eq 'markdown'){
-            $entry->{ 'html_' . $attr } = markup::markdown_to_html($entry->{$attr});
-        }else{
-            $entry->{ 'html_' . $attr } = markup::creole_to_html($entry->{$attr});
-        }
+        $entry->{ 'html_' . $attr } = markup::markdown_to_html($entry->{$attr}) if defined $entry->{$attr};
     }
 
     # Eingaben aus dem Editor nicht länger als die Spalten (db.pm, Browser: maxlength); nur die Felder des Editors,
@@ -410,6 +409,10 @@ sub insert_event ($$) {
 
     $event = series_events::add_event_dates($config, $event, $params);
 
+    # Texte der Reihe und des Formulars sind Markdown (Altbestand wird umgewandelt)
+    $params = creole_markdown::convert_entry({%$params}, $params->{content_format} || $serie->{content_format});
+    $serie  = creole_markdown::convert_entry({%$serie}, $serie->{content_format});
+
     #get event content from series
     for my $attr (
         'program', 'series_name', 'title',       'excerpt', 'content', 'topic',
@@ -428,12 +431,8 @@ sub insert_event ($$) {
     ) {
         $event->{$attr} = $params->{$attr} if defined $params->{$attr};
     }
-    if (($event->{'content_format'}//'') eq 'markdown'){
-        $event->{'html_content'} = markup::markdown_to_html($event->{'content'}) if defined $event->{'content'};
-        $event->{'html_topic'}   = markup::markdown_to_html($event->{'topic'})   if defined $event->{'topic'};
-    }else{
-        $event->{'html_content'} = markup::creole_to_html($event->{'content'}) if defined $event->{'content'};
-        $event->{'html_topic'}   = markup::creole_to_html($event->{'topic'})   if defined $event->{'topic'};
+    for my $attr ('content', 'topic') {
+        $event->{"html_$attr"} = markup::markdown_to_html($event->{$attr}) if defined $event->{$attr};
     }
 
     #add event status

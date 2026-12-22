@@ -189,6 +189,7 @@ sub save_studio {
             has_single_events => 1,
             count_episodes    => 0,
             series_name       => '_single_',
+            content_format    => 'markdown',
             modified_by       => $request->{user},
         });
     }
