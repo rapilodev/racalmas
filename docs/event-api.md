@@ -33,7 +33,7 @@ The end of a range: without `till_time` the range ends at the start of the broad
 | `project` | project name | events of a project (`all` = no filter) |
 | `project_name`, `studio_name` | text | filter by name |
 | `project_id`, `studio_id` | number | filter by id |
-| `series_name` | text | events of a series |
+| `series_name` | text | events of the series with exactly this name; if there is none, of all series whose name differs only in special characters |
 | `title` | text | events with this title |
 | `location` | text | events of a location |
 | `tag` | text without spaces | events with this tag |

@@ -15,7 +15,7 @@ our @EXPORT_OK = qw(
   check get_columns get insert delete get_date_range
   get_studios assign_studio unassign_studio is_studio_assigned get_studio_assignments
   get_series_ids assign_series unassign_series is_series_assigned get_series_assignments
-  get_with_dates get_sorted
+  get_with_dates get_sorted get_cached
 );
 
 #TODO: globally replace get_studios by get_studio_assignments
@@ -67,6 +67,20 @@ sub get ($;$) {
     return $projects;
 }
 
+# wie get, aber je Anfrage nur einmal aus der Datenbank gelesen ($config wird je Anfrage neu gelesen).
+# Liefert Kopien, Aufrufer duerfen die Eintraege ergaenzen. insert, update und delete leeren den Zwischenspeicher.
+sub get_cached ($;$) {
+    my ($config, $condition) = @_;
+    my $key = join("\0", map { $condition->{$_} // '' } qw(project_id name limit));
+    my $projects = $config->{request_cache}->{projects}->{$key} //= project::get($config, $condition);
+    return [ map { +{%$_} } @$projects ];
+}
+
+sub clear_cache($) {
+    my ($config) = @_;
+    delete $config->{request_cache}->{$_} for qw(projects project_date_range);
+}
+
 # requires at least project_id
 sub getImageById($$) {
     my ($config, $conditions) = @_;
@@ -83,6 +97,9 @@ sub getImageById($$) {
 sub get_date_range($) {
     my ($config) = @_;
 
+    my $range = $config->{request_cache}->{project_date_range};
+    return {%$range} if defined $range;
+
     my $query = qq{
         select min(start_date) start_date, max(end_date) end_date
         from   calcms_projects
@@ -90,7 +107,8 @@ sub get_date_range($) {
     my $dbh = db::connect($config);
 
     my $projects = db::get($dbh, $query);
-    return $projects->[0];
+    $config->{request_cache}->{project_date_range} = $projects->[0];
+    return {%{ $projects->[0] }};
 }
 
 # insert project
@@ -109,6 +127,7 @@ sub insert($$) {
     # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
     db::check_lengths($dbh, 'calcms_projects', $project);
     my $id = db::insert($dbh, 'calcms_projects', $project);
+    clear_cache($config);
     return $id;
 }
 
@@ -137,6 +156,7 @@ sub update($$) {
         where project_id=?
     };
     my $dbh = db::connect($config);
+    clear_cache($config);
     db::put($dbh, $query, \@bind_values);
 }
 
@@ -144,6 +164,7 @@ sub update($$) {
 sub delete ($$) {
     my ($config, $entry) = @_;
     my $dbh = db::connect($config);
+    clear_cache($config);
     db::put($dbh, 'delete from calcms_projects where project_id=?', [ $entry->{project_id} ]);
 }
 
@@ -385,7 +406,7 @@ sub get_with_dates($;$) {
     my ($config, $options) = @_;
 
     my $language = $config->{date}->{language} || 'en';
-    my $projects = project::get($config, {});
+    my $projects = project::get_cached($config, {});
 
     foreach my $project (reverse sort { $a->{end_date} cmp $b->{end_date} } (@$projects)) {
         $project->{months}  = get_months($config, $project, $language);
@@ -399,7 +420,7 @@ sub get_with_dates($;$) {
 #TODO: add config
 sub get_sorted($) {
     my ($config) = @_;
-    my $projects = project::get($config, {});
+    my $projects = project::get_cached($config, {});
     my @projects = reverse sort { $a->{end_date} cmp $b->{end_date} } (@$projects);
 
     unshift @projects,

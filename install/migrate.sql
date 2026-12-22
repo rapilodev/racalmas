@@ -803,3 +803,18 @@ SET SESSION sql_mode = TRIM(BOTH ',' FROM REPLACE(REPLACE(CONCAT(',', @@SESSION.
 ALTER TABLE calcms_events DROP COLUMN reference;
 ALTER TABLE calcms_event_history DROP COLUMN reference;
 SET SESSION sql_mode = @calcms_sql_mode;
+
+-- 2026-12-22 Sendungen: Index auf series_name um project und location erweitert, damit series_names.cgi die Reihen je
+-- Projekt nur aus dem Index zaehlt (vorher eine volle Auswertung der Tabelle je Projekt). Wiederholbar, wie oben.
+SET @calcms_sql_mode = @@SESSION.sql_mode;
+SET SESSION sql_mode = TRIM(BOTH ',' FROM REPLACE(REPLACE(CONCAT(',', @@SESSION.sql_mode, ','),
+    ',NO_ZERO_IN_DATE,', ','), ',NO_ZERO_DATE,', ','));
+SET @calcms_sql = IF(EXISTS (SELECT 1 FROM information_schema.statistics WHERE table_schema = DATABASE()
+        AND table_name = 'calcms_events' AND index_name = 'series_project_location'),
+    'DO 0', 'ALTER TABLE calcms_events ADD KEY series_project_location (series_name, project, location)');
+PREPARE calcms_stmt FROM @calcms_sql; EXECUTE calcms_stmt; DEALLOCATE PREPARE calcms_stmt;
+SET @calcms_sql = IF(EXISTS (SELECT 1 FROM information_schema.statistics WHERE table_schema = DATABASE()
+        AND table_name = 'calcms_events' AND index_name = 'series_name'),
+    'ALTER TABLE calcms_events DROP INDEX series_name', 'DO 0');
+PREPARE calcms_stmt FROM @calcms_sql; EXECUTE calcms_stmt; DEALLOCATE PREPARE calcms_stmt;
+SET SESSION sql_mode = @calcms_sql_mode;

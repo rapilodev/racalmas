@@ -250,7 +250,7 @@ CREATE TABLE `calcms_events` (
   PRIMARY KEY (`id`),
   KEY `end` (`end`),
   KEY `start_date` (`start_date`),
-  KEY `series_name` (`series_name`),
+  KEY `series_project_location` (`series_name`,`project`,`location`),
   KEY `location` (`location`)
 ) ENGINE=InnoDB AUTO_INCREMENT=56905 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;

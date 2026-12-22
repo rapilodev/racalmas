@@ -47,54 +47,37 @@ sub get_cached_or_render($$) {
     return events::render($config, $request, $results);
 }
 
-sub get_prev{
-    my ($config, $event) = @_;
-    my $params = {
-        till_date => time::check_date($event->{start}),
-        till_time => time::check_time($event->{start}),
-        phase     => 'all',
-        order     => 'desc',
-        limit     => 1,
-        exclude_locations => 1,
-        exclude_projects  => 1,
-    };
-    my $request = {
-        url    => $ENV{QUERY_STRING},
-        params => {
-            original  => $params,
-            checked  => events::check_params($config, $params),
-        }
-    };
-    $request->{params}->{checked}->{stop_nav} = 1;
-    my $results = events::get($config, $request);
-    return $results->[0];
+# IDs der vorherigen und naechsten oeffentlichen Sendung (fuer die Navigation der Sendungsseite)
+sub get_prev_event_id($$$) {
+    my ($dbh, $config, $event) = @_;
+    return get_neighbour_id($dbh, $config, 'start < ?', $event->{start}, 'start desc');
 }
 
-sub get_next{
-    my ($config, $event) = @_;
-
-    my $params = {
-        from_date => time::check_date($event->{end}),
-        from_time => time::check_time($event->{end}),
-        phase     => 'all',
-        order     => 'asc',
-        limit     => 1,
-        exclude_locations => 1,
-        exclude_projects  => 1,
-    };
-    my $request = {
-        url    => $ENV{QUERY_STRING},
-        params => {
-            original => $params,
-            checked  => events::check_params($config, $params),
-        },
-    };
-    $request->{params}->{checked}->{stop_nav} = 1;
-    my $results = events::get($config, $request);
-    return $results->[0];
+sub get_next_event_id($$$) {
+    my ($dbh, $config, $event) = @_;
+    return get_neighbour_id($dbh, $config, 'start >= ?', $event->{end}, 'start');
 }
 
-sub get($$);
+sub get_neighbour_id($$$$$) {
+    my ($dbh, $config, $condition, $datetime, $order) = @_;
+
+    my $conditions  = [ $condition, 'published = 1', 'draft = 0' ];
+    my $bind_values = [ $datetime ];
+    setDefaultEventConditions($config, $conditions, $bind_values, { exclude_projects => 1, exclude_locations => 1 });
+    $conditions = join(' and ', @$conditions);
+
+    my $events = db::get($dbh, qq{
+        select   id
+        from     calcms_events
+        where    $conditions
+        order by $order
+        limit    1
+    }, $bind_values);
+    return @$events ? $events->[0]->{id} : undef;
+}
+
+sub setDefaultEventConditions ($$$$);
+
 sub get($$) {
     my ($config, $request) = @_;
     my $dbh = db::connect($config, $request);
@@ -105,12 +88,12 @@ sub get($$) {
 
     # get prev and next event
     if (@$results==1
-        and !$request->{params}->{checked}->{stop_nav}  #< prevent recursion!
+        and !$request->{params}->{checked}->{stop_nav}
         and  my $event_id = $request->{params}->{original}->{event_id}
     ){
         my $event = $results->[0];
-        $event->{prev_event_id} = (get_prev($config, $event)//{})->{event_id};
-        $event->{next_event_id} = (get_next($config, $event)//{})->{event_id};
+        $event->{prev_event_id} = get_prev_event_id($dbh, $config, $event);
+        $event->{next_event_id} = get_next_event_id($dbh, $config, $event);
     }
 
     return $results;
@@ -121,7 +104,8 @@ sub modify_results ($$$$) {
     my $params = $request->{params}->{checked};
     my $projects         = {};
     my $studios          = {};
-    my $running_event_id = @$results ? events::get_running_event_id($dbh) : 0;
+    # je Anfrage nur einmal abfragen ($config wird je Anfrage neu gelesen)
+    my $running_event_id = @$results ? ($config->{request_cache}->{running_event_id} //= events::get_running_event_id($dbh)) : 0;
     if (@$results) {
         $results->[0]->{__first__} = 1;
         $results->[-1]->{__last__} = 1;
@@ -240,7 +224,7 @@ sub modify_results ($$$$) {
         my $project_name = $result->{project};
         if (defined $project_name) {
             unless (defined $projects->{$project_name}) {
-                my $results = project::get($config, { name => $project_name });
+                my $results = project::get_cached($config, { name => $project_name });
                 $projects->{$project_name} = $results->[0] || {};
             }
             my $project = $projects->{$project_name};
@@ -255,7 +239,7 @@ sub modify_results ($$$$) {
         my $project_id = $result->{project_id};
         if (defined $project_id) {
             unless (defined $projects->{$project_id}) {
-                my $results = project::get($config, { project_id => $project_id });
+                my $results = project::get_cached($config, { project_id => $project_id });
                 $projects->{$project_id} = $results->[0] || {};
             }
             my $project = $projects->{$project_id};
@@ -658,6 +642,7 @@ sub getDateQueryConditions ($$$) {
 # if "all_recordings" is set in params, all event recordings will be included
 # if "active_recording" is set in params, recordings date and path will be included
 my $invalid = qr/[^a-zA-Z0-9\-\_,]/;
+sub find_series_names($$);
 sub get_query($$$) {
     my ($dbh, $config, $request) = @_;
 
@@ -717,11 +702,10 @@ sub get_query($$$) {
     }
 
     my $series_name_cond = '';
-    if ($params->{series_name} ne '' &&
-        (my $series_name = (split(/\,/, $params->{series_name} =~ s/$invalid/%/gr))[0])
-    ) {
-        $series_name_cond = ' series_name like ? ';
-        push @$bind_values, $series_name;
+    if ($params->{series_name} ne '') {
+        my $series_names = find_series_names($dbh // db::connect($config), $params->{series_name});
+        $series_name_cond = 'series_name in (' . join(',', ('?') x @$series_names) . ')';
+        push @$bind_values, @$series_names;
     }
 
     #filter for tags
@@ -888,6 +872,23 @@ sub get_query($$$) {
     return (\$query, $bind_values);
 }
 
+# Namen der Sendereihen zu einem Namen aus der Adresse: genau dieser Name, sonst (Name mit ersetzten Zeichen, z. B.
+# ohne Anfuehrungszeichen aus series_names.cgi) alle Namen, bei denen nur die Sonderzeichen abweichen.
+# Mit genauen Namen greift der Index auf series_name, mit LIKE '...%...' liest MySQL alle Sendungen.
+sub find_series_names($$) {
+    my ($dbh, $name) = @_;
+
+    my ($first) = split /,/, $name;
+    for my $exact ($name, $first // ()) {
+        my $events = db::get($dbh, 'select series_name from calcms_events where series_name=? limit 1', [$exact]);
+        return [$exact] if @$events;
+    }
+    my $pattern = ($first // '') =~ s/$invalid/%/gr;
+    return [$name] unless $pattern =~ /[^%]/;
+    my $events = db::get($dbh, 'select distinct series_name from calcms_events where series_name like ?', [$pattern]);
+    return @$events ? [ map { $_->{series_name} } @$events ] : [$name];
+}
+
 sub render($$$;$) {
     my ($config, $request, $results, $root_params) = @_;
 
@@ -1002,8 +1003,9 @@ sub setDefaultEventConditions ($$$$) {
         && (defined $config->{filter}->{projects_to_exclude}))
     {
         my @projects_to_exclude =
-          split(/,/, $config->{filter}->{projects_to_exclude});
-        push @$conditions, 'project not in (' . join(",", map { '?' } @projects_to_exclude) . ')';
+          grep { length } split(/\s*,\s*/, $config->{filter}->{projects_to_exclude});
+        push @$conditions, 'project not in (' . join(",", map { '?' } @projects_to_exclude) . ')'
+            if @projects_to_exclude;
         for my $project (@projects_to_exclude) {
             push @$bind_values, $project;
         }
@@ -1016,8 +1018,9 @@ sub setDefaultEventConditions ($$$$) {
         && (defined $config->{filter}->{locations_to_exclude}))
     {
         my @locations_to_exclude =
-          split(/,/, $config->{filter}->{locations_to_exclude});
-        push @$conditions, 'location not in (' . join(",", map { '?' } @locations_to_exclude) . ')';
+          grep { length } split(/\s*,\s*/, $config->{filter}->{locations_to_exclude});
+        push @$conditions, 'location not in (' . join(",", map { '?' } @locations_to_exclude) . ')'
+            if @locations_to_exclude;
         for my $location (@locations_to_exclude) {
             push @$bind_values, $location;
         }
@@ -1276,7 +1279,6 @@ sub check_params ($$) {
           if ($series_name =~ /\;/);
         $series_name =~ s/^\s+//gi;
         $series_name =~ s/\s+$//gi;
-        $series_name =~ s/\'//gi;
     }
 
     my $title = $params->{title} // '';
@@ -1378,7 +1380,7 @@ sub check_params ($$) {
 
     #get default project
     my $default_project = undef;
-    my $projects = project::get($config, { name => $project_name });
+    my $projects = project::get_cached($config, { name => $project_name });
     log::error($config, "no configuration found for project '$project_name'")
       unless scalar(@$projects) == 1;
     $default_project = $projects->[0];
@@ -1390,7 +1392,7 @@ sub check_params ($$) {
         && ($params->{project} ne 'all')
     ) {
         my $project_name = $params->{project};
-        my $projects = project::get($config, { name => $project_name });
+        my $projects = project::get_cached($config, { name => $project_name });
         log::error($config, 'invalid project ' . $project_name) unless scalar(@$projects) == 1;
         $project = $projects->[0];
     }

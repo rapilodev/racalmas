@@ -58,11 +58,12 @@ sub connect($;$) {
 }
 
 # get all database entries of an sql query (as list of hashs)
-state $sths = {};
 sub get($$;$) {
     my ($dbh, $sql, $bind_values) = @_;
 
-    my $sth = $sths->{$sql} // ($sths->{$sql}=$dbh->prepare($sql));
+    # nicht je SQL-Text zwischenspeichern: ein Handle gehoert zu seiner Verbindung und haelt sie offen; nach einem
+    # neuen connect() liefe die Abfrage (auch last_insert_id()) sonst weiter auf der alten Verbindung
+    my $sth = $dbh->prepare($sql);
     if (ref($bind_values) eq 'ARRAY') {
         $sth->execute(@$bind_values)
             or DatabaseError->throw(error => "db: $DBI::errstr $sql");
