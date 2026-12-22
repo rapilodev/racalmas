@@ -86,6 +86,7 @@ apt-get install <deb-package>
     libdatetime-timezone-perl
     libdbi-perl
     libdbd-mysql-perl
+    libemail-address-xs-perl
     libemail-mime-perl
     libemail-sender-perl
     libencode-perl
@@ -102,7 +103,7 @@ apt-get install <deb-package>
     libtext-wikicreole-perl
     liburi-escape-xs-perl
     libnet-ldap-perl        # only for login via LDAP
-    libio-socket-ssl-perl   # only for login via LDAP
+    libio-socket-ssl-perl   # only for login via LDAP and encrypted SMTP
     perlmagick
     sox
     libsox-fmt-all
@@ -129,6 +130,9 @@ apt-get install <deb-package>
     DBD::mysql
     DBI
     Digest::MD5
+    Email::Address::XS
+    Email::MIME
+    Email::Sender
     Encode::Locale
     HTML::Entities
     HTML::FormatText
@@ -162,6 +166,65 @@ Now you can open the web gui at http://<localhost>/programm/
 To edit your radio programm open http://<localhost>/agenda/planung/
 ccAdmin
 shug!3Lu
+
+#### Sending e-mails via SMTP
+
+calcms sends e-mails for password requests, changed addresses, event notifications and new comments.
+Add this section to `config.cgi` (inside `<config>`):
+
+    <smtp>
+        # 1 = use this section (default), 0 = off
+        enabled                 1
+
+        # one or more servers (comma separated, the first one that answers is used)
+        host                    smtp.example.org
+        # default: 25, with ssl 465, with starttls 587
+        port                    587
+
+        # 0 = not encrypted (default), starttls, ssl = encrypted from the start,
+        # maybestarttls = STARTTLS only if the server offers it
+        ssl                     starttls
+
+        # login, leave out for servers without authentication
+        sasl_username           noreply@example.org
+        sasl_password           secret
+        # restrict the login method, default: chosen from what the server offers
+        # sasl_mechanism        PLAIN
+
+        # sender address used towards the server (return path for bounces), default: the From address
+        # envelope_from         noreply@example.org
+
+        # certificate check: 1 = yes (default), 0 = no; ca_file only for your own certificate authority
+        # verify                1
+        # ca_file               /etc/ssl/certs/my-ca.pem
+        # name in the certificate if it differs from host (e.g. if host is an IP address)
+        # ssl_hostname          smtp.example.org
+        # TLS versions as in IO::Socket::SSL
+        # ssl_version           TLSv1_2
+        # client certificate
+        # cert_file             /etc/ssl/calcms.crt
+        # key_file              /etc/ssl/private/calcms.key
+
+        # seconds to wait for the server
+        # timeout               30
+        # name of this server in HELO
+        # helo                  www.example.org
+        # local address and port of the connection
+        # localaddr             192.0.2.10
+        # localport             2525
+        # 1 = send even if some of the recipients are rejected
+        # allow_partial_success 0
+        # 1 = write the conversation to the Apache error log, including the login! Only for short tests.
+        # debug                 0
+    </smtp>
+
+- Test it with `tools/send-test-mail.pl you@example.org`, `--debug` shows the conversation with the server.
+- A server on the same machine: `host 127.0.0.1` and `port 25` are enough.
+- `sasl_*` needs `libauthen-sasl-perl`, `ssl` needs `libio-socket-ssl-perl`.
+- `PerlSetEnv EMAIL_SENDER_TRANSPORT…` in the Apache configuration can be moved here: the names are the same without
+  `EMAIL_SENDER_TRANSPORT_`. If `<smtp>` is active, these variables are ignored; without `<smtp>` they still work.
+- Write `#` in a password as `\#`, otherwise it starts a comment.
+- Problems are written to the Apache error log with the prefix `smtp:`.
 
 #### Login via LDAP (optional)
 
@@ -206,7 +269,7 @@ Install `libnet-ldap-perl` and `libio-socket-ssl-perl`, add this section to `con
         # timeout           5
     </ldap>
 
-- `#` starts a comment in `config.cgi`, so `bind_password` must not contain `#`.
+- `#` starts a comment in `config.cgi`, write it as `\#` in `bind_password`.
 - List at least one global admin in `local_users`, otherwise nobody can log in while the LDAP server is down.
 - Accounts checked via LDAP cannot change or reset their password in calcms.
 - Locking an account in LDAP prevents new logins; running sessions end after their timeout. To stop a user

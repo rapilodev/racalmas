@@ -13,6 +13,7 @@ use markup();
 use comments();
 use template();
 use log();
+use mail();
 use time();
 
 binmode STDOUT, ":utf8";
@@ -120,16 +121,16 @@ COOKIE:         $cookie
 $nslookup
 };
 
-    use MIME::Lite;
-    my $msg = MIME::Lite->new(
-        From    => $from,
-        To      => $to,
-        Subject => $subject,
-        Date    => time::email_date(),    # Zeitzone der Anwendung statt der des Systems
-        Data    => $content
-    );
-
-    $msg->send;
+    # der Kommentar ist schon gespeichert: ein Fehler beim Versand steht nur im Log
+    eval {
+        mail::send($config, {
+            From    => $from,
+            To      => $to,
+            Subject => $subject,
+            Data    => $content,
+        });
+        1;
+    } or warn "add_comment.cgi: mail not sent: $@\n";
 }
 
 sub nslookup {

@@ -236,7 +236,7 @@ sub send_mail {
         push @cc, $me->{email} if ($me->{email} // '') =~ /\@/ && !grep { lc($_->{email}) eq lc($me->{email}) } @to;
     }
 
-    mail::send({
+    mail::send($config, {
         'From'     => $sender,
         'To'       => join(', ', map { $_->{email} } @to),
         'Cc'       => join(', ', @cc),

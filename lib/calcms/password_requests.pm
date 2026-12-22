@@ -145,7 +145,7 @@ sub sendToken ($$) {
     my $text    = sub { my ($key, @args) = @_; localization::text($loc, $key, @args) };
     my $minutes = $VALID_SECONDS / 60;
     my $url     = email_changes::editor_url($config, "request-password.cgi?token=$entry->{token}&lang=$lang");
-    mail::send({
+    mail::send($config, {
         From    => $config->{locations}->{email},
         To      => $user->{email},
         Subject => $text->('mail_subject'),
