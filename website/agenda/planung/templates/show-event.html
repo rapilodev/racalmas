@@ -53,7 +53,9 @@
                 <TMPL_IF duration><span class="duration">(<TMPL_VAR duration> min)</span></TMPL_IF>
             </div>
             <div class="badges">
+                <!-- live/vorproduziert und Zustand des Audios (js/playout.js) -->
                 <span id="event-kind" data-live="<TMPL_VAR live>"></span>
+                <span id="event-audio" data-audio="<TMPL_VAR audio_json>" hidden></span>
                 <TMPL_IF published><span class="badge badge-ok"><TMPL_VAR .loc.label_published></span></TMPL_IF>
                 <TMPL_IF archived><span class="badge"><TMPL_VAR .loc.label_archived></span></TMPL_IF>
                 <TMPL_IF rerun><span class="badge"><TMPL_VAR .loc.label_rerun></span></TMPL_IF>
@@ -65,9 +67,6 @@
             src="show-image.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&type=thumbs&filename=<TMPL_VAR image escape=url>">
         </TMPL_IF></TMPL_IF>
     </header>
-
-    <!-- hochgeladene Vorproduktion und Playout (js/playout.js renderEventAudio) -->
-    <section id="event-audio" data-audio="<TMPL_VAR audio_json>" aria-label="<TMPL_VAR .loc.label_preproduction>" hidden></section>
 
     <dl class="event-view-fields">
         <TMPL_IF excerpt>

@@ -211,14 +211,12 @@ document.addEventListener("DOMContentLoaded",
                     <option value="0"><TMPL_VAR .loc.label_preproduction></option>
                 </select>
             </div>
+            <!-- Zustand des Audios, Einzelheiten im Infofeld (js/playout.js renderEventAudio) -->
+            <TMPL_IF audio_json><span id="event-audio" data-audio="<TMPL_VAR audio_json>" hidden></span></TMPL_IF>
             <!-- nur Anzeige: gesetzt wird sie mit "Wiederholung von ..." -->
             <span id="event_rerun" class="badge badge-accent" hidden<TMPL_IF first_event> data-first="<TMPL_VAR .loc.label_first_event>: <TMPL_VAR first_event.title>" data-start="<TMPL_VAR first_event.start>"</TMPL_IF>><TMPL_VAR .loc.label_rerun></span>
         </div>
         <p id="event_status_hint" class="hint" data-draft="<TMPL_VAR .loc.hint_status_draft>" data-unpublished="<TMPL_VAR .loc.hint_status_unpublished>" data-published="<TMPL_VAR .loc.hint_status_published>"></p>
-        <TMPL_IF audio_json>
-        <!-- hochgeladene Vorproduktion und Playout (js/playout.js renderEventAudio) -->
-        <section id="event-audio" data-audio="<TMPL_VAR audio_json>" aria-label="<TMPL_VAR .loc.label_preproduction>" hidden></section>
-        </TMPL_IF>
     </div>
 
     <!-- edit event content -->

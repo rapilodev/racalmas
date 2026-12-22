@@ -120,12 +120,6 @@ msgstr "Aucune préproduction téléversée pour l’instant."
 msgid "audio_listen"
 msgstr "écouter"
 
-msgid "audio_uploaded_by"
-msgstr "téléversé {0} par {1}"
-
-msgid "audio_older"
-msgstr "fichiers précédents : {0}"
-
 msgid "audio_bitrate"
 msgstr "Débit"
 
@@ -143,3 +137,9 @@ msgstr "Supprimer l’entrée du playout"
 
 msgid "audio_info"
 msgstr "Détails de l’émission"
+
+msgid "audio_uploaded_at"
+msgstr "Téléversé"
+
+msgid "audio_older_files"
+msgstr "Fichiers précédents"

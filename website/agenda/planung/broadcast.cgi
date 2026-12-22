@@ -231,7 +231,7 @@ sub show_event {
         $params);
 }
 
-# Vorproduktion einer Sendung fuer Editor und Leseansicht (js/playout.js renderEventAudio):
+# Audio einer Sendung fuer Editor und Leseansicht (js/playout.js renderEventAudio):
 # hochgeladene Dateien, neueste zuerst, und der Eintrag im Playout
 sub get_audio {
     my ($config, $params, $event) = @_;
@@ -248,7 +248,7 @@ sub get_audio {
             audio_missing => event_status::audio_missing($event, $now),
         },
         recordings => [ map { { uac::set($_, qw(active path created_by created_at audioDuration rmsLeft rmsRight)) } } @$recordings ],
-        play => $play ? { uac::set($play, qw(file duration rms_left rms_right errors)) } : undef,
+        play => $play,
     };
 }
 

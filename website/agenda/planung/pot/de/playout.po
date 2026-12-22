@@ -120,12 +120,6 @@ msgstr "Noch keine Vorproduktion hochgeladen."
 msgid "audio_listen"
 msgstr "anhören"
 
-msgid "audio_uploaded_by"
-msgstr "hochgeladen {0} von {1}"
-
-msgid "audio_older"
-msgstr "ältere Dateien: {0}"
-
 msgid "audio_bitrate"
 msgstr "Bitrate"
 
@@ -143,3 +137,9 @@ msgstr "Playout-Eintrag löschen"
 
 msgid "audio_info"
 msgstr "Einzelheiten zur Sendung"
+
+msgid "audio_uploaded_at"
+msgstr "Hochgeladen"
+
+msgid "audio_older_files"
+msgstr "Ältere Dateien"

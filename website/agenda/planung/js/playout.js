@@ -6,8 +6,9 @@ if (window.namespace_playout_js) throw "stop"; window.namespace_playout_js = tru
      kindChip(live)          "live" oder "vorproduziert"
      statusChip(event, play) ein Badge mit dem Ergebnis: "im Playout", "Playout: zu kurz, zu leise", "Playout fehlt",
                              "hochgeladen", bei Live-Sendungen "Reserve im Playout"; Einzelheiten im Tooltip
-     table(play)             alle Angaben zur Datei als Tabelle (Infofeld im Kalender, Dialog der Sendungsliste)
-     details(play), dialog() dieselben als Badges in einer Zeile (Sendungsliste) bzw. als Dialog
+     infoBox, infoHtml()     Infofeld am Badge mit allen Einzelheiten (Kalender, Editor, Leseansicht)
+     renderEventAudio(live)  Badge mit Infofeld im Editor und in der Leseansicht
+     details(play), dialog() alle Angaben zur Datei als Badges in einer Zeile (Sendungsliste) bzw. als Dialog
    Ein Playout-Eintrag (calendar-content.cgi?part=playout, list-events.cgi, Feld play) hat
    start, file, duration, event_duration, bitrate, rms_left/right, rms_image, ... (playout::get_scheduled) */
 window.calcms ??= {};
@@ -82,8 +83,9 @@ window.calcms.playout = (() => {
             ['audio_modified_at', r.modified_at ? esc(DTF.datetime(r.modified_at)) : ''],
             ['audio_updated_at', r.updated_at ? esc(DTF.datetime(r.updated_at)) : ''],
         ];
-        return `<dl class="play-facts">${rows.filter(([, v]) => v).map(([k, v]) => `<dt>${esc(L(k))}</dt><dd>${v}</dd>`).join('')}</dl>`;
+        return factList(rows);
     }
+    const factList = rows => `<dl class="play-facts">${rows.filter(([, v]) => v).map(([k, v]) => `<dt>${esc(L(k))}</dt><dd>${v}</dd>`).join('')}</dl>`;
     // Klick auf einen Playout-Eintrag der Sendungsliste
     function dialog(r, onDeleted) {
         const buttons = {};
@@ -149,31 +151,132 @@ window.calcms.playout = (() => {
     const kindChip = (live, tip = true) => on(live) ? chip('', 'mic', L('audio_live'), tip && L('audio_live_hint')) : chip('', 'mic-off', L('audio_preproduced'), tip && L('audio_preproduced_hint'));
     const statusChip = (e, p, tip = true) => { const s = status(e, p); return s ? chip(s.level, s.icon, s.text, tip && s.title) : ''; };
 
-    /* Bereich "Vorproduktion" im Editor und in der Leseansicht: <div id="event-audio" data-audio="JSON"> (broadcast.cgi
-       get_audio): event, play, recordings (neueste zuerst). live überschreibt den gespeicherten Wert (Auswahl im Editor) */
+    /* Infofeld (#event-info) am Audio-Badge, im Kalender, im Editor und in der Leseansicht. Öffnet nach kurzem Zögern neben
+       dem Badge und bleibt stehen, solange die Maus auf dem Badge oder im Feld ist - man kann hineinfahren, blättern, Text
+       markieren. Esc schließt.
+         infoBox.watch(root, selector, htmlOf)   mit der Maus über den Elementen selector in root
+         infoBox.show(el, htmlOf) / toggle(…) / hide()
+       htmlOf(el): Inhalt (infoHtml) oder '' für kein Feld. onRemove(el): Knopf "Playout-Eintrag löschen" (data-remove-playout) */
+    const infoBox = (() => {
+        const DELAY = { open: 400, close: 300 };      // Millisekunden
+        let box = null, anchor = null, timer = 0, removeHandler = null;
+
+        // neben dem Badge; ist dort kein Platz (Handy), darunter bzw. darüber
+        function place() {
+            const r = anchor.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, m = 8;
+            let left = r.right, top = r.top;
+            if (left + w > innerWidth - m) left = r.left - w;
+            if (left < m) {
+                left = Math.min(Math.max(m, r.left), innerWidth - w - m);
+                top = r.bottom + h > innerHeight - m && r.top - h > m ? r.top - h : r.bottom;
+            }
+            box.style.left = `${left}px`;
+            box.style.top = `${Math.max(m, Math.min(top, innerHeight - h - m))}px`;
+        }
+        function create() {
+            box = document.createElement('div');
+            box.id = 'event-info';
+            box.setAttribute('role', 'region');
+            box.setAttribute('aria-label', L('audio_info'));
+            box.addEventListener('mouseenter', () => clearTimeout(timer));
+            box.addEventListener('mouseleave', leave);
+            box.addEventListener('click', e => {
+                if (!e.target.closest('[data-remove-playout]')) return;
+                const el = anchor;
+                hide();
+                removeHandler?.(el);
+            });
+            box.addEventListener('load', () => { if (anchor) place(); }, true);      // die Grafik kommt nach
+            document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+            document.body.append(box);
+        }
+        function show(el, htmlOf, onRemove) {
+            if (!el?.isConnected || document.getElementById('dialog')) return;
+            const html = htmlOf(el);
+            if (!html) return;
+            if (!box) create();
+            anchor = el;
+            removeHandler = onRemove;
+            box.innerHTML = html;
+            box.hidden = false;
+            box.scrollTop = 0;
+            place();
+        }
+        function hide() { clearTimeout(timer); anchor = null; if (box) box.hidden = true; }
+        function leave() { clearTimeout(timer); timer = setTimeout(hide, DELAY.close); }
+        function toggle(el, htmlOf, onRemove) {
+            if (anchor && (!el || el === anchor)) return hide();
+            if (el) show(el, htmlOf, onRemove);
+        }
+        function watch(root, selector, htmlOf, onRemove) {
+            root.addEventListener('mousemove', e => {
+                const el = e.target.closest(selector);
+                clearTimeout(timer);
+                if (!el) return leave();
+                if (el !== anchor) timer = setTimeout(() => show(el, htmlOf, onRemove), DELAY.open);
+            });
+            root.addEventListener('mouseleave', leave);
+            root.addEventListener('scroll', hide, true);
+        }
+        return { watch, show, hide, toggle };
+    })();
+
+    /* Inhalt des Infofelds: when/title Kopfzeilen (nur Kalender), chips HTML, e/play wie bei status(), file HTML zur
+       hochgeladenen Datei, removable: Knopf zum Löschen des Playout-Eintrags anbieten */
+    function infoHtml({ when = '', title = '', chips = '', e = null, play = null, file = '', removable = false }) {
+        const texts = e ? notes(e, play) : [];
+        return (when ? `<div class="info-when">${esc(when)}</div>` : '') + (title ? `<div class="info-title">${esc(title)}</div>` : '') + chips
+            + (texts.length ? `<ul class="info-notes">${texts.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '')
+            + (play ? `<div class="info-head">${esc(L('audio_file_in_playout'))}</div>${table(play)}${rmsImg(play)}` : '')
+            + (play && removable && canRemove() ? `<button type="button" class="text danger" data-remove-playout><sprite-icon name="delete"></sprite-icon>${esc(L('audio_remove'))}</button>` : '')
+            + file;
+    }
+
+    // hochgeladene Vorproduktion: die aktuelle Datei mit Länge und Lautstärke
+    function uploadHtml(recordings, seconds) {
+        const r = recordings.find(r => on(r.active)) ?? recordings[0], older = recordings.length - 1;
+        const rows = r ? [
+            ['audio_path', `<a href="recordings/${encodeURI(r.path)}" target="_blank" rel="noopener" title="${esc(L('audio_listen'))}"><sprite-icon name="play"></sprite-icon> ${esc(r.path)}</a>`],
+            ['audio_length', +r.audioDuration ? A.dur(+r.audioDuration, seconds, hms(r.audioDuration)) || hms(r.audioDuration) : ''],
+            ['audio_loudness', A.loud(r.rmsLeft, 'L ') + A.loud(r.rmsRight, 'R ')],
+            ['audio_uploaded_at', esc(`${DTF.datetime(r.created_at)}, ${r.created_by}`)],
+            ['audio_older_files', older > 0 ? older : ''],
+        ] : [];
+        return `<div class="info-head">${esc(L('audio_title'))}</div>` + (r ? factList(rows) : `<div>${esc(L('audio_none'))}</div>`);
+    }
+
+    /* Badge zum Audio im Editor und in der Leseansicht: <span id="event-audio" data-audio="JSON"> (broadcast.cgi get_audio):
+       event, play, recordings (neueste zuerst). Einzelheiten im Infofeld, mit der Maus oder per Klick bzw. Enter.
+       live überschreibt den gespeicherten Wert (Auswahl im Editor). Ohne Badge (live ohne Reserve) bleibt es leer */
     function renderEventAudio(live) {
-        const box = document.getElementById('event-audio');
-        if (!box) return;
-        const { event, play, recordings } = JSON.parse(box.dataset.audio || '{}');
+        const el = document.getElementById('event-audio');
+        if (!el) return;
+        const { event, play, recordings } = JSON.parse(el.dataset.audio || '{}');
         if (!event) return;
         const e = { ...event, live: live ?? event.live };
         if (live !== undefined && !on(live) && on(event.live)) e.audio_missing = !play && !recordings.length && !on(event.over) ? 1 : 0;
-        const current = recordings.find(r => on(r.active)) ?? recordings[0], older = recordings.length - 1;
-        box.hidden = on(e.live) && !current && !play && !on(e.playout);
-        const file = current ? `<div class="audio-file">
-                <a href="recordings/${encodeURI(current.path)}" target="_blank" rel="noopener"><sprite-icon name="play"></sprite-icon> ${esc(L('audio_listen'))}</a>
-                <span class="audio-path">${esc(current.path)}</span>
-                <span class="badges">${+current.audioDuration ? A.dur(+current.audioDuration, +event.duration, `${esc(L('audio_length'))} ${hms(current.audioDuration)}`) : ''}${A.loud(current.rmsLeft, 'L ')}${A.loud(current.rmsRight, 'R ')}</span>
-                <span class="hint">${esc(L('audio_uploaded_by', DTF.datetime(current.created_at), current.created_by))}${older > 0 ? ' · ' + esc(L('audio_older', older)) : ''}</span>
-            </div>` : play || on(e.playout) ? '' : `<div class="hint">${esc(L('audio_none'))}</div>`;
-        // Datei im Playout: eigene Werte, sie kann von der hochgeladenen abweichen
-        const inPlayout = play ? `<div class="audio-file"><span>${esc(L('audio_playout'))}</span><span class="audio-path">${esc(play.file)}</span><span class="badges">`
-            + A.dur(+play.duration, +event.duration, `${esc(L('audio_length'))} ${hms(play.duration)}`) + A.loud(play.rms_left, 'L ') + A.loud(play.rms_right, 'R ') + '</span></div>' : '';
-        box.innerHTML = `<div class="audio-head"><b>${esc(L('audio_title'))}</b> ${statusChip(e, play)}</div>${file}${inPlayout}`;
+        const badge = statusChip(e, play, false);
+        infoBox.hide();
+        el.hidden = !badge;
+        el.innerHTML = badge;
+        el.infoHtml = () => infoHtml({ chips: badge, e, play, file: recordings.length || !play ? uploadHtml(recordings, +event.duration) : '' });
+        if (el.dataset.ready) return;
+        el.dataset.ready = '1';
+        el.tabIndex = 0;
+        el.setAttribute('role', 'button');
+        const toggle = () => infoBox.toggle(el, () => el.infoHtml());
+        infoBox.watch(el, '#event-audio', () => el.infoHtml());
+        el.addEventListener('click', () => infoBox.show(el, () => el.infoHtml()));      // Klick öffnet sofort (auch auf dem Handy)
+        el.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); } });
+        document.addEventListener('scroll', infoBoxScroll, true);
+        document.addEventListener('mousedown', ev => { if (!ev.target.closest('#event-info, #event-audio')) infoBox.hide(); });
     }
+    // Seite gerollt: das Feld stünde nicht mehr am Badge; Rollen im Feld selbst zählt nicht
+    const infoBoxScroll = ev => { if (!ev.target.closest?.('#event-info')) infoBox.hide(); };
+
     // Länge und Lautstärke als kurze Zeile (Tagesansicht)
     const summary = p => facts(p).slice(0, 2).join(' · ');
-    // Erklärungen zum Zustand für das Infofeld im Kalender
+    // Erklärungen zum Zustand für das Infofeld
     const notes = (e, p) => { const s = status(e, p); return s ? s.notes ?? [s.title].filter(Boolean) : []; };
-    return { summary, notes, table, details, rmsImg, dialog, canRemove, remove, chip, statusChip, kindChip, renderEventAudio };
+    return { summary, infoBox, infoHtml, details, rmsImg, dialog, remove, chip, statusChip, kindChip, renderEventAudio };
 })();

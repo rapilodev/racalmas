@@ -120,12 +120,6 @@ msgstr "Todavía no se ha subido ninguna preproducción."
 msgid "audio_listen"
 msgstr "escuchar"
 
-msgid "audio_uploaded_by"
-msgstr "subido {0} por {1}"
-
-msgid "audio_older"
-msgstr "archivos anteriores: {0}"
-
 msgid "audio_bitrate"
 msgstr "Tasa de bits"
 
@@ -143,3 +137,9 @@ msgstr "Eliminar la entrada del playout"
 
 msgid "audio_info"
 msgstr "Detalles del programa"
+
+msgid "audio_uploaded_at"
+msgstr "Subido"
+
+msgid "audio_older_files"
+msgstr "Archivos anteriores"

@@ -120,12 +120,6 @@ msgstr "No pre-production uploaded yet."
 msgid "audio_listen"
 msgstr "listen"
 
-msgid "audio_uploaded_by"
-msgstr "uploaded {0} by {1}"
-
-msgid "audio_older"
-msgstr "older files: {0}"
-
 msgid "audio_bitrate"
 msgstr "Bitrate"
 
@@ -143,3 +137,9 @@ msgstr "Delete playout entry"
 
 msgid "audio_info"
 msgstr "Event details"
+
+msgid "audio_uploaded_at"
+msgstr "Uploaded"
+
+msgid "audio_older_files"
+msgstr "Older files"

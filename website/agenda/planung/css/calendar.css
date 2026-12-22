@@ -104,17 +104,6 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
     & .ag-empty { padding: 2rem; opacity: .5; }
 }
 
-/* Infofeld einer Sendung (js/calendar.js showInfoBox): nimmt die Maus an, blättert bei Bedarf, Text lässt sich markieren */
-#event-info { position: fixed; z-index: var(--z-tooltip); box-sizing: border-box; width: min(26rem, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: var(--space-md); font-size: .875rem; text-align: left; color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius-md); box-shadow: var(--shadow-heavy); user-select: text; }
-#event-info[hidden] { display: none; }
-#event-info .info-when { color: var(--c-text-muted); }
-#event-info .info-title { margin: .1rem 0 .4rem; font-size: 1rem; font-weight: 600; }
-#event-info .chips { display: flex; flex-wrap: wrap; gap: .25rem; }
-#event-info .info-notes { margin: .5rem 0 0; padding: 0 0 0 1.1rem; }
-#event-info .info-head { margin: .75rem 0 .25rem; padding-top: .5rem; font-weight: 600; border-top: 1px solid var(--c-border-subtle); }
-#event-info button { margin: .5rem 0 0; color: var(--c-danger); }
-#event-info img { display: block; width: 100%; max-height: 10rem; object-fit: contain; margin: .5rem 0 0; padding: 0; }
-
 @media print { #content #calendar .cal-scroll { overflow: visible; height: auto; } #content #calendar .it { border: 1pt solid currentColor; } }
 
 /* ---- Switches (unverändert) ---- */

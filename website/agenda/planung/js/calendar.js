@@ -153,7 +153,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
 
     /* ============ Badges: live/vorproduziert und Playout, js/playout.js (auch Sendungsliste und Editor) ============ */
     // Zustand des Audios erst anzeigen, wenn die Playout-Daten da sind; ein Entwurf braucht noch kein Audio
-    // .audio-status: Auslöser des Infofelds (hoverInfoBox)
+    // .audio-status: Auslöser des Infofelds (js/playout.js infoBox)
     const audioChip = it => {
         const chip = it.plPending || on(it.r.draft) ? '' : calcms.playout.statusChip(it.r, it.pl, false);
         return chip && `<span class="audio-status">${chip}</span>`;
@@ -164,7 +164,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
                                        weekday: r.schedule_weekday, month: r.schedule_month });
     const schedTitle = r => [r.series_name === '_single_' ? L('single_events') : r.series_name, r.title].filter(Boolean).join(' – ');
     const title = it => it.kind === 'event' ? (it.r.full_title_no_series || it.r.title || '') : it.kind === 'schedule' ? schedTitle(it.r) : (it.r.title || it.r.type || '');
-    // Browser-Tooltip für Plantermine, Studiozeiten und Dienste; Sendungen haben keinen, nur ihr Audio-Badge das Infofeld (showInfoBox)
+    // Browser-Tooltip für Plantermine, Studiozeiten und Dienste; Sendungen haben keinen, nur ihr Audio-Badge das Infofeld
     const titleAttr = it => it.kind === 'event' ? '' : ` title="${esc(tip(it))}"`;
     const tip = it => `${hm(it.s)}–${hm(it.e)} ${it.kind === 'event' && on(it.r.draft) ? L('label_draft') + ': ' : ''}${it.kind === 'event' ? [it.r.series_name, title(it)].filter(Boolean).join(' – ') : title(it)}`
         + ({ event: L('label_edit_show'), schedule: L('label_create_show'), grid: L('label_free_slot') }[it.kind] ? '\n' + L(it.covered ? 'label_edit_show' : { event: 'label_edit_show', schedule: 'label_create_show', grid: 'label_free_slot' }[it.kind]) : '');
@@ -322,7 +322,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     }
     function render() {
         const root = document.getElementById('calendar'), sc = root.firstElementChild, st = sc.scrollTop, m = model();
-        hideInfoBox();
+        infoBox.hide();
         const selected = document.activeElement?.closest?.('#calendar [data-key]')?.dataset.key;      // beim Nachladen behalten
         root.dataset.view = DAY() ? 'day' : 'grid';
         sc.innerHTML = DAY() ? renderDay(m) : renderGrid(m, sc);
@@ -362,96 +362,41 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     window.getNearestDatetime = () => S.pointAt || dt(nowMin());     // wird von calendar-tools.js::handleGrid benutzt
     window.getGridSlot = iid => { const it = S.byId.get(iid); return it ? { start: dt(it.s), end: dt(it.e) } : null; };   // Studiozeit unter dem Klick (handleGrid)
 
-    /* ---- Infofeld einer Sendung (#event-info): alles zur Sendung und zu ihrem Audio, auch die technischen Angaben.
-       Öffnet nach kurzem Zögern neben dem Audio-Badge und bleibt stehen, solange die Maus auf dem Badge oder im Feld ist -
-       man kann hineinfahren, blättern, Text markieren. Tastatur: "i" für die ausgewählte Sendung, Esc schließt. ---- */
-    const INFO = { open: 400, close: 300 };      // Millisekunden bis zum Öffnen bzw. Schließen
-    let infoEl = null, infoFor = null, infoTimer = 0;
+    /* ---- Infofeld am Audio-Badge (js/playout.js infoBox); Tastatur: "i" für die ausgewählte Sendung ---- */
+    const { infoBox } = calcms.playout;
     const eventItem = el => { const it = S.byId.get(el?.closest('[data-iid]')?.dataset.iid); return it?.kind === 'event' ? it : null; };
-
-    function infoHtml(it) {
-        const P = calcms.playout, r = it.r, p = it.pl, draft = on(r.draft);
-        const notes = it.plPending || draft ? [] : P.notes(r, p);
-        return `<div class="info-when">${esc(DTF.datetime(r.start))}–${hm(it.e)} · ${Math.round(it.e - it.s)} min</div>`
-            + `<div class="info-title">${esc([r.series_name, title(it)].filter(Boolean).join(' – '))}</div>`
-            + chips(it)
-            + (notes.length ? `<ul class="info-notes">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '')
-            + (p ? `<div class="info-head">${esc(L('audio_file_in_playout'))}</div>${P.table(p)}${P.rmsImg(p)}` : '')
-            + (p && P.canRemove() ? `<button type="button" class="text danger" data-remove-playout><sprite-icon name="delete"></sprite-icon>${esc(L('audio_remove'))}</button>` : '');
-    }
-
-    // neben dem Badge; ist dort kein Platz (Handy), darunter bzw. darüber
-    function placeInfoBox(el, x) {
-        const r = el.getBoundingClientRect(), w = infoEl.offsetWidth, h = infoEl.offsetHeight, m = 8;
-        let left = r.right, top = r.top;
-        if (left + w > innerWidth - m) left = r.left - w;
-        if (left < m) {
-            left = Math.min(Math.max(m, x - 40), innerWidth - w - m);
-            top = r.bottom + h > innerHeight - m && r.top - h > m ? r.top - h : r.bottom;
-        }
-        infoEl.style.left = `${left}px`;
-        infoEl.style.top = `${Math.max(m, Math.min(top, innerHeight - h - m))}px`;
-    }
-
-    function showInfoBox(el, x = 0) {
+    function infoHtml(el) {
         const it = eventItem(el);
-        if (!it || !el.isConnected || document.getElementById('dialog')) return;
-        if (!infoEl) {
-            infoEl = document.createElement('div');
-            infoEl.id = 'event-info';
-            infoEl.setAttribute('role', 'region');
-            infoEl.setAttribute('aria-label', L('audio_info'));
-            infoEl.addEventListener('mouseenter', () => clearTimeout(infoTimer));
-            infoEl.addEventListener('mouseleave', leaveInfoBox);
-            infoEl.addEventListener('click', e => {
-                if (!e.target.closest('[data-remove-playout]')) return;
-                const play = eventItem(infoFor)?.pl;
-                hideInfoBox();
-                if (play) calcms.playout.remove(play, () => { S.cache.clear(); show(); });
-            });
-            // Grafik kommt nach: Platz neu berechnen
-            infoEl.addEventListener('load', () => { if (infoFor) placeInfoBox(infoFor, x); }, true);
-            document.body.append(infoEl);
-        }
-        infoFor = el;
-        infoEl.innerHTML = infoHtml(it);
-        infoEl.hidden = false;
-        infoEl.scrollTop = 0;
-        placeInfoBox(el, x);
+        return it ? calcms.playout.infoHtml({
+            when: `${DTF.datetime(it.r.start)}–${hm(it.e)} · ${Math.round(it.e - it.s)} min`,
+            title: [it.r.series_name, title(it)].filter(Boolean).join(' – '),
+            chips: chips(it), e: it.plPending || on(it.r.draft) ? null : it.r, play: it.pl, removable: true,
+        }) : '';
     }
-    function hideInfoBox() { clearTimeout(infoTimer); infoFor = null; if (infoEl) infoEl.hidden = true; }
-    function leaveInfoBox() { clearTimeout(infoTimer); infoTimer = setTimeout(hideInfoBox, INFO.close); }
-    function hoverInfoBox(e) {
-        const el = e.target.closest('#calendar .audio-status');
-        clearTimeout(infoTimer);
-        if (!el) return leaveInfoBox();
-        if (el === infoFor) return;
-        infoTimer = setTimeout(() => showInfoBox(el, e.clientX), INFO.open);
+    function removePlayout(el) {
+        const play = eventItem(el)?.pl;
+        if (play) calcms.playout.remove(play, () => { S.cache.clear(); show(); });
     }
     function toggleInfoBox() {
-        const event = document.activeElement?.closest?.('#calendar .event'), el = event?.querySelector('.audio-status') ?? event;
-        if (infoFor && (!el || el === infoFor)) return hideInfoBox();
-        if (el) showInfoBox(el, el.getBoundingClientRect().left + 40);
+        const event = document.activeElement?.closest?.('#calendar .event');
+        infoBox.toggle(event?.querySelector('.audio-status') ?? event, infoHtml, removePlayout);
     }
 
     function bindCalendar() {
         const root = document.getElementById('calendar');
         root.addEventListener('click', e => { S.pointAt = timeAt(e); }, true);   // Capture: läuft vor den jQuery-Handlern
         root.addEventListener('mousedown', e => { if (e.button === 0 && !e.ctrlKey && !e.metaKey) rememberEntry(e.target.closest('.event, .schedule')); }, true);
-        root.addEventListener('mousedown', hideInfoBox, true);
+        root.addEventListener('mousedown', infoBox.hide, true);
+        infoBox.watch(root, '.audio-status', infoHtml, removePlayout);
         root.addEventListener('click', e => {
             const h = e.target.closest('.cal-dayhead'); if (h) return go({ date: h.dataset.date, range: '1' });
         });
         root.addEventListener('contextmenu', e => e.preventDefault());           // Rechtsklick = Ausnahme-Termin
         let raf = 0;
         root.addEventListener('mousemove', e => {
-            hoverInfoBox(e);
             cancelAnimationFrame(raf);
             raf = requestAnimationFrame(() => { const t = timeAt(e), el = document.getElementById('position'); if (el) el.textContent = t ? DTF.datetime(t) : ''; });
         });
-        root.addEventListener('mouseleave', leaveInfoBox);
-        root.addEventListener('scroll', hideInfoBox, true);
-        if (!S.esc) { S.esc = 1; document.addEventListener('keydown', e => { if (e.key === 'Escape') hideInfoBox(); }); }
     }
 
     /* ============ Auswahl (Tastatur, Rückkehr aus dem Editor) ============ */
