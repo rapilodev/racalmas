@@ -74,7 +74,7 @@ change data.
 | `broadcast.cgi` | `edit` | `series_id`, `event_id` |
 | | `show_new_event`, `show_new_event_from_schedule` | `series_id`, `start`, `duration` |
 | | `get_json` | `series_id`, `event_id`, `get_rerun`, origin `source_project_id`, `source_studio_id`, `source_series_id` |
-| | `list` | `from_date`, `till_date`, optional `from_time`, `till_time`, `details`; includes drafts (`draft` = 1) |
+| | `list` | `from_date`, `till_date`, optional `from_time`, `till_time`, `details`; includes drafts (`draft` = 1); events carry `audio_missing` (rule in `event_status.pm`) |
 | | `download`, `download_audio` | `series_id`, `event_id` |
 | | **POST** `save` | `series_id`, `event_id`, event fields (`title`, `excerpt`, `content`, `topic`, `episode`, `image`, `series_image`, `user_title`, `user_excerpt`, `podcast_url`, `archive_url`, `content_format`, `live`, `published`, `playout`, `archived`, `rerun`, `draft`), `start`, `duration` |
 | | **POST** `create_event`, `create_event_from_schedule` | as `save`, plus `source_event_id` (copy) |
@@ -121,7 +121,7 @@ change data.
 | `select-event.cgi` | – | fragment: `pid`, `sid`, `series_id`, `from_date`, `till_date`, `exclude_event_id`, `select_project_studio`, `select_series`, `ignore_preset` (ignore the remembered selection) |
 | `select-series.cgi` | – | fragment: `pid`, `sid`, `series_id`, `result_elem_id`, `select_project_studio`, `select_series` |
 | `series.cgi` | `list_series`, `show_series`, `preview_rebuild_episodes` | `series_id` |
-| | **POST** `create_series`, `save_series` | `series_id`, series fields (`series_name`, `title`, `excerpt`, `content`, `topic`, `image`, `set_image`, `comment`, `assign_event_series_name`, `assign_event_title`, `default_duration`, `live`, `count_episodes`, `predecessor_id`, `podcast_url`, `archive_url`, `content_format`) |
+| | **POST** `create_series`, `save_series` | `series_id`, series fields (`series_name`, `title`, `excerpt`, `content`, `topic`, `image`, `set_image`, `comment`, `assign_event_series_name`, `assign_event_title`, `default_duration`, `live`, `count_episodes`, `predecessor_id`, `podcast_url`, `archive_url`, `content_format`); `save_series` requires `series_name`, `title`, `excerpt` and `content` (not for single events) |
 | | **POST** `create_takeover_series` | as `create_series`, plus `source_project_id`, `source_studio_id`, `source_series_id` |
 | | **POST** `delete_series`, `set_rebuild_episodes` | `series_id` |
 | | **POST** `assign_event`, `unassign_event` | `series_id`, `event_id` |

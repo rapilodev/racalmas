@@ -82,14 +82,8 @@ function statusBadges(r) {
     return `<span class="badges">${out.join('')}</span>`;
 }
 
-// Playout: geladen / Upload hochgeladen bzw. in Arbeit / fehlt (nur bei kommenden vorproduzierten Sendungen)
-function playoutBadge(r) {
-    const e = r.e;
-    if (e.schedule || r.flag('live')) return '';
-    if (r.flag('playout')) return badge(T('label_playout_ok'), 'badge-ok', e.file ? `${T('label_playout')}: ${e.file}` : '');
-    if (e.upload_status) return badge(T(e.upload_status === 'uploaded' ? 'label_uploaded' : 'label_upload_processing'), '', e.upload_status);
-    return r.noPlayout ? badge(T('label_playout_missing'), 'badge-danger') : '';
-}
+// Zustand des Audios (js/playout.js): im Playout, mit Auffälligkeiten, hochgeladen, fehlt; live: Reserve im Playout
+const playoutBadge = r => r.e.schedule ? '' : calcms.playout.statusChip(r.e, r.play);
 
 function rowData(e, now) {
     const p = String(getUrlParameter('project_id') ?? ''), st = String(getUrlParameter('studio_id') ?? '');
@@ -381,7 +375,7 @@ function initPlayout() {
 window.calcms.reload_list = loadList;       // z.B. nach dem Zuordnen einer Sendung zu einer Serie (reloadCalendarView)
 
 window.calcms.init_list_events = async function(el) {
-    await loadLocalization('calendar,series');
+    await loadLocalization('calendar,series,playout');
     await Context.permissions();
     try { LE.prefs = JSON.parse(document.getElementById('content')?.dataset.prefs || '{}') || {}; } catch { LE.prefs = {}; }
     LE.base = getUrlParameter('search') ? null : window.location.href;

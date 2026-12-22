@@ -673,3 +673,6 @@ msgstr "Kopiert die Vorlage einer Sendereihe, auch aus einem anderen Studio, in 
 
 msgid "error_import_single_events"
 msgstr "Einzelsendungen lassen sich nicht als Sendereihe importieren."
+
+msgid "hint_template_missing"
+msgstr "Zum Speichern fehlt noch: {0}. Diese Angaben werden in jede neue Sendung kopiert."

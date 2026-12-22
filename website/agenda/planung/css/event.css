@@ -19,6 +19,14 @@ html:has(#page-actions > .sidebar > *) main#content:has(.event-editor) { flex: 1
 #content .event-editor #event_status { min-width: 13rem; }
 #content .event-editor #event_status_hint { margin: 0; }
 #content .event-editor .row.editor:has(> #event_status_field) { align-items: center; }
+/* Vorproduktion (js/playout.js renderEventAudio), auch in der Leseansicht */
+#content #event-audio { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); background: var(--c-surface-sunken); border-radius: var(--radius-sm); }
+#content #event-audio[hidden] { display: none; }
+#content #event-audio :is(.audio-head, .audio-file) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); }
+#content #event-audio .audio-path { overflow-wrap: anywhere; }
+#content .event-editor #event_live { min-width: 11rem; }
+#content .event-editor #event_rerun { flex: none; align-self: flex-end; margin-bottom: var(--space-md); }
+#content .event-view-head + #event-audio { margin-top: var(--space-md); }
 /* Technisches: zugeklappt, gesetzte Angaben in der Überschrift */
 #content #event_technical { border-top: 1px solid var(--c-border-subtle); padding-top: var(--space-md); border-radius: 0; }
 #content #event_technical > summary { cursor: pointer; font-weight: 600; }

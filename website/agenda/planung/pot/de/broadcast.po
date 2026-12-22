@@ -242,3 +242,12 @@ msgstr "Fest eingeplant, aber noch nicht im öffentlichen Programm."
 
 msgid "hint_status_published"
 msgstr "Im öffentlichen Programm zu sehen."
+
+msgid "label_production"
+msgstr "Produktion"
+
+msgid "label_preproduction"
+msgstr "Vorproduktion"
+
+msgid "label_first_event"
+msgstr "Erstsendung"

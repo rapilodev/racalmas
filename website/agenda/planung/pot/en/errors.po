@@ -110,3 +110,6 @@ msgstr "This recording no longer exists. Please reload the page."
 
 msgid "error_select_project"
 msgstr "Please select a project."
+
+msgid "error_template_incomplete"
+msgstr "The template is incomplete. Please fill in: {0}."

@@ -110,3 +110,6 @@ msgstr "Esta grabación ya no existe. Vuelve a cargar la página."
 
 msgid "error_select_project"
 msgstr "Elige un proyecto."
+
+msgid "error_template_incomplete"
+msgstr "La plantilla está incompleta. Rellena: {0}."

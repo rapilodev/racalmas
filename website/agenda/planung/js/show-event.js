@@ -4,7 +4,10 @@ window.calcms.init_show_event = async function(el) {
     // initComponents (default.js) übergibt ein jQuery-Objekt
     const main = el?.jquery ? el.get(0) : (el ?? document.getElementById('content'));
     const eventId = main?.dataset?.eventId;
-    await loadLocalization();     // Texte für tr() (all.po, broadcast.po), wie im Editor
+    await loadLocalization('playout');     // Texte für tr() (all.po, broadcast.po), wie im Editor
+    const kind = document.getElementById('event-kind');
+    if (kind) kind.outerHTML = calcms.playout.kindChip(kind.dataset.live);
+    calcms.playout.renderEventAudio();
 
     // Kommentare (comment.js): vorladen; Knopf nur, wenn es welche gibt; Klick blendet sie ein und aus
     const button = document.querySelector('button.show-comments');

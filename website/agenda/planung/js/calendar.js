@@ -22,7 +22,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     const DAY = () => S.range === '1';
     const todayNo = () => Math.floor((nowMin() - S.dayStart * 60) / 1440);
     const FILTERS = [['event', 'e', 'show_events', 'label_events', 1], ['schedule', 's', 'show_schedule', 'label_schedule', 1],
-                     ['play', 'p', 'show_playout', 'label_playout', 0], ['work', 'w', 'show_worktime', 'label_worktime', 0]];
+                     ['work', 'w', 'show_worktime', 'label_worktime', 0]];
 
     /* ============ Zustand <-> URL ============ */
     function readUrl() {
@@ -35,7 +35,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     }
     function makeUrl(o = {}) {
         const u = new URL(location.href);
-        const v = { date: S.date, range: S.range, day_start: S.dayStart,
+        const v = { p: null, date: S.date, range: S.range, day_start: S.dayStart,
                     ...Object.fromEntries(FILTERS.map(f => [f[1], +isChecked('#' + f[2])])), ...o };
         for (const k in v) v[k] === null ? u.searchParams.delete(k) : u.searchParams.set(k, v[k]);
         return u.toString();
@@ -124,16 +124,17 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const n = ++seq, p = r.project_id ?? getProjectId(), st = r.studio_id ?? getStudioId(), series = r.series_id ? +r.series_id : -1;
         // gleiche id-Schemata wie bisher, calendar-tools.js zerlegt sie unverändert
         const id = { event: `event_${p}_${st}_${series}_${r.event_id}`, schedule: `event_${p}_${st}_${series}_s${n}`,
-                     grid: `grid_${p}_${st}_${series}_g${n}`, work: `work_${p}_${st}_${r.schedule_id}_w${n}`, play: `play_${p}_${st}_p${n}` }[kind];
+                     grid: `grid_${p}_${st}_${series}_g${n}`, work: `work_${p}_${st}_${r.schedule_id}_w${n}` }[kind];
         return { kind, r, s, e, id, series_id: series };
     }
     function model() {
         const [f, l] = span(), days = [], all = [], now = nowMin();
         for (let d = f; d <= l; d++) days.push(d);
         const plPending = !S.data.play;       // Playout noch nicht geladen
-        for (const k in S.data) for (const r of S.data[k] || []) { const it = norm(k, r); if (it) all.push(it); }
+        for (const k of ['event', 'schedule', 'grid', 'work']) for (const r of S.data[k] || []) { const it = norm(k, r); if (it) all.push(it); }
         const ev = all.filter(i => i.kind === 'event'), sc = all.filter(i => i.kind === 'schedule');
-        const pl = new Map(all.filter(i => i.kind === 'play').map(i => [i.r.start, i.r]));
+        // Playout-Einträge gehören immer zu einer Sendung mit demselben Beginn (playout::get_scheduled) und stehen an ihr
+        const pl = new Map((S.data.play || []).map(r => [r.start, r]));
         // Plantermin bereits als Sendung angelegt: wird immer gezeigt, liegt aber genau unter der Sendung und ist bei
         // eingeblendeten Sendungen verdeckt (CSS .covered); ohne Sendungsfilter sieht man so den ganzen Sendeplan
         // (Entwürfe zuerst: gibt es am selben Platz auch eine feste Sendung, gilt diese)
@@ -150,25 +151,21 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         return { days, all };
     }
 
-    /* ============ Badges (Port von audio.pm): gemeinsam mit der Sendungsliste, calendar-tools.js ============ */
-    const { min, A } = calcms.playout;
-    const playHtml = (r, skipPath) => calcms.playout.details(r, skipPath);
-    function audioLine(it) {
-        if (it.plPending) return '';          // erst anzeigen, wenn die Playout-Daten da sind
-        if (on(it.r.draft)) return '';        // Entwurf: noch kein Audio nötig
-        const r = it.r, p = it.pl;
-        return [
-            p ? A.dur(+p.duration, +p.event_duration || (it.e - it.s) * 60, `${min(p.duration)} min`, `${Math.round(p.duration)} s`) : '',
-            p && p.rms_left ? A.loud(p.rms_left, 'L: ', 1) : '', p && p.rms_right ? A.loud(p.rms_right, 'R: ', 1) : '',
-            !on(r.live) ? A.file(p?.file, r.event_id) : '',      // vorproduziert ohne passende Datei im Playout
-        ].join('');
-    }
+    /* ============ Badges: live/vorproduziert und Playout, js/playout.js (auch Sendungsliste und Editor) ============ */
+    // Zustand des Audios erst anzeigen, wenn die Playout-Daten da sind; ein Entwurf braucht noch kein Audio
+    // .audio-status: Auslöser des Infofelds (hoverInfoBox)
+    const audioChip = it => {
+        const chip = it.plPending || on(it.r.draft) ? '' : calcms.playout.statusChip(it.r, it.pl, false);
+        return chip && `<span class="audio-status">${chip}</span>`;
+    };
     /* ============ Darstellung einzelner Einträge ============ */
     // Rhythmus des Sendeplans in der Sprache des Nutzers, wie in der Liste der Pläne (datetime.js scheduleRhythm)
     const freq = r => scheduleRhythm({ period_type: r.period_type, frequency: r.frequency, week_of_month: r.week_of_month,
                                        weekday: r.schedule_weekday, month: r.schedule_month });
     const schedTitle = r => [r.series_name === '_single_' ? L('single_events') : r.series_name, r.title].filter(Boolean).join(' – ');
     const title = it => it.kind === 'event' ? (it.r.full_title_no_series || it.r.title || '') : it.kind === 'schedule' ? schedTitle(it.r) : (it.r.title || it.r.type || '');
+    // Browser-Tooltip für Plantermine, Studiozeiten und Dienste; Sendungen haben keinen, nur ihr Audio-Badge das Infofeld (showInfoBox)
+    const titleAttr = it => it.kind === 'event' ? '' : ` title="${esc(tip(it))}"`;
     const tip = it => `${hm(it.s)}–${hm(it.e)} ${it.kind === 'event' && on(it.r.draft) ? L('label_draft') + ': ' : ''}${it.kind === 'event' ? [it.r.series_name, title(it)].filter(Boolean).join(' – ') : title(it)}`
         + ({ event: L('label_edit_show'), schedule: L('label_create_show'), grid: L('label_free_slot') }[it.kind] ? '\n' + L(it.covered ? 'label_edit_show' : { event: 'label_edit_show', schedule: 'label_create_show', grid: 'label_free_slot' }[it.kind]) : '');
 
@@ -182,18 +179,14 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
             if (it.covered) c.push('covered');
             if (it.running) c.push('running');
         }
-        if (it.kind === 'play' && it.e <= nowMin()) c.push('past');
         return c.join(' ');
     }
-    function icons(it) {
-        const r = it.r, i = (n, t) => `<sprite-icon name="${n}" title="${esc(t)}"></sprite-icon>`, o = [];
-        if (!on(r.rerun)) o.push(on(r.live) ? i('mic', L('label_live')) : i('mic-off', L('label_preproduced')));
-        else o.push(i('replay', L('label_rerun')));
-        if (on(r.playout)) o.push(i('play', it.pl ? L('label_playout') + ': ' + it.pl.file : L('label_playout')));
-        else if (r.upload_status) o.push(i(r.upload_status === 'uploaded' ? 'prepare' : 'processing', r.upload_status));
-        if (on(r.archived)) o.push(i('archive', L('label_archived')));
-        if (on(r.draft)) o.push(i('draft', L('label_draft')));
-        return o.join('');
+    // höchstens vier Badges mit Text: Entwurf, live/vorproduziert, Wiederholung, Audio. Ist die Spalte zu schmal, bleiben
+    // die Symbole (css/calendar.css, @container), der Text steht im Tooltip
+    function chips(it) {
+        const r = it.r, chip = (icon, text) => calcms.playout.chip('', icon, text);
+        return `<div class="chips">${audioChip(it)}${on(r.draft) ? chip('draft', L('label_draft')) : ''}${calcms.playout.kindChip(r.live)}`
+            + `${on(r.rerun) ? chip('replay', L('label_rerun')) : ''}${on(r.archived) ? chip('archive', L('label_archived')) : ''}</div>`;
     }
     // angelegter Plantermin: Klick öffnet die Sendung statt "Sendung anlegen" (calendar-tools.js)
     const coveredBy = it => it.covered ? ` data-event="${esc(it.covered.id)}"` : '';
@@ -201,8 +194,8 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
 
     function inner(it) {   // Inhalt in der Wochenansicht
         const r = it.r;
-        if (it.kind === 'event') return `<div class="icons"><span class="header">${esc(r.series_name)}</span>${icons(it)}${iconImg(r, 'icon')}</div>`
-            + `<div class="text"><div class="header">${esc(title(it))}</div><span class="weak">${audioLine(it)}</span></div>`;
+        if (it.kind === 'event') return `<div class="event-body${it.e - it.s < 45 ? ' short' : ''}"><div class="icons"><span class="header">${esc(r.series_name)}</span>${iconImg(r, 'icon')}</div>`
+            + `<div class="header">${esc(title(it))}</div>${chips(it)}</div>`;
         if (it.kind === 'schedule') { const f = freq(r); return `<div class="text"><div class="header">${esc(title(it))}</div>${f ? `(${f})` : ''}</div>`; }
         if (it.kind === 'work') return `<div class="header">${esc(title(it))}</div>`;
         return '';
@@ -265,7 +258,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
                 const pos = s.n ? `;left:${(100 * s.lane / s.n).toFixed(2)}%;width:${(100 / s.n).toFixed(2)}%` : '';
                 const cont = (s.from > it.s ? ' cu' : '') + (s.to < it.e ? ' cd' : '');
                 return `<div class="${cls(it)} it${cont}" id="${it.id}${s.from > it.s ? '_' + c.d : ''}" data-iid="${it.id}" data-key="${esc(entryKey(it))}" tabindex="-1"${coveredBy(it)} start="${esc(it.r.start)}" `
-                    + `style="top:${y.toFixed(1)}px;height:${h.toFixed(1)}px;--h:${h.toFixed(1)}px${pos}" title="${esc(tip(it))}">${inner(it)}</div>`;
+                    + `style="top:${y.toFixed(1)}px;height:${h.toFixed(1)}px;--h:${h.toFixed(1)}px${pos}"${titleAttr(it)}>${inner(it)}</div>`;
             };
             return `<div class="cal-col${c.d === tn ? ' today' : ''}" data-d="${c.d}" data-cs="${c.cs}">${c.segs.filter(s => !s.n).map(seg).join('')}`
                 + `<div class="lanes">${c.segs.filter(s => s.n).map(seg).join('')}</div></div>`;
@@ -300,18 +293,17 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
             const ex = [r.excerpt, r.user_excerpt].filter(Boolean).join(' ');
             main = `<div class="c-series">${esc(r.series_name)}</div><div class="c-title">${esc(title(it))}</div>`
                 + (ex ? `<div class="c-excerpt">${esc(ex)}</div>` : '') + (r.topic ? `<div class="c-topic">${esc(r.topic)}</div>` : '')
-                + `<div class="c-meta">${icons(it)}${audioLine(it)}${+r.comment_count ? ` <span title="${esc(L('label_comments'))}"><sprite-icon name="comment"></sprite-icon> ${+r.comment_count}</span>` : ''}</div>`;
+                + `<div class="c-meta">${chips(it)}${it.pl && !on(r.draft) ? `<span class="c-play">${esc(calcms.playout.summary(it.pl))}</span>` : ''}${+r.comment_count ? ` <span title="${esc(L('label_comments'))}"><sprite-icon name="comment"></sprite-icon> ${+r.comment_count}</span>` : ''}</div>`;
         } else if (it.kind === 'schedule') { const f = freq(r); main = `<div class="c-title">${esc(title(it))}</div>${f ? `<div class="c-meta">(${f})</div>` : ''}`; }
-        else if (it.kind === 'work') main = `<div class="c-title">${esc(title(it))}</div><div class="c-series">${esc(r.type)}</div>`;
-        else main = `<div class="c-series">${esc(L('label_playout'))}</div><div class="c-title c-file">${esc(r.file)}</div>${calcms.playout.rmsImg(r, 'c-rms', true)}<div class="c-meta">${playHtml(r, true)}</div>`;
-        return `<div class="${cls(it)} ag-card" id="${it.id}" data-iid="${it.id}" data-key="${esc(entryKey(it))}" tabindex="-1"${coveredBy(it)} start="${esc(r.start)}" title="${esc(tip(it))}">`
+        else main = `<div class="c-title">${esc(title(it))}</div><div class="c-series">${esc(r.type)}</div>`;
+        return `<div class="${cls(it)} ag-card" id="${it.id}" data-iid="${it.id}" data-key="${esc(entryKey(it))}" tabindex="-1"${coveredBy(it)} start="${esc(r.start)}"${titleAttr(it)}>`
             + `<div class="c-time"><b>${hm(it.s)}</b><span>${hm(it.e)}</span><small>${dur} min</small></div>`
             + (it.kind === 'event' ? iconImg(r, 'c-icon') : '') + `<div class="c-main">${main}</div></div>`;
     }
     function renderDay(m) {
         S.view = null; S.shown = null;
         const d = m.days[0], cs = d * 1440 + S.dayStart * 60, ce = cs + 1440, inDay = i => i.e > cs && i.s < ce;
-        const rows = m.all.filter(i => !i.hidden && i.kind !== 'grid' && inDay(i)).sort((a, b) => a.s - b.s || (a.kind === 'play') - (b.kind === 'play') || a.e - b.e);   // Playout direkt nach seiner Sendung
+        const rows = m.all.filter(i => !i.hidden && i.kind !== 'grid' && inDay(i)).sort((a, b) => a.s - b.s || a.e - b.e);
         const slots = m.all.filter(i => i.kind === 'grid' && inDay(i)).sort((a, b) => a.s - b.s);
         return `<div class="ag-head"><h2>${esc(fmt({ dateStyle: 'full' }).format(new Date(d * 864e5)))}</h2><div class="ag-slots">`
             + slots.map(i => `<button type="button" class="grid" id="${i.id}" data-iid="${i.id}" data-at="${dt(Math.max(i.s, cs))}" title="${esc(L('label_free_slot'))}"><sprite-icon name="add"></sprite-icon> ${hm(i.s)}–${hm(i.e)}</button>`).join('')
@@ -330,6 +322,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     }
     function render() {
         const root = document.getElementById('calendar'), sc = root.firstElementChild, st = sc.scrollTop, m = model();
+        hideInfoBox();
         const selected = document.activeElement?.closest?.('#calendar [data-key]')?.dataset.key;      // beim Nachladen behalten
         root.dataset.view = DAY() ? 'day' : 'grid';
         sc.innerHTML = DAY() ? renderDay(m) : renderGrid(m, sc);
@@ -353,7 +346,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
 
     function applyFilters() { FILTERS.forEach(f => document.getElementById('calendar').classList.toggle('hide-' + f[0], !isChecked('#' + f[2]))); }
     function applySearch() {
-        document.querySelectorAll('#calendar .event, #calendar .schedule, #calendar .play').forEach(el => {
+        document.querySelectorAll('#calendar .event, #calendar .schedule').forEach(el => {
             el.style.display = !S.q || el.textContent.toLowerCase().includes(S.q) ? '' : 'none';
         });
     }
@@ -369,44 +362,96 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     window.getNearestDatetime = () => S.pointAt || dt(nowMin());     // wird von calendar-tools.js::handleGrid benutzt
     window.getGridSlot = iid => { const it = S.byId.get(iid); return it ? { start: dt(it.s), end: dt(it.e) } : null; };   // Studiozeit unter dem Klick (handleGrid)
 
-    /* ---- Playout: Hover = schwebende Vorschau (nimmt keine Maus-Ereignisse an), Klick = Dialog ---- */
-    const playRec = el => { const it = S.byId.get(el.dataset.play || el.dataset.iid); return it && (el.dataset.play ? it.pl : it.r); };
-    const rmsImg = r => calcms.playout.rmsImg(r);
-    let tipEl = null;
-    function hideTip() { if (tipEl) tipEl.hidden = true; }
-    function showTip(el, e) {
-        const r = playRec(el); if (!r) return hideTip();
-        if (!tipEl) { tipEl = document.createElement('div'); tipEl.id = 'play-tip'; document.body.append(tipEl); }
-        if (tipEl.dataset.k !== el.id) { tipEl.dataset.k = el.id; tipEl.innerHTML = `<b>${esc(DTF.datetime(r.start))}</b>${rmsImg(r)}<div>${playHtml(r)}</div>`; }
-        tipEl.hidden = false;
-        const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
-        let x = e.clientX + 16; if (x + w > innerWidth - 8) x = Math.max(8, e.clientX - w - 16);
-        tipEl.style.left = x + 'px'; tipEl.style.top = Math.min(Math.max(8, e.clientY - 24), Math.max(8, innerHeight - h - 8)) + 'px';
+    /* ---- Infofeld einer Sendung (#event-info): alles zur Sendung und zu ihrem Audio, auch die technischen Angaben.
+       Öffnet nach kurzem Zögern neben dem Audio-Badge und bleibt stehen, solange die Maus auf dem Badge oder im Feld ist -
+       man kann hineinfahren, blättern, Text markieren. Tastatur: "i" für die ausgewählte Sendung, Esc schließt. ---- */
+    const INFO = { open: 400, close: 300 };      // Millisekunden bis zum Öffnen bzw. Schließen
+    let infoEl = null, infoFor = null, infoTimer = 0;
+    const eventItem = el => { const it = S.byId.get(el?.closest('[data-iid]')?.dataset.iid); return it?.kind === 'event' ? it : null; };
+
+    function infoHtml(it) {
+        const P = calcms.playout, r = it.r, p = it.pl, draft = on(r.draft);
+        const notes = it.plPending || draft ? [] : P.notes(r, p);
+        return `<div class="info-when">${esc(DTF.datetime(r.start))}–${hm(it.e)} · ${Math.round(it.e - it.s)} min</div>`
+            + `<div class="info-title">${esc([r.series_name, title(it)].filter(Boolean).join(' – '))}</div>`
+            + chips(it)
+            + (notes.length ? `<ul class="info-notes">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '')
+            + (p ? `<div class="info-head">${esc(L('audio_file_in_playout'))}</div>${P.table(p)}${P.rmsImg(p)}` : '')
+            + (p && P.canRemove() ? `<button type="button" class="text danger" data-remove-playout><sprite-icon name="delete"></sprite-icon>${esc(L('audio_remove'))}</button>` : '');
     }
-    function playDialog(r) {
-        hideTip();
-        calcms.playout.dialog(r, () => { S.cache.clear(); show(); });
+
+    // neben dem Badge; ist dort kein Platz (Handy), darunter bzw. darüber
+    function placeInfoBox(el, x) {
+        const r = el.getBoundingClientRect(), w = infoEl.offsetWidth, h = infoEl.offsetHeight, m = 8;
+        let left = r.right, top = r.top;
+        if (left + w > innerWidth - m) left = r.left - w;
+        if (left < m) {
+            left = Math.min(Math.max(m, x - 40), innerWidth - w - m);
+            top = r.bottom + h > innerHeight - m && r.top - h > m ? r.top - h : r.bottom;
+        }
+        infoEl.style.left = `${left}px`;
+        infoEl.style.top = `${Math.max(m, Math.min(top, innerHeight - h - m))}px`;
+    }
+
+    function showInfoBox(el, x = 0) {
+        const it = eventItem(el);
+        if (!it || !el.isConnected || document.getElementById('dialog')) return;
+        if (!infoEl) {
+            infoEl = document.createElement('div');
+            infoEl.id = 'event-info';
+            infoEl.setAttribute('role', 'region');
+            infoEl.setAttribute('aria-label', L('audio_info'));
+            infoEl.addEventListener('mouseenter', () => clearTimeout(infoTimer));
+            infoEl.addEventListener('mouseleave', leaveInfoBox);
+            infoEl.addEventListener('click', e => {
+                if (!e.target.closest('[data-remove-playout]')) return;
+                const play = eventItem(infoFor)?.pl;
+                hideInfoBox();
+                if (play) calcms.playout.remove(play, () => { S.cache.clear(); show(); });
+            });
+            // Grafik kommt nach: Platz neu berechnen
+            infoEl.addEventListener('load', () => { if (infoFor) placeInfoBox(infoFor, x); }, true);
+            document.body.append(infoEl);
+        }
+        infoFor = el;
+        infoEl.innerHTML = infoHtml(it);
+        infoEl.hidden = false;
+        infoEl.scrollTop = 0;
+        placeInfoBox(el, x);
+    }
+    function hideInfoBox() { clearTimeout(infoTimer); infoFor = null; if (infoEl) infoEl.hidden = true; }
+    function leaveInfoBox() { clearTimeout(infoTimer); infoTimer = setTimeout(hideInfoBox, INFO.close); }
+    function hoverInfoBox(e) {
+        const el = e.target.closest('#calendar .audio-status');
+        clearTimeout(infoTimer);
+        if (!el) return leaveInfoBox();
+        if (el === infoFor) return;
+        infoTimer = setTimeout(() => showInfoBox(el, e.clientX), INFO.open);
+    }
+    function toggleInfoBox() {
+        const event = document.activeElement?.closest?.('#calendar .event'), el = event?.querySelector('.audio-status') ?? event;
+        if (infoFor && (!el || el === infoFor)) return hideInfoBox();
+        if (el) showInfoBox(el, el.getBoundingClientRect().left + 40);
     }
 
     function bindCalendar() {
         const root = document.getElementById('calendar');
         root.addEventListener('click', e => { S.pointAt = timeAt(e); }, true);   // Capture: läuft vor den jQuery-Handlern
         root.addEventListener('mousedown', e => { if (e.button === 0 && !e.ctrlKey && !e.metaKey) rememberEntry(e.target.closest('.event, .schedule')); }, true);
-        root.addEventListener('mousedown', e => { if (e.target.closest('[data-play]')) e.stopPropagation(); }, true);   // Playout-Button öffnet nicht den Editor
+        root.addEventListener('mousedown', hideInfoBox, true);
         root.addEventListener('click', e => {
             const h = e.target.closest('.cal-dayhead'); if (h) return go({ date: h.dataset.date, range: '1' });
-            const p = e.target.closest('.play, [data-play]'), r = p && playRec(p); if (r) playDialog(r);
         });
         root.addEventListener('contextmenu', e => e.preventDefault());           // Rechtsklick = Ausnahme-Termin
         let raf = 0;
         root.addEventListener('mousemove', e => {
-            const p = e.target.closest('.it.play'); p ? showTip(p, e) : hideTip();
+            hoverInfoBox(e);
             cancelAnimationFrame(raf);
             raf = requestAnimationFrame(() => { const t = timeAt(e), el = document.getElementById('position'); if (el) el.textContent = t ? DTF.datetime(t) : ''; });
         });
-        root.addEventListener('mouseleave', hideTip);
-        root.addEventListener('scroll', hideTip, true);
-        if (!S.esc) { S.esc = 1; document.addEventListener('keydown', e => { if (e.key === 'Escape') { hideTip(); if (document.querySelector('#dialog.play-dialog-box')) closeDialog(); } }); }
+        root.addEventListener('mouseleave', leaveInfoBox);
+        root.addEventListener('scroll', hideInfoBox, true);
+        if (!S.esc) { S.esc = 1; document.addEventListener('keydown', e => { if (e.key === 'Escape') hideInfoBox(); }); }
     }
 
     /* ============ Auswahl (Tastatur, Rückkehr aus dem Editor) ============ */
@@ -481,11 +526,16 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         let wasOpen = false;
         $('#selectDate').on({ mousedown: () => { wasOpen = S.fp.isOpen; }, click: () => { if (wasOpen) return S.fp.close(); S.fp.setDate(S.date, false); S.fp.open(); } });
         // Tastatur (js/keyboard.js): Pfeile wandern durch die Einträge und blättern am Rand weiter (calendar_page)
-        registerShortcut('PageUp', L('label_cal_nav_prev'), () => go2(-1));
-        registerShortcut('PageDown', L('label_cal_nav_next'), () => go2(1));
+        registerShortcut('shift+ArrowLeft', L('label_cal_nav_prev'), () => go2(-1));
+        registerShortcut('shift+ArrowRight', L('label_cal_nav_next'), () => go2(1));
+        // Bild ↑/↓ rollt senkrecht durch den Tag, auch ohne Fokus im Kalender
+        const scrollPage = dir => { const sc = document.querySelector('#calendar .cal-scroll'); sc?.scrollBy({ top: dir * sc.clientHeight * .8, behavior: 'smooth' }); };
+        registerShortcut('PageUp', uiText('key_scroll'), () => scrollPage(-1));
+        registerShortcut('PageDown', uiText('key_scroll'), () => scrollPage(1));
         registerShortcut('t', L('button_today'), () => go({ date: ymd(todayNo()) }));
         [['1', '1'], ['2', '7'], ['3', '14'], ['4', '28'], ['5', 'month']].forEach(([key, range]) =>
             registerShortcut(key, L(RANGE_KEYS[range]), () => { saveRange(range); go({ range }); }));
+        registerShortcut('i', L('audio_info'), toggleInfoBox);
         if (canCalendarAction('free-slot')) registerShortcut('n', L('label_free_slot'), newAtSelection);
         $('#range').on('change', e => { saveRange(e.target.value); go({ range: e.target.value }); });
         $('#day_start').on('change', e => {
@@ -508,7 +558,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     /* ============ Start ============ */
     window.calcms ??= {};
     window.calcms.init_calendar = async function () {
-        await loadLocalization('calendar,extend-schedules');     // extend-schedules: Rhythmus der Plantermine
+        await loadLocalization('calendar,extend-schedules,playout');     // extend-schedules: Rhythmus der Plantermine
         await Context.permissions();
         // Ansichtseinstellungen des Nutzers (user_settings.pm): Spalte "Tag im Jahr" der Sendungsliste gilt auch hier
         const pref = await getJson('user-settings.cgi', { action: 'get_pref', name: 'event_list', ...contextIds() }, { showErrors: false });

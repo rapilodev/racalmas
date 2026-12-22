@@ -1,0 +1,145 @@
+# Audio und Playout einer Sendung (js/playout.js)
+
+msgid "audio_playout"
+msgstr "Playout"
+
+msgid "audio_too_long"
+msgstr "Audio is too long: {0} min instead of {1} min"
+
+msgid "audio_too_short"
+msgstr "Audio is too short: {0} min instead of {1} min"
+
+msgid "audio_wrong_file"
+msgstr "Wrong audio file: {0}"
+
+msgid "audio_errors"
+msgstr "Problems"
+
+msgid "audio_replay_gain"
+msgstr "Volume adjustment (replay gain)"
+
+msgid "audio_size"
+msgstr "File size"
+
+msgid "audio_format"
+msgstr "File format"
+
+msgid "audio_library"
+msgstr "Encoded with"
+
+msgid "audio_path"
+msgstr "Location"
+
+msgid "audio_updated_at"
+msgstr "Last checked"
+
+msgid "audio_modified_at"
+msgstr "Last changed"
+
+msgid "audio_live"
+msgstr "live"
+
+msgid "audio_live_hint"
+msgstr "Live from the studio"
+
+msgid "audio_preproduced"
+msgstr "pre-produced"
+
+msgid "audio_preproduced_hint"
+msgstr "Pre-produced: the audio has to be in the playout."
+
+msgid "audio_in_playout"
+msgstr "in playout"
+
+msgid "audio_backup"
+msgstr "backup in playout"
+
+msgid "audio_backup_hint"
+msgstr "Live event. As a precaution there is a recording in the playout."
+
+msgid "audio_missing"
+msgstr "playout missing"
+
+msgid "audio_missing_hint"
+msgstr "Pre-produced, but there is no audio in the playout."
+
+msgid "audio_uploaded"
+msgstr "uploaded"
+
+msgid "audio_uploaded_hint"
+msgstr "The pre-production has been uploaded, but is not in the playout yet."
+
+msgid "audio_uploading"
+msgstr "uploading"
+
+msgid "audio_upload_failed"
+msgstr "upload failed"
+
+msgid "audio_no_details"
+msgstr "Marked as in playout; no details about the file."
+
+msgid "audio_long"
+msgstr "too long"
+
+msgid "audio_short"
+msgstr "too short"
+
+msgid "audio_loud"
+msgstr "too loud"
+
+msgid "audio_quiet"
+msgstr "too quiet"
+
+msgid "audio_wrong"
+msgstr "wrong file"
+
+msgid "audio_faulty"
+msgstr "faulty file"
+
+msgid "audio_too_loud"
+msgstr "Audio is too loud"
+
+msgid "audio_too_quiet"
+msgstr "Audio is too quiet"
+
+msgid "audio_loudness_hint"
+msgstr "Good values are between -24 and -18.5 dB."
+
+msgid "audio_length"
+msgstr "Length"
+
+msgid "audio_loudness"
+msgstr "Loudness"
+
+msgid "audio_title"
+msgstr "Pre-production"
+
+msgid "audio_none"
+msgstr "No pre-production uploaded yet."
+
+msgid "audio_listen"
+msgstr "listen"
+
+msgid "audio_uploaded_by"
+msgstr "uploaded {0} by {1}"
+
+msgid "audio_older"
+msgstr "older files: {0}"
+
+msgid "audio_bitrate"
+msgstr "Bitrate"
+
+msgid "audio_sampling_rate"
+msgstr "Sampling rate"
+
+msgid "audio_channels"
+msgstr "Channels"
+
+msgid "audio_file_in_playout"
+msgstr "File in the playout"
+
+msgid "audio_remove"
+msgstr "Delete playout entry"
+
+msgid "audio_info"
+msgstr "Event details"

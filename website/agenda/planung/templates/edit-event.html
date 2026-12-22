@@ -4,6 +4,7 @@
 <link href="css/image.css" rel="preload" as="style" onload="this.rel='stylesheet'">
 
 <script src="js/select-series.js" type="text/javascript" defer></script>
+<script src="js/playout.js" type="text/javascript" defer></script>
 <script src="js/edit-event.js" type="text/javascript" defer></script>
 <script src="js/select-event.js" type="text/javascript" defer></script>
 <script src="js/comment.js" type="text/javascript" defer></script>
@@ -189,9 +190,11 @@ document.addEventListener("DOMContentLoaded",
         <div class="row editor">
             <!-- Status: eine Auswahl statt der zwei Haken "veroeffentlicht" und "Entwurf"; js/edit-event.js uebertraegt sie auf die
                  versteckten Felder (nur vorhanden mit dem jeweiligen Recht). Ohne beide Rechte steht der Status nur in der Kopfzeile -->
-            <div id="event_flags" hidden data-published="<TMPL_VAR published>" data-draft="<TMPL_VAR draft>">
+            <div id="event_flags" hidden data-published="<TMPL_VAR published>" data-draft="<TMPL_VAR draft>" data-live="<TMPL_VAR live>" data-rerun="<TMPL_VAR rerun>">
                 <TMPL_IF .allow.update_event_status_published><input type="checkbox" name="published" <TMPL_IF published>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> /></TMPL_IF>
                 <TMPL_IF .allow.update_event_status_draft><input type="checkbox" name="draft" <TMPL_IF draft>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> /></TMPL_IF>
+                <TMPL_IF .allow.update_event_status_live><input type="checkbox" name="live" <TMPL_IF live>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> /></TMPL_IF>
+                <TMPL_IF .allow.update_event_status_rerun><input type="checkbox" name="rerun" <TMPL_IF rerun>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> /></TMPL_IF>
             </div>
             <div id="event_status_field" hidden>
                 <label><TMPL_VAR .loc.label_status></label>
@@ -201,25 +204,21 @@ document.addEventListener("DOMContentLoaded",
                     <option value="published"><TMPL_VAR .loc.label_published></option>
                 </select>
             </div>
-            <TMPL_IF .allow.update_event_status_live>
             <div>
-                <label><TMPL_VAR .loc.label_live></label>
-                <input type="checkbox" name="live" <TMPL_IF live>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> />
+                <label><TMPL_VAR .loc.label_production></label>
+                <select id="event_live" <TMPL_UNLESS .allow.update_event_status_live>disabled</TMPL_UNLESS>>
+                    <option value="1"><TMPL_VAR .loc.label_live></option>
+                    <option value="0"><TMPL_VAR .loc.label_preproduction></option>
+                </select>
             </div>
-            <TMPL_ELSE>
-                <TMPL_IF live><TMPL_VAR .loc.label_live></TMPL_IF>
-            </TMPL_IF>
-
-            <TMPL_IF .allow.update_event_status_rerun>
-            <div>
-                <label><TMPL_VAR .loc.label_rerun></label>
-                <input type="checkbox" name="rerun"       <TMPL_IF rerun>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> />
-            </div>
-            <TMPL_ELSE>
-                <TMPL_IF rerun><TMPL_VAR .loc.label_rerun></TMPL_IF>
-            </TMPL_IF>
+            <!-- nur Anzeige: gesetzt wird sie mit "Wiederholung von ..." -->
+            <span id="event_rerun" class="badge badge-accent" hidden<TMPL_IF first_event> data-first="<TMPL_VAR .loc.label_first_event>: <TMPL_VAR first_event.title>" data-start="<TMPL_VAR first_event.start>"</TMPL_IF>><TMPL_VAR .loc.label_rerun></span>
         </div>
         <p id="event_status_hint" class="hint" data-draft="<TMPL_VAR .loc.hint_status_draft>" data-unpublished="<TMPL_VAR .loc.hint_status_unpublished>" data-published="<TMPL_VAR .loc.hint_status_published>"></p>
+        <TMPL_IF audio_json>
+        <!-- hochgeladene Vorproduktion und Playout (js/playout.js renderEventAudio) -->
+        <section id="event-audio" data-audio="<TMPL_VAR audio_json>" aria-label="<TMPL_VAR .loc.label_preproduction>" hidden></section>
+        </TMPL_IF>
     </div>
 
     <!-- edit event content -->

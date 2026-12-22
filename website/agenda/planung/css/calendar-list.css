@@ -33,8 +33,3 @@
 
 /* Filter der Seitenleiste: Anzahl rechts */
 #content .sidebar label.filter .count { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--c-text-muted); }
-
-/* Playout-Dialog (calcms.playout.dialog, calendar-tools.js), wie css/calendar.css */
-#dialog.play-dialog-box { box-sizing: border-box; max-width: 94vw; max-height: 94vh; }
-#dialog .play-dialog { width: 100%; overflow: auto; max-height: calc(94vh - 8rem); text-align: left; }
-#dialog .play-dialog img { display: block; width: 100%; max-height: 50vh; object-fit: contain; margin: .4rem 0; padding: 0; }

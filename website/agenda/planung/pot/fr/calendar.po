@@ -160,42 +160,6 @@ msgstr "Début de la journée de diffusion"
 msgid "label_preproduced"
 msgstr "Préproduit"
 
-msgid "audio_too_long"
-msgstr "Audio trop long : {0} min au lieu de {1} min"
-
-msgid "audio_too_short"
-msgstr "Audio trop court : {0} min au lieu de {1} min"
-
-msgid "audio_no_file"
-msgstr "Aucun fichier audio"
-
-msgid "audio_wrong_file"
-msgstr "Mauvais fichier audio : {0}"
-
-msgid "audio_errors"
-msgstr "Problèmes"
-
-msgid "audio_replay_gain"
-msgstr "Normalisation du volume (Replay Gain)"
-
-msgid "audio_size"
-msgstr "Taille du fichier"
-
-msgid "audio_format"
-msgstr "Format du fichier"
-
-msgid "audio_library"
-msgstr "Archive audio"
-
-msgid "audio_path"
-msgstr "Emplacement"
-
-msgid "audio_updated_at"
-msgstr "Dernière vérification"
-
-msgid "audio_modified_at"
-msgstr "Dernière modification"
-
 msgid "label_select_studio"
 msgstr "Veuillez d’abord choisir un studio"
 

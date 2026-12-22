@@ -21,7 +21,7 @@ Tu choisis le projet et le studio en haut du menu. Ton navigateur mémorise le d
 
 **?** affiche tous les raccourcis de la page actuelle (ou le bouton à droite de l’en-tête). Les plus importants :
 
-* Les **flèches** choisissent une entrée dans les listes, les cartes et le calendrier, **Entrée** l’ouvre. Au bord du calendrier, les flèches passent à la période suivante ; **Page ↑** et **Page ↓** changent directement de période, **T** revient à aujourd’hui, **1** à **5** choisissent jour, 1, 2, 4 semaines ou mois, **N** crée quelque chose après l’entrée choisie.
+* Les **flèches** choisissent une entrée dans les listes, les cartes et le calendrier, **Entrée** l’ouvre. Au bord du calendrier, les flèches passent à la période suivante ; **Maj+←** et **Maj+→** changent directement de période, **Page ↑** et **Page ↓** font défiler verticalement, **T** revient à aujourd’hui, **1** à **5** choisissent jour, 1, 2, 4 semaines ou mois, **N** crée quelque chose après l’entrée choisie.
 * Listes avec champ de recherche : tu peux taper tout de suite ; la **flèche bas** mène aux résultats, **/** revient à la recherche. **Échap** quitte le champ ; ensuite les lettres servent de raccourcis.
 * **Ctrl+S** enregistre l’émission ou confirme une boîte de dialogue, **N** crée une nouvelle entrée dans les listes, **B** revient en arrière.
 * **G** puis **K** ouvre le calendrier, **G S** les séries, **G U** ton aperçu. Sur les pages d’une série, **1** à **4** passent des émissions à la planification, à la rédaction et au modèle.
@@ -69,7 +69,7 @@ Le calendrier affiche les émissions, les dates planifiées et les créneaux du 
 
 * En haut, tu choisis la période (jour, semaines, mois), tu avances ou recules et tu reviens au jour actuel avec «Aujourd’hui». Un clic sur l’en-tête d’un jour affiche ce jour.
 * «Début de la journée de diffusion» fixe l’heure à laquelle une journée commence (p. ex. 6 h).
-* À droite, tu affiches ou masques les émissions, les dates planifiées, le playout et le service studio.
+* À droite, tu affiches ou masques les émissions, les dates planifiées et le service studio.
 
 == Créneau libre
 
@@ -87,8 +87,10 @@ Les créneaux du studio sans émission sont marqués en pointillés. Un clic des
 
 == Statut et conflits
 
-* Des icônes sur l’émission indiquent si elle est en direct, préproduite ou une rediffusion.
-* Avec le playout affiché, le calendrier indique si un fichier audio existe et si sa durée correspond à l’émission. Un clic sur l’entrée playout affiche les détails.
+* Chaque émission indique **en direct** ou **préproduit** et, le cas échéant, **rediffusion**. Dans les colonnes étroites, il ne reste que les icônes.
+* Les émissions préproduites indiquent l’état de l’audio : **dans le playout** (vert), **playout : trop court / trop long / trop fort / trop faible / mauvais fichier**, **téléversé** (pas encore dans le playout) ou **playout manquant** (rouge). La vue du jour affiche la durée et le volume juste à côté.
+* Si un enregistrement est prêt par sécurité pour une émission en direct, on lit **réserve dans le playout**. S’il n’y en a pas, ce n’est pas une erreur.
+* Si la souris reste un instant sur le badge playout d’une émission, un **encadré** s’ouvre à côté : statut, anomalies de l’audio et toutes les informations sur le fichier dans le playout (durée, volume, débit, format, emplacement …). Tu peux y entrer avec la souris, faire défiler et sélectionner du texte ; avec le droit nécessaire, tu y supprimes aussi l’entrée du playout. Au clavier, **I** ouvre l’encadré de l’émission choisie et **Échap** le ferme.
 * Les émissions ou dates planifiées qui se chevauchent sont marquées en couleur comme conflit. Les brouillons sont affichés en pâle avec une bordure en pointillés et ne comptent pas.
 
 = Séries
@@ -159,7 +161,7 @@ Les membres de la rédaction peuvent modifier toutes les émissions de la série
 
 == Modèle
 
-Le modèle contient le titre, la description, l’image et les réglages par défaut. Il est copié dans chaque nouvelle émission. La série peut aussi être supprimée ici : les plans de diffusion et la rédaction sont retirés, les émissions sont conservées mais n’appartiennent plus à aucune série.
+Le modèle contient le titre, la description, l’image et les réglages par défaut. Il est copié dans chaque nouvelle émission. Le titre, l’extrait et la description sont obligatoires ; ce qui manque encore est indiqué sous le bouton d’enregistrement. La série peut aussi être supprimée ici : les plans de diffusion et la rédaction sont retirés, les émissions sont conservées mais n’appartiennent plus à aucune série.
 
 = Émissions
 
@@ -181,7 +183,7 @@ Le statut se choisit dans l’éditeur et apparaît dans l’en-tête :
 * **non publié** : planifiée, mais pas encore sur le site web.
 * **publié** : l’émission apparaît sur le site web.
 
-S’y ajoutent **en direct** (pas une préproduction) et **rediffusion** (l’émission répète une émission précédente). Ce qui sert rarement se trouve sous **Informations techniques** : playout, archivé, adresses du podcast et de l’archive ; ce qui est renseigné reste visible quand la section est fermée.
+Sous **Production**, tu choisis **en direct** ou **préproduction**. **Rediffusion** est seulement affiché : cela apparaît quand tu reprends des contenus avec « Rediffusion de … » ou quand une émission précédente porte le même titre et le même épisode. En dessous, tu vois la **préproduction** téléversée avec la durée, le volume (gauche et droite) et son état dans le playout. Ce qui sert rarement se trouve sous **Informations techniques** : playout, archivé, adresses du podcast et de l’archive ; ce qui est renseigné reste visible quand la section est fermée.
 
 === Actions dans l’éditeur
 

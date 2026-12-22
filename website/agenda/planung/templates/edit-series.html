@@ -54,14 +54,14 @@
             <TMPL_UNLESS has_single_events>
             <div>
                 <label><TMPL_VAR .loc.template_series></label>
-                <input name="series_name" value="<TMPL_VAR series_name>" placeholder=" ">
+                <input name="series_name" value="<TMPL_VAR series_name>" placeholder=" " required>
             </div>
             <TMPL_ELSE>
                 <input type="hidden" name="series_name" value="_single_">
             </TMPL_UNLESS>
             <div>
                 <label><TMPL_VAR .loc.template_title></label>
-                <input name="title" value="<TMPL_VAR title>" placeholder=" ">
+                <input name="title" value="<TMPL_VAR title>" placeholder=" "<TMPL_UNLESS has_single_events> required</TMPL_UNLESS>>
             </div>
             <div>
                 <label><TMPL_VAR .loc.template_duration> (<TMPL_VAR .loc.minutes>)</label>
@@ -71,7 +71,7 @@
     </div>
     <div id="excerpt">
         <label><TMPL_VAR .loc.template_excerpt></label>
-        <textarea name="excerpt" maxlength="250" placeholder=" "><TMPL_VAR excerpt></textarea>
+        <textarea name="excerpt" maxlength="250" placeholder=" "<TMPL_UNLESS has_single_events> required</TMPL_UNLESS>><TMPL_VAR excerpt></textarea>
     </div>
     <div>
         <label><TMPL_VAR .loc.template_topic></label>
@@ -79,7 +79,7 @@
     </div>
     <div>
         <label><TMPL_VAR .loc.template_content></label>
-        <textarea name="content" placeholder=" "><TMPL_VAR content></textarea>
+        <textarea name="content" placeholder=" "<TMPL_UNLESS has_single_events> required</TMPL_UNLESS>><TMPL_VAR content></textarea>
     </div>
     <div class="row">
         <div>
@@ -139,6 +139,7 @@
             <sprite-icon name="save"></sprite-icon>
             <TMPL_VAR .loc.button_save>
         </button>
+        <p id="template_missing" class="hint-warn" role="status" hidden></p>
     </TMPL_IF>
 
     <TMPL_IF .allow.create_event>

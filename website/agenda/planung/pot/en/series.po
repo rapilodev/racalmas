@@ -673,3 +673,6 @@ msgstr "Single events cannot be imported as a series."
 
 msgid "label_remove_schedule"
 msgstr "Add exception"
+
+msgid "hint_template_missing"
+msgstr "Still needed for saving: {0}. These details are copied into every new event."

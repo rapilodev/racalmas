@@ -673,3 +673,6 @@ msgstr "Copia la plantilla de una serie, también de otro estudio, en una serie 
 
 msgid "error_import_single_events"
 msgstr "Los programas sueltos no se pueden importar como serie."
+
+msgid "hint_template_missing"
+msgstr "Para guardar falta todavía: {0}. Estos datos se copian en cada programa nuevo."

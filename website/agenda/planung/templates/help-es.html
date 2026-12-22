@@ -21,7 +21,7 @@ Eliges el proyecto y el estudio arriba en el menú. Tu navegador recuerda la úl
 
 **?** muestra todos los atajos de la página actual (o usa el botón a la derecha del encabezado). Los más importantes:
 
-* Las **flechas** eligen una entrada en listas, tarjetas y en el calendario, **Intro** la abre. En el borde del calendario las flechas pasan al periodo siguiente; **Re Pág** y **Av Pág** pasan directamente, **T** salta a hoy, **1** a **5** eligen día, 1, 2, 4 semanas o mes, **N** crea algo después de la entrada elegida.
+* Las **flechas** eligen una entrada en listas, tarjetas y en el calendario, **Intro** la abre. En el borde del calendario las flechas pasan al periodo siguiente; **Mayús+←** y **Mayús+→** cambian de periodo directamente, **Re Pág** y **Av Pág** desplazan en vertical, **T** salta a hoy, **1** a **5** eligen día, 1, 2, 4 semanas o mes, **N** crea algo después de la entrada elegida.
 * Listas con campo de búsqueda: puedes escribir directamente; la **flecha abajo** lleva a los resultados, **/** vuelve a la búsqueda. **Esc** sale del campo; después las letras funcionan como atajos.
 * **Ctrl+S** guarda el programa o confirma un diálogo, **N** crea una entrada nueva en las listas, **B** vuelve atrás.
 * **G** y después **K** abre el calendario, **G S** las series, **G U** tu resumen. En las páginas de una serie, **1** a **4** cambian entre programas, planificación, redacción y plantilla.
@@ -69,7 +69,7 @@ El calendario muestra los programas, las fechas planificadas y las franjas del e
 
 * Arriba eliges el periodo (día, semanas, mes), avanzas o retrocedes y vuelves al día actual con «Hoy». Un clic en la cabecera de un día muestra ese día.
 * «Inicio del día de emisión» fija la hora a la que empieza un día (p. ej. las 6 h).
-* A la derecha muestras u ocultas los programas, las fechas planificadas, el playout y los turnos de estudio.
+* A la derecha muestras u ocultas los programas, las fechas planificadas y los turnos de estudio.
 
 == Franja libre
 
@@ -87,8 +87,10 @@ Las franjas del estudio sin programa aparecen con borde discontinuo. Un clic en 
 
 == Estado y conflictos
 
-* Los iconos del programa indican si es en directo, preproducido o una reposición.
-* Con el playout visible, el calendario indica si existe un archivo de audio y si su duración coincide con el programa. Un clic en la entrada de playout muestra los detalles.
+* Cada programa muestra **en directo** o **preproducido** y, si procede, **reposición**. En columnas estrechas solo quedan los iconos.
+* Los programas preproducidos muestran el estado del audio: **en playout** (verde), **playout: demasiado corto / largo / alto / bajo / archivo incorrecto**, **subido** (aún no está en el playout) o **falta playout** (rojo). La vista de día muestra al lado la duración y el volumen.
+* Si para un programa en directo hay una grabación por seguridad, aparece **reserva en playout**. Si no la hay, no es un error.
+* Si el ratón se queda un momento sobre la etiqueta de playout de un programa, se abre al lado un **cuadro de información**: estado, qué falla en el audio y todos los datos del archivo en el playout (duración, volumen, tasa de bits, formato, ubicación …). Puedes entrar con el ratón, desplazarte y seleccionar texto; con el permiso necesario también eliminas allí la entrada del playout. Con el teclado, **I** abre el cuadro del programa elegido y **Esc** lo cierra.
 * Los programas o fechas planificadas que se solapan se marcan en color como conflicto. Los borradores aparecen atenuados con borde discontinuo y no cuentan.
 
 = Series
@@ -159,7 +161,7 @@ Los miembros de la redacción pueden editar todos los programas de la serie. Se 
 
 == Plantilla
 
-La plantilla contiene el título, la descripción, la imagen y los valores predeterminados. Se copia en cada programa nuevo. Aquí también se puede eliminar la serie: se quitan los planes de emisión y la redacción, los programas se conservan pero ya no pertenecen a ninguna serie.
+La plantilla contiene el título, la descripción, la imagen y los valores predeterminados. Se copia en cada programa nuevo. El título, el extracto y la descripción son obligatorios; lo que falta aparece debajo del botón de guardar. Aquí también se puede eliminar la serie: se quitan los planes de emisión y la redacción, los programas se conservan pero ya no pertenecen a ninguna serie.
 
 = Programas
 
@@ -181,7 +183,7 @@ El estado se elige en el editor y aparece en el encabezado:
 * **no publicado**: planificado, pero todavía no aparece en la web.
 * **publicado**: el programa aparece en la web.
 
-Además existen **en directo** (no es una preproducción) y **reposición** (el programa repite uno anterior). Lo menos usado está en **Detalles técnicos**: playout, archivado, dirección del podcast y del archivo; lo que está puesto se ve también con la sección cerrada.
+En **Producción** eliges **en directo** o **preproducción**. **Reposición** solo se muestra: aparece cuando copias contenidos con «Reposición de …» o cuando existe un programa anterior con el mismo título y episodio. Debajo ves la **preproducción** subida con duración, volumen (izquierda y derecha) y su estado en el playout. Lo menos usado está en **Detalles técnicos**: playout, archivado, dirección del podcast y del archivo; lo que está puesto se ve también con la sección cerrada.
 
 === Acciones en el editor
 

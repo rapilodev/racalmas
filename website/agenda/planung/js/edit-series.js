@@ -20,6 +20,7 @@ function setDirty(key, dirty) {
 async function saveSeries(selector, action) {
     const form = document.querySelector(selector);
     if (!form) return;
+    missingTemplateFields(form).forEach(f => { f.value = ''; });      // nur Leerzeichen gilt nicht als ausgefüllt
     if (!form.reportValidity()) return;
     let params = formToParams(form);
     params.append("action", action);
@@ -37,6 +38,17 @@ async function saveSeries(selector, action) {
     }
 }
 
+// Pflichtangaben der Vorlage (required im Template; der Server prüft dieselben, series.cgi check_template)
+const missingTemplateFields = form => [...form.querySelectorAll('[required]')].filter(f => !f.value.trim());
+
+function showMissingTemplateFields(form) {
+    const hint = document.getElementById('template_missing'), missing = missingTemplateFields(form);
+    if (!hint) return;
+    hint.hidden = !missing.length;
+    const label = f => f.closest('div')?.querySelector('label')?.textContent.trim();
+    hint.textContent = missing.length ? tr('hint_template_missing', missing.map(label).join(', ')) : '';
+}
+
 function initTemplateForm() {
     const form = document.getElementById('edit_series');
     if (!form) return;
@@ -46,6 +58,8 @@ function initTemplateForm() {
     const mark = () => setDirty('template', true);
     form.addEventListener('input', mark);
     form.addEventListener('change', mark);
+    form.addEventListener('input', () => showMissingTemplateFields(form));
+    showMissingTemplateFields(form);
     // Bildauswahl setzt das versteckte Feld ohne Event
     form.querySelector('button.select-image')?.addEventListener('click', () => {
         const input = form.elements.image, before = input?.value;

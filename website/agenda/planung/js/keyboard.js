@@ -10,10 +10,10 @@ if (window.namespace_keyboard_js) throw "stop"; window.namespace_keyboard_js = t
    - Einzelne Buchstaben gelten nicht in Eingabefeldern, Dialogen und der Bildverwaltung; Esc verlässt ein Feld.
    "?" zeigt alle Kürzel der Seite (showShortcuts). */
 
-Object.assign(UI_TEXTS.de, { keys: 'Tastenkürzel', keys_global: 'Überall', keys_page: 'Auf dieser Seite', keys_list: 'Listen und Kalender', key_help: 'Tastenkürzel zeigen', key_search: 'zum Suchfeld', key_back: 'zurück', key_goto: 'gehe zu: {0}', key_arrows: 'Eintrag wählen', key_enter: 'Eintrag öffnen', key_esc: 'Dialog schließen, Eingabefeld verlassen', key_save: 'Dialog bestätigen', key_ctrl: 'Strg', close: 'Schließen' });
-Object.assign(UI_TEXTS.en, { keys: 'Keyboard shortcuts', keys_global: 'Everywhere', keys_page: 'On this page', keys_list: 'Lists and calendar', key_help: 'show keyboard shortcuts', key_search: 'go to search field', key_back: 'back', key_goto: 'go to: {0}', key_arrows: 'select an entry', key_enter: 'open the entry', key_esc: 'close dialog, leave input field', key_save: 'confirm dialog', key_ctrl: 'Ctrl', close: 'Close' });
-Object.assign(UI_TEXTS.es, { keys: 'Atajos de teclado', keys_global: 'En todas partes', keys_page: 'En esta página', keys_list: 'Listas y calendario', key_help: 'mostrar los atajos', key_search: 'ir a la búsqueda', key_back: 'volver', key_goto: 'ir a: {0}', key_arrows: 'elegir una entrada', key_enter: 'abrir la entrada', key_esc: 'cerrar el diálogo, salir del campo', key_save: 'confirmar el diálogo', key_ctrl: 'Ctrl', close: 'Cerrar' });
-Object.assign(UI_TEXTS.fr, { keys: 'Raccourcis clavier', keys_global: 'Partout', keys_page: 'Sur cette page', keys_list: 'Listes et calendrier', key_help: 'afficher les raccourcis', key_search: 'aller à la recherche', key_back: 'retour', key_goto: 'aller à : {0}', key_arrows: 'choisir une entrée', key_enter: 'ouvrir l’entrée', key_esc: 'fermer le dialogue, quitter le champ', key_save: 'confirmer le dialogue', key_ctrl: 'Ctrl', close: 'Fermer' });
+Object.assign(UI_TEXTS.de, { keys: 'Tastenkürzel', keys_global: 'Überall', keys_page: 'Auf dieser Seite', keys_list: 'Listen und Kalender', key_help: 'Tastenkürzel zeigen', key_search: 'zum Suchfeld', key_back: 'zurück', key_goto: 'gehe zu: {0}', key_arrows: 'Eintrag wählen', key_enter: 'Eintrag öffnen', key_esc: 'Dialog schließen, Eingabefeld verlassen', key_save: 'Dialog bestätigen', key_shift: 'Umschalt', key_scroll: 'Kalender hoch oder runter rollen', key_ctrl: 'Strg', close: 'Schließen' });
+Object.assign(UI_TEXTS.en, { keys: 'Keyboard shortcuts', keys_global: 'Everywhere', keys_page: 'On this page', keys_list: 'Lists and calendar', key_help: 'show keyboard shortcuts', key_search: 'go to search field', key_back: 'back', key_goto: 'go to: {0}', key_arrows: 'select an entry', key_enter: 'open the entry', key_esc: 'close dialog, leave input field', key_save: 'confirm dialog', key_shift: 'Shift', key_scroll: 'scroll the calendar up or down', key_ctrl: 'Ctrl', close: 'Close' });
+Object.assign(UI_TEXTS.es, { keys: 'Atajos de teclado', keys_global: 'En todas partes', keys_page: 'En esta página', keys_list: 'Listas y calendario', key_help: 'mostrar los atajos', key_search: 'ir a la búsqueda', key_back: 'volver', key_goto: 'ir a: {0}', key_arrows: 'elegir una entrada', key_enter: 'abrir la entrada', key_esc: 'cerrar el diálogo, salir del campo', key_save: 'confirmar el diálogo', key_shift: 'Mayús', key_scroll: 'desplazar el calendario', key_ctrl: 'Ctrl', close: 'Cerrar' });
+Object.assign(UI_TEXTS.fr, { keys: 'Raccourcis clavier', keys_global: 'Partout', keys_page: 'Sur cette page', keys_list: 'Listes et calendrier', key_help: 'afficher les raccourcis', key_search: 'aller à la recherche', key_back: 'retour', key_goto: 'aller à : {0}', key_arrows: 'choisir une entrée', key_enter: 'ouvrir l’entrée', key_esc: 'fermer le dialogue, quitter le champ', key_save: 'confirmer le dialogue', key_shift: 'Maj', key_scroll: 'faire défiler le calendrier', key_ctrl: 'Ctrl', close: 'Fermer' });
 
 // "g" und danach ein Buchstabe: Punkt des Hauptmenüs (data-nav)
 var GOTO_KEYS = { k: 'calendar', s: 'series', e: 'notify', u: 'my-overview', p: 'settings', h: 'help' };
@@ -37,7 +37,8 @@ function _shortcutElement(key) {
 
 function _keyName(e) {
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    return (e.ctrlKey || e.metaKey ? 'mod+' : '') + key;
+    // Umschalt nur bei Pfeiltasten: bei Zeichen steckt sie schon in e.key ("?")
+    return (e.ctrlKey || e.metaKey ? 'mod+' : '') + (e.shiftKey && key.startsWith('Arrow') ? 'shift+' : '') + key;
 }
 
 /* ------------------------------------------------------------ Einträge mit den Pfeiltasten */
@@ -131,7 +132,7 @@ function focusSearch() {
 /* ------------------------------------------------------------ Hilfe */
 
 function _keyHtml(key) {
-    const names = { mod: uiText('key_ctrl'), PageUp: 'Bild ↑', PageDown: 'Bild ↓', ArrowLeft: '←', ArrowRight: '→', Enter: '↵', Escape: 'Esc' };
+    const names = { mod: uiText('key_ctrl'), shift: uiText('key_shift'), PageUp: 'Bild ↑', PageDown: 'Bild ↓', ArrowLeft: '←', ArrowRight: '→', Enter: '↵', Escape: 'Esc' };
     if (document.documentElement.lang.slice(0, 2) !== 'de') Object.assign(names, { PageUp: 'PgUp', PageDown: 'PgDn' });
     return key.split(' ').map(k => k.split('+').map(p => `<kbd>${escapeHtml(names[p] ?? (p.length === 1 ? p.toUpperCase() : p))}</kbd>`).join('+')).join(' ');
 }

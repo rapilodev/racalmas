@@ -364,6 +364,13 @@ kbd {
     outline: 3px solid var(--c-text);
     outline-offset: -3px;
 }
+/* Angaben zur Audiodatei (js/playout.js table): Infofeld im Kalender, Dialog der Sendungsliste */
+.play-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .2rem .75rem; align-items: baseline; margin: 0; }
+.play-facts dt { color: var(--c-text-muted); font-weight: normal; }
+.play-facts dd { display: flex; flex-wrap: wrap; gap: .25rem; margin: 0; overflow-wrap: anywhere; }
+#dialog.play-dialog-box { box-sizing: border-box; max-width: 94vw; max-height: 94vh; }
+#dialog .play-dialog { width: 100%; overflow: auto; max-height: calc(94vh - 8rem); text-align: left; }
+#dialog .play-dialog img { display: block; width: 100%; max-height: 50vh; object-fit: contain; margin: .4rem 0; padding: 0; }
 /* Übersicht der Tastenkürzel (js/keyboard.js) */
 #dialog .shortcuts-list { max-height: 65vh; overflow-y: auto; text-align: left; }
 #dialog .shortcuts-list h4 { margin: var(--space-md) 0 var(--space-xs); }
@@ -756,6 +763,9 @@ table.list tr.group-row:hover { background: none; }
     background: var(--badge-bg);
     border-radius: var(--radius-pill);
 }
+.badge[hidden] { display: none; }
+.badge.chip { display: inline-flex; align-items: center; gap: .25em; max-width: none; }     /* Symbol und Text, js/playout.js */
+.badge.chip :is(sprite-icon, svg) { display: block; flex: none; width: 1em; height: 1em; margin: 0; font-size: inherit; }
 a.badge, #content a.badge { text-decoration: none; background: var(--c-accent-soft); cursor: pointer; }
 a.badge:hover, #content a.badge:hover { text-decoration: none; background: var(--c-accent-soft-hover); }
 .badge-accent { color: var(--c-accent-text); background: var(--c-accent); }

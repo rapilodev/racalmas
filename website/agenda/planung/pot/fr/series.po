@@ -673,3 +673,6 @@ msgstr "Copie le modèle d’une série, même d’un autre studio, dans une sé
 
 msgid "error_import_single_events"
 msgstr "Les émissions individuelles ne peuvent pas être importées comme série."
+
+msgid "hint_template_missing"
+msgstr "Il manque encore pour enregistrer : {0}. Ces informations sont copiées dans chaque nouvelle émission."

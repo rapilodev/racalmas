@@ -21,7 +21,7 @@ Projekt und Studio wählst du oben im Menü. Die letzte Wahl merkt sich dein Bro
 
 Alle Tastenkürzel der aktuellen Seite zeigt **?** (oder der Knopf rechts in der Kopfzeile). Die wichtigsten:
 
-* **Pfeiltasten** wählen einen Eintrag in Listen, Karten und im Kalender, **Enter** öffnet ihn. Im Kalender blättern die Pfeile am Rand weiter; **Bild ↑** und **Bild ↓** blättern direkt, **T** springt zu heute, **1** bis **5** wählen Tag, 1, 2, 4 Wochen oder Monat, **N** legt nach dem gewählten Eintrag etwas an.
+* **Pfeiltasten** wählen einen Eintrag in Listen, Karten und im Kalender, **Enter** öffnet ihn. Im Kalender blättern die Pfeile am Rand weiter; **Umschalt+←** und **Umschalt+→** blättern direkt, **Bild ↑** und **Bild ↓** rollen senkrecht, **T** springt zu heute, **1** bis **5** wählen Tag, 1, 2, 4 Wochen oder Monat, **N** legt nach dem gewählten Eintrag etwas an.
 * Listen mit Suchfeld: Du kannst sofort lostippen; **Pfeil runter** führt in die Treffer, **/** zurück zur Suche. **Esc** verlässt das Feld, danach gelten die Buchstaben als Tastenkürzel.
 * **Strg+S** speichert die Sendung bzw. bestätigt einen Dialog, **N** legt in Listen einen neuen Eintrag an, **B** geht zurück.
 * **G** und danach **K** öffnet den Kalender, **G S** die Sendereihen, **G U** deine Übersicht. Auf den Seiten einer Sendereihe wechseln **1** bis **4** zwischen Sendungen, Planung, Redaktion und Vorlage.
@@ -69,7 +69,7 @@ Der Kalender zeigt die Sendungen, die geplanten Termine und die Studiozeiten des
 
 * Oben wählst du den Zeitraum (Tag, Wochen, Monat), blätterst vor und zurück und springst mit „Heute“ zum aktuellen Tag. Ein Klick auf einen Tageskopf zeigt diesen Tag.
 * „Beginn des Sendetags“ legt fest, mit welcher Stunde ein Tag beginnt (z. B. 6 Uhr).
-* Rechts blendest du Sendungen, geplante Termine, Playout und Studiodienst ein oder aus.
+* Rechts blendest du Sendungen, geplante Termine und Studiodienst ein oder aus.
 
 == Freier Sendeplatz
 
@@ -87,8 +87,10 @@ Studiozeiten ohne Sendung sind gestrichelt markiert. Ein Klick darauf öffnet de
 
 == Status und Konflikte
 
-* Symbole an der Sendung zeigen, ob sie live, vorproduziert oder eine Wiederholung ist.
-* Mit eingeblendetem Playout zeigt der Kalender, ob eine Audiodatei vorliegt und ob ihre Länge zur Sendung passt. Ein Klick auf den Playout-Eintrag zeigt die Details.
+* An jeder Sendung steht **live** oder **vorproduziert** und bei Bedarf **Wiederholung**. In schmalen Spalten bleiben nur die Symbole.
+* Vorproduzierte Sendungen zeigen den Stand des Audios: **im Playout** (grün), **Playout: zu kurz / zu lang / zu laut / zu leise / falsche Datei**, **hochgeladen** (noch nicht im Playout) oder **Playout fehlt** (rot). Die Tagesansicht nennt Länge und Lautstärke direkt daneben.
+* Liegt bei einer Live-Sendung zur Sicherheit eine Aufnahme bereit, steht dort **Reserve im Playout**. Fehlt sie, ist das kein Fehler.
+* Bleibt die Maus kurz auf dem Playout-Badge einer Sendung, öffnet sich daneben ein **Infofeld**: Status, was am Audio auffällt, und alle Angaben zur Datei im Playout (Länge, Lautstärke, Bitrate, Format, Speicherort …). Du kannst mit der Maus hineinfahren, blättern und Text markieren; mit dem nötigen Recht löschst du dort auch den Playout-Eintrag. Mit der Tastatur öffnet **I** das Feld für die ausgewählte Sendung, **Esc** schließt es.
 * Überschneiden sich Sendungen oder geplante Termine, werden sie farbig als Konflikt markiert. Entwürfe sind blass mit gestricheltem Rand dargestellt und zählen nicht mit.
 
 = Sendereihen
@@ -159,7 +161,7 @@ Mitglieder der Redaktion können alle Sendungen der Sendereihe bearbeiten. Zur A
 
 == Vorlage
 
-Die Vorlage enthält Titel, Beschreibung, Bild und Voreinstellungen. Sie wird beim Anlegen in jede neue Sendung kopiert. Hier lässt sich die Sendereihe auch löschen: Sendepläne und Redaktion werden entfernt, die Sendungen bleiben erhalten, gehören danach aber zu keiner Sendereihe mehr.
+Die Vorlage enthält Titel, Beschreibung, Bild und Voreinstellungen. Sie wird beim Anlegen in jede neue Sendung kopiert. Titel, Auszug und Beschreibung sind Pflicht; was noch fehlt, steht unter dem Knopf zum Speichern. Hier lässt sich die Sendereihe auch löschen: Sendepläne und Redaktion werden entfernt, die Sendungen bleiben erhalten, gehören danach aber zu keiner Sendereihe mehr.
 
 = Sendungen
 
@@ -181,7 +183,7 @@ Der Status steht als Auswahl im Editor und in der Kopfzeile:
 * **nicht veröffentlicht**: fest eingeplant, aber noch nicht auf der Webseite.
 * **veröffentlicht**: Die Sendung erscheint auf der Webseite.
 
-Dazu kommen **live** (keine Vorproduktion) und **Wiederholung** (die Sendung wiederholt eine frühere). Selten Gebrauchtes steht unter **Technisches**: im Playout, archiviert, Podcast- und Archiv-Adresse; gesetzte Angaben sind auch zugeklappt zu sehen.
+Unter **Produktion** wählst du **live** oder **Vorproduktion**. **Wiederholung** ist nur eine Anzeige: Sie erscheint, wenn du Inhalte mit „Wiederholung von …“ übernimmst oder eine frühere Sendung mit gleichem Titel und gleicher Folge existiert. Darunter siehst du die hochgeladene **Vorproduktion** mit Länge, Lautstärke (links und rechts) und Stand im Playout. Selten Gebrauchtes steht unter **Technisches**: im Playout, archiviert, Podcast- und Archiv-Adresse; gesetzte Angaben sind auch zugeklappt zu sehen.
 
 === Aktionen im Editor
 

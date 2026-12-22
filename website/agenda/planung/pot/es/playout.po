@@ -1,0 +1,145 @@
+# Audio und Playout einer Sendung (js/playout.js)
+
+msgid "audio_playout"
+msgstr "Playout"
+
+msgid "audio_too_long"
+msgstr "Audio demasiado largo: {0} min en lugar de {1} min"
+
+msgid "audio_too_short"
+msgstr "Audio demasiado corto: {0} min en lugar de {1} min"
+
+msgid "audio_wrong_file"
+msgstr "Archivo de audio incorrecto: {0}"
+
+msgid "audio_errors"
+msgstr "Problemas"
+
+msgid "audio_replay_gain"
+msgstr "Normalización del volumen (Replay Gain)"
+
+msgid "audio_size"
+msgstr "Tamaño del archivo"
+
+msgid "audio_format"
+msgstr "Formato del archivo"
+
+msgid "audio_library"
+msgstr "Codificado con"
+
+msgid "audio_path"
+msgstr "Ubicación"
+
+msgid "audio_updated_at"
+msgstr "Última comprobación"
+
+msgid "audio_modified_at"
+msgstr "Última modificación"
+
+msgid "audio_live"
+msgstr "en directo"
+
+msgid "audio_live_hint"
+msgstr "En directo desde el estudio"
+
+msgid "audio_preproduced"
+msgstr "preproducido"
+
+msgid "audio_preproduced_hint"
+msgstr "Preproducido: el audio tiene que estar en el playout."
+
+msgid "audio_in_playout"
+msgstr "en playout"
+
+msgid "audio_backup"
+msgstr "reserva en playout"
+
+msgid "audio_backup_hint"
+msgstr "Programa en directo. Por seguridad hay una grabación en el playout."
+
+msgid "audio_missing"
+msgstr "falta playout"
+
+msgid "audio_missing_hint"
+msgstr "Preproducido, pero no hay audio en el playout."
+
+msgid "audio_uploaded"
+msgstr "subido"
+
+msgid "audio_uploaded_hint"
+msgstr "La preproducción está subida, pero aún no está en el playout."
+
+msgid "audio_uploading"
+msgstr "subiendo"
+
+msgid "audio_upload_failed"
+msgstr "error al subir"
+
+msgid "audio_no_details"
+msgstr "Marcado como en playout; no hay datos del archivo."
+
+msgid "audio_long"
+msgstr "demasiado largo"
+
+msgid "audio_short"
+msgstr "demasiado corto"
+
+msgid "audio_loud"
+msgstr "demasiado alto"
+
+msgid "audio_quiet"
+msgstr "demasiado bajo"
+
+msgid "audio_wrong"
+msgstr "archivo incorrecto"
+
+msgid "audio_faulty"
+msgstr "archivo con errores"
+
+msgid "audio_too_loud"
+msgstr "El audio está demasiado alto"
+
+msgid "audio_too_quiet"
+msgstr "El audio está demasiado bajo"
+
+msgid "audio_loudness_hint"
+msgstr "Los valores correctos están entre -24 y -18,5 dB."
+
+msgid "audio_length"
+msgstr "Duración"
+
+msgid "audio_loudness"
+msgstr "Volumen"
+
+msgid "audio_title"
+msgstr "Preproducción"
+
+msgid "audio_none"
+msgstr "Todavía no se ha subido ninguna preproducción."
+
+msgid "audio_listen"
+msgstr "escuchar"
+
+msgid "audio_uploaded_by"
+msgstr "subido {0} por {1}"
+
+msgid "audio_older"
+msgstr "archivos anteriores: {0}"
+
+msgid "audio_bitrate"
+msgstr "Tasa de bits"
+
+msgid "audio_sampling_rate"
+msgstr "Frecuencia de muestreo"
+
+msgid "audio_channels"
+msgstr "Canales"
+
+msgid "audio_file_in_playout"
+msgstr "Archivo en el playout"
+
+msgid "audio_remove"
+msgstr "Eliminar la entrada del playout"
+
+msgid "audio_info"
+msgstr "Detalles del programa"

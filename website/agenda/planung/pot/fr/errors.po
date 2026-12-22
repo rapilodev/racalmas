@@ -110,3 +110,6 @@ msgstr "Cet enregistrement n’existe plus. Veuillez recharger la page."
 
 msgid "error_select_project"
 msgstr "Veuillez choisir un projet."
+
+msgid "error_template_incomplete"
+msgstr "Le modèle est incomplet. Remplis : {0}."

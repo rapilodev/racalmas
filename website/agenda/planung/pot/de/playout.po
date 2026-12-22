@@ -1,0 +1,145 @@
+# Audio und Playout einer Sendung (js/playout.js)
+
+msgid "audio_playout"
+msgstr "Playout"
+
+msgid "audio_too_long"
+msgstr "Audio ist zu lang: {0} Min. statt {1} Min."
+
+msgid "audio_too_short"
+msgstr "Audio ist zu kurz: {0} Min. statt {1} Min."
+
+msgid "audio_wrong_file"
+msgstr "Falsche Audiodatei: {0}"
+
+msgid "audio_errors"
+msgstr "Probleme"
+
+msgid "audio_replay_gain"
+msgstr "Lautstärke-Angleichung (Replay Gain)"
+
+msgid "audio_size"
+msgstr "Dateigröße"
+
+msgid "audio_format"
+msgstr "Dateiformat"
+
+msgid "audio_library"
+msgstr "Kodiert mit"
+
+msgid "audio_path"
+msgstr "Speicherort"
+
+msgid "audio_updated_at"
+msgstr "Zuletzt geprüft"
+
+msgid "audio_modified_at"
+msgstr "Zuletzt geändert"
+
+msgid "audio_live"
+msgstr "live"
+
+msgid "audio_live_hint"
+msgstr "Live-Sendung aus dem Studio"
+
+msgid "audio_preproduced"
+msgstr "vorproduziert"
+
+msgid "audio_preproduced_hint"
+msgstr "Vorproduzierte Sendung: Das Audio muss im Playout liegen."
+
+msgid "audio_in_playout"
+msgstr "im Playout"
+
+msgid "audio_backup"
+msgstr "Reserve im Playout"
+
+msgid "audio_backup_hint"
+msgstr "Live-Sendung. Zur Sicherheit liegt eine Aufnahme im Playout."
+
+msgid "audio_missing"
+msgstr "Playout fehlt"
+
+msgid "audio_missing_hint"
+msgstr "Vorproduzierte Sendung, aber es liegt kein Audio im Playout."
+
+msgid "audio_uploaded"
+msgstr "hochgeladen"
+
+msgid "audio_uploaded_hint"
+msgstr "Die Vorproduktion ist hochgeladen, aber noch nicht im Playout."
+
+msgid "audio_uploading"
+msgstr "wird hochgeladen"
+
+msgid "audio_upload_failed"
+msgstr "Hochladen fehlgeschlagen"
+
+msgid "audio_no_details"
+msgstr "Als im Playout markiert; Angaben zur Datei liegen nicht vor."
+
+msgid "audio_long"
+msgstr "zu lang"
+
+msgid "audio_short"
+msgstr "zu kurz"
+
+msgid "audio_loud"
+msgstr "zu laut"
+
+msgid "audio_quiet"
+msgstr "zu leise"
+
+msgid "audio_wrong"
+msgstr "falsche Datei"
+
+msgid "audio_faulty"
+msgstr "Datei fehlerhaft"
+
+msgid "audio_too_loud"
+msgstr "Audio ist zu laut"
+
+msgid "audio_too_quiet"
+msgstr "Audio ist zu leise"
+
+msgid "audio_loudness_hint"
+msgstr "Gut sind Werte zwischen -24 und -18,5 dB."
+
+msgid "audio_length"
+msgstr "Länge"
+
+msgid "audio_loudness"
+msgstr "Lautstärke"
+
+msgid "audio_title"
+msgstr "Vorproduktion"
+
+msgid "audio_none"
+msgstr "Noch keine Vorproduktion hochgeladen."
+
+msgid "audio_listen"
+msgstr "anhören"
+
+msgid "audio_uploaded_by"
+msgstr "hochgeladen {0} von {1}"
+
+msgid "audio_older"
+msgstr "ältere Dateien: {0}"
+
+msgid "audio_bitrate"
+msgstr "Bitrate"
+
+msgid "audio_sampling_rate"
+msgstr "Abtastrate"
+
+msgid "audio_channels"
+msgstr "Kanäle"
+
+msgid "audio_file_in_playout"
+msgstr "Datei im Playout"
+
+msgid "audio_remove"
+msgstr "Playout-Eintrag löschen"
+
+msgid "audio_info"
+msgstr "Einzelheiten zur Sendung"

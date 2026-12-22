@@ -64,6 +64,8 @@ sub deleteFromPlayout {
             start      => $params->{start}
         }
     );
+    # wie beim Abgleich (playout::sync): die Sendung gilt nicht mehr als "im Playout"
+    series_events::set_playout_status($config, { uac::set($params, 'project_id', 'studio_id', 'start'), playout => 0 });
     return uac::json({status => 'deleted'});
 }
 

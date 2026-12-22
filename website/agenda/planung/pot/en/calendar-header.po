@@ -150,39 +150,3 @@ msgstr "Assign"
 
 msgid "button_close"
 msgstr "Close"
-
-msgid "audio_too_long"
-msgstr "Audio is too long: {0} min instead of {1} min"
-
-msgid "audio_too_short"
-msgstr "Audio is too short: {0} min instead of {1} min"
-
-msgid "audio_no_file"
-msgstr "No audio file found"
-
-msgid "audio_wrong_file"
-msgstr "Wrong audio file: {0}"
-
-msgid "audio_errors"
-msgstr "Problems"
-
-msgid "audio_replay_gain"
-msgstr "Volume adjustment (replay gain)"
-
-msgid "audio_size"
-msgstr "File size"
-
-msgid "audio_format"
-msgstr "File format"
-
-msgid "audio_library"
-msgstr "Audio library"
-
-msgid "audio_path"
-msgstr "Location"
-
-msgid "audio_updated_at"
-msgstr "Last checked"
-
-msgid "audio_modified_at"
-msgstr "Last changed"

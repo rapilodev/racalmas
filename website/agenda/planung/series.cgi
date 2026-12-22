@@ -114,6 +114,16 @@ sub delete_series {
 # Sendereihe in Meldungen: Name - Titel
 sub series_label { return join ' - ', grep { ($_ // '') ne '' } @{ $_[0] }{qw(series_name title)} }
 
+# Pflichtangaben der Vorlage: sie werden in jede neue Sendung kopiert (Browser: required in edit-series.html).
+# Gilt nicht fuer Einzelsendungen, die keine gemeinsamen Texte haben
+sub check_template {
+    my ($config, $request, $entry) = @_;
+    my @missing = grep { ($entry->{$_} // '') !~ /\S/ } qw(series_name title excerpt content) or return;
+    my $loc = localization::for_request($config, $request, 'series.po');
+    my %label = (series_name => 'template_series', map { $_ => "template_$_" } qw(title excerpt content));
+    uac::raise('ParamError', 'error_template_incomplete', join(', ', map { $loc->{ $label{$_} } } @missing));
+}
+
 sub save_series {
     my ($config, $request) = @_;
 
@@ -201,6 +211,7 @@ sub save_series {
             && ($series_ids->[0]->{series_id} ne $params->{series_id});
 
         my ($stored) = @{ series::get($config, { uac::set($entry, 'project_id', 'studio_id', 'series_id') }) };
+        check_template($config, $request, $entry) unless $stored->{has_single_events};
         local $config->{access}->{write} = 1;
         series::update($config, $entry);
 

@@ -175,42 +175,6 @@ msgstr "Zuordnen"
 msgid "button_close"
 msgstr "Schließen"
 
-msgid "audio_too_long"
-msgstr "Audio ist zu lang: {0} Min. statt {1} Min."
-
-msgid "audio_too_short"
-msgstr "Audio ist zu kurz: {0} Min. statt {1} Min."
-
-msgid "audio_no_file"
-msgstr "Keine Audiodatei vorhanden"
-
-msgid "audio_wrong_file"
-msgstr "Falsche Audiodatei: {0}"
-
-msgid "audio_errors"
-msgstr "Probleme"
-
-msgid "audio_replay_gain"
-msgstr "Lautstärke-Angleichung (Replay Gain)"
-
-msgid "audio_size"
-msgstr "Dateigröße"
-
-msgid "audio_format"
-msgstr "Dateiformat"
-
-msgid "audio_library"
-msgstr "Audio-Archiv"
-
-msgid "audio_path"
-msgstr "Speicherort"
-
-msgid "audio_updated_at"
-msgstr "Zuletzt geprüft"
-
-msgid "audio_modified_at"
-msgstr "Zuletzt geändert"
-
 
 
 msgid "label_columns"

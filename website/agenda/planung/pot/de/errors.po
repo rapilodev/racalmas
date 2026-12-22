@@ -110,3 +110,6 @@ msgstr "Diese Aufnahme gibt es nicht mehr. Bitte die Seite neu laden."
 
 msgid "error_select_project"
 msgstr "Bitte ein Projekt wählen."
+
+msgid "error_template_incomplete"
+msgstr "Die Vorlage ist unvollständig. Bitte ausfüllen: {0}."

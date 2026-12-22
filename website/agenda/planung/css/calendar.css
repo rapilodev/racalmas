@@ -3,12 +3,11 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
 #content #calendarTable { flex: 1 1 0; min-width: 0; height: 100%; }
 
 #content #calendar {
-    height: 100%; --lane-l: 0px; --lane-r: 0px; transition: opacity .2s;
+    height: 100%; --lane-l: 0px; transition: opacity .2s;
     &.loading { opacity: .55; }
     &:not(.hide-work) { --lane-l: 12px; }
-    &:not(.hide-play) { --lane-r: 12px; }
     /* Filter gelten für Wochenraster (.it) und Tagesansicht (.ag-card) */
-    &.hide-event .event, &.hide-schedule .schedule, &.hide-work .work, &.hide-play .play { display: none; }
+    &.hide-event .event, &.hide-schedule .schedule, &.hide-work .work { display: none; }
     /* als Sendung angelegter Plantermin: liegt unter der Sendung; sichtbar nur, wenn Sendungen ausgeblendet sind */
     &:not(.hide-event) .schedule.covered { display: none; }
 
@@ -30,7 +29,7 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
     & .cal-times span:first-child { transform: none; }
     & .cal-col { position: relative; background-image: repeating-linear-gradient(to bottom, var(--c-border) 0 1px, transparent 1px var(--hh)); }
     & .cal-col.today { background-color: color-mix(in srgb, var(--c-accent) 6%, transparent); }
-    & .lanes { position: absolute; inset: 0 var(--lane-r) 0 var(--lane-l); pointer-events: none; }
+    & .lanes { position: absolute; inset: 0 0 0 var(--lane-l); pointer-events: none; }
     /* Jetzt-Linie über die ganze Breite (in .cal-body), auch über der festen Zeitspalte, unter dem Kopf */
     & .cal-now { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid var(--cal-now); z-index: 27; pointer-events: none; }
 
@@ -49,17 +48,27 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
     & .it .icons > :first-child { flex-grow: 1; }
     & .it .icons svg, & .it .icons img { margin: 0; font-size: 16px; }
     & .it .icon { width: 1.2em; height: 1.2em; border-radius: var(--radius-sm); filter: grayscale(40%); }
-    & .it .weak { font-weight: 300; }
-    & .it:hover:not(.grid):not(.play):not(.work) { z-index: 20; height: auto !important; min-height: max(var(--h, 0px), 2.5rem); box-shadow: var(--shadow-hover); }
+    /* Badges (chips): unter dem Titel mit Text. In schmalen Spalten und kurzen Sendungen über dem Titel, nur als Symbol:
+       So bleibt der Zustand des Audios sichtbar; beim Überfahren stehen die Texte wieder da */
+    & .it.event { container-type: inline-size; }
+    & .event-body { display: flex; flex-direction: column; }
+    & .chips { display: flex; flex-wrap: wrap; gap: .15rem .25rem; margin-top: .15rem; }
+    & .audio-status { display: inline-flex; max-width: 100%; cursor: help; }
+    & .it .badge.chip { margin: 0; max-width: 100%; padding: 0 .4rem; font-size: var(--fs-xs); white-space: normal; }
+    & .it:not(:hover) .short .chips { order: -1; margin: 0 0 .1rem; }
+    & .it:not(:hover) .short .chip .chip-text { display: none; }
+    @container (max-width: 6.5rem) {
+        & .chips { order: -1; margin: 0 0 .1rem; }
+        & .chip .chip-text { display: none; }
+        & .it .badge.chip { padding: .1rem .2rem; }
+    }
+    & .it:hover:not(.grid):not(.work) { z-index: 20; height: auto !important; min-height: max(var(--h, 0px), 2.5rem); box-shadow: var(--shadow-hover); }
 
     & .it .badge { margin: .1rem .2rem 0 0; padding: .05rem .4rem; font-size: var(--fs-xs); line-height: 1.3; }
     & .ag-card .badge { margin: 0; }
     & .it.grid { z-index: 1; }
     & .grid { background: repeating-linear-gradient(45deg, var(--cal-grid-a), var(--cal-grid-a) .5rem, var(--cal-grid-b) .5rem, var(--cal-grid-b) 1rem); }
-    /* Mauszeiger je Recht: css/default.css (Kalenderfarben); Playout öffnet immer den Dialog */
-    & .play { cursor: pointer; }
-    & .it.play { z-index: 2; left: auto; right: 0; width: 12px; padding: 0; border-radius: var(--radius-sm); transition: width .1s; }
-    & .it.play:hover { width: 16px; filter: var(--cal-hover); box-shadow: var(--shadow-hover); }
+    /* Mauszeiger je Recht: css/default.css (Kalenderfarben) */
     & .it.work { z-index: 3; width: 12px; padding: 0; font-size: .7rem; writing-mode: vertical-rl; }
     & .schedule { z-index: 4; background-image: repeating-linear-gradient(to bottom, transparent 0 1px, color-mix(in srgb, var(--c-surface) 45%, transparent) 1px 2px); }
     & .event { z-index: 5; }
@@ -88,20 +97,23 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
     & .ag-card .c-excerpt, & .ag-card .c-topic { margin-top: .3rem; font-size: .9rem; opacity: .85; }
     & .ag-card .c-topic { font-style: italic; }
     & .ag-card .c-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .4rem; }
-    & .ag-card.play .c-meta { margin: 0; }
-    & .ag-card .c-rms { display: block; width: 100%; max-width: 40rem; margin: .4rem 0; border-radius: var(--radius-md); }
-    & .ag-card.play .c-file { word-break: break-all; }
+    & .ag-card .c-play { font-size: .85rem; opacity: .7; }
+    & .ag-card .chips { margin: 0; }
     & .ag-card.past { opacity: .75; }
     & .ag-card.work { border: 2px solid color-mix(in srgb, currentColor 25%, transparent); }   /* Rahmen ringsum wie .schedule */
     & .ag-empty { padding: 2rem; opacity: .5; }
 }
 
-/* schwebende Playout-Vorschau: fängt keine Mausereignisse ab, kann also nie "festhalten" */
-#play-tip { position: fixed; z-index: var(--z-tooltip); box-sizing: border-box; width: min(30rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: hidden; padding: .6rem; border-radius: var(--radius-md); pointer-events: none; font-size: .8rem; background: var(--c-surface); color: var(--c-text); box-shadow: var(--shadow-heavy); }
-#play-tip[hidden] { display: none; }
-#play-tip img, #dialog .play-dialog img { display: block; width: 100%; max-height: 50vh; object-fit: contain; margin: .4rem 0; padding: 0; }
-#dialog.play-dialog-box { box-sizing: border-box; max-width: 94vw; max-height: 94vh; }
-#dialog .play-dialog { width: 100%; overflow: auto; max-height: calc(94vh - 8rem); text-align: left; }
+/* Infofeld einer Sendung (js/calendar.js showInfoBox): nimmt die Maus an, blättert bei Bedarf, Text lässt sich markieren */
+#event-info { position: fixed; z-index: var(--z-tooltip); box-sizing: border-box; width: min(26rem, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: var(--space-md); font-size: .875rem; text-align: left; color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius-md); box-shadow: var(--shadow-heavy); user-select: text; }
+#event-info[hidden] { display: none; }
+#event-info .info-when { color: var(--c-text-muted); }
+#event-info .info-title { margin: .1rem 0 .4rem; font-size: 1rem; font-weight: 600; }
+#event-info .chips { display: flex; flex-wrap: wrap; gap: .25rem; }
+#event-info .info-notes { margin: .5rem 0 0; padding: 0 0 0 1.1rem; }
+#event-info .info-head { margin: .75rem 0 .25rem; padding-top: .5rem; font-weight: 600; border-top: 1px solid var(--c-border-subtle); }
+#event-info button { margin: .5rem 0 0; color: var(--c-danger); }
+#event-info img { display: block; width: 100%; max-height: 10rem; object-fit: contain; margin: .5rem 0 0; padding: 0; }
 
 @media print { #content #calendar .cal-scroll { overflow: visible; height: auto; } #content #calendar .it { border: 1pt solid currentColor; } }
 

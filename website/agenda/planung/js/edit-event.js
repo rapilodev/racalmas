@@ -169,6 +169,7 @@ function updateCheckBox(selector, value) {
         $(selector).prop( "checked", false );
     }
     syncEventStatus();
+    syncProduction();
 }
 
 /* ------------------------------------------------------------ Status
@@ -195,6 +196,18 @@ function syncEventStatus() {
     document.getElementById('event_status_hint').textContent = document.getElementById('event_status_hint').dataset[now] ?? '';
     setEventStatus(isNewEvent() ? '' : now);           // Kopfzeile (js/page-head.js); eine neue Sendung hat noch keinen Status
     showTechnicalSummary();
+}
+
+// Auswahl "live / Vorproduktion", Badge "Wiederholung" und Bereich "Vorproduktion" zu den versteckten Feldern
+function syncProduction() {
+    const value = name => statusFlag(name)?.checked ?? document.getElementById('event_flags')?.dataset[name] === '1';
+    const select = document.getElementById('event_live'), rerun = document.getElementById('event_rerun');
+    if (select) select.value = value('live') ? '1' : '0';
+    if (rerun) {
+        rerun.hidden = !value('rerun');
+        if (rerun.dataset.first) rerun.title = `${rerun.dataset.first}, ${DTF.datetime(rerun.dataset.start)}`;
+    }
+    calcms.playout.renderEventAudio(value('live') ? 1 : 0);
 }
 
 function onEventStatus(e) {
@@ -468,7 +481,7 @@ function showEpisodeSuggestion(root = document) {
 // init function
 window.calcms??={};
 window.calcms.init_edit_event = async function(el) {
-    await loadLocalization();
+    await loadLocalization('playout');
     document.querySelectorAll('.msg .fmt-datetime').forEach(e => formatDates(e.parentElement));   // Hinweis Übernahme
     showDateTimePicker('#start_date');
     onDateModified();
@@ -485,7 +498,9 @@ window.calcms.init_edit_event = async function(el) {
     loadHelpTexts();
     registerImageHandler();
     document.getElementById('event_status')?.addEventListener('change', onEventStatus);
+    document.getElementById('event_live')?.addEventListener('change', e => updateCheckBox("#event_flags input[name='live']", e.target.value));
     syncEventStatus();
+    syncProduction();
     const technical = document.getElementById('event_technical');
     if (technical) {
         const store = prefStore('calcms');

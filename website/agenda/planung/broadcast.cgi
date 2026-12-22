@@ -4,6 +4,7 @@ use strict;
 use warnings;
 
 use Encode();
+use JSON();
 use Data::Dumper;
 $Data::Dumper::Sortkeys = 1;
 use Session::Token();
@@ -27,6 +28,9 @@ use project();
 use studios();
 use events();
 use series();
+use event_status();
+use playout();
+use audio_recordings();
 use series_dates();
 use series_events();
 use user_stats();
@@ -142,6 +146,8 @@ sub show_event {
     $event->{rerun} = 1 if ($event->{rerun} // '') =~ /[a-z]/;
     $event->{series_id} = $params->{series_id};
 
+    $params->{audio_json} = JSON->new->canonical->utf8(0)->encode(get_audio($config, $params, $event));
+    $params->{first_event} = get_first_event($config, $event);
     $event->{duration} = events::get_duration_min($config, $event);
     $event->{durations} = \@durations;
     if (defined $event->{duration}) {
@@ -225,6 +231,35 @@ sub show_event {
         $params);
 }
 
+# Vorproduktion einer Sendung fuer Editor und Leseansicht (js/playout.js renderEventAudio):
+# hochgeladene Dateien, neueste zuerst, und der Eintrag im Playout
+sub get_audio {
+    my ($config, $params, $event) = @_;
+    my $ids = { uac::set($params, 'project_id', 'studio_id') };
+    my $now = time::time_to_datetime();
+    my $recordings = audio_recordings::get($config, { %$ids, event_id => $params->{event_id} });
+    my ($play) = @{ playout::get_scheduled($config, { %$ids, start_at => $event->{start} }) };
+    return {
+        event => {
+            uac::set($event, qw(live playout upload_status start end)),
+            event_id      => $params->{event_id},
+            duration      => 60 * (events::get_duration_min($config, $event) // 0),
+            over          => ($event->{end} // '') lt $now ? 1 : 0,
+            audio_missing => event_status::audio_missing($event, $now),
+        },
+        recordings => [ map { { uac::set($_, qw(active path created_by created_at audioDuration rmsLeft rmsRight)) } } @$recordings ],
+        play => $play ? { uac::set($play, qw(file duration rms_left rms_right errors)) } : undef,
+    };
+}
+
+# Erstsendung einer Wiederholung (Tooltip am Badge "Wiederholung")
+sub get_first_event {
+    my ($config, $event) = @_;
+    return undef unless ($event->{recurrence} // '') =~ /^[1-9]\d*$/;
+    my $first = eval { series::get_event($config, { allow_any => 1, event_id => $event->{recurrence} }) } or return undef;
+    return { uac::set($first, 'title', 'start') };
+}
+
 # Vorschlag für das Folgenfeld im Editor (datalist in edit-event.html, js/edit-event.js zeigt ihn bei leerem Feld):
 # nächste freie Nummer der Sendereihe ohne diese Sendung - auch wenn das Feld gefüllt ist, man kann es leeren
 sub set_next_episode {
@@ -298,12 +333,14 @@ sub list_events {
         full_title_no_series episode rerun live playout archived published draft upload_status
         content_format recurrence recurrence_count comment_count series_icon_url location
         excerpt user_excerpt modified_by modified_at);
+    my $now = time::time_to_datetime();
     my @items = map {
         my $e = $_;
         my $i = { map { $_ => $e->{$_} } @keep };
         $i->{project_id} //= $request->{project_id};
         $i->{studio_id}  //= $request->{studio_id};
         $i->{topic} = substr($e->{topic} // '', 0, 400) if $details;
+        $i->{audio_missing} = event_status::audio_missing($e, $now);
         $i;
     } @$events;
     return uac::json({ items => \@items });
