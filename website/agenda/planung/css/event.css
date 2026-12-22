@@ -7,8 +7,23 @@
 #content .edit_event.row:has(> .image-col) > * { grid-column: 1; }
 #content .edit_event.row > .image-col { grid-column: 2; grid-row: 1 / span 4; }
 #content sprite-icon.has-recording { color: var(--c-accent); }
-
-
+/* Titel und Beschreibung sind das Wichtigste: Sie nutzen die freie Breite */
+html:has(#page-actions > .sidebar > *) main#content:has(.event-editor) { flex: 1 1 0; max-width: 64rem; }
+#content .event-editor textarea { max-width: none; }
+#content .event-editor #title { flex: 1 1 0; }
+#content .event-editor #title > div:has(> input[name="title"]) { flex: 3 1 14rem; }
+#content .event-editor #title > div:has(> input[name="user_title"]) { flex: 1 1 9rem; }
+#content .event-editor #title :is(input[name="title"], input[name="user_title"]) { width: 100% !important; }     /* statt der Breite nach Inhalt (default.js getInputWidth) */
+#content .event-editor #title input[name="title"] { font-weight: 600; }
+#content .event-editor textarea[name="content"] { min-height: 14rem; }
+#content .event-editor #event_status { min-width: 13rem; }
+#content .event-editor #event_status_hint { margin: 0; }
+#content .event-editor .row.editor:has(> #event_status_field) { align-items: center; }
+/* Technisches: zugeklappt, gesetzte Angaben in der Überschrift */
+#content #event_technical { border-top: 1px solid var(--c-border-subtle); padding-top: var(--space-md); border-radius: 0; }
+#content #event_technical > summary { cursor: pointer; font-weight: 600; }
+#content #event_technical > summary .hint { margin-left: var(--space-sm); font-weight: normal; }
+#content #event_technical > .editor { padding-top: var(--space-md); }
 
 /* Sendung lesen (show-event.html) */
 #content .event-view-msgs, #content .panel > .msg { margin-bottom: var(--space-md); }

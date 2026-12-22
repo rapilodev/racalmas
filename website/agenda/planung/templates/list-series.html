@@ -42,7 +42,7 @@
      Sendeplaene dieses Studios verlaengern (schedule-tools.html, js/schedule-tools.js), Suche und Sortierung -->
 <div class="sidebar action">
     <TMPL_IF .allow.create_series>
-    <button id="add-series" type="button" class="primary" data-image="<TMPL_VAR .image>">
+    <button data-shortcut="n" id="add-series" type="button" class="primary" data-image="<TMPL_VAR .image>">
         <sprite-icon name="add"></sprite-icon><TMPL_VAR .loc.button_add_series>
     </button>
     </TMPL_IF>
@@ -52,7 +52,7 @@
     </button>
     </TMPL_IF>
     <TMPL_IF .allow.menu_create_events>
-    <a class="button" href="create-events.cgi?action=show_events&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>">
+    <a data-shortcut="a" class="button" href="create-events.cgi?action=show_events&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>">
         <sprite-icon name="create-events"></sprite-icon><TMPL_VAR .loc.button_create_events>
     </a>
     </TMPL_IF>

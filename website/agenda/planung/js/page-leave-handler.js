@@ -6,12 +6,13 @@ if (window.namespace_page_leave_js) throw "stop"; window.namespace_page_leave_js
    addUnsavedCheck(fn)      zusätzliche Prüfung, fn() === true heißt "ungespeichert" (z. B. Warteschlangen)
    hasUnsaved()             gibt es ungespeicherte Änderungen?
    clearUnsaved()           alles als gespeichert markieren (vor bewusstem Verlassen)
-   Ältere API (Sendungseditor): pageLeaveHandler(), pageHasChanged(), leavePage(), pageHasChangedCounter */
+   leavePage()              wie clearUnsaved, vor dem Wechsel der Seite */
 
 var UNSAVED = { keys: new Set(), checks: [] };
 
 function setUnsaved(key, dirty = true) {
     if (dirty) UNSAVED.keys.add(key); else UNSAVED.keys.delete(key);
+    renderPageStatus();        // js/page-head.js: "nicht gespeichert"
 }
 
 function addUnsavedCheck(fn) {
@@ -25,6 +26,7 @@ function hasUnsaved() {
 function clearUnsaved() {
     UNSAVED.keys.clear();
     pageHasChangedCounter = 0;
+    renderPageStatus();
 }
 
 window.addEventListener('beforeunload', e => {
@@ -33,26 +35,8 @@ window.addEventListener('beforeunload', e => {
     e.returnValue = '';
 });
 
-// --- ältere API (Sendungseditor) ---
+// Sendungs-Editor: vom Server vorbelegte, noch nicht gespeicherte Änderung (edit-event.html forced_change)
 var pageHasChangedCounter = 0;
-var pageIsLoaded = 0;
-
-function pageHasChanged() {
-    if (pageIsLoaded == 0) return;
-    pageHasChangedCounter++;
-    return 1;
-}
-
-function confirmPageLeave() {
-    return hasUnsaved() ? "Unsaved changes! Continue?" : null;
-}
-
-function pageLeaveHandler() {
-    $('div.editor input'   ).change(function () { pageHasChanged() });
-    $('div.editor textarea').change(function () { pageHasChanged() });
-    $('div.editor select'  ).change(function () { pageHasChanged() });
-    pageIsLoaded = 1;
-}
 
 function leavePage() {
     clearUnsaved();

@@ -275,7 +275,9 @@ window.calcms ??= {};
             if (tr) openUser(tr.dataset.id);
         });
         list.addEventListener('keydown', e => {
-            if (e.key === 'Enter' && e.target.matches('tbody tr[data-id]')) openUser(e.target.dataset.id);
+            if (e.key !== 'Enter' || !e.target.matches('tbody tr[data-id]')) return;
+            e.preventDefault();        // sonst löst dieselbe Taste den Knopf aus, den der Dialog fokussiert
+            openUser(e.target.dataset.id);
         });
         await load();
     };

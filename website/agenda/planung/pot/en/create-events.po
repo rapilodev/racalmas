@@ -76,3 +76,12 @@ msgstr "End date (inclusive)"
 
 msgid "tab_title"
 msgstr "Create events"
+
+msgid "label_conflict_with"
+msgstr "overlaps with {0}"
+
+msgid "hint_conflicts"
+msgstr "{0} dates overlap and are not selected. Please tick the ones to be created individually."
+
+msgid "ask_create_conflicts"
+msgstr "Overlapping: {0}."

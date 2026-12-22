@@ -8,6 +8,7 @@
      data-prefs: Spalten und Filter des Nutzers (user_settings.pm, gelten in jedem Browser) -->
 <main id="content" class="cal-colors"
     data-js-init="calcms.init_list_events"
+    <TMPL_IF series_id>data-crumb-series="<TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF>" data-crumb-series-title="<TMPL_UNLESS has_single_events><TMPL_VAR title></TMPL_UNLESS>" data-crumb-page="<TMPL_VAR .loc.tab_events>"</TMPL_IF>
     title="<TMPL_IF series_id><TMPL_VAR .loc.button_event_list>: <TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name><TMPL_IF title> - <TMPL_VAR title></TMPL_IF></TMPL_IF><TMPL_ELSE><TMPL_VAR .loc.title></TMPL_IF>"
     <TMPL_IF series_id>data-tab-title="<TMPL_VAR .loc.tab_events>: <TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name><TMPL_IF title> - <TMPL_VAR title></TMPL_IF></TMPL_IF>"</TMPL_IF>
     data-prefs="<TMPL_VAR event_list_prefs>"
@@ -23,7 +24,7 @@
 <!-- Aktionen und Filter -->
 <div class="sidebar action">
     <TMPL_IF series_id><TMPL_IF .allow.create_event>
-    <a class="button primary" href="broadcast.cgi?action=show_new_event&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>">
+    <a data-shortcut="n" class="button primary" href="broadcast.cgi?action=show_new_event&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>">
         <sprite-icon name="add"></sprite-icon>
         <TMPL_VAR .loc.button_create_event>
     </a>
@@ -36,7 +37,7 @@
         <TMPL_VAR .loc.label_columns>
     </button>
 
-    <!-- Filter: welche Zeilen die Liste zeigt, daneben die Anzahl (js/list-events.js); Playout standardmäßig aus -->
+    <!-- Filter: welche Zeilen die Liste zeigt, daneben die Anzahl (js/list-events.js); Playout standardmaessig aus -->
     <div class="filters">
         <label class="filter" title="<TMPL_VAR .loc.hint_filter_upcoming>"><input type="checkbox" id="filter-upcoming"><span><TMPL_VAR .loc.label_filter_upcoming></span>
             <span class="count" id="count-upcoming"></span></label>

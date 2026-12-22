@@ -3,6 +3,7 @@
 <TMPL_IF .allow.read_series>
 <main id="content"
     data-js-init="calcms.init_series_schedule"
+    data-crumb-series="<TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF>" data-crumb-series-title="<TMPL_UNLESS has_single_events><TMPL_VAR title></TMPL_UNLESS>" data-crumb-page="<TMPL_VAR .loc.tab_schedule>"
     title="<TMPL_VAR .loc.tab_schedule>: <TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name><TMPL_IF title> - <TMPL_VAR title></TMPL_IF></TMPL_IF>"
     data-region="<TMPL_VAR loc.region escape=js>"
     <TMPL_IF open_add>data-open-add="1"</TMPL_IF>
@@ -15,7 +16,7 @@
 <!-- Aktionen, Sortierung und Filter -->
 <div class="sidebar action">
     <TMPL_IF .allow.update_schedule>
-    <button id="add-schedule" type="button" class="primary">
+    <button data-shortcut="n" id="add-schedule" type="button" class="primary">
         <sprite-icon name="add"></sprite-icon><TMPL_VAR .loc.label_add_schedule>
     </button>
     </TMPL_IF>

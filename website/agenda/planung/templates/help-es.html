@@ -12,9 +12,19 @@ Eliges el proyecto y el estudio arriba en el menú. Tu navegador recuerda la úl
 
 * **Menú principal** (a la izquierda): //Programación// con el calendario, las series y el envío de recordatorios; //Administración// con las franjas del estudio, los turnos del personal, los proyectos, los estudios, los usuarios y los roles; abajo del todo tu cuenta, encabezada por tu nombre de usuario: mi resumen, los ajustes, la ayuda y el cierre de sesión. Solo ves las entradas para las que tienes permisos.
 * **Submenú**: las páginas que van juntas (p. ej. las páginas de una serie) aparecen como submenú bajo la entrada del menú. La página actual está resaltada.
-* **Volver**: la flecha arriba del menú lleva en cada página a la página anterior. Si están abiertos el gestor de imágenes o un diálogo, primero los cierra. Sin página anterior (p. ej. en una pestaña nueva) va a la página superior. Para estrechar el menú, arrastra su borde derecho hacia la izquierda.
+* **Encabezado** (sobre el contenido): muestra dónde estás, p. ej. //Series › Klangräume › Episodio 3 #3//. Puedes hacer clic en cada parte. En los programas muestra también el estado y si hay cambios sin guardar.
+* **Volver**: el botón arriba del menú lleva en cada página a la página anterior y la nombra (p. ej. «Volver: 4.1. – 10.1. Calendario»). Si están abiertos el gestor de imágenes o un diálogo, primero los cierra. Sin página anterior (p. ej. en una pestaña nueva) va a la página superior. Para estrechar el menú, arrastra su borde derecho hacia la izquierda.
 * **Acciones** (a la derecha): botones, búsqueda y filtros de la página. En una ventana estrecha pasan al submenú de la izquierda.
 * Las entradas nuevas se crean en un **diálogo**. Al **eliminar**, un diálogo siempre pide confirmación; la eliminación no se puede deshacer.
+
+== Teclado
+
+**?** muestra todos los atajos de la página actual (o usa el botón a la derecha del encabezado). Los más importantes:
+
+* Las **flechas** eligen una entrada en listas, tarjetas y en el calendario, **Intro** la abre. En el borde del calendario las flechas pasan al periodo siguiente; **Re Pág** y **Av Pág** pasan directamente, **T** salta a hoy, **1** a **5** eligen día, 1, 2, 4 semanas o mes, **N** crea algo después de la entrada elegida.
+* Listas con campo de búsqueda: puedes escribir directamente; la **flecha abajo** lleva a los resultados, **/** vuelve a la búsqueda. **Esc** sale del campo; después las letras funcionan como atajos.
+* **Ctrl+S** guarda el programa o confirma un diálogo, **N** crea una entrada nueva en las listas, **B** vuelve atrás.
+* **G** y después **K** abre el calendario, **G S** las series, **G U** tu resumen. En las páginas de una serie, **1** a **4** cambian entre programas, planificación, redacción y plantilla.
 
 == Permisos y roles
 
@@ -79,7 +89,7 @@ Las franjas del estudio sin programa aparecen con borde discontinuo. Un clic en 
 
 * Los iconos del programa indican si es en directo, preproducido o una reposición.
 * Con el playout visible, el calendario indica si existe un archivo de audio y si su duración coincide con el programa. Un clic en la entrada de playout muestra los detalles.
-* Los programas o fechas planificadas que se solapan se marcan en color como conflicto. Los borradores no cuentan.
+* Los programas o fechas planificadas que se solapan se marcan en color como conflicto. Los borradores aparecen atenuados con borde discontinuo y no cuentan.
 
 = Series
 
@@ -165,12 +175,13 @@ El editor contiene el título, el extracto, los temas actuales, la descripción 
 
 === Estado
 
-* **en directo**: el programa no es una preproducción.
+El estado se elige en el editor y aparece en el encabezado:
+
+* **borrador**: aún no está planificado del todo. Aparece atenuado en el calendario; la franja queda libre. Puede estar fuera de las franjas del estudio.
+* **no publicado**: planificado, pero todavía no aparece en la web.
 * **publicado**: el programa aparece en la web.
-* **en emisión (playout)**: la preproducción está registrada en el sistema de playout.
-* **reposición**: el programa repite uno anterior.
-* **archivado**: la grabación se ha archivado.
-* **borrador**: el programa aún no está planificado del todo; puede estar fuera de las franjas del estudio.
+
+Además existen **en directo** (no es una preproducción) y **reposición** (el programa repite uno anterior). Lo menos usado está en **Detalles técnicos**: playout, archivado, dirección del podcast y del archivo; lo que está puesto se ve también con la sección cerrada.
 
 === Acciones en el editor
 
@@ -214,6 +225,8 @@ En el editor, «Subir preproducción» abre la lista de archivos de audio de est
 == Crear programas
 
 Se abre con «Crear programas» a la derecha de la lista de series o de la planificación de una serie (entonces con esa serie preseleccionada). Crea de una vez como programas todas las fechas planificadas de un periodo. Elige el periodo (en semanas o, con «hasta la fecha …», hasta una fecha final incluida) y la serie, revisa la vista previa y selecciona las fechas que quieras. Las fechas que no se pudieron crear quedan marcadas en la lista.
+
+Si dos fechas coinciden, están marcadas y no vienen preseleccionadas: marca la que se debe crear. Las fechas cuya franja ya ocupa un programa no aparecen.
 
 == Enviar recordatorios
 

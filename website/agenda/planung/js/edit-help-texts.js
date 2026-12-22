@@ -53,7 +53,7 @@ window.calcms ??= {};
         const n = S.pending.size;
         return `<div class="help-bar${n ? ' dirty' : ''}">`
             + `<span class="state">${esc(n ? T('label_changed', n) : T('label_no_changes'))}</span>`
-            + (n ? `<button type="button" class="save-all">${esc(T('button_save_changes'))}</button>`
+            + (n ? `<button type="button" class="save-all" data-shortcut="mod+s">${esc(T('button_save_changes'))}</button>`
                  + `<button type="button" class="discard-all">${esc(T('button_discard'))}</button>` : '')
             + `</div>`;
     }
@@ -132,10 +132,6 @@ window.calcms ??= {};
         list.addEventListener('click', e => {
             if (e.target.closest('button.save-all')) saveAll();
             else if (e.target.closest('button.discard-all')) discardAll();
-        });
-        // Strg+S speichert alle Änderungen
-        list.addEventListener('keydown', e => {
-            if ((e.ctrlKey || e.metaKey) && e.key === 's' && S.pending.size) { e.preventDefault(); saveAll(); }
         });
         addUnsavedCheck(() => S.pending.size > 0);      // Warnung beim Verlassen: page-leave-handler.js
         await load();

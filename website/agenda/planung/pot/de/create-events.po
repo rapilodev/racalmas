@@ -76,3 +76,12 @@ msgstr "Enddatum (einschließlich)"
 
 msgid "tab_title"
 msgstr "Sendungen anlegen"
+
+msgid "label_conflict_with"
+msgstr "überschneidet sich mit {0}"
+
+msgid "hint_conflicts"
+msgstr "{0} Termine überschneiden sich und sind nicht ausgewählt. Bitte einzeln ankreuzen, was angelegt werden soll."
+
+msgid "ask_create_conflicts"
+msgstr "Davon mit Überschneidung: {0}."

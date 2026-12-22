@@ -1,0 +1,228 @@
+if (window.namespace_keyboard_js) throw "stop"; window.namespace_keyboard_js = true;
+"use strict";
+
+/* Tastaturbedienung, einzige Stelle für Tastenkürzel.
+   - Kürzel an einem Knopf oder Link: data-shortcut="n" im Template. Die Taste löst den Klick aus; Name und Recht kommen vom
+     Knopf (kein Knopf, kein Kürzel). "mod+s" ist Strg+S bzw. ⌘S und gilt auch in Eingabefeldern.
+   - ohne Knopf: registerShortcut('t', 'Heute', () => …)
+   - Pfeiltasten wandern durch die Einträge von Listen, Karten und Kalender (LIST_ITEMS), Enter öffnet.
+   - Listen: Fokus beim Öffnen im Suchfeld (<search-input id="search">), Pfeil runter führt in die Treffer.
+   - Einzelne Buchstaben gelten nicht in Eingabefeldern, Dialogen und der Bildverwaltung; Esc verlässt ein Feld.
+   "?" zeigt alle Kürzel der Seite (showShortcuts). */
+
+Object.assign(UI_TEXTS.de, { keys: 'Tastenkürzel', keys_global: 'Überall', keys_page: 'Auf dieser Seite', keys_list: 'Listen und Kalender', key_help: 'Tastenkürzel zeigen', key_search: 'zum Suchfeld', key_back: 'zurück', key_goto: 'gehe zu: {0}', key_arrows: 'Eintrag wählen', key_enter: 'Eintrag öffnen', key_esc: 'Dialog schließen, Eingabefeld verlassen', key_save: 'Dialog bestätigen', key_ctrl: 'Strg', close: 'Schließen' });
+Object.assign(UI_TEXTS.en, { keys: 'Keyboard shortcuts', keys_global: 'Everywhere', keys_page: 'On this page', keys_list: 'Lists and calendar', key_help: 'show keyboard shortcuts', key_search: 'go to search field', key_back: 'back', key_goto: 'go to: {0}', key_arrows: 'select an entry', key_enter: 'open the entry', key_esc: 'close dialog, leave input field', key_save: 'confirm dialog', key_ctrl: 'Ctrl', close: 'Close' });
+Object.assign(UI_TEXTS.es, { keys: 'Atajos de teclado', keys_global: 'En todas partes', keys_page: 'En esta página', keys_list: 'Listas y calendario', key_help: 'mostrar los atajos', key_search: 'ir a la búsqueda', key_back: 'volver', key_goto: 'ir a: {0}', key_arrows: 'elegir una entrada', key_enter: 'abrir la entrada', key_esc: 'cerrar el diálogo, salir del campo', key_save: 'confirmar el diálogo', key_ctrl: 'Ctrl', close: 'Cerrar' });
+Object.assign(UI_TEXTS.fr, { keys: 'Raccourcis clavier', keys_global: 'Partout', keys_page: 'Sur cette page', keys_list: 'Listes et calendrier', key_help: 'afficher les raccourcis', key_search: 'aller à la recherche', key_back: 'retour', key_goto: 'aller à : {0}', key_arrows: 'choisir une entrée', key_enter: 'ouvrir l’entrée', key_esc: 'fermer le dialogue, quitter le champ', key_save: 'confirmer le dialogue', key_ctrl: 'Ctrl', close: 'Fermer' });
+
+// "g" und danach ein Buchstabe: Punkt des Hauptmenüs (data-nav)
+var GOTO_KEYS = { k: 'calendar', s: 'series', e: 'notify', u: 'my-overview', p: 'settings', h: 'help' };
+var LIST_ITEMS = '#content :is(#calendar .it:is(.event, .schedule), #calendar .ag-card, table.list > tbody > tr:is([data-href], [data-id], [data-key], .event, .schedule, .clickable), .series-card, li[data-href], article[data-id])';
+
+var SHORTCUTS = [];      // { key, label, run }
+var _prefix = '';        // "g" wartet auf den zweiten Buchstaben
+var _prefixTimer = 0;
+
+function registerShortcut(key, label, run) {
+    SHORTCUTS = SHORTCUTS.filter(s => s.key !== key).concat({ key, label, run });
+}
+
+const _shown = el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+const _isField = el => !!el?.closest?.('textarea, select, search-input, search-select, [contenteditable], input:not([type=checkbox], [type=radio], [type=button], [type=submit])');
+const _overlay = () => !!document.querySelector('#dialog, #image-manager, .flatpickr-calendar.open');
+
+function _shortcutElement(key) {
+    return [...document.querySelectorAll('[data-shortcut]')].find(el => el.dataset.shortcut === key && !el.disabled && _shown(el));
+}
+
+function _keyName(e) {
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    return (e.ctrlKey || e.metaKey ? 'mod+' : '') + key;
+}
+
+/* ------------------------------------------------------------ Einträge mit den Pfeiltasten */
+
+function _items() { return [...document.querySelectorAll(LIST_ITEMS)].filter(_shown); }
+
+function focusItem(el) {
+    if (!el) return;
+    if (!el.hasAttribute('tabindex') && !el.matches('a')) el.tabIndex = -1;
+    el.focus({ preventScroll: true, focusVisible: true });
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+// erster Eintrag im sichtbaren Bereich
+function _firstVisible(items) {
+    const top = document.getElementById('content').getBoundingClientRect().top + 48;
+    return items.find(el => { const r = el.getBoundingClientRect(); return r.top >= top && r.top < innerHeight && r.left < innerWidth; }) ?? items[0];
+}
+
+function _moveInCalendar(cur, items, dir) {
+    const rect = el => el.getBoundingClientRect(), col = el => el.closest('.cal-col');
+    const c = rect(cur);
+    if (dir === 'up' || dir === 'down') {
+        const same = items.filter(el => col(el) === col(cur)).sort((a, b) => rect(a).top - rect(b).top || rect(a).left - rect(b).left);
+        return same[same.indexOf(cur) + (dir === 'down' ? 1 : -1)];
+    }
+    const cols = [...document.querySelectorAll('#calendar .cal-col')], at = cols.indexOf(col(cur));
+    // nächster Tag mit Einträgen, darin der zeitlich nächste; gleichzeitige Sendungen liegen nebeneinander
+    const beside = items.filter(el => el !== cur && col(el) === col(cur) && rect(el).top < c.bottom && rect(el).bottom > c.top
+        && (dir === 'right' ? rect(el).left > c.left : rect(el).left < c.left));
+    if (beside.length) return beside.sort((a, b) => Math.abs(rect(a).left - c.left) - Math.abs(rect(b).left - c.left))[0];
+    for (let i = at + (dir === 'right' ? 1 : -1); i >= 0 && i < cols.length; i += dir === 'right' ? 1 : -1) {
+        const there = items.filter(el => col(el) === cols[i]);
+        if (there.length) return there.sort((a, b) => Math.abs(rect(a).top - c.top) - Math.abs(rect(b).top - c.top))[0];
+    }
+    return null;
+}
+
+function _moveInList(cur, items, dir) {
+    const i = items.indexOf(cur), grid = cur.matches('.series-card, article');
+    if (!grid) return dir === 'down' ? items[i + 1] : dir === 'up' ? items[i - 1] : null;
+    if (dir === 'left' || dir === 'right') return items[i + (dir === 'right' ? 1 : -1)];
+    // Kartenraster: nächste Reihe, darin die Karte mit dem kleinsten seitlichen Abstand
+    const c = cur.getBoundingClientRect(), down = dir === 'down';
+    const other = items.map(el => ({ el, r: el.getBoundingClientRect() })).filter(x => down ? x.r.top >= c.bottom : x.r.bottom <= c.top);
+    if (!other.length) return null;
+    const line = down ? Math.min(...other.map(x => x.r.top)) : Math.max(...other.map(x => x.r.bottom));
+    return other.filter(x => Math.abs((down ? x.r.top : x.r.bottom) - line) < 8)
+        .sort((a, b) => Math.abs(a.r.left - c.left) - Math.abs(b.r.left - c.left))[0]?.el;
+}
+
+function moveSelection(dir) {
+    const items = _items();
+    const cur = document.activeElement?.closest?.(LIST_ITEMS);
+    const week = document.querySelector('#calendar[data-view=grid]');
+    if (!cur || !items.includes(cur)) {
+        if (items.length) focusItem(_firstVisible(items));
+        else if (week && (dir === 'left' || dir === 'right')) window.calcms.calendar_page?.(dir);
+        return true;
+    }
+    const next = week ? _moveInCalendar(cur, items, dir) : _moveInList(cur, items, dir);
+    if (next) focusItem(next);
+    else if (document.getElementById('calendar') && (dir === 'left' || dir === 'right')) window.calcms.calendar_page?.(dir);   // über den Rand: blättern
+    else if (dir === 'up') focusSearch();
+    return true;
+}
+
+// Enter auf einem Eintrag: dieselben Maus-Ereignisse wie ein Klick (calendar-tools.js hört auf mousedown).
+// Links, [data-href] und Zeilen mit eigenem Enter (Nutzer, Studios, Projekte) öffnen sich selbst
+function activateItem(el, e) {
+    if (el.matches('a, [data-href], [data-id]')) return false;
+    const r = el.getBoundingClientRect();
+    const init = { bubbles: true, cancelable: true, view: window, button: 0, ctrlKey: e.ctrlKey, metaKey: e.metaKey,
+        clientX: r.left + 4, clientY: r.top + 4 };
+    ['mousedown', 'mouseup', 'click'].forEach(type => el.dispatchEvent(new MouseEvent(type, init)));
+    return true;
+}
+
+/* ------------------------------------------------------------ Suche */
+
+function _searchField() {
+    return document.querySelector('search-input#search')
+        ?? [...document.querySelectorAll('#content .tablesorter-filter:not(.disabled)')].find(_shown);
+}
+function focusSearch() {
+    const field = _searchField();
+    field?.focus();
+    return !!field;
+}
+
+/* ------------------------------------------------------------ Hilfe */
+
+function _keyHtml(key) {
+    const names = { mod: uiText('key_ctrl'), PageUp: 'Bild ↑', PageDown: 'Bild ↓', ArrowLeft: '←', ArrowRight: '→', Enter: '↵', Escape: 'Esc' };
+    if (document.documentElement.lang.slice(0, 2) !== 'de') Object.assign(names, { PageUp: 'PgUp', PageDown: 'PgDn' });
+    return key.split(' ').map(k => k.split('+').map(p => `<kbd>${escapeHtml(names[p] ?? (p.length === 1 ? p.toUpperCase() : p))}</kbd>`).join('+')).join(' ');
+}
+
+function showShortcuts() {
+    const section = (title, rows) => rows.length
+        ? `<h4>${escapeHtml(title)}</h4><table class="shortcuts">${rows.map(([k, text]) => `<tr><td>${k}</td><td>${escapeHtml(text)}</td></tr>`).join('')}</table>` : '';
+    const label = el => (el.dataset.shortcutLabel || el.textContent.replace(/\s+/g, ' ').trim() || el.title);
+    const page = [...document.querySelectorAll('[data-shortcut]')].filter(el => !el.disabled && _shown(el)).map(el => [_keyHtml(el.dataset.shortcut), label(el)])
+        .concat(SHORTCUTS.map(s => [_keyHtml(s.key), s.label]));
+    const nav = Object.entries(GOTO_KEYS).map(([k, name]) => [k, document.querySelector(`#calcms_nav a[data-nav="${name}"]`)])
+        .filter(([, a]) => a).map(([k, a]) => [_keyHtml('g ' + k), uiText('key_goto', a.querySelector('.label')?.textContent.trim())]);
+    const list = [['<kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd>', uiText('key_arrows')], [_keyHtml('Enter'), uiText('key_enter')]];
+    showDialog({
+        title: escapeHtml(uiText('keys')),
+        width: 'min(36rem, 94vw)',
+        content: `<div class="shortcuts-list">${section(uiText('keys_page'), page)}${section(uiText('keys_list'), list)}`
+            + section(uiText('keys_global'), [
+                [_keyHtml('/'), uiText('key_search')], [_keyHtml('b'), uiText('key_back')], ...nav,
+                [_keyHtml('mod+s'), uiText('key_save')], [_keyHtml('Escape'), uiText('key_esc')], [_keyHtml('?'), uiText('key_help')],
+            ]) + '</div>',
+        buttons: { [uiText('close')]: () => closeDialog() },
+        icons: { [uiText('close')]: 'cancel' },
+    });
+}
+
+/* ------------------------------------------------------------ Tasten */
+
+function _onKey(e) {
+    if (e.defaultPrevented || e.isComposing || e.altKey) return;
+    const key = _keyName(e), done = () => { e.preventDefault(); return true; };
+
+    // Strg+S: Dialog bestätigen bzw. Hauptaktion der Seite, auch aus einem Feld heraus
+    if (key === 'mod+s') {
+        const dlg = document.getElementById('dialog');
+        const button = dlg ? dlg.querySelector('#buttons button:not(.cancel, .danger)') : _overlay() ? null : _shortcutElement(key);
+        if (!button && !dlg) return;
+        done();
+        return button?.click();
+    }
+    if (_overlay()) return;
+
+    const field = _isField(e.target);
+    if (field) {
+        const oneLine = e.target.closest('search-input') || e.target.matches('.tablesorter-filter');
+        if (e.key === 'Escape') { e.target.blur(); document.activeElement?.blur?.(); return; }
+        if (e.key === 'ArrowDown' && oneLine) { const items = _items(); if (items.length) { done(); focusItem(items[0]); } }
+        return;
+    }
+
+    const arrow = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[key];
+    // Griffe, Reiter und Menüs behalten ihre eigenen Pfeiltasten
+    if (arrow && !e.shiftKey && !e.target.closest?.('[role=separator], [role=tab], [role=listbox], input')) {
+        if (document.querySelector(LIST_ITEMS) || document.getElementById('calendar')) { done(); moveSelection(arrow); }
+        return;
+    }
+    if (key === 'Enter' || key === 'mod+Enter' || key === ' ') {
+        const item = e.target.closest?.(LIST_ITEMS);
+        if (item && item === e.target && activateItem(item, e)) done();
+        return;
+    }
+    if (key.startsWith('mod+')) return;
+
+    clearTimeout(_prefixTimer);
+    if (_prefix) {
+        _prefix = '';
+        const a = document.querySelector(`#calcms_nav a[data-nav="${GOTO_KEYS[key] ?? ''}"]`);
+        if (a) { done(); a.click(); }
+        return;
+    }
+    if (key === 'g') { _prefix = 'g'; _prefixTimer = setTimeout(() => { _prefix = ''; }, 1500); return; }
+    if (key === '?') { done(); return showShortcuts(); }
+    if (key === '/') { if (focusSearch()) done(); return; }
+    if (key === 'b') { done(); return goBack(); }
+    const own = SHORTCUTS.find(s => s.key === key);
+    if (own) { done(); return own.run(); }
+    const el = _shortcutElement(key);
+    if (el) { done(); el.click(); }
+}
+
+// nach dem Aufbau der Seite (default.js)
+function initKeyboard() {
+    document.addEventListener('keydown', _onKey);
+    document.getElementById('show-shortcuts')?.addEventListener('click', showShortcuts);
+    document.querySelectorAll('[data-shortcut]').forEach(el => {
+        el.setAttribute('aria-keyshortcuts', el.dataset.shortcut.replace('mod+', 'Control+'));
+        const keys = el.dataset.shortcut.replace('mod', uiText('key_ctrl')).replace(/(^|\+)(\w)$/, (m, a, b) => a + b.toUpperCase());
+        el.title = `${el.title || el.textContent.replace(/\s+/g, ' ').trim()} (${keys})`;
+    });
+    // Listen: sofort lostippen; nicht am Handy (Bildschirmtastatur) und nicht, wenn schon etwas den Fokus hat
+    const search = document.querySelector('search-input#search');
+    const free = !document.activeElement || document.activeElement === document.body || document.activeElement.matches('.scrollable');
+    if (search && free && !_overlay() && !document.getElementById('calendarTable') && matchMedia('(pointer: fine)').matches) search.focus();
+}

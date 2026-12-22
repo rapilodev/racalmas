@@ -230,3 +230,18 @@ msgstr "siguiente episodio libre"
 
 msgid "tab_new_event"
 msgstr "Nuevo"
+
+msgid "label_unpublished"
+msgstr "no publicado"
+
+msgid "label_technical"
+msgstr "Detalles técnicos"
+
+msgid "hint_status_draft"
+msgstr "Aparece atenuado en el calendario; la franja queda libre. Puede estar fuera de las franjas del estudio."
+
+msgid "hint_status_unpublished"
+msgstr "Planificado, pero todavía no aparece en la programación pública."
+
+msgid "hint_status_published"
+msgstr "Visible en la programación pública."

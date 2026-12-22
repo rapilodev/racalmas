@@ -3,7 +3,7 @@ if (window.namespace_create_events_js) throw "stop"; window.namespace_create_eve
 
 // Geplante Sendungen anlegen: offene Termine aus den Sendeplänen laden, auswählen, anlegen;
 // Tabelle mit tablesorter und Spaltenfiltern (ausgeblendete Zeilen werden nicht angelegt)
-const CE = { events: [], from: '', last: '', unchecked: new Set() };
+const CE = { events: [], from: '', last: '', unchecked: new Set(), seen: new Set() };
 
 const ceStore = prefStore('calcms');
 function ceState() { return ceStore.json('create-events'); }
@@ -27,6 +27,11 @@ async function loadDates() {
     });
     if (!doc) return;
     CE.events = doc.events || [];
+    // Termine mit Überschneidung sind anfangs nicht ausgewählt; danach gilt die Wahl des Nutzers
+    CE.events.forEach(e => {
+        if (e.conflicts && !CE.seen.has(e.key)) CE.unchecked.add(e.key);
+        CE.seen.add(e.key);
+    });
     CE.from = doc.from; CE.last = doc.last;
     renderSeriesFilter();
     render();
@@ -52,14 +57,21 @@ function visibleEvents() {
     return CE.events.filter(e => !series || String(e.series_id) === series);
 }
 
+// "überschneidet sich mit Klangräume, 20:00–21:00" unter dem Namen der Sendereihe
+function conflictHtml(e) {
+    if (!e.conflicts) return '';
+    const names = e.conflicts.map(c => `${ceName(c)}, ${DTF.time(c.start)}–${DTF.time(c.end)}`).join('; ');
+    return `<div><span class="badge badge-danger">${escapeHtml(tr('label_conflict_with', names))}</span></div>`;
+}
+
 function render() {
     const tbody = document.querySelector('#events tbody');
     const events = visibleEvents();
-    tbody.innerHTML = events.map(e => `<tr data-key="${escapeHtml(e.key)}">
+    tbody.innerHTML = events.map(e => `<tr data-key="${escapeHtml(e.key)}"${e.conflicts ? ' class="conflict"' : ''}>
             <td class="check"><input type="checkbox"${CE.unchecked.has(e.key) ? '' : ' checked'}></td>
             <td class="date" data-sort="${escapeHtml(e.start)}">${escapeHtml(DTF.date(e.start))}</td>
             <td class="time">${escapeHtml(DTF.time(e.start))}–${escapeHtml(DTF.time(e.end))}</td>
-            <td class="series">${escapeHtml(ceName(e))}${e.title ? ` <span class="title">${escapeHtml(e.title)}</span>` : ''}</td>
+            <td class="series">${escapeHtml(ceName(e))}${e.title ? ` <span class="title">${escapeHtml(e.title)}</span>` : ''}${conflictHtml(e)}</td>
         </tr>`).join('');
     document.getElementById('events').hidden = !events.length;
     document.getElementById('empty').hidden = !!events.length;
@@ -100,7 +112,11 @@ function afterTableChange() {
         lastDay = day;
     });
     const rows = shownRows();
-    document.getElementById('check_all').checked = rows.length > 0 && rows.every(row => row.querySelector('input').checked);
+    const plain = rows.filter(row => !row.classList.contains('conflict'));
+    document.getElementById('check_all').checked = plain.length > 0 && plain.every(row => row.querySelector('input').checked);
+    const conflicts = rows.length - plain.length, hint = document.getElementById('conflict_hint');
+    hint.hidden = !conflicts;
+    hint.textContent = conflicts ? tr('hint_conflicts', conflicts) : '';
     document.getElementById('stats').textContent =
         tr('label_stats', rows.length, DTF.date(CE.from), DTF.date(CE.last));
     updateButton();
@@ -127,7 +143,8 @@ function updateButton() {
 async function createEvents() {
     const keys = selectedKeys();
     if (!keys.length) return;
-    commitAction(tr('ask_create', keys.length), async () => {
+    const conflicts = CE.events.filter(e => e.conflicts && keys.includes(e.key)).length;
+    commitAction(tr('ask_create', keys.length) + (conflicts ? ' ' + tr('ask_create_conflicts', conflicts) : ''), async () => {
         closeDialog();
         const button = document.getElementById('create_events');
         button.disabled = true;
@@ -187,9 +204,13 @@ window.calcms.init_create_events = async function($el) {
     if (el.dataset.seriesId) filter.dataset.initial = el.dataset.seriesId;
     filter.addEventListener('change', render);
 
-    // alle angezeigten Zeilen (nicht die vom Spaltenfilter ausgeblendeten)
-    document.getElementById('check_all').addEventListener('change', e => {
-        shownRows().forEach(row => row.querySelector('input').checked = e.target.checked);
+    // alle angezeigten Zeilen (nicht die vom Spaltenfilter ausgeblendeten); Überschneidungen nur einzeln auswählen
+    // Am Dokument: Tablesorter baut die Kopfzeile neu auf, ein Listener an der Checkbox ginge verloren
+    document.addEventListener('change', e => {
+        if (e.target.id !== 'check_all') return;
+        shownRows().forEach(row => {
+            if (!e.target.checked || !row.classList.contains('conflict')) row.querySelector('input').checked = e.target.checked;
+        });
         updateButton();
     });
     document.querySelector('#events tbody').addEventListener('click', e => {

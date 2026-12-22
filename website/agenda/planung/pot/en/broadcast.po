@@ -230,3 +230,18 @@ msgstr "events"
 
 msgid "tab_new_event"
 msgstr "New"
+
+msgid "label_unpublished"
+msgstr "not published"
+
+msgid "label_technical"
+msgstr "Technical details"
+
+msgid "hint_status_draft"
+msgstr "Shown pale in the calendar; the slot stays free. May be outside the studio timeslots."
+
+msgid "hint_status_unpublished"
+msgstr "Scheduled, but not yet part of the public programme."
+
+msgid "hint_status_published"
+msgstr "Visible in the public programme."

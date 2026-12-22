@@ -230,3 +230,18 @@ msgstr "prochain épisode libre"
 
 msgid "tab_new_event"
 msgstr "Nouveau"
+
+msgid "label_unpublished"
+msgstr "non publié"
+
+msgid "label_technical"
+msgstr "Informations techniques"
+
+msgid "hint_status_draft"
+msgstr "Affiché en pâle dans le calendrier ; le créneau reste libre. Peut se trouver hors des créneaux du studio."
+
+msgid "hint_status_unpublished"
+msgstr "Planifiée, mais pas encore dans le programme public."
+
+msgid "hint_status_published"
+msgstr "Visible dans le programme public."

@@ -76,3 +76,12 @@ msgstr "Date de fin (incluse)"
 
 msgid "tab_title"
 msgstr "Créer des émissions"
+
+msgid "label_conflict_with"
+msgstr "chevauche {0}"
+
+msgid "hint_conflicts"
+msgstr "{0} dates se chevauchent et ne sont pas sélectionnées. Coche une à une celles à créer."
+
+msgid "ask_create_conflicts"
+msgstr "Avec chevauchement : {0}."

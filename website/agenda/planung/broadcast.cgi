@@ -218,6 +218,7 @@ sub show_event {
         $params->{takeover_locked}       = $takeover->{locked};
     }
     $params->{series_page_events} = 1;    # Navigation (series-nav.html): die Sendung gehört zu "Sendungen"
+    events::set_page_head($params, $params) if $view;
     $params->{tab_title} = events::get_tab_title($params) if $view;      # Browser-Tab; den Editor-Titel setzt js/edit-event.js
     set_next_episode($config, $params) unless $view;
     return template::process($config, template::check($config, $view ? 'show-event' : 'edit-event'),
@@ -288,6 +289,7 @@ sub list_events {
         config => $config, permissions => $request->{permissions},
     };
     $request2->{params}->{checked}->{published} = 'all';
+    $request2->{params}->{checked}->{draft}     = 'all';      # der Kalender zeigt Entwuerfe blass
     $request2->{params}->{checked}->{stop_nav}  = 1;
     my $events = events::get($config, $request2);
     series::add_series_ids_to_events($config, $events);

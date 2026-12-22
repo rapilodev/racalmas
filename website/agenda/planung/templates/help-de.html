@@ -12,9 +12,19 @@ Projekt und Studio wählst du oben im Menü. Die letzte Wahl merkt sich dein Bro
 
 * **Hauptmenü** (links): //Programm// mit Kalender, Sendereihen und Erinnerungen verschicken; //Verwaltung// mit Studiozeiten, Dienstplan, Projekten, Studios, Nutzern und Rollen; ganz unten dein Konto, überschrieben mit deinem Nutzernamen: Meine Übersicht, Einstellungen, Hilfe und Abmelden. Du siehst nur die Punkte, für die du Rechte hast.
 * **Untermenü**: Seiten, die zusammengehören (z. B. die Seiten einer Sendereihe), stehen als Untermenü unter dem Menüpunkt. Die aktuelle Seite ist markiert.
-* **Zurück**: der Pfeil oben im Menü führt auf jeder Seite zur vorigen Seite. Ist die Bildverwaltung oder ein Dialog offen, schließt er diese zuerst. Ohne vorige Seite (z. B. in einem neuen Tab) geht es zur übergeordneten Seite. Das Menü verkleinerst du, indem du seinen rechten Rand nach links ziehst.
+* **Kopfzeile** (über dem Inhalt): zeigt, wo du bist, z. B. //Sendereihen › Klangräume › Ausgabe 3 #3//. Jeder Teil lässt sich anklicken. Bei Sendungen steht daneben der Status und ob es ungespeicherte Änderungen gibt.
+* **Zurück**: der Knopf oben im Menü führt auf jeder Seite zur vorigen Seite und nennt sie (z. B. „Zurück: 4.1. – 10.1. Kalender“). Ist die Bildverwaltung oder ein Dialog offen, schließt er diese zuerst. Ohne vorige Seite (z. B. in einem neuen Tab) geht es zur übergeordneten Seite. Das Menü verkleinerst du, indem du seinen rechten Rand nach links ziehst.
 * **Aktionen** (rechts): Knöpfe, Suche und Filter der Seite. Bei schmalem Fenster wandern sie ins Untermenü links.
 * Neue Einträge legst du über einen **Dialog** an. Beim **Löschen** fragt immer ein Dialog nach; das Löschen lässt sich nicht rückgängig machen.
+
+== Tastatur
+
+Alle Tastenkürzel der aktuellen Seite zeigt **?** (oder der Knopf rechts in der Kopfzeile). Die wichtigsten:
+
+* **Pfeiltasten** wählen einen Eintrag in Listen, Karten und im Kalender, **Enter** öffnet ihn. Im Kalender blättern die Pfeile am Rand weiter; **Bild ↑** und **Bild ↓** blättern direkt, **T** springt zu heute, **1** bis **5** wählen Tag, 1, 2, 4 Wochen oder Monat, **N** legt nach dem gewählten Eintrag etwas an.
+* Listen mit Suchfeld: Du kannst sofort lostippen; **Pfeil runter** führt in die Treffer, **/** zurück zur Suche. **Esc** verlässt das Feld, danach gelten die Buchstaben als Tastenkürzel.
+* **Strg+S** speichert die Sendung bzw. bestätigt einen Dialog, **N** legt in Listen einen neuen Eintrag an, **B** geht zurück.
+* **G** und danach **K** öffnet den Kalender, **G S** die Sendereihen, **G U** deine Übersicht. Auf den Seiten einer Sendereihe wechseln **1** bis **4** zwischen Sendungen, Planung, Redaktion und Vorlage.
 
 == Rechte und Rollen
 
@@ -79,7 +89,7 @@ Studiozeiten ohne Sendung sind gestrichelt markiert. Ein Klick darauf öffnet de
 
 * Symbole an der Sendung zeigen, ob sie live, vorproduziert oder eine Wiederholung ist.
 * Mit eingeblendetem Playout zeigt der Kalender, ob eine Audiodatei vorliegt und ob ihre Länge zur Sendung passt. Ein Klick auf den Playout-Eintrag zeigt die Details.
-* Überschneiden sich Sendungen oder geplante Termine, werden sie farbig als Konflikt markiert. Entwürfe zählen nicht mit.
+* Überschneiden sich Sendungen oder geplante Termine, werden sie farbig als Konflikt markiert. Entwürfe sind blass mit gestricheltem Rand dargestellt und zählen nicht mit.
 
 = Sendereihen
 
@@ -165,12 +175,13 @@ Der Editor enthält Titel, Auszug, aktuelle Themen, Beschreibung und Bild. Für 
 
 === Status
 
-* **live**: Die Sendung ist keine Vorproduktion.
+Der Status steht als Auswahl im Editor und in der Kopfzeile:
+
+* **Entwurf**: noch nicht fertig geplant. Steht blass im Kalender; der Sendeplatz bleibt frei. Darf auch außerhalb der Studiozeiten liegen.
+* **nicht veröffentlicht**: fest eingeplant, aber noch nicht auf der Webseite.
 * **veröffentlicht**: Die Sendung erscheint auf der Webseite.
-* **im Playout**: Die Vorproduktion ist im Playout-System eingetragen.
-* **Wiederholung**: Die Sendung wiederholt eine frühere.
-* **archiviert**: Der Mitschnitt wurde archiviert.
-* **Entwurf**: Die Sendung ist noch nicht fertig geplant; sie darf auch außerhalb der Studiozeiten liegen.
+
+Dazu kommen **live** (keine Vorproduktion) und **Wiederholung** (die Sendung wiederholt eine frühere). Selten Gebrauchtes steht unter **Technisches**: im Playout, archiviert, Podcast- und Archiv-Adresse; gesetzte Angaben sind auch zugeklappt zu sehen.
 
 === Aktionen im Editor
 
@@ -214,6 +225,8 @@ Im Editor öffnet „Vorproduktion hochladen“ die Liste der Audiodateien diese
 == Sendungen anlegen
 
 Erreichbar über „Sendungen anlegen“ rechts in der Sendereihen-Liste oder in der Planung einer Sendereihe (dann mit dieser Reihe vorgewählt). Legt für einen Zeitraum alle geplanten Termine auf einmal als Sendungen an. Wähle den Zeitraum (in Wochen oder mit „bis Datum …“ bis einschließlich eines Enddatums) und die Sendereihe, prüfe die Vorschau und markiere die gewünschten Termine. Termine, die nicht angelegt werden konnten, bleiben markiert in der Liste.
+
+Überschneiden sich zwei Termine, sind sie als solche gekennzeichnet und nicht vorausgewählt: Kreuze den an, der angelegt werden soll. Termine, deren Platz schon eine Sendung belegt, erscheinen nicht.
 
 == Erinnerungen verschicken
 

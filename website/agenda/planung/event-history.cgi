@@ -68,6 +68,7 @@ sub show_history {
 
     # Browser-Tab: Sendung oder, ohne event_id, Sendereihe
     $params->{tab_title} = $params->{event_id} && @$events ? events::get_tab_title($events->[0]) : '';
+    events::set_page_head($params, $events->[0]) if $params->{event_id} && @$events;
     set_series_navigation($config, $params);
 
     uac::set_template_permissions($permissions, $params);
@@ -127,6 +128,7 @@ sub compare {
     }
 
     uac::set_template_permissions($request->{permissions}, $params);
+    events::set_page_head($params, $v2);
     set_series_navigation($config, $params);
     return template::process($config, template::check($config, 'event-history-diff'), {
         %$params,
@@ -144,7 +146,8 @@ sub set_series_navigation {
     return unless $params->{series_id};
     my $series = series::get($config, { map { $_ => $params->{$_} } qw(project_id studio_id series_id) });
     $params->{has_single_events} = $series->[0]->{has_single_events} if @$series;
-    $params->{tab_title} ||= $series->[0]->{series_name} if @$series && !$series->[0]->{has_single_events};
+    $params->{tab_title}    ||= $series->[0]->{series_name} if @$series && !$series->[0]->{has_single_events};
+    $params->{crumb_series} ||= $series->[0]->{series_name} if @$series;
     $params->{series_page_events} = 1;
 }
 

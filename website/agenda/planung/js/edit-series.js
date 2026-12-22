@@ -177,12 +177,4 @@ window.calcms.init_edit_series = async function($el) {
     if (seriesForm) applyHelpTexts('calcms_series', seriesForm);
 
     registerImageHandler();
-
-    // Strg+S speichert die Vorlage
-    document.addEventListener('keydown', e => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.getElementById('save_series')) {
-            e.preventDefault();
-            saveSeries('form#edit_series', 'save_series');
-        }
-    });
 };

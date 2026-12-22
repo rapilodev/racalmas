@@ -76,3 +76,12 @@ msgstr "Fecha final (incluida)"
 
 msgid "tab_title"
 msgstr "Crear programas"
+
+msgid "label_conflict_with"
+msgstr "coincide con {0}"
+
+msgid "hint_conflicts"
+msgstr "{0} fechas coinciden y no están seleccionadas. Marca una a una las que se deben crear."
+
+msgid "ask_create_conflicts"
+msgstr "Con coincidencias: {0}."

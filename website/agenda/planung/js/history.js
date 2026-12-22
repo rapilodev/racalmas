@@ -5,7 +5,7 @@ if (window.namespace_history_js) throw "stop"; window.namespace_history_js = tru
 // Gebraucht für
 //  - goBack():           Knopf "Zurück" (#nav-collapse, nav.js) auf allen Seiten
 //  - getBack():          zurück, wenn die Seite selbst verschwunden ist (Sendung gelöscht, Passwort geändert)
-//  - comeFromCalendar(): "Kalender" im Menü markiert lassen, solange eine Sendung bearbeitet wird
+//  - backTarget():       Ziel von "Zurück"; pageTitleOf(url): Titel, mit dem die Seite zuletzt zu sehen war
 //  - returnTarget():     nach dem Anlegen einer Sendung zurück in Kalender / Sendungsliste / Planung
 // Gleiche Seite (gleiche Datei, action, series_id, event_id; z. B. Kalender mit anderem Datum) ersetzt den
 // obersten Eintrag. Eine Seite, die schon im Stapel liegt, kürzt ihn bis dorthin (kein Hin und Her).
@@ -88,9 +88,18 @@ function returnTarget() {
     return RETURN_PAGES.includes(controllerOf(prev)) ? prev : null;
 }
 
-function comeFromCalendar() {
-    return controllerOf(backUrl() ?? readHistory().prev).startsWith('calendar');
+// Titel besuchter Seiten (ohne Studio), damit "Zurück" sein Ziel nennen kann: { pageKey: titel }
+var TKEY = 'calcms.history.titles';
+function readTitles() { try { return JSON.parse(sessionStorage.getItem(TKEY)) || {}; } catch { return {}; } }
+function rememberPageTitle(title) {
+    const titles = readTitles();
+    const key = pageKey(window.location.href);
+    if (!title || titles[key] === title) return;
+    delete titles[key];                                             // neueste ans Ende, älteste fallen heraus
+    titles[key] = title;
+    try { sessionStorage.setItem(TKEY, JSON.stringify(Object.fromEntries(Object.entries(titles).slice(-HISTORY_MAX)))); } catch {}
 }
+function pageTitleOf(url) { return url ? readTitles()[pageKey(url)] ?? '' : ''; }
 
 // zur Seite url; liegt sie schon im Stapel, kürzt appendHistory ihn beim Laden bis dorthin
 function goTo(url) {
@@ -102,7 +111,7 @@ function goTo(url) {
 function parentUrl() {
     const here = pageKey(window.location.href);
     const links = [
-        document.querySelector('#nav-sub a[aria-current="page"]'),
+        document.querySelector('#nav-sub a[aria-current]'),
         document.querySelector('#nav-main a.active'),
     ];
     for (const a of links) if (a?.href && pageKey(a.href) !== here) return a.href;
@@ -115,9 +124,13 @@ function goBack() {
     if (document.getElementById('image-manager') && window.ImageManager) return window.ImageManager.close();
     const dlg = document.getElementById('dialog');
     if (dlg && getComputedStyle(dlg).display !== 'none' && typeof closeDialog === 'function') return closeDialog();
-    const target = readHistory().prev ?? backUrl() ?? parentUrl();
+    const target = backTarget();
     if (!target) return;
     goTo(target);
+}
+
+function backTarget() {
+    return readHistory().prev ?? backUrl() ?? parentUrl();
 }
 
 function getBack() {

@@ -1,5 +1,5 @@
 <!-- Sendung lesen: ohne Recht zum Bearbeiten oder wenn die Sendung zu alt zum Bearbeiten ist (broadcast.cgi show_event).
-     Lesende sehen alles, was zur Sendung gehört, und ändern nichts. Neue Felder im Editor (edit-event.html) auch hier zeigen.
+     Lesende sehen alles, was zur Sendung gehoert, und aendern nichts. Neue Felder im Editor (edit-event.html) auch hier zeigen.
      Seitenkopf (html/head/body) kommt aus event-header.html -->
 <link href="css/event.css" rel="preload" as="style" onload="this.rel='stylesheet'">
 <link href="css/comment.css" rel="preload" as="style" onload="this.rel='stylesheet'">
@@ -9,12 +9,13 @@
 
 <main id="content"
     data-js-init="calcms.init_show_event"
+    data-crumb-series="<TMPL_IF .has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR .crumb_series></TMPL_IF>" data-crumb-event="<TMPL_VAR .crumb_event>" data-event-status="<TMPL_VAR .event_status>"
     data-event-id="<TMPL_VAR event_id>"
     title="<TMPL_VAR .loc.title>"
     data-tab-title="<TMPL_VAR .tab_title>" data-tab-date="<TMPL_VAR start>"
 >
 
-<!-- Seiten der Sendereihe (wie im Editor); die Sendung gehört zu "Sendungen" -->
+<!-- Seiten der Sendereihe (wie im Editor); die Sendung gehoert zu "Sendungen" -->
 <TMPL_IF series_id>
 <div class="sidebar nav">
     <TMPL_INCLUDE series-nav.html>
@@ -47,7 +48,7 @@
                 <TMPL_UNLESS has_single_events><TMPL_IF episode><span class="episode">#<TMPL_VAR episode></span></TMPL_IF></TMPL_UNLESS>
             </h2>
             <div class="event-view-when">
-                <TMPL_VAR weekday_short_name>, <TMPL_VAR start_date_name>, <TMPL_VAR start_time> – <TMPL_VAR end_time>
+                <span class="fmt-datetime"><TMPL_VAR start></span> &ndash; <TMPL_VAR end_time>
                 <TMPL_IF duration><span class="duration">(<TMPL_VAR duration> min)</span></TMPL_IF>
             </div>
             <div class="badges">
@@ -96,7 +97,7 @@
         </TMPL_IF>
     </dl>
 
-    <!-- Rohtexte für "In Zwischenablage kopieren" -->
+    <!-- Rohtexte fuer "In Zwischenablage kopieren" -->
     <template id="event-texts"><TMPL_VAR excerpt>
 <TMPL_VAR user_excerpt>
 <TMPL_VAR topic>
@@ -107,7 +108,7 @@
 </article>
 </div>
 
-<!-- Aktionen: nur lesen, nichts ändern -->
+<!-- Aktionen: nur lesen, nichts aendern -->
 <div class="sidebar action">
     <a class="button text" href="/programm/sendung/<TMPL_VAR event_id escape=url>.html" target="_blank" rel="noopener"
     ><sprite-icon name="open"></sprite-icon><TMPL_VAR .loc.button_show_event></a>

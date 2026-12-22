@@ -1497,5 +1497,14 @@ sub get_tab_title($) {
     return join(" \x{b7} ", grep { /\S/ } ($keys->{full_title_no_series}, $series));
 }
 
+# Angaben einer Sendung fuer die Kopfzeile der Seite (js/page-head.js): Sendereihe, "Titel #5", Status
+sub set_page_head($$) {
+    my ($params, $event) = @_;
+    my $keys = get_keys($event);
+    $params->{crumb_series} = $keys->{skey};
+    $params->{crumb_event}  = $keys->{full_title_no_series};
+    $params->{event_status} = ($event->{draft} // '') eq '1' ? 'draft' : ($event->{published} // '') eq '1' ? 'published' : 'unpublished';
+}
+
 #do not delete last line!
 1;

@@ -40,11 +40,12 @@ document.addEventListener("DOMContentLoaded",
 
 <main id="content"
     data-js-init="calcms.init_edit_event"
+    data-crumb-series="<TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF>"
     title="<TMPL_VAR .loc.title>"
 >
 
 <!-- sidebar -->
-<!-- Seiten der Sendereihe (wie auf allen Seiten der Sendereihe); die Sendung gehört zu "Sendungen" -->
+<!-- Seiten der Sendereihe (wie auf allen Seiten der Sendereihe); die Sendung gehoert zu "Sendungen" -->
 <TMPL_IF series_id>
 <div class="sidebar nav">
     <TMPL_INCLUDE series-nav.html>
@@ -69,7 +70,7 @@ document.addEventListener("DOMContentLoaded",
     <!-- edit event -->
 <!-- data-limits: Feldlaengen aus der Datenbank (js/forms.js applyFieldLimits) -->
 <form id="edit_event_<TMPL_VAR event_id>" data-limits="calcms_events">
-<div id="edit_event" class="editor">
+<div id="edit_event" class="editor event-editor">
     <input type="hidden" name="project_id" value="<TMPL_VAR .project_id>" />
     <input type="hidden" name="studio_id"  value="<TMPL_VAR .studio_id>" />
     <input type="hidden" name="series_id"  value="<TMPL_VAR .series_id>" />
@@ -186,6 +187,20 @@ document.addEventListener("DOMContentLoaded",
         </TMPL_IF>
 
         <div class="row editor">
+            <!-- Status: eine Auswahl statt der zwei Haken "veroeffentlicht" und "Entwurf"; js/edit-event.js uebertraegt sie auf die
+                 versteckten Felder (nur vorhanden mit dem jeweiligen Recht). Ohne beide Rechte steht der Status nur in der Kopfzeile -->
+            <div id="event_flags" hidden data-published="<TMPL_VAR published>" data-draft="<TMPL_VAR draft>">
+                <TMPL_IF .allow.update_event_status_published><input type="checkbox" name="published" <TMPL_IF published>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> /></TMPL_IF>
+                <TMPL_IF .allow.update_event_status_draft><input type="checkbox" name="draft" <TMPL_IF draft>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> /></TMPL_IF>
+            </div>
+            <div id="event_status_field" hidden>
+                <label><TMPL_VAR .loc.label_status></label>
+                <select id="event_status">
+                    <option value="draft"><TMPL_VAR .loc.label_draft></option>
+                    <option value="unpublished"><TMPL_VAR .loc.label_unpublished></option>
+                    <option value="published"><TMPL_VAR .loc.label_published></option>
+                </select>
+            </div>
             <TMPL_IF .allow.update_event_status_live>
             <div>
                 <label><TMPL_VAR .loc.label_live></label>
@@ -193,37 +208,6 @@ document.addEventListener("DOMContentLoaded",
             </div>
             <TMPL_ELSE>
                 <TMPL_IF live><TMPL_VAR .loc.label_live></TMPL_IF>
-            </TMPL_IF>
-
-            <TMPL_IF .allow.update_event_status_published>
-            <div>
-                <label><TMPL_VAR .loc.label_published></label>
-                <input type="checkbox" name="published"   <TMPL_IF published>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> />
-            </div>
-            <TMPL_ELSE>
-                <TMPL_IF published><TMPL_VAR .loc.label_published></TMPL_IF>
-            </TMPL_IF>
-
-            <TMPL_IF .allow.update_event_status_playout>
-            <div <TMPL_IF path>title="<TMPL_VAR path>"</TMPL_IF>>
-                <label><TMPL_VAR .loc.label_playout></label>
-                <input type="checkbox" name="playout" <TMPL_IF playout> checked="checked" value="1"<TMPL_ELSE> value="0"</TMPL_IF> />
-            </div>
-            <TMPL_ELSE>
-                <div <TMPL_IF path>title="<TMPL_VAR path>"</TMPL_IF>>
-                <TMPL_IF playout><TMPL_VAR .loc.label_playout></TMPL_IF>
-                </div>
-            </TMPL_IF>
-
-            <TMPL_IF path><sprite-icon name="play" class="has-recording" label="<TMPL_VAR .loc.label_playout>"></sprite-icon></TMPL_IF>
-
-            <TMPL_IF .allow.update_event_status_archived>
-            <div>
-                <label><TMPL_VAR .loc.label_archived></label>
-                <input type="checkbox" name="archived"    <TMPL_IF archived>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> />
-            </div>
-            <TMPL_ELSE>
-                <TMPL_IF archived><TMPL_VAR .loc.label_archived></TMPL_IF>
             </TMPL_IF>
 
             <TMPL_IF .allow.update_event_status_rerun>
@@ -234,16 +218,8 @@ document.addEventListener("DOMContentLoaded",
             <TMPL_ELSE>
                 <TMPL_IF rerun><TMPL_VAR .loc.label_rerun></TMPL_IF>
             </TMPL_IF>
-
-            <TMPL_IF .allow.update_event_status_draft>
-            <div>
-                <label><TMPL_VAR .loc.label_draft></label>
-                <input type="checkbox" name="draft"       <TMPL_IF draft>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> />
-            </div>
-            <TMPL_ELSE>
-                <TMPL_IF draft><TMPL_VAR .loc.label_draft></TMPL_IF>
-            </TMPL_IF>
         </div>
+        <p id="event_status_hint" class="hint" data-draft="<TMPL_VAR .loc.hint_status_draft>" data-unpublished="<TMPL_VAR .loc.hint_status_unpublished>" data-published="<TMPL_VAR .loc.hint_status_published>"></p>
     </div>
 
     <!-- edit event content -->
@@ -295,23 +271,50 @@ document.addEventListener("DOMContentLoaded",
         </div>
 
 
-        <div>
-            <label><TMPL_VAR .loc.label_podcast_url></label>
-            <TMPL_IF .allow.update_event_field_podcast_url>
-                <input name="podcast_url" value="<TMPL_VAR podcast_url>" class="url" placeholder=" " />
-            <TMPL_ELSE>
-                <TMPL_VAR podcast_url>
-            </TMPL_IF>
-        </div>
+        <!-- selten gebraucht: Playout, Archiv, Adressen; gesetzte Angaben stehen auch zugeklappt in der Ueberschrift (js/edit-event.js) -->
+        <details id="event_technical">
+            <summary><TMPL_VAR .loc.label_technical> <span id="technical_summary" class="hint"></span></summary>
+            <div class="editor">
+            <div class="row editor">
+                <TMPL_IF .allow.update_event_status_playout>
+                <div <TMPL_IF path>title="<TMPL_VAR path>"</TMPL_IF>>
+                    <label><TMPL_VAR .loc.label_playout></label>
+                    <input type="checkbox" name="playout" <TMPL_IF playout> checked="checked" value="1"<TMPL_ELSE> value="0"</TMPL_IF> />
+                </div>
+                <TMPL_ELSE>
+                    <div <TMPL_IF path>title="<TMPL_VAR path>"</TMPL_IF>>
+                    <TMPL_IF playout><TMPL_VAR .loc.label_playout></TMPL_IF>
+                    </div>
+                </TMPL_IF>
+                <TMPL_IF path><sprite-icon name="play" class="has-recording" label="<TMPL_VAR .loc.label_playout>"></sprite-icon></TMPL_IF>
+                <TMPL_IF .allow.update_event_status_archived>
+                <div>
+                    <label><TMPL_VAR .loc.label_archived></label>
+                    <input type="checkbox" name="archived"    <TMPL_IF archived>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> />
+                </div>
+                <TMPL_ELSE>
+                    <TMPL_IF archived><TMPL_VAR .loc.label_archived></TMPL_IF>
+                </TMPL_IF>
+            </div>
+            <div>
+                <label><TMPL_VAR .loc.label_podcast_url></label>
+                <TMPL_IF .allow.update_event_field_podcast_url>
+                    <input name="podcast_url" value="<TMPL_VAR podcast_url>" class="url" placeholder=" " />
+                <TMPL_ELSE>
+                    <TMPL_VAR podcast_url>
+                </TMPL_IF>
+            </div>
 
-        <div>
-            <label><TMPL_VAR .loc.label_archive_url></label>
-            <TMPL_IF .allow.update_event_field_archive_url>
-                <input name="archive_url" value="<TMPL_VAR archive_url>" class="url" placeholder=" " />
-            <TMPL_ELSE>
-                <TMPL_VAR archive_url>
-            </TMPL_IF>
-        </div>
+            <div>
+                <label><TMPL_VAR .loc.label_archive_url></label>
+                <TMPL_IF .allow.update_event_field_archive_url>
+                    <input name="archive_url" value="<TMPL_VAR archive_url>" class="url" placeholder=" " />
+                <TMPL_ELSE>
+                    <TMPL_VAR archive_url>
+                </TMPL_IF>
+            </div>
+            </div>
+        </details>
 
     </div><!-- edit_content -->
 </div><!-- edit_event -->
@@ -333,19 +336,19 @@ document.addEventListener("DOMContentLoaded",
     <TMPL_UNLESS edit_lock>
         <TMPL_IF show_new_event_from_schedule>
             <TMPL_IF .allow.create_event_from_schedule>
-                <button class="primary"
-                    onclick="createEventFromSchedule('form#edit_event_<TMPL_VAR event_id>');leavePage();return false"
+                <button class="primary" data-shortcut="mod+s"
+                    onclick="createEventFromSchedule('form#edit_event_<TMPL_VAR event_id>');return false"
                 ><sprite-icon name="create"></sprite-icon><TMPL_VAR .loc.button_create></button>
              </TMPL_IF>
         <TMPL_ELSIF show_new_event>
             <TMPL_IF .allow.create_event>
-                <button class="primary"
-                    onclick="createEventForSeries('form#edit_event_<TMPL_VAR event_id>');leavePage();return false"
+                <button class="primary" data-shortcut="mod+s"
+                    onclick="createEventForSeries('form#edit_event_<TMPL_VAR event_id>');return false"
                 ><sprite-icon name="create"></sprite-icon><TMPL_VAR .loc.button_create></button>
              </TMPL_IF>
         <TMPL_ELSE>
             <TMPL_IF .allow.update_event>
-                <button class="primary"
+                <button class="primary" data-shortcut="mod+s"
                     onclick="saveEvent('form#edit_event_<TMPL_VAR event_id>', 'save');return false"
                 ><sprite-icon name="save"></sprite-icon><TMPL_VAR .loc.button_save></button>
             </TMPL_IF>
@@ -355,7 +358,7 @@ document.addEventListener("DOMContentLoaded",
     <TMPL_UNLESS new_event>
         <TMPL_UNLESS is_over>
         <TMPL_IF .allow.upload_audio_recordings>
-            <a class="button text" href="audio-recordings.cgi?action=show&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>&event_id=<TMPL_VAR .event_id escape=url>"
+            <a data-shortcut="a" class="button text" href="audio-recordings.cgi?action=show&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>&event_id=<TMPL_VAR .event_id escape=url>"
             ><sprite-icon name="upload"></sprite-icon><TMPL_VAR .loc.button_upload_audio></a>
         </TMPL_IF>
         </TMPL_UNLESS>
@@ -370,7 +373,7 @@ document.addEventListener("DOMContentLoaded",
 
     <!-- auch beim Anlegen: Werte einer frueheren Sendung ins Formular uebernehmen -->
     <TMPL_IF .allow.update_event>
-        <button type="button" class="text" onclick="selectRerun()"
+        <button type="button" data-shortcut="w" class="text" onclick="selectRerun()"
         ><sprite-icon name="rerun"></sprite-icon><TMPL_VAR .loc.button_rerun></button>
     </TMPL_IF>
 
@@ -399,9 +402,9 @@ document.addEventListener("DOMContentLoaded",
     </TMPL_IF></TMPL_UNLESS></TMPL_UNLESS>
 
     <TMPL_UNLESS new_event><TMPL_UNLESS show_new_event><TMPL_IF .allow.read_event>
-        <a class="button text" href="/programm/sendung/<TMPL_VAR event_id escape=url>.html" target="_blank" rel="noopener"
+        <a data-shortcut="p" class="button text" href="/programm/sendung/<TMPL_VAR event_id escape=url>.html" target="_blank" rel="noopener"
         ><sprite-icon name="open"></sprite-icon><TMPL_VAR .loc.button_show_event></a>
-        <a class="button text" href="event-history.cgi?action=show&project_id=<TMPL_VAR project_id escape=url>&studio_id=<TMPL_VAR studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>&event_id=<TMPL_VAR event_id escape=url>"
+        <a data-shortcut="v" class="button text" href="event-history.cgi?action=show&project_id=<TMPL_VAR project_id escape=url>&studio_id=<TMPL_VAR studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>&event_id=<TMPL_VAR event_id escape=url>"
         ><sprite-icon name="history"></sprite-icon><TMPL_VAR .loc.button_show_changes></a>
     </TMPL_IF></TMPL_UNLESS></TMPL_UNLESS>
 

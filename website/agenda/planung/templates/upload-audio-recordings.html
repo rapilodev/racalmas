@@ -1,6 +1,7 @@
 <TMPL_IF .allow.read_event>
 <main id="content"
     data-js-init="calcms.init_audio_recordings"
+    data-crumb-series="<TMPL_IF .has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR .crumb_series></TMPL_IF>" data-crumb-event="<TMPL_VAR .crumb_event>" data-crumb-page="<TMPL_VAR .loc.tab_title>" data-event-status="<TMPL_VAR .event_status>"
     title="<TMPL_VAR loc.title> - <TMPL_VAR event.full_title> <TMPL_VAR event.weekday_short_name>, <TMPL_VAR event.start_date_name> <TMPL_VAR event.start_time>"
     data-tab-title="<TMPL_VAR .loc.tab_title>: <TMPL_VAR .tab_title>" data-tab-date="<TMPL_VAR event.start>"
 >

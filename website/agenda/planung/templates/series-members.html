@@ -2,6 +2,7 @@
 <TMPL_IF .allow.read_series>
 <main id="content"
     data-js-init="calcms.init_series_members"
+    data-crumb-series="<TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF>" data-crumb-series-title="<TMPL_UNLESS has_single_events><TMPL_VAR title></TMPL_UNLESS>" data-crumb-page="<TMPL_VAR .loc.tab_members>"
     title="<TMPL_VAR .loc.tab_members>: <TMPL_VAR series_name><TMPL_IF title> - <TMPL_VAR title></TMPL_IF>"
     data-region="<TMPL_VAR loc.region escape=js>"
 >

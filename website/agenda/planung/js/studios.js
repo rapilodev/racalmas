@@ -149,7 +149,9 @@ window.calcms ??= {};
             if (card) openStudio(card.dataset.id);
         });
         list.addEventListener('keydown', e => {
-            if (e.key === 'Enter' && e.target.matches('.panel.studio[data-id]')) openStudio(e.target.dataset.id);
+            if (e.key !== 'Enter' || !e.target.matches('.panel.studio[data-id]')) return;
+            e.preventDefault();        // sonst löst dieselbe Taste den Knopf aus, den der Dialog fokussiert
+            openStudio(e.target.dataset.id);
         });
         await load();
     };

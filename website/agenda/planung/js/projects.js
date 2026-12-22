@@ -210,7 +210,9 @@ window.calcms ??= {};
             if (card) openProject(card.dataset.id);
         });
         list.addEventListener('keydown', e => {
-            if (e.key === 'Enter' && e.target.matches('.panel.project[data-id]')) openProject(e.target.dataset.id);
+            if (e.key !== 'Enter' || !e.target.matches('.panel.project[data-id]')) return;
+            e.preventDefault();        // sonst löst dieselbe Taste den Knopf aus, den der Dialog fokussiert
+            openProject(e.target.dataset.id);
         });
         await load();
     };

@@ -10,7 +10,7 @@
     data-till="<TMPL_VAR .till>"
 >
 <div class="sidebar action">
-    <button id="create_events" class="primary" disabled>
+    <button id="create_events" class="primary" data-shortcut="n" disabled>
         <sprite-icon name="create"></sprite-icon><span class="label"><TMPL_VAR .loc.create_button></span>
     </button>
     <label class="field">
@@ -35,6 +35,7 @@
         <search-select id="series_filter"><option value=""><TMPL_VAR .loc.label_all_series></option></search-select>
     </label>
     <p id="stats" class="hint"></p>
+    <p id="conflict_hint" class="hint-warn" role="status" hidden></p>
 </div>
 
 <div class="container scrollable">

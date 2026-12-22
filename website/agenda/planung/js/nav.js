@@ -36,10 +36,11 @@ window.Nav = (function () {
   const isCollapsed = () => root.classList.contains('nav-collapsed') && !mobile.matches;
   const isNavBar = el => el.classList.contains('nav');     // .sidebar.nav = navigation, everything else = actions
 
-  function activeKey() {
-    const c = getController();
-    if (c === 'broadcast' && typeof comeFromCalendar === 'function' && comeFromCalendar()) return 'calendar';
-    return MAP[c];
+  // Hauptmenüpunkt der Seite. Eine Seite gehört immer zum selben Punkt, egal woher man kommt (eine Sendung zu
+  // "Sendereihen"); den Rückweg nennt der Knopf "Zurück".
+  function section() {
+    const key = MAP[getController()];
+    return key ? document.querySelector(`#nav-main a[data-nav="${key}"], #nav-account a[data-nav="${key}"]`) : null;
   }
 
   // Untermenue: Link auf die aktuelle Seite markieren, falls das Template es nicht schon tut.
@@ -214,8 +215,7 @@ window.Nav = (function () {
     main.after(actionsBar, actions);
     initActionsResizer();
 
-    const key = activeKey();
-    const link = key && nav.querySelector(`#nav-main a[data-nav="${key}"], #nav-account a[data-nav="${key}"]`);
+    const link = section();
     if (link) {
       link.classList.add('active');
       link.setAttribute('aria-current', 'page');
@@ -260,5 +260,5 @@ window.Nav = (function () {
     window.addEventListener('resize', queuePlace);
     new ResizeObserver(queuePlace).observe(nav);
   }
-  return { init };
+  return { init, section };
 })();

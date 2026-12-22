@@ -6,6 +6,7 @@
 
 <main id="content"
     data-js-init="calcms.init_edit_series"
+    data-crumb-series="<TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF>" data-crumb-series-title="<TMPL_UNLESS has_single_events><TMPL_VAR title></TMPL_UNLESS>" data-crumb-page="<TMPL_VAR .loc.tab_template>"
     title="<TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_IF title>&gt; <TMPL_VAR title></TMPL_IF>
     <TMPL_ELSE><TMPL_IF series_name><TMPL_VAR series_name></TMPL_IF><TMPL_IF title> - <TMPL_VAR title></TMPL_IF></TMPL_IF>"
     data-tab-title="<TMPL_VAR .loc.tab_template>: <TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name><TMPL_IF title> - <TMPL_VAR title></TMPL_IF></TMPL_IF>"
@@ -131,7 +132,7 @@
 
 <div class="sidebar action">
     <TMPL_IF .allow.update_series_template>
-        <button id="save_series" type="button" class="primary"
+        <button id="save_series" data-shortcut="mod+s" type="button" class="primary"
             title="Strg+S"
             onclick="saveSeries('form#edit_series', 'save_series');return false;"
         >

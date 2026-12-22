@@ -3,6 +3,7 @@
 <TMPL_IF .allow.read_event>
 <main id="content"
     data-js-init="calcms.init_event_history"
+    data-crumb-series="<TMPL_IF .has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR .crumb_series></TMPL_IF>" data-crumb-event="<TMPL_VAR .crumb_event>" data-crumb-page="<TMPL_VAR .loc.title>"
     title="<TMPL_VAR .loc.title>"
     data-tab-title="<TMPL_VAR .loc.title><TMPL_IF .tab_title>: <TMPL_VAR .tab_title></TMPL_IF>"
     data-region="<TMPL_VAR loc.region escape=js>"

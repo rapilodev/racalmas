@@ -756,10 +756,9 @@ function icon(project_id, studio_id, filename) {
 }
 
 function set_breadcrumb(s) {
-    const text = String(s ?? '');
-    const el = document.getElementById('breadcrumb');
-    if (el) el.textContent = text;
-    updateTabTitle(text);
+    _pageTitle = String(s ?? '').replace(/\s+/g, ' ').trim();
+    renderPageHead();              // js/page-head.js: Kopfzeile über dem Inhalt
+    updateTabTitle(_pageTitle);
 }
 
 /* Titel des Browser-Tabs: kurz und das Unterscheidende zuerst, weil von einem Tab nur der Anfang zu sehen ist.
@@ -770,10 +769,11 @@ function set_breadcrumb(s) {
    setTabTitle(text) ändert den Text, z. B. nach einer Eingabe. */
 function updateTabTitle(fallback = '') {
     const main = document.getElementById('content');
-    const parts = [main?.dataset.tabTitle || fallback || document.getElementById('breadcrumb')?.textContent];
+    const parts = [main?.dataset.tabTitle || fallback || _pageTitle];
     const date = main?.dataset.tabDate ? toDate(main.dataset.tabDate) : null;
     if (date) parts.push(new Intl.DateTimeFormat(window.loc?.locale || document.documentElement.lang || undefined, { day: 'numeric', month: 'numeric',
         ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }).format(date));
+    rememberPageTitle(parts.map(s => String(s ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · '));     // für "Zurück" (history.js)
     if (main && 'tabStudio' in main.dataset) parts.push(document.getElementById('ctx-studio')?.textContent);
     document.title = parts.map(s => String(s ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · ') || 'calcms';
 }
@@ -1631,4 +1631,7 @@ document.addEventListener("DOMContentLoaded",async function() {
     await setupComponents();
 
     Nav.init();
+    renderPageHead();
+    labelBackButton();
+    initKeyboard();
 });

@@ -10,9 +10,8 @@
     <a id="nav-impersonation" href="<TMPL_VAR .presets.logout_url>?authAction=end_impersonation" title="<TMPL_VAR .loc.impersonation_end> (<TMPL_VAR .presets.impersonated_by>)"><sprite-icon name="person"></sprite-icon><span class="label"><span><TMPL_VAR .loc.impersonation_as> <strong><TMPL_VAR .presets.user></strong></span><small><TMPL_VAR .loc.impersonation_end></small></span></a>
     </TMPL_IF>
     <div id="nav-top">
-      <div id="breadcrumb"></div>
-      <!-- einheitlicher Knopf "Zurueck" auf allen Seiten (js/history.js goBack); id und Aussehen wie frueher "Menue einklappen" -->
-      <button id="nav-collapse" class="nav-tool" type="button" title="<TMPL_VAR .loc.nav_back>" aria-label="<TMPL_VAR .loc.nav_back>"><sprite-icon name="navigate-before"></sprite-icon></button>
+      <!-- einheitlicher Knopf "Zurueck" auf allen Seiten (js/history.js goBack), nennt sein Ziel (js/page-head.js labelBackButton) -->
+      <button id="nav-collapse" class="nav-tool" type="button" title="<TMPL_VAR .loc.nav_back>" aria-label="<TMPL_VAR .loc.nav_back>"><sprite-icon name="navigate-before"></sprite-icon><span class="label"><TMPL_VAR .loc.nav_back></span></button>
     </div>
     <details id="nav-context">
       <summary title="<TMPL_VAR .loc.nav_context>"><sprite-icon name="antenna"></sprite-icon><span class="label"><span id="ctx-project"><TMPL_VAR .presets.project.name></span><span class="sep">&rsaquo;</span><span id="ctx-studio"><TMPL_VAR .presets.studio.name></span></span></summary>
@@ -27,7 +26,7 @@
       <div class="nav-title"><TMPL_VAR .loc.nav_program></div>
       <TMPL_IF .allow.menu_calendar><a data-nav="calendar" id="menu_calendar" href="calendar.cgi?" title="<TMPL_VAR .loc.calendar>"><sprite-icon name="calendar"></sprite-icon><span class="label"><TMPL_VAR .loc.calendar></span></a></TMPL_IF>
       <!-- Sendereihen; "Sendungen anlegen" ist eine Aktion der Sendereihen-Liste (ohne Leserecht fuer Sendereihen: direkt dorthin) -->
-      <TMPL_IF .allow.menu_series><a data-nav="series" href="<TMPL_IF .allow.read_series>series.cgi?action=list_series&<TMPL_ELSE>create-events.cgi?action=show_events&</TMPL_IF>" title="<TMPL_VAR .loc.series>"><sprite-icon name="list"></sprite-icon><span class="label"><TMPL_VAR .loc.series></span></a></TMPL_IF>
+      <TMPL_IF .allow.menu_series><a data-nav="series" href="<TMPL_IF .allow.read_series>series.cgi?action=list_series&<TMPL_ELSE>create-events.cgi?action=show_events&</TMPL_IF>" title="<TMPL_VAR .loc.nav_series>"><sprite-icon name="list"></sprite-icon><span class="label"><TMPL_VAR .loc.nav_series></span></a></TMPL_IF>
       <TMPL_IF .allow.menu_notify><a data-nav="notify" href="notify-events.cgi?" title="<TMPL_VAR .loc.notify-events>"><sprite-icon name="notify"></sprite-icon><span class="label"><TMPL_VAR .loc.notify-events></span></a></TMPL_IF>
     </div>
   </TMPL_IF>
@@ -37,7 +36,7 @@
       <summary><TMPL_VAR .loc.nav_admin></summary>
       <TMPL_IF .allow.menu_group_operation>
         <TMPL_IF .allow.read_studio_timeslot_schedule><a data-nav="timeslots" href="studio-timeslots.cgi?" title="<TMPL_VAR .loc.timeslots>"><sprite-icon name="schedule"></sprite-icon><span class="label"><TMPL_VAR .loc.timeslots></span></a></TMPL_IF>
-        <TMPL_IF .allow.read_schedule><a data-nav="worktime" href="work-time.cgi?" title="<TMPL_VAR .loc.schedule>"><sprite-icon name="schedule"></sprite-icon><span class="label"><TMPL_VAR .loc.schedule></span></a></TMPL_IF>
+        <TMPL_IF .allow.read_schedule><a data-nav="worktime" href="work-time.cgi?" title="<TMPL_VAR .loc.nav_worktime>"><sprite-icon name="schedule"></sprite-icon><span class="label"><TMPL_VAR .loc.nav_worktime></span></a></TMPL_IF>
       </TMPL_IF>
       <TMPL_IF .allow.menu_group_admin>
         <TMPL_IF .allow.read_project><a data-nav="projects" href="projects.cgi?" title="<TMPL_VAR .loc.projects>"><sprite-icon name="antenna"></sprite-icon><span class="label"><TMPL_VAR .loc.projects></span></a></TMPL_IF>
@@ -64,3 +63,10 @@
 
 </nav>
 <div id="nav-resizer" role="separator" aria-orientation="vertical" tabindex="0"></div>
+
+<!-- Kopfzeile ueber dem Inhalt: Ort (Brotkrumen), Status der Sendung, Tastenkuerzel (js/page-head.js, js/keyboard.js) -->
+<header id="page-head">
+  <nav id="breadcrumb" aria-label="<TMPL_VAR .loc.nav_breadcrumb>"></nav>
+  <div id="page-status" class="badges" role="status"></div>
+  <button id="show-shortcuts" type="button" title="<TMPL_VAR .loc.nav_shortcuts> (?)" aria-label="<TMPL_VAR .loc.nav_shortcuts>"><kbd>?</kbd></button>
+</header>

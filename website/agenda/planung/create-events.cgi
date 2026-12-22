@@ -97,7 +97,6 @@ sub get_dates {
 
     my $dates = series_dates::getDatesWithoutEvent($config, {
         uac::set($params, 'project_id', 'studio_id'),
-        $params->{series_id} ? (series_id => $params->{series_id}) : (),
         from => $from_date,
         till => $till_date,
     });
@@ -119,7 +118,24 @@ sub get_dates {
             key               => "$date->{series_id}\@$date->{start}",
         };
     }
-    return \@result;
+    mark_conflicts(\@result);       # vor dem Filter: auch Ueberschneidungen mit anderen Sendereihen
+    return [ grep { !$params->{series_id} || $_->{series_id} == $params->{series_id} } @result ];
+}
+
+# Termine, die sich ueberschneiden: conflicts => [ { series_name, title, has_single_events, start, end } ].
+# Termine auf einem Platz, den schon eine Sendung belegt, liefert getDatesWithoutEvent gar nicht erst.
+sub mark_conflicts {
+    my ($dates) = @_;
+    my @sorted = sort { $a->{start} cmp $b->{start} } @$dates;
+    for my $i (0 .. $#sorted) {
+        for my $j ($i + 1 .. $#sorted) {
+            last if $sorted[$j]->{start} ge $sorted[$i]->{end};
+            for my $pair ([ $i, $j ], [ $j, $i ]) {
+                my ($date, $other) = @sorted[@$pair];
+                push @{ $date->{conflicts} }, { uac::set($other, qw(series_name title has_single_events start end)) };
+            }
+        }
+    }
 }
 
 sub create_events {

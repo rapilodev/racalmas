@@ -215,16 +215,17 @@ html.nav-collapsed { --nav-w: var(--nav-collapsed-width); }
 /* nur Kalender und Sendungsliste (main#content.cal-colors) - die Klassen .schedule/.event/... kommen auch
    auf anderen Seiten vor (Studiozeiten, Sendepläne, Arbeitszeiten) */
 #content.cal-colors .event { background-color: var(--cal-event); }
-#content.cal-colors .draft { background-color: var(--cal-draft); }
 #content.cal-colors .schedule { background-color: var(--cal-schedule); }
 #content.cal-colors .event.published { background-color: var(--cal-published); }
 #content.cal-colors .event.no_series { background-color: var(--cal-no-series); }
+#content.cal-colors .event.draft { color: var(--c-text-muted); background-color: var(--cal-draft); }     /* blass, auch Einzelsendungen */
 #content.cal-colors .event.marked { background-color: var(--cal-marked); }
 #content.cal-colors.conflicts .event.error { background-color: var(--cal-event-error); }
+#content.cal-colors.conflicts .event.draft.error { background-color: var(--cal-draft); }     /* nur der rote Rand */
 #content.cal-colors.conflicts .schedule.error { background-color: var(--cal-schedule-error); }
 #content.cal-colors .work { background-color: var(--cal-work); }
 #content.cal-colors .play { background-color: var(--cal-play); }
-#content.cal-colors :is(.event, .draft, .schedule, .work, .play):hover { filter: var(--cal-hover); }
+#content.cal-colors :is(.event, .schedule, .work, .play):hover { filter: var(--cal-hover); }
 /* Mauszeiger: nur auf Einträgen, die der Nutzer anwählen darf (Klassen can-* an main#content setzt
    markCalendarActions in js/calendar-tools.js mit denselben Prüfungen wie die Klick-Handler) */
 #content.cal-colors .event, #content.cal-colors .schedule, #content.cal-colors .grid, #content.cal-colors .work { cursor: default; }
@@ -309,6 +310,65 @@ body, #content input, #content textarea, #content td, #content div,
     font-family: var(--font-roboto);
     font-size: 1rem;
 }
+/* Kopfzeile über Inhalt und Aktionsleiste (js/page-head.js): feste Höhe, lange Namen werden gekürzt - nichts verrutscht */
+:root { --page-head-h: 2.75rem; }
+#page-head {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: calc(var(--nav-w) + 5px);          /* Menü und Griff */
+    z-index: calc(var(--z-nav) - 1);
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    height: var(--page-head-h);
+    padding: 0 var(--space-md);
+    text-align: left;
+    background: var(--c-surface);
+    border-bottom: 1px solid var(--c-border);
+    border-radius: 0;
+    transition: left .15s ease;
+}
+html.nav-dragging #page-head { transition: none; }
+body:has(> #page-head) > :is(#content, #page-actions, #image-manager) { height: calc(100dvh - var(--page-head-h)); margin-top: var(--page-head-h); }
+body:has(> #page-head) > #actions-resizer { margin-top: var(--page-head-h); }
+#breadcrumb { flex: 0 1 auto; min-width: 0; }
+#breadcrumb ol { display: flex; align-items: baseline; margin: 0; padding: 0; list-style: none; }
+#breadcrumb li { display: flex; flex: 0 4 auto; min-width: 4rem; align-items: baseline; font-size: 1rem; }
+#breadcrumb li:first-child:not(:last-child) { flex: none; min-width: 0; }     /* der Bereich bleibt ganz lesbar */
+#breadcrumb li:last-child { flex-shrink: 1; }
+#breadcrumb li + li::before { content: "\203a"; margin: 0 var(--space-sm); color: var(--c-text-muted); }
+#breadcrumb :is(a, [aria-current]) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#breadcrumb a { color: var(--c-accent); text-decoration: none; }
+#breadcrumb a:hover { text-decoration: underline; }
+#breadcrumb [aria-current] { font-weight: 600; }
+#breadcrumb .detail { flex: none; margin-left: var(--space-sm); color: var(--c-text-muted); white-space: nowrap; }
+@media (max-width: 1200px) { #breadcrumb .detail { display: none; } }          /* Platz für den Titel */
+#page-status { flex: none; flex-wrap: nowrap; }
+#show-shortcuts { flex: none; min-width: 0; min-height: 0; margin: 0 0 0 auto; padding: var(--space-xs); background: none; box-shadow: none; }
+kbd {
+    display: inline-block;
+    min-width: 1.6em;
+    padding: .1em .4em;
+    font-family: inherit;
+    font-size: .85em;
+    line-height: 1.4;
+    text-align: center;
+    color: var(--c-text);
+    background: var(--c-surface-sunken);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-sm);
+}
+/* mit den Pfeiltasten gewählter Eintrag (js/keyboard.js focusItem): kräftiger als der Rahmen der nächsten Sendung */
+#content :is(table.list > tbody > tr, #calendar .it, #calendar .ag-card, .series-card, article, li[data-href]):focus-visible {
+    outline: 3px solid var(--c-text);
+    outline-offset: -3px;
+}
+/* Übersicht der Tastenkürzel (js/keyboard.js) */
+#dialog .shortcuts-list { max-height: 65vh; overflow-y: auto; text-align: left; }
+#dialog .shortcuts-list h4 { margin: var(--space-md) 0 var(--space-xs); }
+#dialog table.shortcuts td { padding: var(--space-xs) var(--space-sm); text-align: left; }
+#dialog table.shortcuts td:first-child { width: 9rem; white-space: nowrap; }
 /* 5. NAVIGATION --------------------------------------------------------- */
 #calcms_nav {
     flex: 0 0 var(--nav-w);
@@ -344,7 +404,7 @@ html.nav-dragging { cursor: col-resize; user-select: none; }
 #nav-resizer:hover, #nav-resizer:focus-visible, html.nav-dragging #nav-resizer,
 #actions-resizer:hover, #actions-resizer:focus-visible { background: var(--nav-hover-bg); }
 #actions-resizer[hidden] { display: none; }
-/* head: breadcrumb + collapse + project/studio */
+/* head: back + project/studio */
 #nav-head { flex-shrink: 0; }
 /* Rollenwechsel (default.html): Hinweis oben im Menue, Link zurueck zum eigenen Konto, Rahmen um die ganze Seite */
 #calcms_nav #nav-impersonation {
@@ -376,28 +436,22 @@ body.impersonating::after {
     padding: var(--space-sm);
     border-bottom: 1px solid var(--nav-border);
 }
-#breadcrumb {
-    flex: 1;
-    min-width: 0;
-    padding: var(--space-xs) var(--space-sm);
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-#breadcrumb:empty { display: none; }
 #calcms_nav .nav-tool {
-    flex: 0 0 auto;
+    flex: 1 1 auto;
     display: flex;
     align-items: center;
-    justify-content: center;
-    width: 2rem;
+    justify-content: flex-start;
+    gap: var(--space-xs);
     height: 2rem;
     min-width: 0;
     min-height: 0;
-    margin: 0 0 0 auto;
-    padding: 0;
+    margin: 0;
+    padding: 0 var(--space-sm);
     color: var(--nav-text);
+    font-size: .875rem;
+    font-weight: normal;
     background: none;
-    border-radius: 50%;
+    border-radius: var(--radius-sm);
     box-shadow: none;
 }
 #calcms_nav .nav-tool:hover { background: var(--nav-active); box-shadow: none; }
@@ -509,10 +563,9 @@ body.impersonating::after {
     html.nav-collapsed #calcms_nav .label,
     html.nav-collapsed #calcms_nav .nav-title,
     html.nav-collapsed #calcms_nav .nav-group > summary,
-    html.nav-collapsed #breadcrumb,
     html.nav-collapsed #nav-sub { display: none; }
     html.nav-collapsed #nav-top { justify-content: center; padding: var(--space-xs); }
-    html.nav-collapsed #calcms_nav .nav-tool { margin: 0; }
+    html.nav-collapsed #calcms_nav .nav-tool { flex: none; justify-content: center; width: 2rem; padding: 0; }
     html.nav-collapsed #calcms_nav .nav-group > a,
     html.nav-collapsed #calcms_nav #nav-impersonation,
     html.nav-collapsed #calcms_nav #nav-context > summary { justify-content: center; padding: 0; }
@@ -576,13 +629,17 @@ body.impersonating::after {
    Steht nach den Seitenleisten-Regeln und hat dieselbe bzw. hoehere Spezifitaet, damit es gewinnt. */
 .sidebar > a.button[aria-current="page"]:not(.primary, .danger),
 .sidebar > a.button[aria-current="page"]:not(.primary, .danger):hover,
-#content .sidebar > a.button[aria-current="page"]:not(.primary, .danger) {
+#content .sidebar > a.button[aria-current="page"]:not(.primary, .danger),
+#calcms_nav #nav-event {
     font-weight: 600;
     background: color-mix(in srgb, var(--c-accent) 16%, transparent);
     box-shadow: inset 3px 0 0 var(--c-accent);
     cursor: default;
     border-radius:0;
 }
+/* Sendung als eigene Zeile unter "Sendungen" (js/page-head.js markEventInNav) */
+#calcms_nav #nav-event { display: block; box-sizing: border-box; margin-left: var(--space-md); width: auto; padding: var(--space-xs) var(--space-sm); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar > a.button[aria-current="true"] { font-weight: 600; }
 .sidebar button.delete, .sidebar a.button.delete { margin-top: var(--space-xl); }
 .toggle-rotate svg { transition: transform var(--transition-standard); transform-origin: 50% 50%; }
 .toggle-rotate.rotated svg { transform: rotate(180deg); }
@@ -1267,6 +1324,10 @@ div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ search-selec
     #calcms_nav.open { visibility: visible; transform: none; box-shadow: var(--shadow-heavy); transition-delay: 0s; }
     body.nav-open::after { content: ""; position: fixed; inset: var(--topbar-h) 0 0 0; background: var(--c-overlay); z-index: calc(var(--z-nav) - 1); }
     #nav-resizer, #actions-resizer, #page-actions { display: none; }
+    /* Kopfzeile in der dunklen Leiste neben dem Menüknopf: nur die aktuelle Seite */
+    #page-head { left: var(--topbar-h); z-index: calc(var(--z-topbar) + 1); height: var(--topbar-h); padding: 0 var(--space-sm) 0 0; color: var(--nav-text); background: none; border: 0; }
+    #breadcrumb li:not(:last-child), #breadcrumb li::before, #breadcrumb .detail, #show-shortcuts { display: none; }
+    body:has(> #page-head) > :is(#content, #page-actions, #image-manager) { height: calc(100dvh - var(--topbar-h)); margin-top: var(--topbar-h); }
     body #content, main#content {
         flex-direction: column;
         height: calc(100dvh - var(--topbar-h));
@@ -1277,9 +1338,9 @@ div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ search-selec
 
 /* 14. PRINT ------------------------------------------------------------- */
 @media print {
-    #calcms_nav, #nav-resizer, #actions-resizer, #page-actions, .nav-toggle, body::before { display: none !important; }
+    #calcms_nav, #nav-resizer, #actions-resizer, #page-actions, #page-head, .nav-toggle, body::before { display: none !important; }
     html, body { height: auto; overflow: visible; }
-    body #content, main#content { height: auto; overflow: visible; margin: 0; }
+    body #content, main#content { height: auto !important; overflow: visible; margin: 0 !important; }
 }
 
 /* Kalender, Dialog "Freier Sendeplatz" (js/calendar-tools.js show_free_slot_dialog) */

@@ -74,7 +74,7 @@ change data.
 | `broadcast.cgi` | `edit` | `series_id`, `event_id` |
 | | `show_new_event`, `show_new_event_from_schedule` | `series_id`, `start`, `duration` |
 | | `get_json` | `series_id`, `event_id`, `get_rerun`, origin `source_project_id`, `source_studio_id`, `source_series_id` |
-| | `list` | `from_date`, `till_date`, optional `from_time`, `till_time`, `details` |
+| | `list` | `from_date`, `till_date`, optional `from_time`, `till_time`, `details`; includes drafts (`draft` = 1) |
 | | `download`, `download_audio` | `series_id`, `event_id` |
 | | **POST** `save` | `series_id`, `event_id`, event fields (`title`, `excerpt`, `content`, `topic`, `episode`, `image`, `series_image`, `user_title`, `user_excerpt`, `podcast_url`, `archive_url`, `content_format`, `live`, `published`, `playout`, `archived`, `rerun`, `draft`), `start`, `duration` |
 | | **POST** `create_event`, `create_event_from_schedule` | as `save`, plus `source_event_id` (copy) |
@@ -85,7 +85,7 @@ change data.
 | | **POST** `set_lock` | `event_id`, `comment_id`, `lock_status` (`blocked`, `show`) |
 | | **POST** `set_read` | `event_id`, `comment_id`, `read_status` (`received`, `unread`) |
 | `context.cgi` | – | the projects and studios of the user |
-| `create-events.cgi` | `show_events`, `get_events` | `series_id`, `duration` (days) |
+| `create-events.cgi` | `show_events`, `get_events` | `series_id`, `duration` (days); each date of the answer that overlaps other open dates of the studio (also of other series) has `conflicts` = list of `series_name`, `title`, `has_single_events`, `start`, `end` |
 | | **POST** `create_events` | `dates` (`series_id@YYYY-MM-DD HH:MM:SS`, comma separated) |
 | `event-history.cgi` | `show`, `diff` | `series_id`, `event_id`, `v1`, `v2` |
 | `extend-schedules.cgi` | `end_dates`, `preview` | `kind` (`series`, `timeslots`), `end` |

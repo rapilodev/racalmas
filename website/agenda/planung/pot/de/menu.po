@@ -10,7 +10,7 @@ msgstr "Schließen"
 msgid "calendar"
 msgstr "Kalender"
 
-msgid "series"
+msgid "nav_series"
 msgstr "Sendereihen"
 
 msgid "users"
@@ -52,7 +52,7 @@ msgstr "Hilfe"
 msgid "images"
 msgstr "Bilder"
 
-msgid "schedule"
+msgid "nav_worktime"
 msgstr "Dienstplan"
 
 msgid "preview"
@@ -96,3 +96,9 @@ msgstr "Zurück zu meinem Konto"
 
 msgid "nav_context"
 msgstr "Projekt und Studio wählen"
+
+msgid "nav_breadcrumb"
+msgstr "Du bist hier"
+
+msgid "nav_shortcuts"
+msgstr "Tastenkürzel"

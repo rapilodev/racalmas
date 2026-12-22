@@ -77,6 +77,7 @@ function copyFromEvent() {
     loadEvent(project_id, studio_id, series_id, event_id, function() {
         closeDialog();
         updateCheckBox( "#edit_event input[name='published']", 1);
+        setUnsaved('event');
     });
     return 1;
 }
@@ -167,6 +168,47 @@ function updateCheckBox(selector, value) {
     } else {
         $(selector).prop( "checked", false );
     }
+    syncEventStatus();
+}
+
+/* ------------------------------------------------------------ Status
+   Eine Auswahl (#event_status) für die Felder "draft" und "published". Die Felder gibt es nur mit dem jeweiligen Recht;
+   eine Auswahl, die ein Feld ohne Recht ändern müsste, ist gesperrt. */
+var EVENT_STATUS = { draft: { draft: 1, published: 0 }, unpublished: { draft: 0, published: 0 }, published: { draft: 0, published: 1 } };
+var isNewEvent = () => (getUrlParameter('action') ?? '').startsWith('show_new_event');
+var statusFlag = name => document.querySelector(`#event_flags input[name="${name}"]`);
+
+function eventStatus() {
+    const value = name => statusFlag(name)?.checked ?? document.getElementById('event_flags')?.dataset[name] === '1';
+    return value('draft') ? 'draft' : value('published') ? 'published' : 'unpublished';
+}
+
+// Felder -> Auswahl, Erklärung, Kopfzeile
+function syncEventStatus() {
+    const select = document.getElementById('event_status');
+    if (!select) return;
+    const now = eventStatus();
+    document.getElementById('event_status_field').hidden = !statusFlag('draft') && !statusFlag('published');
+    for (const option of select.options)
+        option.disabled = Object.entries(EVENT_STATUS[option.value]).some(([name, on]) => on !== EVENT_STATUS[now][name] && !statusFlag(name));
+    select.value = now;
+    document.getElementById('event_status_hint').textContent = document.getElementById('event_status_hint').dataset[now] ?? '';
+    setEventStatus(isNewEvent() ? '' : now);           // Kopfzeile (js/page-head.js); eine neue Sendung hat noch keinen Status
+    showTechnicalSummary();
+}
+
+function onEventStatus(e) {
+    const flags = EVENT_STATUS[e.target.value];
+    for (const name in flags) if (statusFlag(name)) updateCheckBox(`#event_flags input[name='${name}']`, flags[name]);
+}
+
+// zugeklappter Bereich "Technisches": was gesetzt ist, steht in der Überschrift
+function showTechnicalSummary() {
+    const box = document.getElementById('event_technical'), out = document.getElementById('technical_summary');
+    if (!box || !out) return;
+    const text = field => field.closest('div')?.querySelector('label')?.textContent.trim();
+    out.textContent = [...box.querySelectorAll('input[name]')]
+        .filter(f => f.type === 'checkbox' ? f.checked : f.value.trim()).map(text).filter(Boolean).join(' · ');
 }
 
 function checkExcerptField() {
@@ -223,8 +265,9 @@ function updateEventTabTitle() {
     const name = [value('title'), value('user_title')].filter(Boolean).join(': ') + (episode ? ` #${episode}` : '');
     const series = document.getElementById('series_name')?.textContent.trim();
     if (value('start')) main.dataset.tabDate = value('start');
-    const isNew = (getUrlParameter('action') ?? '').startsWith('show_new_event');
-    setTabTitle((isNew ? tr('tab_new_event') + ': ' : '') + [name.trim(), series].filter(Boolean).join(' · '));
+    const prefix = isNewEvent() ? tr('tab_new_event') + ': ' : '';
+    setTabTitle(prefix + [name.trim(), series].filter(Boolean).join(' · '));
+    setCrumb({ event: prefix + name.trim() });
 }
 
 async function copyEventToClipboard() {
@@ -354,6 +397,7 @@ async function saveEvent(selector, action) {
     params.append("action", action);
     modifyEvent(params, function(json) {
         if (json.status != "saved") return showError(json.error);
+        clearUnsaved();
         showInfo(loc.label_saved);
         loadEvent(
             getProjectId(),
@@ -374,6 +418,7 @@ async function deleteEvent(selector) {
         modifyEvent(params, function(json) {
             if (json.status == "deleted") {
                 showInfo(loc.label_event_deleted);
+                leavePage();
                 $('#content').remove();
                 getBack();
             } else showError(json.error);
@@ -437,15 +482,21 @@ window.calcms.init_edit_event = async function(el) {
     });
     if($('#calendar').length == 0) $('#back_to_calendar').hide();
     checkFields();
-    // unset published on setting draft
-    $("#edit_event input[name='draft']").change(function() {
-        if ($(this).val()==1) {
-            updateCheckBox("#edit_event input[name='published']", 0);
-        }
-    });
     loadHelpTexts();
     registerImageHandler();
-    const showTitle = () => { set_breadcrumb(getEventTitle()); updateEventTabTitle(); };
-    $('form').on('input change', showTitle);
+    document.getElementById('event_status')?.addEventListener('change', onEventStatus);
+    syncEventStatus();
+    const technical = document.getElementById('event_technical');
+    if (technical) {
+        const store = prefStore('calcms');
+        technical.open = store('event.technical') === '1';
+        technical.addEventListener('toggle', () => store('event.technical', technical.open ? '1' : '0'));
+    }
+    const showTitle = () => { set_breadcrumb(getEventTitle()); updateEventTabTitle(); showTechnicalSummary(); };
+    // ungespeicherte Änderungen: Hinweis in der Kopfzeile und Rückfrage beim Verlassen (page-leave-handler.js)
+    $('#edit_event').closest('form').on('input change', e => {
+        showTitle();
+        if (e.originalEvent) setUnsaved('event');
+    });
     showTitle();
 }

@@ -150,11 +150,4 @@ window.calcms.init_list_series = async function($el) {
 
     const search = document.getElementById('search');
     search.onInput = filterSeries;
-
-    // "/" springt in die Suche
-    document.addEventListener('keydown', e => {
-        if (e.key !== '/' || e.target.closest?.('input, textarea, select, search-input, [contenteditable]')) return;
-        e.preventDefault();
-        search.shadowRoot?.querySelector('input')?.focus();
-    });
 };

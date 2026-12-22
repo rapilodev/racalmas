@@ -227,3 +227,18 @@ msgstr "nächste freie Folge"
 
 msgid "tab_new_event"
 msgstr "Neu"
+
+msgid "label_unpublished"
+msgstr "nicht veröffentlicht"
+
+msgid "label_technical"
+msgstr "Technisches"
+
+msgid "hint_status_draft"
+msgstr "Steht blass im Kalender; der Sendeplatz bleibt frei. Darf außerhalb der Studiozeiten liegen."
+
+msgid "hint_status_unpublished"
+msgstr "Fest eingeplant, aber noch nicht im öffentlichen Programm."
+
+msgid "hint_status_published"
+msgstr "Im öffentlichen Programm zu sehen."
