@@ -99,7 +99,7 @@ sub setAttributesFromOtherEvent ($$$){
         for my $attr (
             'title',       'user_title',  'excerpt',      'user_excerpt', 'content',       'html_content',
             'topic',      'image',       'series_image', 'live',         'podcast_url',
-            'archive_url', 'image_label', 'series_image_label', 'content_format'
+            'image_label', 'series_image_label', 'content_format'
         )
         {
             $event->{$attr} = $event2->{$attr};

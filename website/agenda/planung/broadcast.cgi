@@ -134,7 +134,7 @@ sub show_event {
                 'image',              'image_label',
                 'series_image',       'series_image_label',
                 'live',               'podcast_url',
-                'archive_url',        'content_format'
+                'content_format'
            )
             {
                 $event->{$attr} = $event2->{$attr};

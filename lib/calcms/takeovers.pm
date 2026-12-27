@@ -31,10 +31,11 @@ use audio_recordings();
 our @SOURCE_PERMISSIONS = qw(read_series read_event);
 our @TARGET_PERMISSIONS = qw(read_series create_event update_event_of_others update_event_status_rerun upload_audio_recordings);
 
-# Inhalt, der von der Quelle uebernommen wird (episode nur innerhalb derselben Sendereihe, siehe copy_content)
+# Inhalt, der von der Quelle uebernommen wird (episode nur innerhalb derselben Sendereihe, siehe copy_content);
+# nie Angaben externer Prozesse (archive_url, Playout-Status)
 our @CONTENT = qw(
   title user_title excerpt user_excerpt content topic image image_label
-  series_image series_image_label podcast_url archive_url content_format
+  series_image series_image_label podcast_url content_format
 );
 
 # fehlende Rechte des Nutzers fuer eine Uebernahme von $source nach $target ({project_id, studio_id})

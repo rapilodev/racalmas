@@ -444,7 +444,8 @@ async function loadEvent(projectId,studioId,seriesId,eventId, callback, mode = t
     $("#edit_event input[name='content_format']").val(event.content_format || 'markdown');     // Format von topic und content
     if (event.image && document.querySelector("form > div#edit_event input.image")) updateImage(event.image);
     $("#edit_event input[name='podcast_url']").val(event.podcast_url ?? '');
-    $("#edit_event input[name='archive_url']").val(event.archive_url ?? '');
+    // Archiv und Playout setzen externe Prozesse: beim Kopieren nie übernehmen, nur beim Neuladen der eigenen Sendung
+    if (mode === false) $("#edit_event input[name='archive_url']").val(event.archive_url ?? '');
     if (!template && !asRerun) updateDuration("#edit_event #duration", event.duration);
     if (eventId != getUrlParameter('event_id')) $('#copy_event_line').hide();
     if (callback != null) callback();
