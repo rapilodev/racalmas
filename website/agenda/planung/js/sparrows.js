@@ -10,7 +10,7 @@
     flockSizeMax: 6,               // Maximalgröße eines Schwarms
     flockStaggerMs: 260,           // Zeitversatz zwischen Vögeln im selben Schwarm
     flockCohesionRadiusPx: 68,     // Gruppierungsradius um das Schwarm-Ziel
-    idleTimeoutMs: 6000,          // Stillstandszeit bis zum Start (60.000 ms = 60s)
+    idleTimeoutMs: 60000,          // Stillstandszeit bis zum Start (60.000 ms = 60s)
     initialDelayMs: 1200,          // Verzögerung nach Stillstand bis zum ersten Schwarm (ms)
     spawnIntervalMs: 4200,         // Abstand zwischen neuen Schwärmen (ms)
     stayDurationMinMs: 28000,      // Minimale Verweildauer auf Elementen (ms)
