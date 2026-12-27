@@ -1185,6 +1185,8 @@ var DIALOG_ICONS = [
     [/^button_assign/, 'assign'],
     [/^button_impersonate$/, 'person'],
     [/^button_apply$/, 'rerun'],
+    [/^button_paste_template$/, 'copy'],
+    [/^button_paste_rerun$/, 'rerun'],
     [/^button_(apply|sync)_takeovers?$/, 'rerun'],
     [/^button_import_series$/, 'rerun'],
 ];

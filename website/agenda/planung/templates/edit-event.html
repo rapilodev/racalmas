@@ -380,10 +380,26 @@ document.addEventListener("DOMContentLoaded",
         ><sprite-icon name="history"></sprite-icon><TMPL_VAR .loc.button_show_changes></a>
     </TMPL_IF></TMPL_UNLESS></TMPL_UNLESS>
 
-    <button class="text" onclick="copyEventToClipboard();return false;">
+    <button class="text" onclick="copyEventHeading();return false;">
         <sprite-icon name="copy"></sprite-icon>
-        <TMPL_VAR loc.button_copy_to_clipboard>
+        <TMPL_VAR loc.button_copy_heading>
     </button>
+    <button class="text" onclick="copyEventContent();return false;">
+        <sprite-icon name="copy"></sprite-icon>
+        <TMPL_VAR loc.button_copy_content>
+    </button>
+    <TMPL_UNLESS new_event><TMPL_UNLESS show_new_event>
+        <button class="text" onclick="copyEvent(currentEventHeading());return false;">
+            <sprite-icon name="copy"></sprite-icon>
+            <TMPL_VAR loc.button_copy_whole_event>
+        </button>
+    </TMPL_UNLESS></TMPL_UNLESS>
+    <TMPL_IF .allow.update_event>
+        <button type="button" class="text paste-event" onclick="pasteEvent()"
+            data-rerun="<TMPL_IF .allow.update_event_status_rerun>1</TMPL_IF>"
+            data-audio="<TMPL_IF .allow.upload_audio_recordings>1</TMPL_IF>"
+        ><sprite-icon name="assign"></sprite-icon><TMPL_VAR .loc.button_paste_event></button>
+    </TMPL_IF>
 
     <TMPL_IF .allow.edit_help_texts>
     <a class="button text" href="help-texts.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&table=calcms_events"

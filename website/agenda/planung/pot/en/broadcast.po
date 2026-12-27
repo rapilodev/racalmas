@@ -163,14 +163,20 @@ msgstr "excerpt is too long. for longer text please use the field «Current Topi
 msgid "label_excerpt_extension_too_long"
 msgstr "excerpt is too long. for longer text please use the field «Current Topics»"
 
-msgid "button_copy_to_clipboard"
-msgstr "copy to clipboard"
+msgid "button_copy_heading"
+msgstr "copy title line"
+
+msgid "button_copy_content"
+msgstr "copy content"
 
 
 
 
 msgid "label_copied"
 msgstr "Copied to clipboard"
+
+msgid "label_nothing_to_copy"
+msgstr "Nothing to copy"
 
 
 
@@ -254,3 +260,30 @@ msgstr "The count is assigned when saving."
 
 msgid "hint_status_archived"
 msgstr "Broadcast and archived, still visible in the public programme."
+
+msgid "button_copy_whole_event"
+msgstr "copy event"
+
+msgid "button_paste_event"
+msgstr "paste event"
+
+msgid "button_paste_template"
+msgstr "paste as template"
+
+msgid "button_paste_rerun"
+msgstr "paste as rerun"
+
+msgid "hint_paste_event"
+msgstr "Press Ctrl+V here"
+
+msgid "hint_paste_audio"
+msgstr "Existing audio is assigned when you save."
+
+msgid "error_no_event_in_clipboard"
+msgstr "No copied event in the clipboard"
+
+msgid "label_audio_copied"
+msgstr "Audio taken over"
+
+msgid "label_save_first"
+msgstr "Please save first"

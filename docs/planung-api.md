@@ -71,6 +71,7 @@ change data.
 | `audio-recordings.cgi` | `show` | `series_id`, `event_id` |
 | | **POST** `upload` | `series_id`, `event_id`, `upload` (file); `upload_audio_recordings` and editorial team of the series or `update_event_of_others` (`series::can_user_upload_audio`) |
 | | **POST** `delete` | `series_id`, `event_id`, `path` |
+| | **POST** `copy` | target `series_id`, `event_id`, origin `source_project_id`, `source_studio_id`, `source_series_id`, `source_event_id`; assigns the active recording of the origin (same file); same rights as `upload`, plus `read_event` at the origin |
 | `broadcast.cgi` | `edit` | `series_id`, `event_id` |
 | | `show_new_event`, `show_new_event_from_schedule` | `series_id`, `start`, `duration` |
 | | `get_json` | `series_id`, `event_id`, `get_rerun`, origin `source_project_id`, `source_studio_id`, `source_series_id` |

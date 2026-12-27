@@ -170,13 +170,19 @@ msgstr "Auszug ist zu lang. Für längeren Text bitte das Feld «aktuelle Themen
 msgid "label_excerpt_extension_too_long"
 msgstr "Auszug ist zu lang. Für längeren Text bitte das Feld «aktuelle Themen» verwenden."
 
-msgid "button_copy_to_clipboard"
-msgstr "in Zwischenablage kopieren"
+msgid "button_copy_heading"
+msgstr "Titelzeile kopieren"
+
+msgid "button_copy_content"
+msgstr "Inhalt kopieren"
 
 
 
 msgid "label_copied"
 msgstr "In die Zwischenablage kopiert"
+
+msgid "label_nothing_to_copy"
+msgstr "Nichts zu kopieren"
 
 
 
@@ -251,3 +257,30 @@ msgstr "Die Zählung steht nach dem Speichern fest."
 
 msgid "hint_status_archived"
 msgstr "Ausgestrahlt und archiviert, weiterhin im öffentlichen Programm zu sehen."
+
+msgid "button_copy_whole_event"
+msgstr "Sendung kopieren"
+
+msgid "button_paste_event"
+msgstr "Sendung einfügen"
+
+msgid "button_paste_template"
+msgstr "als Vorlage einfügen"
+
+msgid "button_paste_rerun"
+msgstr "als Wiederholung einfügen"
+
+msgid "hint_paste_event"
+msgstr "Hier Strg+V drücken"
+
+msgid "hint_paste_audio"
+msgstr "Ein vorhandenes Audio wird beim Speichern zugeordnet."
+
+msgid "error_no_event_in_clipboard"
+msgstr "Keine kopierte Sendung in der Zwischenablage"
+
+msgid "label_audio_copied"
+msgstr "Audio übernommen"
+
+msgid "label_save_first"
+msgstr "Bitte erst speichern"

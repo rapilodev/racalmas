@@ -70,12 +70,73 @@ function selectOtherEvent() {
     return loadRerunSelection({ select_project_studio: 1, select_series: 1 });
 }
 
+/* ------------------------------------------------------------ Dialog "Sendung einfügen"
+   Sendung aus der Zwischenablage (js/event-heading.js copyEvent) als Vorlage oder als Wiederholung übernehmen.
+   Das Audio wird erst nach dem Speichern bzw. Anlegen zugeordnet (copyPendingAudio). */
+var pendingAudio = null;      // Quellsendung, deren Audio noch zuzuordnen ist
+
+function pasteEvent() {
+    const button = document.querySelector('.sidebar.action button.paste-event');
+    let source = null;
+    const insert = mode => {
+        if (!source) return showError(tr('error_no_event_in_clipboard'));
+        const audio = button.dataset.audio ? source : null;
+        loadEvent(source.project_id, source.studio_id, source.series_id, source.event_id, () => {
+            closeDialog();
+            pendingAudio = audio;
+            if (mode === 'rerun') updateCheckBox("#edit_event input[name='published']", 1);
+            setUnsaved('event');
+        }, mode);
+    };
+    const buttons = { [loc.button_paste_template]: () => insert('template') };
+    if (button.dataset.rerun) buttons[loc.button_paste_rerun] = () => insert('rerun');
+    buttons[loc.button_cancel] = () => closeDialog();
+    const dlg = showDialog({
+        title: escapeHtml(loc.button_paste_event),
+        width: 'min(36rem, 94vw)',
+        content: `<div class="editor">
+            <input type="text" id="paste_target" autocomplete="off" placeholder="${escapeHtml(loc.hint_paste_event)}">
+            <p id="paste_preview"></p>
+            ${button.dataset.audio ? `<p>${escapeHtml(loc.hint_paste_audio)}</p>` : ''}
+        </div>`,
+        buttons,
+    });
+    dlg.find('#paste_target').on('paste', e => {
+        e.preventDefault();
+        const html = e.originalEvent.clipboardData.getData('text/html');
+        const ref = new DOMParser().parseFromString(html, 'text/html')
+            .querySelector('[data-calcms-event]')?.dataset.calcmsEvent ?? '';
+        const found = ref.match(/^(\d+),(\d+),(\d+),(\d+)$/);
+        const [, project_id, studio_id, series_id, event_id] = found ?? [];
+        source = found ? { project_id, studio_id, series_id, event_id } : null;
+        dlg.find('#paste_preview').text(found
+            ? e.originalEvent.clipboardData.getData('text/plain')
+            : tr('error_no_event_in_clipboard'));
+    }).trigger('focus');
+}
+
+async function copyPendingAudio(target) {
+    if (!pendingAudio) return;
+    const source = pendingAudio;
+    pendingAudio = null;
+    const json = await postJson('audio-recordings.cgi', {
+        action: 'copy',
+        ...target,
+        source_project_id: source.project_id,
+        source_studio_id: source.studio_id,
+        source_series_id: source.series_id,
+        source_event_id: source.event_id,
+    });
+    if (json?.status === 'copied') showInfo(tr('label_audio_copied'));
+}
+
 // gewählte Sendung in das Formular übernehmen (Felder werden ersetzt, gespeichert wird erst mit "Speichern")
 function copyFromEvent() {
     const { project_id, studio_id, series_id, event_id } = selectedEvent();
     if (!(event_id > 0)) return showError(loc.label_no_event_selected ?? 'no valid event selected');
     loadEvent(project_id, studio_id, series_id, event_id, function() {
         closeDialog();
+        pendingAudio = null;
         updateCheckBox( "#edit_event input[name='published']", 1);
         setUnsaved('event');
     });
@@ -301,12 +362,9 @@ function updateEventTabTitle() {
     setCrumb({ event: prefix + name.trim() });
 }
 
-async function copyEventToClipboard() {
-    const val = name => document.querySelector(`#edit_event textarea[name="${name}"]`)?.value || '';
-    const body = [val('excerpt'), val('user_excerpt'), val('topic'), '', val('content')]
-        .filter((v, i) => v || i === 3).join("\n").trim();
+function currentEventHeading() {
     const field = name => document.querySelector(`#edit_event [name="${name}"]`)?.value || '';
-    const heading = eventHeading({
+    return eventHeading({
         start: field('start'),
         series: document.getElementById('series_name')?.dataset.name,
         title: field('title'),
@@ -314,19 +372,17 @@ async function copyEventToClipboard() {
         episode: field('episode'),
         recurrence: document.getElementById('event_recurrence')?.dataset.count,
     });
-    const text = [heading, body].filter(Boolean).join("\n\n") + "\n";
-    // Text nicht mehr als HTML einfügen (Inhalte mit </textarea> konnten Markup/Skripte einschleusen)
-    try {
-        await navigator.clipboard.writeText(text);
-    } catch (e) {
-        const area = document.createElement('textarea');
-        area.value = text;
-        document.body.appendChild(area);
-        area.select();
-        document.execCommand('copy');
-        area.remove();
-    }
-    showInfo(tr('label_copied'));
+}
+
+function copyEventHeading() {
+    return copyEventText(currentEventHeading());
+}
+
+function copyEventContent() {
+    const val = name => document.querySelector(`#edit_event textarea[name="${name}"]`)?.value || '';
+    const body = [val('excerpt'), val('user_excerpt'), val('topic'), '', val('content')]
+        .filter((v, i) => v || i === 3).join("\n").trim();
+    return copyEventText(body && body + "\n");
 }
 
 function deleteFromSchedule(project_id, studio_id, series_id, start) {
@@ -341,11 +397,14 @@ function deleteFromSchedule(project_id, studio_id, series_id, start) {
     }).toString());
 }
 
-// Sendung in den Editor laden. asRerun (Standard, "von Sendung übernehmen"): als Wiederholung - der Server setzt
-// dann alle Status auf 0 und rerun auf 1. Beginn und Dauer bleiben (Sendeplatz), die Folge kommt nur aus derselben
+// Sendung in den Editor laden. mode 'template' (einfügen als Vorlage): nur Inhalte, Bild und live, die übrigen
+// Angaben der Sendung bleiben. asRerun (Standard true bzw. mode 'rerun', "von Sendung übernehmen"): als
+// Wiederholung - der Server setzt dann alle Status auf 0 und rerun auf 1. Beginn und Dauer bleiben (Sendeplatz), die Folge kommt nur aus derselben
 // Sendereihe mit. Nach dem Speichern die eigene Sendung mit asRerun=false neu laden,
 // sonst zeigt der Editor die Status falsch an und das nächste Speichern schriebe sie so in die Datenbank.
-async function loadEvent(projectId,studioId,seriesId,eventId, callback, asRerun = true) {
+async function loadEvent(projectId,studioId,seriesId,eventId, callback, mode = true) {
+    const template = mode === 'template';
+    const asRerun = !template && mode !== false;
     var url="broadcast.cgi?" + new URLSearchParams({
         action: "get_json",
         project_id : getProjectId(),
@@ -368,14 +427,16 @@ async function loadEvent(projectId,studioId,seriesId,eventId, callback, asRerun 
     // .val() statt .attr('value'): sonst bleibt ein bereits bearbeitetes Feld unverändert
     $("#edit_event input[name='title']").val(event.title ?? '');
     $("#edit_event input[name='user_title']").val(event.user_title ?? '');
-    if (!asRerun || String(seriesId) === String(getUrlParameter('series_id')))
-        $("#edit_event input[name='episode']").val(event.episode ?? '');
-    setRecurrence(asRerun ? '' : event.recurrence_count_alpha, asRerun);
     updateCheckBox( "#edit_event input[name='live']", event.live);
-    updateCheckBox( "#edit_event input[name='published']", event.published);
-    updateCheckBox( "#edit_event input[name='archived']", event.archived);
-    updateCheckBox( "#edit_event input[name='rerun']", event.rerun);
-    updateCheckBox( "#edit_event input[name='draft']", event.draft);
+    if (!template) {
+        if (!asRerun || String(seriesId) === String(getUrlParameter('series_id')))
+            $("#edit_event input[name='episode']").val(event.episode ?? '');
+        setRecurrence(asRerun ? '' : event.recurrence_count_alpha, asRerun);
+        updateCheckBox( "#edit_event input[name='published']", event.published);
+        updateCheckBox( "#edit_event input[name='archived']", event.archived);
+        updateCheckBox( "#edit_event input[name='rerun']", event.rerun);
+        updateCheckBox( "#edit_event input[name='draft']", event.draft);
+    }
     // "of" statt "in": "in" lieferte die Indizes 0..3, die Texte wurden nie übernommen
     for (let field of ['excerpt', 'user_excerpt', 'topic', 'content']) {
         $(`#edit_event textarea[name='${field}']`).val(event[field] ?? '').trigger('change');
@@ -384,7 +445,7 @@ async function loadEvent(projectId,studioId,seriesId,eventId, callback, asRerun 
     if (event.image && document.querySelector("form > div#edit_event input.image")) updateImage(event.image);
     $("#edit_event input[name='podcast_url']").val(event.podcast_url ?? '');
     $("#edit_event input[name='archive_url']").val(event.archive_url ?? '');
-    if (!asRerun) updateDuration("#edit_event #duration", event.duration);
+    if (!template && !asRerun) updateDuration("#edit_event #duration", event.duration);
     if (eventId != getUrlParameter('event_id')) $('#copy_event_line').hide();
     if (callback != null) callback();
     //showInfo("event loaded");
@@ -401,12 +462,14 @@ async function modifyEvent(params, callback) {
 function createEvent(selector, action) {
     let params = formToParams(document.querySelector(selector));
     params.append('action', action);
-    modifyEvent(params, function(doc) {
+    modifyEvent(params, async function(doc) {
         if (doc.status != 'created') {
             showError(doc.error ?? tr('label_error'));
             return 1;
         }
         showInfo(loc.label_event_created);
+        const { project_id, studio_id, series_id, event_id } = doc.entry;
+        await copyPendingAudio({ project_id, studio_id, series_id, event_id });
         leavePage();
         const target = returnTarget();
         if (target) return goTo(target);
@@ -436,10 +499,11 @@ async function saveEvent(selector, action) {
     // in init_edit_event umschaltet - bricht die Initialisierung ab, würde sonst der alte Wert gespeichert
     form.querySelectorAll('input[type="checkbox"][name]').forEach(cb => params.set(cb.name, cb.checked ? '1' : '0'));
     params.append("action", action);
-    modifyEvent(params, function(json) {
+    modifyEvent(params, async function(json) {
         if (json.status != "saved") return showError(json.error);
         clearUnsaved();
         showInfo(loc.label_saved);
+        await copyPendingAudio({ ...contextIds(), series_id: getUrlParameter('series_id'), event_id: getUrlParameter('event_id') });
         loadEvent(
             getProjectId(),
             getStudioId(),

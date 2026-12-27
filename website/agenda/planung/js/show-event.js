@@ -25,18 +25,16 @@ window.calcms.init_show_event = async function(el) {
         });
     }
 
-    // Rohtexte (Kurztext, Ergänzung, Thema, Beschreibung) in die Zwischenablage
-    document.querySelector('.sidebar.action button.copy-texts')?.addEventListener('click', async () => {
-        const texts = document.getElementById('event-texts');
+    // Titelzeile bzw. Rohtexte (Kurztext, Ergänzung, Thema, Beschreibung) in die Zwischenablage
+    const texts = document.getElementById('event-texts');
+    document.querySelector('.sidebar.action button.copy-heading')?.addEventListener('click', () =>
+        copyEventText(eventHeading(texts?.dataset ?? {})));
+    document.querySelector('.sidebar.action button.copy-event')?.addEventListener('click', () =>
+        copyEvent(eventHeading(texts?.dataset ?? {})));
+    document.querySelector('.sidebar.action button.copy-content')?.addEventListener('click', () => {
         const body = (texts?.innerHTML ?? '')
             .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
             .replace(/\n{3,}/g, '\n\n').trim();
-        const text = [eventHeading(texts?.dataset ?? {}), body].filter(Boolean).join('\n\n') + '\n';
-        try {
-            await navigator.clipboard.writeText(text);
-            showInfo(tr('label_copied'));
-        } catch (e) {
-            showError(String(e));
-        }
+        copyEventText(body && body + '\n');
     });
 };

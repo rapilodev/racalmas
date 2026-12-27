@@ -131,7 +131,9 @@
     ><sprite-icon name="download"></sprite-icon><TMPL_VAR .loc.button_download></a>
     </TMPL_IF></TMPL_IF>
     <button class="text show-comments" hidden><sprite-icon name="comment"></sprite-icon><TMPL_VAR .loc.label_comments></button>
-    <button class="text copy-texts"><sprite-icon name="copy"></sprite-icon><TMPL_VAR loc.button_copy_to_clipboard></button>
+    <button class="text copy-heading"><sprite-icon name="copy"></sprite-icon><TMPL_VAR loc.button_copy_heading></button>
+    <button class="text copy-content"><sprite-icon name="copy"></sprite-icon><TMPL_VAR loc.button_copy_content></button>
+    <button class="text copy-event"><sprite-icon name="copy"></sprite-icon><TMPL_VAR loc.button_copy_whole_event></button>
 
     <TMPL_IF download>
         <div class="panel"><TMPL_VAR download escape=none></div>

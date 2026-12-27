@@ -170,13 +170,19 @@ msgstr "El extracto es demasiado largo. Para un texto más largo, usa el campo �
 msgid "label_excerpt_extension_too_long"
 msgstr "El extracto es demasiado largo. Para un texto más largo, usa el campo «Temas actuales»."
 
-msgid "button_copy_to_clipboard"
-msgstr "Copiar al portapapeles"
+msgid "button_copy_heading"
+msgstr "Copiar línea de título"
+
+msgid "button_copy_content"
+msgstr "Copiar contenido"
 
 
 
 msgid "label_copied"
 msgstr "Copiado al portapapeles"
+
+msgid "label_nothing_to_copy"
+msgstr "No hay nada que copiar"
 
 
 
@@ -254,3 +260,30 @@ msgstr "La numeración se asigna al guardar."
 
 msgid "hint_status_archived"
 msgstr "Emitido y archivado, sigue visible en la programación pública."
+
+msgid "button_copy_whole_event"
+msgstr "Copiar emisión"
+
+msgid "button_paste_event"
+msgstr "Pegar emisión"
+
+msgid "button_paste_template"
+msgstr "Pegar como plantilla"
+
+msgid "button_paste_rerun"
+msgstr "Pegar como repetición"
+
+msgid "hint_paste_event"
+msgstr "Pulse Ctrl+V aquí"
+
+msgid "hint_paste_audio"
+msgstr "El audio existente se asigna al guardar."
+
+msgid "error_no_event_in_clipboard"
+msgstr "No hay ninguna emisión copiada en el portapapeles"
+
+msgid "label_audio_copied"
+msgstr "Audio incorporado"
+
+msgid "label_save_first"
+msgstr "Guarde primero"

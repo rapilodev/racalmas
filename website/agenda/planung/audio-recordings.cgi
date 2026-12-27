@@ -33,7 +33,7 @@ my $r = shift;
 print uac::init($r, \&check_params, \&main, {
     context => 'strict',
     upload => {limit => 700_000_000},
-    post => [ 'upload', 'delete' ]
+    post => [ 'upload', 'delete', 'copy' ]
 });
 
 sub main {
@@ -58,6 +58,8 @@ sub main {
         return upload_recording($config, $request, $session->{user}, $fh);
     } elsif ($params->{action} eq 'delete') {
         return delete_recording($config, $request);
+    } elsif ($params->{action} eq 'copy') {
+        return copy_recording($config, $request);
     }
     ActionError->throw(error => "invalid action");
 
@@ -125,6 +127,44 @@ sub upload_recording {
             if $params->{error} =~ /limit/;
     }
     return uac::json{status=>"uploaded"};
+}
+
+# "Sendung einfügen": aktive Aufnahme der Quellsendung der Zielsendung zuordnen (gleicher Pfad, ohne Playout-Status)
+sub copy_recording {
+    my ($config, $request) = @_;
+    my $params = $request->{params}->{checked};
+
+    uac::require_permission($request, 'upload_audio_recordings');
+    for my $attr (map { ($_, "source_$_") } 'project_id', 'studio_id', 'series_id', 'event_id') {
+        ParamError->throw(error => "missing $attr to copy productions")
+            unless defined $params->{$attr};
+    }
+    series_events::check_permission($request, {
+        permission => 'upload_audio_recordings',
+        check_for  => ['studio','user','events'],
+        uac::set($params,'project_id','studio_id','series_id','event_id'),
+    });
+    uac::deny(localization::for_request($config, $request, 'audio-recordings.po'), 'error_upload_not_allowed')
+        unless series::can_user_upload_audio($request, { uac::set($params, 'project_id', 'studio_id', 'series_id') });
+
+    my $source = { map { $_ => $params->{"source_$_"} } 'project_id', 'studio_id', 'series_id', 'event_id' };
+    uac::assert_permission($config, $request->{user}, $source->{project_id}, $source->{studio_id}, 'read_event');
+    AssignError->throw(error => 'event is not assigned to the given series')
+        unless series_events::is_event_assigned($config, $source);
+
+    my (undef, undef, $end) = get_event($config, $request);
+    uac::raise('AppError', 'error_upload_over') if time() > $end;
+
+    my $recording = takeovers::active_recording($config, $source->{event_id});
+    return uac::json({ status => 'none' }) unless $recording;
+    my $existing = audio_recordings::get($config, { event_id => $params->{event_id}, path => $recording->{path} });
+    return uac::json({ status => 'none' }) if @$existing;
+
+    local $config->{access}->{write} = 1;
+    takeovers::copy_audio($config, { uac::set($params, 'project_id', 'studio_id') },
+        $recording, $params->{event_id}, undef);
+    events::set_upload_status($config, { event_id => $params->{event_id}, upload_status => 'uploaded' });
+    return uac::json({ status => 'copied' });
 }
 
 sub delete_file {
@@ -466,9 +506,10 @@ sub check_params {
     $checked->{error} = '';
     $checked->{template} = template::check($config, $params->{template}, 'upload-audio-recordings');
 
-    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'series_id', 'event_id', 'id' ]);
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'series_id', 'event_id', 'id',
+        'source_project_id', 'source_studio_id', 'source_series_id', 'source_event_id' ]);
 
-    $checked->{action} = entry::element_of($params->{action}, ['upload', 'delete', 'show'])
+    $checked->{action} = entry::element_of($params->{action}, ['upload', 'delete', 'show', 'copy'])
         or ActionError->throw(error => "invalid or missing action");
 
     entry::set_strings($checked, $params, ['path']);
