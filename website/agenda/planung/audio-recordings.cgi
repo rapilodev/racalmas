@@ -326,7 +326,7 @@ sub upload_file {
 
     $filename = join('-', ($time, 'id' . $eventId, $userName, $filename));
     $filename =~ s/[^a-zA-Z0-9\.\-\_]//g;
-    $filename .= $extension;
+    $filename .= "." . $extension;
 
     my $tempFile = "$targetDir/$filename";
     print STDERR "tempFile=$tempFile\n";
