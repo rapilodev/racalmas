@@ -12,44 +12,84 @@
 
 
 <div id="container" class="scrollable">
+    <TMPL_IF .can_upload>
+    <TMPL_IF .upload_over>
+        <div class="panel upload-hint"><TMPL_VAR .loc.hint_upload_over></div>
+    <TMPL_ELSE><TMPL_IF .upload_early>
+        <div class="panel upload-hint"><TMPL_VAR .loc.hint_upload_early></div>
+    <TMPL_ELSE>
+    <!-- Felder vor der Datei: so kennt der Server den Kontext, bevor die Datei ankommt -->
+    <form name="audio_recordings_upload" id="audio_recordings_upload" class="panel" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="project_id" value="<TMPL_VAR project_id>" />
+        <input type="hidden" name="studio_id"  value="<TMPL_VAR studio_id>" />
+        <input type="hidden" name="series_id"  value="<TMPL_VAR series_id>" />
+        <input type="hidden" name="event_id"   value="<TMPL_VAR event_id>" />
+        <input type="hidden" name="action"     value="upload" />
+        <input type="hidden" name="json"       value="1" />
+
+        <label id="drop_zone" for="file">
+            <sprite-icon name="upload"></sprite-icon>
+            <span><TMPL_VAR .loc.hint_drop_file></span>
+            <input type="file" id="file" name="upload" accept="<TMPL_VAR .audio_accept>" />
+        </label>
+
+        <div id="upload_selection" hidden>
+            <span id="upload_name"></span>
+            <button type="button" id="uploadButton" class="primary"><sprite-icon name="upload"></sprite-icon><TMPL_VAR .loc.button_upload></button>
+        </div>
+
+        <div id="progress" hidden>
+            <progress id="progress_bar" max="100" value="0"></progress>
+            <span id="progress_label"></span>
+            <button type="button" id="cancelUpload"><sprite-icon name="cancel"></sprite-icon><TMPL_VAR .loc.button_cancel_upload></button>
+        </div>
+    </form>
+    </TMPL_IF></TMPL_IF>
+    </TMPL_IF>
+
 <table id="audio_recordings" class="list">
     <thead><tr>
-        <th><TMPL_VAR loc.action></th>
-        <th><TMPL_VAR loc.name></th>
-        <th><TMPL_VAR loc.uploaded_by></th>
-        <th><TMPL_VAR loc.uploaded_at></th>
-        <th><TMPL_VAR loc.size_in_bytes></th>
-        <th><TMPL_VAR loc.event_duration></th>
-        <th><TMPL_VAR loc.audio_duration></th>
-        <th><TMPL_VAR loc.RMS_L></th>
-        <th><TMPL_VAR loc.RMS_R></th>
-        <th><TMPL_VAR loc.processed></th>
-        <th><TMPL_VAR loc.mastered></th>
-        <th><TMPL_VAR loc.modified_at></th>
+        <th><TMPL_VAR .loc.label_recording></th>
+        <th><TMPL_VAR .loc.label_uploaded></th>
+        <th><TMPL_VAR .loc.label_length></th>
+        <th><TMPL_VAR .loc.label_details></th>
         <TMPL_IF .allow.delete_audio_recordings><th></th></TMPL_IF>
     </tr></thead>
     <tbody>
     <TMPL_LOOP audio_recordings>
-        <tr class="<TMPL_IF active>active<TMPL_ELSE>inactive</TMPL_IF>" >
-            <td><button onclick="playAudio('<TMPL_VAR path escape=js>');return false">
-                <sprite-icon name="play"></sprite-icon>
-                <TMPL_VAR .loc.play>
-            </button></td>
-            <td><TMPL_VAR path></td>
-            <td><TMPL_VAR created_by></td>
-            <td data-sort="<TMPL_VAR created_at>"><span class="fmt-datetime"><TMPL_VAR created_at></span></td>
-            <td data-sort="<TMPL_VAR sort_size>"><TMPL_VAR size></td>
-            <td><TMPL_VAR eventDuration></td>
-            <td data-sort="<TMPL_VAR sort_duration>"><TMPL_VAR audioDuration escape="text"></td>
-            <td data-sort="<TMPL_VAR sort_rms_left>"><TMPL_VAR rmsLeft escape="text"></td>
-            <td data-sort="<TMPL_VAR sort_rms_right>"><TMPL_VAR rmsRight escape="text"></td>
-            <td><TMPL_IF is_processed><TMPL_VAR .loc.label_yes><TMPL_ELSE><TMPL_VAR .loc.label_no></TMPL_IF></td>
-            <td><TMPL_IF is_mastered><TMPL_VAR .loc.label_yes><TMPL_ELSE><TMPL_VAR .loc.label_no></TMPL_IF></td>
-            <td data-sort="<TMPL_VAR modified_at>"><span class="fmt-datetime"><TMPL_VAR modified_at></span></td>
+        <tr<TMPL_IF active> class="active"</TMPL_IF>>
+            <td>
+                <TMPL_IF active><span class="active-mark"><TMPL_VAR .loc.label_active></span></TMPL_IF>
+                <TMPL_IF file_exists>
+                    <audio controls preload="none" src="recordings/<TMPL_VAR path escape=url>"></audio>
+                <TMPL_ELSE>
+                    <span class="missing"><TMPL_VAR .loc.label_file_missing></span>
+                </TMPL_IF>
+            </td>
+            <td data-sort="<TMPL_VAR created_at>"><span class="fmt-datetime"><TMPL_VAR created_at></span><br><TMPL_VAR created_by></td>
+            <td data-sort="<TMPL_VAR sort_duration>">
+                <TMPL_IF length><TMPL_VAR length> / <TMPL_VAR show_length><TMPL_ELSE>&ndash; / <TMPL_VAR show_length></TMPL_IF>
+                <TMPL_IF too_short><br><span class="length-warning"><TMPL_VAR .loc.label_too_short></span></TMPL_IF>
+                <TMPL_IF too_long><br><span class="length-warning"><TMPL_VAR .loc.label_too_long></span></TMPL_IF>
+            </td>
+            <td>
+                <dl>
+                    <dt><TMPL_VAR .loc.name></dt><dd><TMPL_VAR path></dd>
+                    <dt><TMPL_VAR .loc.label_size></dt><dd class="file-size" data-bytes="<TMPL_VAR size>"></dd>
+                    <dt><TMPL_VAR .loc.RMS_L></dt><dd><TMPL_VAR rmsLeft escape="text"></dd>
+                    <dt><TMPL_VAR .loc.RMS_R></dt><dd><TMPL_VAR rmsRight escape="text"></dd>
+                    <dt><TMPL_VAR .loc.processed></dt><dd><TMPL_IF is_processed><TMPL_VAR .loc.label_yes><TMPL_ELSE><TMPL_VAR .loc.label_no></TMPL_IF></dd>
+                    <dt><TMPL_VAR .loc.mastered></dt><dd><TMPL_IF is_mastered><TMPL_VAR .loc.label_yes><TMPL_ELSE><TMPL_VAR .loc.label_no></TMPL_IF></dd>
+                    <dt><TMPL_VAR .loc.modified_at></dt><dd class="fmt-datetime"><TMPL_VAR modified_at></dd>
+                </dl>
+                <TMPL_IF file_exists>
+                    <a href="recordings/<TMPL_VAR path escape=url>" download><sprite-icon name="download"></sprite-icon><TMPL_VAR .loc.label_download></a>
+                </TMPL_IF>
+            </td>
             <TMPL_IF .allow.delete_audio_recordings>
             <td>
                 <!-- Loeschen mit Rueckfrage (confirmDelete, js/audio-recordings.js) -->
-                <button type="button" class="delete delete-recording"
+                <button type="button" class="delete delete-recording" data-active="<TMPL_IF active>1</TMPL_IF>" data-user="<TMPL_VAR created_by>"
                     data-project_id="<TMPL_VAR project_id>" data-studio_id="<TMPL_VAR studio_id>"
                     data-series_id="<TMPL_VAR .series_id>" data-event_id="<TMPL_VAR event_id>" data-path="<TMPL_VAR path>">
                     <sprite-icon name="delete"></sprite-icon><TMPL_VAR .loc.button_delete>
@@ -60,61 +100,6 @@
     </TMPL_LOOP>
     </tbody>
 </table>
-</div>
-
-<div class="sidebar action">
-    <div class="block">
-    <TMPL_VAR event.excerpt>
-    </div>
-
-    <TMPL_IF .can_upload>
-    <TMPL_IF .upload_over>
-        <div class="block"><TMPL_VAR .loc.hint_upload_over></div>
-    <TMPL_ELSE><TMPL_IF .upload_early>
-        <div class="block"><TMPL_VAR .loc.hint_upload_early></div>
-    <TMPL_ELSE>
-    <div id="progress">
-        <div><TMPL_VAR loc.upload_start></div>
-        <div><TMPL_VAR loc.upload_message></div>
-
-        <div id="progress_container">
-            <div id="progress_done"></div>
-            <div id="progress_todo"></div>
-        </div>
-        <div id="progressLabel"></div>
-    </div>
-
-    <form name="audio_recordings_upload" id="audio_recordings_upload" method="post" enctype="multipart/form-data">
-    <input type="hidden" name="project_id" value="<TMPL_VAR project_id>" />
-    <input type="hidden" name="studio_id"  value="<TMPL_VAR studio_id>" />
-    <input type="hidden" name="series_id"  value="<TMPL_VAR series_id>" />
-    <input type="hidden" name="event_id"   value="<TMPL_VAR event_id>" />
-    <input type="hidden" name="action"     value="upload" />
-    <input type="hidden" name="json"       value="1" />
-
-    <div id="upload">
-        <div><TMPL_VAR loc.file></div>
-
-        <div><input type="file" id="file" name="upload" size="20" accept="<TMPL_VAR .audio_accept>" /></div>
-        <div class="align-right" id="uploadSize"></div>
-
-        <div class="align-right">
-            <button id="uploadButton" name="action" value="upload" class="primary" tabindex="0">
-                <sprite-icon name="upload"></sprite-icon>
-                <TMPL_VAR loc.button_upload>
-            </button>
-        </div>
-
-        <div>
-            <TMPL_IF filename>
-                <TMPL_VAR filename escape=none>"
-            </TMPL_IF>
-        </div>
-    </div>
-
-    </form>
-    </TMPL_IF></TMPL_IF>
-    </TMPL_IF>
 </div>
 </TMPL_IF>
 

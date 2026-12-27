@@ -108,3 +108,51 @@ msgstr "Solo se puede subir a partir de una semana antes de la emisión."
 
 msgid "error_file_type"
 msgstr "Solo se pueden subir archivos de audio ({0})."
+
+msgid "hint_drop_file"
+msgstr "Arrastre aquí un archivo de audio o haga clic"
+
+msgid "button_cancel_upload"
+msgstr "Cancelar"
+
+msgid "label_processing"
+msgstr "Procesando el archivo …"
+
+msgid "label_upload_cancelled"
+msgstr "Subida cancelada"
+
+msgid "label_progress"
+msgstr "{0} de {1} MB"
+
+msgid "label_recording"
+msgstr "Grabación"
+
+msgid "label_uploaded"
+msgstr "Subido"
+
+msgid "label_length"
+msgstr "Duración / programa"
+
+msgid "label_details"
+msgstr "Detalles"
+
+msgid "label_active"
+msgstr "activa"
+
+msgid "label_file_missing"
+msgstr "El archivo ya no existe"
+
+msgid "label_too_short"
+msgstr "demasiado corto"
+
+msgid "label_too_long"
+msgstr "demasiado largo"
+
+msgid "label_size"
+msgstr "Tamaño"
+
+msgid "label_download"
+msgstr "Descargar"
+
+msgid "hint_delete_active"
+msgstr "Después estará activa la siguiente grabación más reciente."

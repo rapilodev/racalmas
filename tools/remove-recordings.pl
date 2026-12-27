@@ -19,15 +19,15 @@ my $query = qq{
     select start, path
     from calcms_events e, calcms_audio_recordings r
     where e.id = r.event_id
-    and e.start > date_add(now(), INTERVAL -14 DAY)
+    and e.start > date_add(now(), INTERVAL -30 DAY)
 };
 my $entries = db::get($dbh, $query);
 my %paths   = map {normalize($_->{path}) => $_->{start}} @$entries;
 
 my $dir = $config->{locations}->{local_audio_recordings_dir};
 for my $file (sort glob("$dir/*")) {
-    next if $file !~ /\.(mp3|wav|flac|aac|ogg|m4a|aiff|aif|opus|aac)$/i;
-    next if -M $file < 14;
+    next if $file !~ /\.(mp3|mp2|m4a|aac|ogg|oga|opus|flac|wav|aif|aiff)$/i;    # wie @AUDIO_EXTENSIONS in audio-recordings.cgi
+    next if -M $file < 30;
     my $filename = normalize($file);
     unless (exists $paths{$filename}) {
         print "$filename\n";

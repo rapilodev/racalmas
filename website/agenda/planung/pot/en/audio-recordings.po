@@ -107,3 +107,51 @@ msgstr "Uploading is possible one week before the event at the earliest."
 
 msgid "error_file_type"
 msgstr "Only audio files can be uploaded ({0})."
+
+msgid "hint_drop_file"
+msgstr "Drag an audio file here or click"
+
+msgid "button_cancel_upload"
+msgstr "Cancel"
+
+msgid "label_processing"
+msgstr "Processing file …"
+
+msgid "label_upload_cancelled"
+msgstr "Upload cancelled"
+
+msgid "label_progress"
+msgstr "{0} of {1} MB"
+
+msgid "label_recording"
+msgstr "Recording"
+
+msgid "label_uploaded"
+msgstr "Uploaded"
+
+msgid "label_length"
+msgstr "Length / event"
+
+msgid "label_details"
+msgstr "Details"
+
+msgid "label_active"
+msgstr "active"
+
+msgid "label_file_missing"
+msgstr "File no longer available"
+
+msgid "label_too_short"
+msgstr "too short"
+
+msgid "label_too_long"
+msgstr "too long"
+
+msgid "label_size"
+msgstr "Size"
+
+msgid "label_download"
+msgstr "Download"
+
+msgid "hint_delete_active"
+msgstr "The next newest recording becomes active."

@@ -108,3 +108,51 @@ msgstr "Hochladen ist frühestens eine Woche vor der Sendung möglich."
 
 msgid "error_file_type"
 msgstr "Nur Audiodateien können hochgeladen werden ({0})."
+
+msgid "hint_drop_file"
+msgstr "Audiodatei hierher ziehen oder klicken"
+
+msgid "button_cancel_upload"
+msgstr "Abbrechen"
+
+msgid "label_processing"
+msgstr "Datei wird verarbeitet …"
+
+msgid "label_upload_cancelled"
+msgstr "Hochladen abgebrochen"
+
+msgid "label_progress"
+msgstr "{0} von {1} MB"
+
+msgid "label_recording"
+msgstr "Aufnahme"
+
+msgid "label_uploaded"
+msgstr "Hochgeladen"
+
+msgid "label_length"
+msgstr "Länge / Sendung"
+
+msgid "label_details"
+msgstr "Details"
+
+msgid "label_active"
+msgstr "aktiv"
+
+msgid "label_file_missing"
+msgstr "Datei nicht mehr vorhanden"
+
+msgid "label_too_short"
+msgstr "zu kurz"
+
+msgid "label_too_long"
+msgstr "zu lang"
+
+msgid "label_size"
+msgstr "Größe"
+
+msgid "label_download"
+msgstr "Herunterladen"
+
+msgid "hint_delete_active"
+msgstr "Danach ist die nächstneuere Aufnahme aktiv."

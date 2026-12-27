@@ -1,51 +1,33 @@
 /* Audioaufnahmen hochladen/verwalten; Meldungen, Tabellen, Panels aus default.css */
-#content div.panel { padding: var(--space-md); }
-h2 { font-size: var(--fs-xl); line-height: 2rem; }
-.thin { font-weight: 100; }
-th { text-align: center; }
+#content div.panel, #audio_recordings_upload { padding: var(--space-md); }
+#audio_recordings_upload { display: flex; flex-direction: column; gap: var(--space-md); margin-bottom: var(--space-md); }
+#audio_recordings_upload [hidden] { display: none; }
 
-/* Text mittig neben den Knöpfen; die Grundregel (baseline, default.css) verschiebt ihn nach unten */
-#container td { vertical-align: middle; }
-#container td :is(button, span, div) { white-space: nowrap; }
+/* Ablage: ganze Flaeche oeffnet die Dateiauswahl; das Dateifeld bleibt fuer die Tastatur erreichbar */
+#drop_zone { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); padding: var(--space-md);
+    border: 2px dashed var(--c-border); cursor: pointer; text-align: center; }
+#drop_zone.drag, #drop_zone:focus-within { border-color: var(--c-accent); }
+#drop_zone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 
-/* aktive/inaktive Aufnahme: dünner Rahmen um die ganze Zeile (outline, weil Tabellenzeilen keinen Schatten zeigen) */
+#upload_selection, #progress { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-md); }
+#progress_bar { width: 100%; height: 1rem; accent-color: var(--c-accent); }
+
+#audio_recordings th { text-align: left; }
+#audio_recordings td { vertical-align: top; }
+#audio_recordings audio { display: block; width: 18rem; max-width: 100%; min-width: 15rem; }
+#audio_recordings th:nth-child(4) { width: 40%; }
+#audio_recordings:not(:has(tbody tr)) { display: none; }
+#audio_recordings dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 var(--space-md); margin: 0; }
+#audio_recordings dd { margin: 0; overflow-wrap: anywhere; }
+#audio_recordings dd [class^="badge-"] { display: inline-block; padding: 0 var(--space-sm); border-radius: var(--radius-sm); }    /* nur so breit wie der Wert */
+
+/* aktive Aufnahme: dünner Rahmen um die ganze Zeile (outline, weil Tabellenzeilen keinen Schatten zeigen) */
 tr.active { outline: 2px solid var(--c-ok); outline-offset: -2px; }
-tr.inactive { outline: 2px solid var(--c-danger); outline-offset: -2px; }
+.active-mark { display: inline-block; margin-bottom: var(--space-sm); font-weight: bold; color: var(--c-ok); }
+.missing, .length-warning { color: var(--c-danger); }
 
-#upload { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; }
-
-#progress {
-    display: none;
-    padding: var(--space-md);
-    font-size: var(--fs-md);
-    font-weight: bold;
-    text-align: center;
-    background: var(--c-surface);
+/* schmale Fenster: je Aufnahme ein Block statt fünf Spalten */
+@media (max-width: 45rem) {
+    #audio_recordings, #audio_recordings tbody, #audio_recordings tr, #audio_recordings td { display: block; width: auto; }
+    #audio_recordings thead { display: none; }
 }
-#progress.progress-visible { display: flex !important; flex-direction: column; gap: var(--space-md); }
-#progressBar { width: 100%; height: 1rem; border: 0; box-shadow: var(--shadow-light); transition: all 1s ease; }
-
-#content div.ok, #content div.warn, #content div.error { margin: var(--space-sm); width: calc(100vw - 3rem); }
-
-#progress_container { display: flex; width: 100%; padding: 0; box-shadow: var(--shadow-light); }
-#progress_container div {
-    padding: var(--space-md);
-    overflow: hidden;
-    color: var(--c-text);
-    text-align: center;
-    white-space: nowrap;
-    transition: width 1s linear;
-}
-#progress_container #progress_done {
-    color: var(--c-accent-text);
-    background: var(--c-accent);
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-}
-#progress_container #progress_todo {
-    color: var(--c-accent);
-    background: var(--c-surface-sunken);
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-}
-#uploadSize { padding-right: var(--space-sm); }

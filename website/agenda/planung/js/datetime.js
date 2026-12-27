@@ -221,11 +221,11 @@ function formatTime(date){
     return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
 }
 
-// Sekunden -> "3 hours" / "5 minutes" / "12 seconds" (aufgerundet)
+// Sekunden -> "3 Stunden" / "5 Minuten" / "12 Sekunden" in der Sprache der Oberfläche (aufgerundet)
 function formatDuration(seconds){
-    if (seconds > 3600) return Math.ceil(seconds / 3600) + " hours";
-    if (seconds > 60)   return Math.ceil(seconds / 60)   + " minutes";
-    return seconds + " seconds";
+    const [value, unit] = seconds > 3600 ? [Math.ceil(seconds / 3600), 'hour']
+        : seconds > 60 ? [Math.ceil(seconds / 60), 'minute'] : [seconds, 'second'];
+    return new Intl.NumberFormat(document.documentElement.lang || undefined, { style: 'unit', unit, unitDisplay: 'long' }).format(value);
 }
 
 // Lokalisierte Anzeige mit Wochentag: DTF.datetime(), DTF.date(), DTF.time()

@@ -308,28 +308,21 @@ sub show_audio_recording {
         studio_id  => $params->{studio_id},
         event_id   => $params->{event_id},
     });
+    my $dir = $config->{locations}->{local_audio_recordings_dir} // '';
     for my $recording (@$audioRecordings) {
-        # Werte zum Sortieren (data-sort): gleich lang, Lautheit (negativ) verschoben
-        $recording->{sort_size}      = sprintf('%015d', $recording->{size} || 0);
-        $recording->{sort_duration}  = sprintf('%010.1f', $recording->{audioDuration} || 0);
-        $recording->{sort_rms_left}  = $recording->{rmsLeft}  ? sprintf('%08.2f', 1000 + $recording->{rmsLeft})  : '';
-        $recording->{sort_rms_right} = $recording->{rmsRight} ? sprintf('%08.2f', 1000 + $recording->{rmsRight}) : '';
-        $recording->{is_processed}   = $recording->{processed} ? 1 : 0;
-        $recording->{is_mastered}    = $recording->{mastered}  ? 1 : 0;
+        $recording->{file_exists} = $dir ne '' && -e "$dir/$recording->{path}" ? 1 : 0;
 
-        $recording->{size} =~ s/(\d)(\d\d\d)$/$1\.$2/g;
-        $recording->{size} =~ s/(\d)(\d\d\d\.\d\d\d)$/$1\.$2/g;
+        # Laenge der Datei im Vergleich zur Sendung (0: noch nicht ermittelt)
+        my $audio = int($recording->{audioDuration} || 0);
+        my $show  = int($recording->{eventDuration} || 0);
+        $recording->{length}      = $audio ? time::array_to_time_hm($audio / 60, $audio % 60) : '';
+        $recording->{show_length} = $show  ? time::array_to_time_hm($show / 60, $show % 60)   : '';
+        $recording->{too_long}    = $audio && $show && 100 * $audio / $show > 101   ? 1 : 0;
+        $recording->{too_short}   = $audio && $show && 100 * $audio / $show < 99.97 ? 1 : 0;
+        $recording->{sort_duration} = sprintf('%010.1f', $recording->{audioDuration} || 0);
 
-        $recording->{processed} = $recording->{processed} ? 'yes' : 'no';
-        $recording->{mastered}  = $recording->{mastered}  ? 'yes' : 'no';
-
-        $recording->{audioDuration} = audio::formatDuration(
-            $recording->{audioDuration},
-            $recording->{eventDuration},
-            time::array_to_time_hm($recording->{audioDuration}/60, $recording->{audioDuration}%60)
-        );
-        $recording->{eventDuration} = time::array_to_time_hm($recording->{eventDuration}/60, $recording->{eventDuration}%60);
-
+        $recording->{is_processed} = $recording->{processed} ? 1 : 0;
+        $recording->{is_mastered}  = $recording->{mastered}  ? 1 : 0;
         $recording->{rmsLeft}  = audio::formatLoudness($recording->{rmsLeft}, 'L:');
         $recording->{rmsRight} = audio::formatLoudness($recording->{rmsRight}, 'R:');
     }

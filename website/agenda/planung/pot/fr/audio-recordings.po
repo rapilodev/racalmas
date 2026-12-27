@@ -108,3 +108,51 @@ msgstr "Le téléversement est possible au plus tôt une semaine avant l’émis
 
 msgid "error_file_type"
 msgstr "Seuls les fichiers audio peuvent être téléversés ({0})."
+
+msgid "hint_drop_file"
+msgstr "Glissez un fichier audio ici ou cliquez"
+
+msgid "button_cancel_upload"
+msgstr "Annuler"
+
+msgid "label_processing"
+msgstr "Traitement du fichier …"
+
+msgid "label_upload_cancelled"
+msgstr "Téléversement annulé"
+
+msgid "label_progress"
+msgstr "{0} sur {1} Mo"
+
+msgid "label_recording"
+msgstr "Enregistrement"
+
+msgid "label_uploaded"
+msgstr "Téléversé"
+
+msgid "label_length"
+msgstr "Durée / émission"
+
+msgid "label_details"
+msgstr "Détails"
+
+msgid "label_active"
+msgstr "actif"
+
+msgid "label_file_missing"
+msgstr "Le fichier n’existe plus"
+
+msgid "label_too_short"
+msgstr "trop court"
+
+msgid "label_too_long"
+msgstr "trop long"
+
+msgid "label_size"
+msgstr "Taille"
+
+msgid "label_download"
+msgstr "Télécharger"
+
+msgid "hint_delete_active"
+msgstr "L’enregistrement suivant le plus récent devient actif."
