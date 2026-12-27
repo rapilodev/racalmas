@@ -43,9 +43,8 @@ CREATE TABLE `calcms_audio_recordings` (
   KEY `project_index` (`project_id`),
   KEY `studio_index` (`studio_id`),
   KEY `event_index` (`event_id`),
-  KEY `created_at_index` (`created_at`),
-  KEY `active_index` (`active`)
-) ENGINE=MyISAM AUTO_INCREMENT=4570 DEFAULT CHARSET=utf8mb3;
+  KEY `created_at_index` (`created_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=4570 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -67,13 +66,13 @@ DROP TABLE IF EXISTS `calcms_categories`;
 CREATE TABLE `calcms_categories` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(256) DEFAULT NULL,
-  `event_id` varchar(256) CHARACTER SET latin1 COLLATE latin1_swedish_ci NOT NULL,
+  `event_id` varchar(256) NOT NULL,
   `project` varchar(64) DEFAULT NULL,
   KEY `id` (`id`),
   KEY `event_id` (`event_id`),
   KEY `name` (`name`),
   KEY `project` (`project`)
-) ENGINE=MyISAM AUTO_INCREMENT=12646 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=12646 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -96,7 +95,7 @@ CREATE TABLE `calcms_comments` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `event_start` datetime DEFAULT NULL,
   `event_id` int unsigned DEFAULT NULL,
-  `content` text,
+  `content` mediumtext,
   `ip` varchar(22) DEFAULT NULL,
   `author` varchar(40) DEFAULT NULL,
   `email` varchar(40) DEFAULT NULL,
@@ -115,7 +114,7 @@ CREATE TABLE `calcms_comments` (
   KEY `level` (`level`),
   KEY `created_at` (`created_at`),
   KEY `project` (`project`)
-) ENGINE=MyISAM AUTO_INCREMENT=7314 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=7314 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -142,7 +141,6 @@ CREATE TABLE `calcms_event_history` (
   `event_id` int unsigned NOT NULL,
   `start` datetime DEFAULT NULL,
   `end` datetime DEFAULT NULL,
-  `reference` varchar(300) DEFAULT NULL,
   `title` varchar(200) DEFAULT NULL,
   `excerpt` longtext,
   `content` longtext,
@@ -157,10 +155,14 @@ CREATE TABLE `calcms_event_history` (
   `comment_count` int unsigned NOT NULL DEFAULT '0',
   `tag_count` int unsigned NOT NULL DEFAULT '0',
   `image` varchar(200) DEFAULT NULL,
+  `image_label` varchar(200) DEFAULT NULL,
+  `series_image` varchar(200) DEFAULT NULL,
+  `series_image_label` varchar(200) DEFAULT NULL,
   `podcast_url` varchar(300) DEFAULT NULL,
   `media_url` varchar(300) DEFAULT NULL,
   `project` varchar(64) DEFAULT NULL,
   `recurrence` int NOT NULL DEFAULT '0',
+  `recurrence_count` int unsigned NOT NULL DEFAULT '0',
   `location` varchar(100) DEFAULT NULL,
   `user_title` varchar(200) DEFAULT NULL,
   `user_excerpt` longtext,
@@ -170,7 +172,6 @@ CREATE TABLE `calcms_event_history` (
   `archived` tinyint unsigned DEFAULT NULL,
   `episode` int unsigned DEFAULT NULL,
   `rerun` int unsigned DEFAULT NULL,
-  `disable_event_sync` tinyint unsigned DEFAULT NULL,
   `live` tinyint unsigned DEFAULT NULL,
   `archive_url` varchar(300) DEFAULT NULL,
   `deleted` tinyint unsigned DEFAULT '0',
@@ -179,26 +180,9 @@ CREATE TABLE `calcms_event_history` (
   `modified_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `modified_by` varchar(20) DEFAULT NULL,
   PRIMARY KEY (`id`),
-  KEY `project_id` (`project_id`),
-  KEY `start` (`start`),
-  KEY `end` (`end`),
-  KEY `start_date` (`start_date`),
-  KEY `status` (`status`),
-  KEY `modified_at` (`modified_at`),
-  KEY `end_date` (`end_date`),
-  KEY `reference` (`reference`),
-  KEY `series_name` (`series_name`),
-  KEY `program` (`program`),
-  KEY `podcast_url` (`podcast_url`),
-  KEY `media_url` (`media_url`),
-  KEY `project` (`project`),
-  KEY `recurrence` (`recurrence`),
-  KEY `location` (`location`),
-  KEY `published` (`published`),
-  KEY `preproduced` (`playout`),
-  KEY `archived` (`archived`),
-  KEY `draft` (`draft`)
-) ENGINE=MyISAM AUTO_INCREMENT=121927 DEFAULT CHARSET=utf8mb3;
+  KEY `event_modified` (`event_id`,`modified_at`),
+  KEY `project_studio_modified` (`project_id`,`studio_id`,`modified_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=121927 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -257,9 +241,7 @@ CREATE TABLE `calcms_events` (
   `image_label` varchar(200) DEFAULT NULL,
   `series_image` varchar(200) DEFAULT NULL,
   `series_image_label` varchar(200) DEFAULT NULL,
-  `reference` varchar(300) DEFAULT NULL,
-  `disable_event_sync` tinyint unsigned DEFAULT NULL,
-  `content_format` varchar(45) DEFAULT NULL,
+  `content_format` varchar(45) DEFAULT 'markdown',
   `listen_key` varchar(100) DEFAULT NULL,
   `upload_status` varchar(45) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -267,24 +249,10 @@ CREATE TABLE `calcms_events` (
   `modified_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `end` (`end`),
-  KEY `start` (`start`),
   KEY `start_date` (`start_date`),
-  KEY `status` (`status`),
-  KEY `modified_at` (`modified_at`),
-  KEY `end_date` (`end_date`),
-  KEY `reference` (`reference`),
-  KEY `series_name` (`series_name`),
-  KEY `program` (`program`),
-  KEY `podcast_url` (`podcast_url`),
-  KEY `media_url` (`media_url`),
-  KEY `project` (`project`),
-  KEY `recurrence` (`recurrence`),
-  KEY `location` (`location`),
-  KEY `published` (`published`),
-  KEY `preproduced` (`playout`),
-  KEY `archived` (`archived`),
-  KEY `draft` (`draft`)
-) ENGINE=MyISAM AUTO_INCREMENT=56905 DEFAULT CHARSET=utf8mb3;
+  KEY `series_project_location` (`series_name`,`project`,`location`),
+  KEY `location` (`location`)
+) ENGINE=InnoDB AUTO_INCREMENT=56905 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -309,7 +277,7 @@ CREATE TABLE `calcms_images` (
   `studio_id` int unsigned DEFAULT NULL,
   `filename` varchar(64) NOT NULL,
   `name` varchar(300) DEFAULT NULL,
-  `description` text,
+  `description` mediumtext,
   `licence` varchar(300) DEFAULT NULL,
   `public` tinyint unsigned DEFAULT '0',
   `created_by` varchar(64) DEFAULT NULL,
@@ -317,12 +285,11 @@ CREATE TABLE `calcms_images` (
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   `modified_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `project_id` (`project_id`),
-  KEY `studio_id` (`studio_id`),
   KEY `created_at` (`created_at`),
   KEY `filename` (`filename`),
-  KEY `created_by` (`created_by`)
-) ENGINE=MyISAM AUTO_INCREMENT=3150 DEFAULT CHARSET=utf8mb3;
+  KEY `created_by` (`created_by`),
+  KEY `studio_created` (`project_id`,`studio_id`,`created_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=3150 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -352,7 +319,7 @@ CREATE TABLE `calcms_metas` (
   KEY `project` (`project`),
   KEY `name` (`name`),
   KEY `event_id` (`event_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -378,7 +345,7 @@ CREATE TABLE `calcms_password_requests` (
   `token` varchar(200) NOT NULL,
   `max_attempts` int unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
-) ENGINE=MyISAM AUTO_INCREMENT=168 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=168 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -424,14 +391,13 @@ CREATE TABLE `calcms_playout` (
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `modified_at` datetime DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`project_id`,`studio_id`,`start`),
-  KEY `project_id` (`project_id`),
   KEY `studio_id` (`studio_id`),
   KEY `start` (`start`),
   KEY `end` (`end`),
   KEY `start_date` (`start_date`),
   KEY `end_date` (`end_date`),
   KEY `modified_at` (`modified_at`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -455,10 +421,9 @@ CREATE TABLE `calcms_project_series` (
   `studio_id` int unsigned NOT NULL,
   `series_id` int unsigned NOT NULL,
   PRIMARY KEY (`project_id`,`studio_id`,`series_id`),
-  KEY `project_id` (`project_id`),
   KEY `studio_id` (`studio_id`),
   KEY `series_id` (`series_id`)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -483,9 +448,8 @@ CREATE TABLE `calcms_project_studios` (
   `project_id` int unsigned NOT NULL,
   `studio_id` int unsigned NOT NULL,
   PRIMARY KEY (`project_id`,`studio_id`),
-  KEY `project_id` (`project_id`),
   KEY `studio_id` (`studio_id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -516,7 +480,7 @@ CREATE TABLE `calcms_projects` (
   `email` varchar(100) DEFAULT NULL,
   PRIMARY KEY (`project_id`),
   KEY `name` (`name`)
-) ENGINE=MyISAM AUTO_INCREMENT=101 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=101 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -538,31 +502,14 @@ DROP TABLE IF EXISTS `calcms_roles`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `calcms_roles` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
-  `project_id` tinyint unsigned NOT NULL,
+  `project_id` int unsigned NOT NULL,
   `studio_id` int unsigned NOT NULL,
   `role` varchar(40) NOT NULL,
-  `level` tinyint unsigned NOT NULL DEFAULT '0',
-  `admin` INT(1) UNSIGNED NOT NULL DEFAULT 0,
+  `level` tinyint unsigned NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `modified_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  `read_role` tinyint unsigned DEFAULT NULL,
-  `update_role` tinyint unsigned DEFAULT NULL,
-  `read_user_role` tinyint unsigned DEFAULT NULL,
-  `create_user` tinyint unsigned DEFAULT NULL,
-  `read_user` tinyint unsigned DEFAULT NULL,
-  `update_user` tinyint unsigned DEFAULT NULL,
-  `delete_user` tinyint unsigned DEFAULT NULL,
-  `update_user_role` tinyint unsigned DEFAULT NULL,
-  `disable_user` tinyint unsigned DEFAULT NULL,
-  `create_project` tinyint unsigned NOT NULL,
   `read_project` tinyint unsigned NOT NULL,
-  `update_project` tinyint unsigned NOT NULL,
-  `delete_project` tinyint unsigned NOT NULL,
-  `assign_project_studio` tinyint unsigned NOT NULL,
-  `create_studio` tinyint unsigned NOT NULL,
   `read_studio` tinyint unsigned NOT NULL,
-  `update_studio` tinyint unsigned DEFAULT NULL,
-  `delete_studio` tinyint unsigned NOT NULL,
   `read_studio_timeslot_schedule` tinyint unsigned NOT NULL,
   `update_studio_timeslot_schedule` tinyint unsigned NOT NULL,
   `create_series` tinyint unsigned DEFAULT NULL,
@@ -585,6 +532,7 @@ CREATE TABLE `calcms_roles` (
   `update_event_of_series` tinyint unsigned DEFAULT NULL,
   `update_event_of_others` tinyint unsigned DEFAULT NULL,
   `update_event_time` tinyint unsigned DEFAULT NULL,
+  `update_event_after_day` tinyint unsigned NOT NULL,
   `update_event_after_week` tinyint unsigned NOT NULL,
   `update_event_field_title` tinyint unsigned NOT NULL,
   `update_event_field_title_extension` tinyint unsigned NOT NULL,
@@ -598,7 +546,6 @@ CREATE TABLE `calcms_roles` (
   `update_event_field_image` tinyint unsigned NOT NULL,
   `update_event_field_podcast_url` tinyint unsigned NOT NULL,
   `update_event_field_archive_url` tinyint unsigned NOT NULL,
-  `update_event_status_disable_event_sync` tinyint unsigned NOT NULL,
   `update_event_status_published` tinyint unsigned NOT NULL,
   `update_event_status_rerun` tinyint unsigned NOT NULL,
   `update_event_status_draft` tinyint unsigned NOT NULL,
@@ -621,13 +568,14 @@ CREATE TABLE `calcms_roles` (
   `delete_audio_recordings` tinyint unsigned NOT NULL,
   `read_playout` tinyint unsigned NOT NULL,
   `create_download` tinyint unsigned NOT NULL,
-  `edit_help_texts` INT(1) UNSIGNED NOT NULL,
+  `read_members` tinyint unsigned NOT NULL DEFAULT 0,
+  `notify_events` tinyint unsigned NOT NULL DEFAULT 0,
+  `manage_members` tinyint unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `role_2` (`role`),
-  KEY `project_id` (`project_id`),
+  UNIQUE KEY `project_studio_role` (`project_id`,`studio_id`,`role`),
   KEY `studio_id` (`studio_id`),
   KEY `role` (`role`)
-) ENGINE=MyISAM AUTO_INCREMENT=97 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=97 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -636,11 +584,10 @@ CREATE TABLE `calcms_roles` (
 
 LOCK TABLES `calcms_roles` WRITE;
 /*!40000 ALTER TABLE `calcms_roles` DISABLE KEYS */;
-INSERT INTO `calcms_roles` (`id`, `project_id`, `studio_id`, `role`, `level`, `admin`, `created_at`, `modified_at`, `read_role`, `update_role`, `read_user_role`, `create_user`, `read_user`, `update_user`, `delete_user`, `update_user_role`, `disable_user`, `create_project`, `read_project`, `update_project`, `delete_project`, `assign_project_studio`, `create_studio`, `read_studio`, `update_studio`, `delete_studio`, `read_studio_timeslot_schedule`, `update_studio_timeslot_schedule`, `create_series`, `read_series`, `update_series`, `delete_series`, `update_series_template`, `assign_series_member`, `remove_series_member`, `scan_series_events`, `assign_series_events`, `read_schedule`, `update_schedule`, `delete_schedule`, `create_event`, `create_event_from_schedule`, `create_event_of_series`, `read_event`, `delete_event`, `update_event_of_series`, `update_event_of_others`, `update_event_time`, `update_event_after_week`, `update_event_field_title`, `update_event_field_title_extension`, `update_event_field_excerpt`, `update_event_field_content`, `update_event_field_content_format`, `update_event_field_description`, `update_event_field_topic`, `update_event_field_episode`, `update_event_field_excerpt_extension`, `update_event_field_image`, `update_event_field_podcast_url`, `update_event_field_archive_url`, `update_event_status_disable_event_sync`, `update_event_status_published`, `update_event_status_rerun`, `update_event_status_draft`, `update_event_status_live`, `update_event_status_playout`, `update_event_status_archived`, `create_image`, `update_image_own`, `read_image`, `delete_image_own`, `update_image_others`, `delete_image_others`, `read_changes`, `undo_changes`, `read_user_stats`, `read_comment`, `update_comment_status_lock`, `update_comment_status_read`, `upload_audio_recordings`, `delete_audio_recordings`, `read_playout`, `create_download`) VALUES (7,1,1,'Admin',7,1,NULL,'2023-02-19 21:32:32',1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1);
-INSERT INTO `calcms_roles` (`id`, `project_id`, `studio_id`, `role`, `level`, `admin`, `created_at`, `modified_at`, `read_role`, `update_role`, `read_user_role`, `create_user`, `read_user`, `update_user`, `delete_user`, `update_user_role`, `disable_user`, `create_project`, `read_project`, `update_project`, `delete_project`, `assign_project_studio`, `create_studio`, `read_studio`, `update_studio`, `delete_studio`, `read_studio_timeslot_schedule`, `update_studio_timeslot_schedule`, `create_series`, `read_series`, `update_series`, `delete_series`, `update_series_template`, `assign_series_member`, `remove_series_member`, `scan_series_events`, `assign_series_events`, `read_schedule`, `update_schedule`, `delete_schedule`, `create_event`, `create_event_from_schedule`, `create_event_of_series`, `read_event`, `delete_event`, `update_event_of_series`, `update_event_of_others`, `update_event_time`, `update_event_after_week`, `update_event_field_title`, `update_event_field_title_extension`, `update_event_field_excerpt`, `update_event_field_content`, `update_event_field_content_format`, `update_event_field_description`, `update_event_field_topic`, `update_event_field_episode`, `update_event_field_excerpt_extension`, `update_event_field_image`, `update_event_field_podcast_url`, `update_event_field_archive_url`, `update_event_status_disable_event_sync`, `update_event_status_published`, `update_event_status_rerun`, `update_event_status_draft`, `update_event_status_live`, `update_event_status_playout`, `update_event_status_archived`, `create_image`, `update_image_own`, `read_image`, `delete_image_own`, `update_image_others`, `delete_image_others`, `read_changes`, `undo_changes`, `read_user_stats`, `read_comment`, `update_comment_status_lock`, `update_comment_status_read`, `upload_audio_recordings`, `delete_audio_recordings`, `read_playout`, `create_download`) VALUES (3,1,1,'Studio Manager',6,0,NULL,'2023-02-19 21:32:32',1,1,1,1,1,1,1,1,1,0,1,0,0,0,0,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,1,0,1,1,0,0,1,1,1,1);
-INSERT INTO `calcms_roles` (`id`, `project_id`, `studio_id`, `role`, `level`, `admin`, `created_at`, `modified_at`, `read_role`, `update_role`, `read_user_role`, `create_user`, `read_user`, `update_user`, `delete_user`, `update_user_role`, `disable_user`, `create_project`, `read_project`, `update_project`, `delete_project`, `assign_project_studio`, `create_studio`, `read_studio`, `update_studio`, `delete_studio`, `read_studio_timeslot_schedule`, `update_studio_timeslot_schedule`, `create_series`, `read_series`, `update_series`, `delete_series`, `update_series_template`, `assign_series_member`, `remove_series_member`, `scan_series_events`, `assign_series_events`, `read_schedule`, `update_schedule`, `delete_schedule`, `create_event`, `create_event_from_schedule`, `create_event_of_series`, `read_event`, `delete_event`, `update_event_of_series`, `update_event_of_others`, `update_event_time`, `update_event_after_week`, `update_event_field_title`, `update_event_field_title_extension`, `update_event_field_excerpt`, `update_event_field_content`, `update_event_field_content_format`, `update_event_field_description`, `update_event_field_topic`, `update_event_field_episode`, `update_event_field_excerpt_extension`, `update_event_field_image`, `update_event_field_podcast_url`, `update_event_field_archive_url`, `update_event_status_disable_event_sync`, `update_event_status_published`, `update_event_status_rerun`, `update_event_status_draft`, `update_event_status_live`, `update_event_status_playout`, `update_event_status_archived`, `create_image`, `update_image_own`, `read_image`, `delete_image_own`, `update_image_others`, `delete_image_others`, `read_changes`, `undo_changes`, `read_user_stats`, `read_comment`, `update_comment_status_lock`, `update_comment_status_read`, `upload_audio_recordings`, `delete_audio_recordings`, `read_playout`, `create_download`) VALUES (1,1,1,'Program Planing',4,0,NULL,'2023-02-19 21:32:32',1,0,1,1,1,1,0,1,0,0,0,0,0,0,0,1,0,0,1,0,1,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,0,1,1);
-INSERT INTO `calcms_roles` (`id`, `project_id`, `studio_id`, `role`, `level`, `admin`, `created_at`, `modified_at`, `read_role`, `update_role`, `read_user_role`, `create_user`, `read_user`, `update_user`, `delete_user`, `update_user_role`, `disable_user`, `create_project`, `read_project`, `update_project`, `delete_project`, `assign_project_studio`, `create_studio`, `read_studio`, `update_studio`, `delete_studio`, `read_studio_timeslot_schedule`, `update_studio_timeslot_schedule`, `create_series`, `read_series`, `update_series`, `delete_series`, `update_series_template`, `assign_series_member`, `remove_series_member`, `scan_series_events`, `assign_series_events`, `read_schedule`, `update_schedule`, `delete_schedule`, `create_event`, `create_event_from_schedule`, `create_event_of_series`, `read_event`, `delete_event`, `update_event_of_series`, `update_event_of_others`, `update_event_time`, `update_event_after_week`, `update_event_field_title`, `update_event_field_title_extension`, `update_event_field_excerpt`, `update_event_field_content`, `update_event_field_content_format`, `update_event_field_description`, `update_event_field_topic`, `update_event_field_episode`, `update_event_field_excerpt_extension`, `update_event_field_image`, `update_event_field_podcast_url`, `update_event_field_archive_url`, `update_event_status_disable_event_sync`, `update_event_status_published`, `update_event_status_rerun`, `update_event_status_draft`, `update_event_status_live`, `update_event_status_playout`, `update_event_status_archived`, `create_image`, `update_image_own`, `read_image`, `delete_image_own`, `update_image_others`, `delete_image_others`, `read_changes`, `undo_changes`, `read_user_stats`, `read_comment`, `update_comment_status_lock`, `update_comment_status_read`, `upload_audio_recordings`, `delete_audio_recordings`, `read_playout`, `create_download`) VALUES (2,1,1,'Editorial',2,0,NULL,'2023-02-19 21:32:32',0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,0,1,0,1,0,0,1,0,1,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,1,1);
-INSERT INTO `calcms_roles` (`id`, `project_id`, `studio_id`, `role`, `level`, `admin`, `created_at`, `modified_at`, `read_role`, `update_role`, `read_user_role`, `create_user`, `read_user`, `update_user`, `delete_user`, `update_user_role`, `disable_user`, `create_project`, `read_project`, `update_project`, `delete_project`, `assign_project_studio`, `create_studio`, `read_studio`, `update_studio`, `delete_studio`, `read_studio_timeslot_schedule`, `update_studio_timeslot_schedule`, `create_series`, `read_series`, `update_series`, `delete_series`, `update_series_template`, `assign_series_member`, `remove_series_member`, `scan_series_events`, `assign_series_events`, `read_schedule`, `update_schedule`, `delete_schedule`, `create_event`, `create_event_from_schedule`, `create_event_of_series`, `read_event`, `delete_event`, `update_event_of_series`, `update_event_of_others`, `update_event_time`, `update_event_after_week`, `update_event_field_title`, `update_event_field_title_extension`, `update_event_field_excerpt`, `update_event_field_content`, `update_event_field_content_format`, `update_event_field_description`, `update_event_field_topic`, `update_event_field_episode`, `update_event_field_excerpt_extension`, `update_event_field_image`, `update_event_field_podcast_url`, `update_event_field_archive_url`, `update_event_status_disable_event_sync`, `update_event_status_published`, `update_event_status_rerun`, `update_event_status_draft`, `update_event_status_live`, `update_event_status_playout`, `update_event_status_archived`, `create_image`, `update_image_own`, `read_image`, `delete_image_own`, `update_image_others`, `delete_image_others`, `read_changes`, `undo_changes`, `read_user_stats`, `read_comment`, `update_comment_status_lock`, `update_comment_status_read`, `upload_audio_recordings`, `delete_audio_recordings`, `read_playout`, `create_download`) VALUES (25,1,1,'Guest',1,0,NULL,'2023-02-19 21:32:32',0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0);
+INSERT INTO `calcms_roles` (`id`, `project_id`, `studio_id`, `role`, `level`, `created_at`, `modified_at`, `read_project`, `read_studio`, `read_studio_timeslot_schedule`, `update_studio_timeslot_schedule`, `create_series`, `read_series`, `update_series`, `delete_series`, `update_series_template`, `assign_series_member`, `remove_series_member`, `scan_series_events`, `assign_series_events`, `read_schedule`, `update_schedule`, `delete_schedule`, `create_event`, `create_event_from_schedule`, `create_event_of_series`, `read_event`, `delete_event`, `update_event_of_series`, `update_event_of_others`, `update_event_time`, `update_event_after_week`, `update_event_field_title`, `update_event_field_title_extension`, `update_event_field_excerpt`, `update_event_field_content`, `update_event_field_content_format`, `update_event_field_description`, `update_event_field_topic`, `update_event_field_episode`, `update_event_field_excerpt_extension`, `update_event_field_image`, `update_event_field_podcast_url`, `update_event_field_archive_url`, `update_event_status_published`, `update_event_status_rerun`, `update_event_status_draft`, `update_event_status_live`, `update_event_status_playout`, `update_event_status_archived`, `create_image`, `update_image_own`, `read_image`, `delete_image_own`, `update_image_others`, `delete_image_others`, `read_changes`, `undo_changes`, `read_user_stats`, `read_comment`, `update_comment_status_lock`, `update_comment_status_read`, `upload_audio_recordings`, `delete_audio_recordings`, `read_playout`, `create_download`, `read_members`, `manage_members`) VALUES (3,1,1,'Studio Manager',6,NULL,'2023-02-19 21:32:32',1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,1,0,1,1,0,0,1,1,1,1,1,1);
+INSERT INTO `calcms_roles` (`id`, `project_id`, `studio_id`, `role`, `level`, `created_at`, `modified_at`, `read_project`, `read_studio`, `read_studio_timeslot_schedule`, `update_studio_timeslot_schedule`, `create_series`, `read_series`, `update_series`, `delete_series`, `update_series_template`, `assign_series_member`, `remove_series_member`, `scan_series_events`, `assign_series_events`, `read_schedule`, `update_schedule`, `delete_schedule`, `create_event`, `create_event_from_schedule`, `create_event_of_series`, `read_event`, `delete_event`, `update_event_of_series`, `update_event_of_others`, `update_event_time`, `update_event_after_week`, `update_event_field_title`, `update_event_field_title_extension`, `update_event_field_excerpt`, `update_event_field_content`, `update_event_field_content_format`, `update_event_field_description`, `update_event_field_topic`, `update_event_field_episode`, `update_event_field_excerpt_extension`, `update_event_field_image`, `update_event_field_podcast_url`, `update_event_field_archive_url`, `update_event_status_published`, `update_event_status_rerun`, `update_event_status_draft`, `update_event_status_live`, `update_event_status_playout`, `update_event_status_archived`, `create_image`, `update_image_own`, `read_image`, `delete_image_own`, `update_image_others`, `delete_image_others`, `read_changes`, `undo_changes`, `read_user_stats`, `read_comment`, `update_comment_status_lock`, `update_comment_status_read`, `upload_audio_recordings`, `delete_audio_recordings`, `read_playout`, `create_download`, `read_members`, `manage_members`) VALUES (1,1,1,'Program Planing',4,NULL,'2023-02-19 21:32:32',0,1,1,0,1,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,0,1,1,1,1);
+INSERT INTO `calcms_roles` (`id`, `project_id`, `studio_id`, `role`, `level`, `created_at`, `modified_at`, `read_project`, `read_studio`, `read_studio_timeslot_schedule`, `update_studio_timeslot_schedule`, `create_series`, `read_series`, `update_series`, `delete_series`, `update_series_template`, `assign_series_member`, `remove_series_member`, `scan_series_events`, `assign_series_events`, `read_schedule`, `update_schedule`, `delete_schedule`, `create_event`, `create_event_from_schedule`, `create_event_of_series`, `read_event`, `delete_event`, `update_event_of_series`, `update_event_of_others`, `update_event_time`, `update_event_after_week`, `update_event_field_title`, `update_event_field_title_extension`, `update_event_field_excerpt`, `update_event_field_content`, `update_event_field_content_format`, `update_event_field_description`, `update_event_field_topic`, `update_event_field_episode`, `update_event_field_excerpt_extension`, `update_event_field_image`, `update_event_field_podcast_url`, `update_event_field_archive_url`, `update_event_status_published`, `update_event_status_rerun`, `update_event_status_draft`, `update_event_status_live`, `update_event_status_playout`, `update_event_status_archived`, `create_image`, `update_image_own`, `read_image`, `delete_image_own`, `update_image_others`, `delete_image_others`, `read_changes`, `undo_changes`, `read_user_stats`, `read_comment`, `update_comment_status_lock`, `update_comment_status_read`, `upload_audio_recordings`, `delete_audio_recordings`, `read_playout`, `create_download`, `read_members`, `manage_members`) VALUES (2,1,1,'Editorial',2,NULL,'2023-02-19 21:32:32',0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,0,1,0,1,0,0,1,0,1,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,1,1,1,0);
+INSERT INTO `calcms_roles` (`id`, `project_id`, `studio_id`, `role`, `level`, `created_at`, `modified_at`, `read_project`, `read_studio`, `read_studio_timeslot_schedule`, `update_studio_timeslot_schedule`, `create_series`, `read_series`, `update_series`, `delete_series`, `update_series_template`, `assign_series_member`, `remove_series_member`, `scan_series_events`, `assign_series_events`, `read_schedule`, `update_schedule`, `delete_schedule`, `create_event`, `create_event_from_schedule`, `create_event_of_series`, `read_event`, `delete_event`, `update_event_of_series`, `update_event_of_others`, `update_event_time`, `update_event_after_week`, `update_event_field_title`, `update_event_field_title_extension`, `update_event_field_excerpt`, `update_event_field_content`, `update_event_field_content_format`, `update_event_field_description`, `update_event_field_topic`, `update_event_field_episode`, `update_event_field_excerpt_extension`, `update_event_field_image`, `update_event_field_podcast_url`, `update_event_field_archive_url`, `update_event_status_published`, `update_event_status_rerun`, `update_event_status_draft`, `update_event_status_live`, `update_event_status_playout`, `update_event_status_archived`, `create_image`, `update_image_own`, `read_image`, `delete_image_own`, `update_image_others`, `delete_image_others`, `read_changes`, `undo_changes`, `read_user_stats`, `read_comment`, `update_comment_status_lock`, `update_comment_status_read`, `upload_audio_recordings`, `delete_audio_recordings`, `read_playout`, `create_download`, `read_members`, `manage_members`) VALUES (25,1,1,'Guest',1,NULL,'2023-02-19 21:32:32',0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0);
 /*!40000 ALTER TABLE `calcms_roles` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -677,10 +624,13 @@ CREATE TABLE `calcms_series` (
   `count_episodes` tinyint unsigned DEFAULT '1',
   `has_single_events` tinyint unsigned DEFAULT '0',
   `predecessor_id` int DEFAULT NULL,
-  `content_format` varchar(45) DEFAULT NULL,
+  `source_project_id` int unsigned DEFAULT NULL,
+  `source_studio_id` int unsigned DEFAULT NULL,
+  `source_series_id` int unsigned DEFAULT NULL,
+  `content_format` varchar(45) DEFAULT 'markdown',
   PRIMARY KEY (`id`),
   KEY `location` (`location`)
-) ENGINE=MyISAM AUTO_INCREMENT=1224 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=1224 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -690,7 +640,7 @@ CREATE TABLE `calcms_series` (
 LOCK TABLES `calcms_series` WRITE;
 /*!40000 ALTER TABLE `calcms_series` DISABLE KEYS */;
 INSERT INTO `calcms_series` (`id`, `series_name`, `title`, `excerpt`, `content`, `html_content`, `topic`, `program`, `image`, `project`, `location`, `modified_at`, `modified_by`, `category`, `created_at`, `assign_event_series_name`, `assign_event_title`, `default_duration`, `comment`, `live`, `archive_url`, `podcast_url`, `count_episodes`, `has_single_events`, `predecessor_id`, `content_format`) VALUES (1,'Night Train','Is Coming','','','\n','','','p5skauKk_DoI_lsrsBfxiw.jpg',NULL,NULL,'2023-02-19 21:33:05','ccAdmin',NULL,NULL,'Berliner Runde','Hauptstadtteam',60,'',0,'','',0,0,0,'markdown');
-INSERT INTO `calcms_series` (`id`, `series_name`, `title`, `excerpt`, `content`, `html_content`, `topic`, `program`, `image`, `project`, `location`, `modified_at`, `modified_by`, `category`, `created_at`, `assign_event_series_name`, `assign_event_title`, `default_duration`, `comment`, `live`, `archive_url`, `podcast_url`, `count_episodes`, `has_single_events`, `predecessor_id`, `content_format`) VALUES (1223,'_single_',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2023-02-19 21:17:18','ccAdmin',NULL,'2023-02-19 21:17:18',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,1,NULL,NULL);
+INSERT INTO `calcms_series` (`id`, `series_name`, `title`, `excerpt`, `content`, `html_content`, `topic`, `program`, `image`, `project`, `location`, `modified_at`, `modified_by`, `category`, `created_at`, `assign_event_series_name`, `assign_event_title`, `default_duration`, `comment`, `live`, `archive_url`, `podcast_url`, `count_episodes`, `has_single_events`, `predecessor_id`, `content_format`) VALUES (1223,'_single_',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2023-02-19 21:17:18','ccAdmin',NULL,'2023-02-19 21:17:18',NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,1,NULL,'markdown');
 /*!40000 ALTER TABLE `calcms_series` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -706,21 +656,17 @@ CREATE TABLE `calcms_series_dates` (
   `project_id` int unsigned NOT NULL,
   `studio_id` int unsigned NOT NULL,
   `series_id` int unsigned NOT NULL,
-  `start` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
-  `end` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `start` datetime NOT NULL,
+  `end` datetime NOT NULL,
   `start_date` date NOT NULL,
   `end_date` date NOT NULL,
   `exclude` tinyint(1) NOT NULL DEFAULT '0',
   `series_schedule_id` int unsigned NOT NULL,
   PRIMARY KEY (`id`),
-  KEY `project_id` (`project_id`),
-  KEY `studio_id` (`studio_id`),
-  KEY `series_id` (`series_id`),
-  KEY `start` (`start`) USING BTREE,
-  KEY `end` (`end`) USING BTREE,
-  KEY `start_date` (`start_date`),
-  KEY `end_date` (`end_date`)
-) ENGINE=MyISAM AUTO_INCREMENT=614255 DEFAULT CHARSET=utf8mb3;
+  KEY `studio_start` (`project_id`,`studio_id`,`start`),
+  KEY `studio_end_date` (`project_id`,`studio_id`,`end_date`),
+  KEY `series_start` (`series_id`,`start`)
+) ENGINE=InnoDB AUTO_INCREMENT=614255 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -797,14 +743,10 @@ CREATE TABLE `calcms_series_events` (
   `studio_id` int unsigned NOT NULL,
   `series_id` int unsigned NOT NULL,
   `event_id` int unsigned NOT NULL,
-  `manual` int unsigned NOT NULL,
-  KEY `project_id` (`project_id`),
-  KEY `studio_id` (`studio_id`),
-  KEY `series_id` (`series_id`),
   KEY `event_id` (`event_id`),
-  KEY `manual` (`manual`),
-  KEY `pse` (`project_id`,`studio_id`,`event_id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+  KEY `pse` (`project_id`,`studio_id`,`event_id`),
+  KEY `series` (`series_id`,`project_id`,`studio_id`,`event_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -839,13 +781,18 @@ CREATE TABLE `calcms_series_schedule` (
   `month` int unsigned NOT NULL DEFAULT '0',
   `start_offset` int DEFAULT '0',
   `nextDay` int DEFAULT '0',
+  `source_project_id` int unsigned DEFAULT NULL,
+  `source_studio_id` int unsigned DEFAULT NULL,
+  `source_series_id` int unsigned DEFAULT NULL,
+  `source_max_days` int unsigned NOT NULL DEFAULT '14',
   PRIMARY KEY (`id`),
   KEY `project_id` (`project_id`),
   KEY `studio_id` (`studio_id`),
   KEY `series_id` (`series_id`),
   KEY `start` (`start`) USING BTREE,
-  KEY `end` (`end`) USING BTREE
-) ENGINE=MyISAM AUTO_INCREMENT=9730 DEFAULT CHARSET=utf8mb3;
+  KEY `end` (`end`) USING BTREE,
+  KEY `source_series_id` (`source_series_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=9730 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -874,14 +821,8 @@ CREATE TABLE `calcms_studio_timeslot_dates` (
   `start_date` date NOT NULL,
   `end_date` date NOT NULL,
   PRIMARY KEY (`project_id`,`studio_id`,`start`,`end`) USING BTREE,
-  KEY `project_id` (`project_id`),
-  KEY `studio_id` (`studio_id`),
-  KEY `schedule_id` (`schedule_id`),
-  KEY `start_date` (`start_date`),
-  KEY `end_date` (`end_date`),
-  KEY `start` (`start`),
-  KEY `end` (`end`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+  KEY `schedule_id` (`schedule_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1273,14 +1214,18 @@ CREATE TABLE `calcms_studio_timeslot_schedule` (
   `studio_id` int unsigned NOT NULL,
   `start` datetime NOT NULL,
   `end` datetime NOT NULL,
-  `frequency` int unsigned NOT NULL,
+  `frequency` int unsigned DEFAULT NULL,
   `end_date` date NOT NULL,
+  `period_type` varchar(45) NOT NULL,
+  `weekday` int unsigned DEFAULT NULL,
+  `week_of_month` int unsigned DEFAULT NULL,
+  `month` int unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `project_id` (`project_id`),
   KEY `studio_id` (`studio_id`),
   KEY `start` (`start`),
   KEY `end` (`end`)
-) ENGINE=MyISAM AUTO_INCREMENT=153 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=153 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1289,7 +1234,7 @@ CREATE TABLE `calcms_studio_timeslot_schedule` (
 
 LOCK TABLES `calcms_studio_timeslot_schedule` WRITE;
 /*!40000 ALTER TABLE `calcms_studio_timeslot_schedule` DISABLE KEYS */;
-INSERT INTO `calcms_studio_timeslot_schedule` (`id`, `project_id`, `studio_id`, `start`, `end`, `frequency`, `end_date`) VALUES (152,1,1,'2023-02-01 12:00:00','2023-02-02 12:00:00',1,'2024-02-02');
+INSERT INTO `calcms_studio_timeslot_schedule` (`id`, `project_id`, `studio_id`, `start`, `end`, `frequency`, `end_date`, `period_type`) VALUES (152,1,1,'2023-02-01 12:00:00','2023-02-02 12:00:00',1,'2024-02-02','days');
 /*!40000 ALTER TABLE `calcms_studio_timeslot_schedule` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1303,7 +1248,7 @@ DROP TABLE IF EXISTS `calcms_studios`;
 CREATE TABLE `calcms_studios` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(32) NOT NULL,
-  `description` text NOT NULL,
+  `description` mediumtext NOT NULL,
   `location` varchar(100) NOT NULL,
   `stream` varchar(100) NOT NULL,
   `image` varchar(200) NOT NULL,
@@ -1312,8 +1257,8 @@ CREATE TABLE `calcms_studios` (
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE KEY `name_2` (`name`),
   KEY `location` (`location`),
-  KEY `name` (`name`)
-) ENGINE=MyISAM AUTO_INCREMENT=45 DEFAULT CHARSET=utf8mb3;
+  CONSTRAINT `studio_location_not_empty` CHECK (TRIM(`location`) <> '')
+) ENGINE=InnoDB AUTO_INCREMENT=45 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1339,7 +1284,7 @@ CREATE TABLE `calcms_tags` (
   `event_id` bigint unsigned NOT NULL,
   KEY `id` (`id`),
   KEY `event_id` (`event_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1366,7 +1311,7 @@ CREATE TABLE `calcms_user_day_start` (
   `day_start` int unsigned DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `select` (`project_id`,`studio_id`,`user`)
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1377,33 +1322,6 @@ LOCK TABLES `calcms_user_day_start` WRITE;
 /*!40000 ALTER TABLE `calcms_user_day_start` DISABLE KEYS */;
 INSERT INTO `calcms_user_day_start` (`id`, `project_id`, `studio_id`, `user`, `day_start`) VALUES (1,1,1,'ccAdmin',0);
 /*!40000 ALTER TABLE `calcms_user_day_start` ENABLE KEYS */;
-UNLOCK TABLES;
-
---
--- Table structure for table `calcms_user_default_studios`
---
-
-DROP TABLE IF EXISTS `calcms_user_default_studios`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `calcms_user_default_studios` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `project_id` int NOT NULL,
-  `studio_id` int NOT NULL,
-  `user` varchar(50) NOT NULL,
-  PRIMARY KEY (`id`),
-  KEY `user` (`user`)
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb3;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `calcms_user_default_studios`
---
-
-LOCK TABLES `calcms_user_default_studios` WRITE;
-/*!40000 ALTER TABLE `calcms_user_default_studios` DISABLE KEYS */;
-INSERT INTO `calcms_user_default_studios` (`id`, `project_id`, `studio_id`, `user`) VALUES (4,1,1,'ccAdmin');
-/*!40000 ALTER TABLE `calcms_user_default_studios` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -1432,7 +1350,7 @@ CREATE TABLE `calcms_user_events` (
   KEY `start` (`start`),
   KEY `end` (`end`),
   KEY `location` (`location`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1464,7 +1382,7 @@ CREATE TABLE `calcms_user_roles` (
   KEY `studio_id` (`studio_id`),
   KEY `user_id` (`user_id`),
   KEY `role_id` (`role_id`)
-) ENGINE=MyISAM AUTO_INCREMENT=745 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=745 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1473,7 +1391,6 @@ CREATE TABLE `calcms_user_roles` (
 
 LOCK TABLES `calcms_user_roles` WRITE;
 /*!40000 ALTER TABLE `calcms_user_roles` DISABLE KEYS */;
-INSERT INTO `calcms_user_roles` (`id`, `project_id`, `studio_id`, `user_id`, `role_id`, `created_at`, `modified_at`) VALUES (47,1,1,4,7,NULL,'2013-04-14 13:06:38');
 INSERT INTO `calcms_user_roles` (`id`, `project_id`, `studio_id`, `user_id`, `role_id`, `created_at`, `modified_at`) VALUES (48,1,1,4,3,NULL,'2013-04-14 13:06:38');
 INSERT INTO `calcms_user_roles` (`id`, `project_id`, `studio_id`, `user_id`, `role_id`, `created_at`, `modified_at`) VALUES (66,1,1,4,1,NULL,'2013-04-14 13:06:38');
 /*!40000 ALTER TABLE `calcms_user_roles` ENABLE KEYS */;
@@ -1499,9 +1416,8 @@ CREATE TABLE `calcms_user_selected_events` (
   `selected_series` int unsigned DEFAULT NULL,
   `selected_event` int unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `unique` (`user`,`project_id`,`studio_id`,`series_id`,`filter_project_studio`,`filter_series`),
-  KEY `user` (`user`,`project_id`,`studio_id`,`series_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=136 DEFAULT CHARSET=utf8mb3;
+  UNIQUE KEY `unique` (`user`,`project_id`,`studio_id`,`series_id`,`filter_project_studio`,`filter_series`)
+) ENGINE=InnoDB AUTO_INCREMENT=136 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1532,8 +1448,8 @@ CREATE TABLE `calcms_user_series` (
   KEY `project_id` (`project_id`),
   KEY `studio_id` (`studio_id`),
   KEY `series_id` (`series_id`),
-  KEY `user_id` (`user_id`),
-) ENGINE=MyISAM AUTO_INCREMENT=1019 DEFAULT CHARSET=utf8mb3;
+  KEY `user_id` (`user_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=1019 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1542,7 +1458,7 @@ CREATE TABLE `calcms_user_series` (
 
 LOCK TABLES `calcms_user_series` WRITE;
 /*!40000 ALTER TABLE `calcms_user_series` DISABLE KEYS */;
-INSERT INTO `calcms_user_series` (`id`, `project_id`, `studio_id`, `series_id`, `user_id`, `active`, `modified_by`, `modified_at`) VALUES (800,1,1,1,4,'','ccAdmin','2023-02-19 20:15:03');
+INSERT INTO `calcms_user_series` (`id`,`project_id`,`studio_id`,`series_id`,`user_id`,`modified_by`,`modified_at`) VALUES (800,1,1,1,4,'ccAdmin','2023-02-19 20:15:03');
 /*!40000 ALTER TABLE `calcms_user_series` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1557,17 +1473,16 @@ CREATE TABLE `calcms_user_sessions` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `session_id` varchar(64) NOT NULL,
   `user` varchar(30) NOT NULL,
+  `as_user` varchar(30) DEFAULT NULL,
   `start` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `end` timestamp NULL DEFAULT NULL,
-  `expires_at` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `expires_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `timeout` int unsigned NOT NULL,
   `pid` int unsigned NOT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `id_UNIQUE` (`id`),
   UNIQUE KEY `session_id_UNIQUE` (`session_id`),
-  KEY `user` (`user`),
-  KEY `session_id` (`session_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4896 DEFAULT CHARSET=utf8mb3;
+  KEY `user` (`user`)
+) ENGINE=InnoDB AUTO_INCREMENT=4896 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1589,16 +1504,12 @@ DROP TABLE IF EXISTS `calcms_user_settings`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `calcms_user_settings` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
-  `project_id` int unsigned DEFAULT NULL,
-  `studio_id` int unsigned DEFAULT NULL,
-  `user` varchar(20) CHARACTER SET latin1 COLLATE latin1_swedish_ci NOT NULL,
-  `colors` longtext NOT NULL,
+  `user` varchar(100) NOT NULL,
   `language` varchar(3) DEFAULT 'de',
-  `period` varchar(16) DEFAULT 'month',
-  `calendar_fontsize` smallint unsigned DEFAULT '12',
+  `prefs` mediumtext DEFAULT NULL,
   PRIMARY KEY (`id`,`user`) USING BTREE,
   KEY `user` (`user`)
-) ENGINE=MyISAM AUTO_INCREMENT=49 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=49 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1607,7 +1518,7 @@ CREATE TABLE `calcms_user_settings` (
 
 LOCK TABLES `calcms_user_settings` WRITE;
 /*!40000 ALTER TABLE `calcms_user_settings` DISABLE KEYS */;
-INSERT INTO `calcms_user_settings` (`id`, `project_id`, `studio_id`, `user`, `colors`, `language`, `period`, `calendar_fontsize`) VALUES (5,1,1,'ccAdmin','#content .event=#c5e1a5\n#content .draft=#eeeeee\n#content .schedule=#dde4e6\n#content .event.published=#a5d6a7\n#content .event.no_series=#fff59d\n#content .event.marked=#81d4fa\n#content.conflicts .event.error=#ffab91\n#content.conflicts .schedule.error=#ffcc80\n#content .work=#b39ddb\n#content .play=#90caf9','en','14',12);
+INSERT INTO `calcms_user_settings` (`id`, `user`, `language`) VALUES (5,'ccAdmin','en');
 /*!40000 ALTER TABLE `calcms_user_settings` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1634,7 +1545,7 @@ CREATE TABLE `calcms_user_stats` (
   `upload_file` int unsigned DEFAULT '0',
   `download_file` int unsigned DEFAULT '0',
   PRIMARY KEY (`project_id`,`studio_id`,`series_id`,`user`) USING BTREE
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1670,7 +1581,7 @@ CREATE TABLE `calcms_users` (
   UNIQUE KEY `name` (`name`),
   UNIQUE KEY `email` (`email`) USING BTREE,
   KEY `disabled` (`disabled`)
-) ENGINE=MyISAM AUTO_INCREMENT=260 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=260 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1694,8 +1605,8 @@ CREATE TABLE `calcms_work_dates` (
   `schedule_id` int unsigned NOT NULL AUTO_INCREMENT,
   `project_id` int unsigned NOT NULL,
   `studio_id` int unsigned NOT NULL,
-  `start` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
-  `end` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00',
+  `start` datetime NOT NULL,
+  `end` datetime NOT NULL,
   `start_date` date NOT NULL,
   `end_date` date NOT NULL,
   `exclude` tinyint(1) NOT NULL DEFAULT '0',
@@ -1709,7 +1620,7 @@ CREATE TABLE `calcms_work_dates` (
   KEY `schedule_id` (`schedule_id`),
   KEY `start_date` (`start_date`),
   KEY `end_date` (`end_date`)
-) ENGINE=MyISAM AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1747,7 +1658,7 @@ CREATE TABLE `calcms_work_schedule` (
   KEY `project_id` (`project_id`),
   KEY `studio_id` (`studio_id`),
   KEY `type` (`type`)
-) ENGINE=MyISAM AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1772,49 +1683,45 @@ UNLOCK TABLES;
 
 CREATE TABLE `calcms_help_texts` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `project_id` INT UNSIGNED NOT NULL,
-  `studio_id` INT UNSIGNED NOT NULL,
   `lang` VARCHAR(5) NOT NULL,
   `table` VARCHAR(45) NOT NULL,
   `column` VARCHAR(45) NOT NULL,
-  `text` TEXT(500) NOT NULL,
-  PRIMARY KEY (`id`));
+  `text` TEXT NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `lang_table_column` (`lang`,`table`,`column`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
-ALTER TABLE `calcms`.`calcms_users`
+ALTER TABLE `calcms_users`
 CHANGE COLUMN `name` `name` VARCHAR(100) NOT NULL ,
 CHANGE COLUMN `full_name` `full_name` VARCHAR(100) NULL DEFAULT NULL ,
 CHANGE COLUMN `created_by` `created_by` VARCHAR(100) NULL DEFAULT NULL ;
 
-ALTER TABLE `calcms`.`calcms_user_sessions`
+ALTER TABLE `calcms_user_sessions`
 CHANGE COLUMN `user` `user` VARCHAR(100) NOT NULL ;
 
-ALTER TABLE `calcms`.`calcms_user_settings`
-CHANGE COLUMN `user` `user` VARCHAR(100) CHARACTER SET 'latin1' NOT NULL ;
-
-ALTER TABLE `calcms`.`calcms_user_stats`
+ALTER TABLE `calcms_user_settings`
 CHANGE COLUMN `user` `user` VARCHAR(100) NOT NULL ;
 
-ALTER TABLE `calcms`.`calcms_user_default_studios`
+ALTER TABLE `calcms_user_stats`
 CHANGE COLUMN `user` `user` VARCHAR(100) NOT NULL ;
 
-ALTER TABLE `calcms`.`calcms_user_day_start`
+ALTER TABLE `calcms_user_day_start`
 CHANGE COLUMN `user` `user` VARCHAR(100) NOT NULL ;
 
-ALTER TABLE `calcms`.`calcms_images`
+ALTER TABLE `calcms_images`
 CHANGE COLUMN `created_by` `created_by` VARCHAR(100) NULL DEFAULT NULL ,
 CHANGE COLUMN `modified_by` `modified_by` VARCHAR(100) NULL DEFAULT NULL ;
 
-ALTER TABLE `calcms`.`calcms_events`
+ALTER TABLE `calcms_events`
 CHANGE COLUMN `modified_by` `modified_by` VARCHAR(100) NULL DEFAULT NULL ;
 
-ALTER TABLE `calcms`.`calcms_event_history`
+ALTER TABLE `calcms_event_history`
 CHANGE COLUMN `modified_by` `modified_by` VARCHAR(100) NULL DEFAULT NULL ;
 
-ALTER TABLE `calcms`.`calcms_comments`
+ALTER TABLE `calcms_comments`
 CHANGE COLUMN `author` `author` VARCHAR(100) NULL DEFAULT NULL ,
 CHANGE COLUMN `email` `email` VARCHAR(100) NULL DEFAULT NULL ;
 
-ALTER TABLE `calcms`.`calcms_user_selected_events`
+ALTER TABLE `calcms_user_selected_events`
 CHANGE COLUMN `user` `user` VARCHAR(100) NOT NULL ;
 
 CREATE INDEX idx_covering ON calcms_events (start, end, id);
@@ -1824,7 +1731,7 @@ DROP TABLE IF EXISTS `calcms_user_selected_events`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `calcms_user_selected_events` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-  `user` varchar(45) NOT NULL,
+  `user` varchar(100) NOT NULL,
   `project_id` int(10) unsigned DEFAULT NULL,
   `studio_id` int(10) unsigned DEFAULT NULL,
   `series_id` int(10) unsigned DEFAULT NULL,
@@ -1835,14 +1742,10 @@ CREATE TABLE `calcms_user_selected_events` (
   `selected_series` int(10) unsigned DEFAULT NULL,
   `selected_event` int(10) unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `unique` (`user`,`project_id`,`studio_id`,`series_id`,`filter_project_studio`,`filter_series`),
-  KEY `user` (`user`,`project_id`,`studio_id`,`series_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8;
+  UNIQUE KEY `unique` (`user`,`project_id`,`studio_id`,`series_id`,`filter_project_studio`,`filter_series`)
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
-
-ALTER TABLE `calcms`.`calcms_events`
-ADD COLUMN `upload_status` VARCHAR(45) NULL DEFAULT NULL AFTER `listen_key`;
 
 --
 -- Table structure for table `calcms_user_day_start`
@@ -1853,16 +1756,33 @@ DROP TABLE IF EXISTS `calcms_user_day_start`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `calcms_user_day_start` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
-  `user` varchar(45) NOT NULL,
+  `user` varchar(100) NOT NULL,
   `project_id` int(10) unsigned NOT NULL,
   `studio_id` int(10) unsigned NOT NULL,
   `day_start` int(10) unsigned DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `select` (`project_id`,`studio_id`,`user`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
+CREATE TABLE IF NOT EXISTS `calcms_project_admins` (
+  `project_id` int unsigned NOT NULL,
+  `user_id` int unsigned NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`project_id`,`user_id`),
+  KEY `user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `calcms_studio_admins` (
+  `project_id` int unsigned NOT NULL,
+  `studio_id` int unsigned NOT NULL,
+  `user_id` int unsigned NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`project_id`,`studio_id`,`user_id`),
+  KEY `user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
 /*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
 /*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
@@ -1870,3 +1790,48 @@ CREATE TABLE `calcms_user_day_start` (
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+CREATE TABLE IF NOT EXISTS `calcms_email_changes` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int unsigned NOT NULL,
+  `email` varchar(300) NOT NULL,
+  `token` varchar(100) NOT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_id` (`user_id`),
+  UNIQUE KEY `token` (`token`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `calcms_event_notifications` (
+    id         int unsigned NOT NULL AUTO_INCREMENT,
+    project_id int unsigned NOT NULL,
+    studio_id  int unsigned NOT NULL,
+    series_id  int unsigned NOT NULL,
+    event_id   int unsigned NOT NULL,
+    sent_at    datetime NOT NULL,
+    sent_by    varchar(100) NOT NULL,
+    recipients text NOT NULL,
+    subject    varchar(200) NOT NULL,
+    PRIMARY KEY (id),
+    KEY event (project_id, studio_id, event_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Uebernahmen (lib/calcms/takeovers.pm): je uebernommener Sendung die Quelle
+CREATE TABLE IF NOT EXISTS `calcms_event_takeovers` (
+    id                 int unsigned NOT NULL AUTO_INCREMENT,
+    project_id         int unsigned NOT NULL,
+    studio_id          int unsigned NOT NULL,
+    series_id          int unsigned NOT NULL,
+    event_id           int unsigned NOT NULL,
+    schedule_id        int unsigned NOT NULL,
+    source_event_id    int unsigned NOT NULL,
+    source_modified_at datetime NULL,
+    audio_path         varchar(300) NULL,
+    locked             tinyint unsigned NOT NULL DEFAULT 0,
+    synced_at          datetime NOT NULL,
+    synced_by          varchar(100) NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY event_id (event_id),
+    KEY source_event_id (source_event_id),
+    KEY schedule_id (schedule_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

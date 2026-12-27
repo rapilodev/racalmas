@@ -1,0 +1,460 @@
+#!/usr/bin/env perl
+
+use strict;
+use warnings;
+use Test::More;
+use Test::Exception;
+use lib '../lib/calcms/';
+use utf8;
+
+# Mock config module if it doesn't exist
+BEGIN {
+    unless (eval { require config; 1 }) {
+        package config;
+        our %config = (
+            date => {
+                language => 'en',
+                day_starting_hour => 4,
+            }
+        );
+        $INC{'config.pm'} = 1;
+    }
+}
+
+# Mock TimeCalcError exception class
+BEGIN {
+    package TimeCalcError;
+    use base 'Error::Simple';
+    sub throw {
+        my ($class, %args) = @_;
+        die bless { error => $args{error} }, $class;
+    }
+    $INC{'TimeCalcError.pm'} = 1;
+    package main;
+}
+
+# Load the time module
+BEGIN {
+    use_ok('time') || BAIL_OUT("Cannot load time module");
+}
+
+# Zeitzone der Anwendung (sonst aus config date.time_zone); die Zeitzone des Systems spielt keine Rolle
+time::set_time_zone('Europe/Berlin');
+
+# Test normalize_datetime
+subtest 'normalize_datetime' => sub {
+    is(time::normalize_datetime('2024-12-18 14:30:45'), '2024-12-18 14:30:45', 'Full datetime');
+    is(time::normalize_datetime('2024-1-5 9:05:03'), '2024-01-05 09:05:03', 'Pads single digits');
+    is(time::normalize_datetime('2024-12-18T14:30'), '2024-12-18 14:30:00', 'T separator, no seconds');
+    is(time::normalize_datetime('2024-12-18'), '2024-12-18 00:00:00', 'Date only (time defaults to 00:00:00)');
+    dies_ok { time::normalize_datetime('') } 'Empty string dies';
+    dies_ok { time::normalize_datetime('2024-02-30 10:00') } 'Invalid date dies';
+
+    done_testing();
+};
+
+# Test days_between
+subtest 'days_between' => sub {
+    is(time::days_between('2024-02-28', '2024-03-01'), 2, 'Across leap day');
+    is(time::days_between('2024-03-01 23:00:00', '2024-02-28'), -2, 'Negative, time ignored');
+    is(time::days_between('invalid', '2024-03-01'), undef, 'Unreadable date returns undef');
+    is(time::days_between('2024-02-30', '2024-03-01'), undef, 'Invalid date returns undef');
+
+    done_testing();
+};
+
+# Test add_seconds_wallclock
+subtest 'add_seconds_wallclock' => sub {
+    is(time::add_seconds_wallclock('2024-12-31 23:30:00', 1800), '2025-01-01 00:00:00', 'Crosses year');
+    is(time::add_seconds_wallclock('2024-03-31 01:30:00', 3600), '2024-03-31 02:30:00', 'Wall clock, no time zone');
+    is(time::add_seconds_wallclock('invalid', 60), undef, 'Unreadable returns undef');
+
+    done_testing();
+};
+
+# Test datetime_to_rfc5545
+subtest 'datetime_to_rfc5545' => sub {
+    is(time::datetime_to_rfc5545('2023-12-25 09:30:00'), '20231225T093000', 'Space separator');
+    is(time::datetime_to_rfc5545('2023-12-25T09:30:00'), '20231225T093000', 'T separator');
+    is(time::datetime_to_rfc5545('2023-12-25 09:30'), '20231225T093000', 'Without seconds');
+    is(time::datetime_to_rfc5545('2023-12-25'), '20231225T000000', 'Date only');
+    dies_ok { time::datetime_to_rfc5545('') } 'Empty value dies';
+
+    done_testing();
+};
+
+# Test program_date
+subtest 'program_date' => sub {
+    is(time::program_date('2024-12-18 05:59:59', 6), '2024-12-17', 'Before day start: previous day');
+    is(time::program_date('2024-12-18 06:00:00', 6), '2024-12-18', 'From day start: same day');
+    is(time::program_date('2025-01-01 00:30:00', 6), '2024-12-31', 'Previous year');
+
+    done_testing();
+};
+
+# Test array_to_date
+subtest 'array_to_date' => sub {
+    my $result = time::array_to_date([2024, 12, 18]);
+    is($result, '2024-12-18', 'Convert array to date');
+
+    $result = time::array_to_date(2024, 12, 18);
+    is($result, '2024-12-18', 'Convert individual values to date');
+
+    $result = time::array_to_date(2024, 1, 5);
+    is($result, '2024-01-05', 'Properly pad single digits');
+
+    done_testing();
+};
+
+# Test array_to_time_hm
+subtest 'array_to_time_hm' => sub {
+    my $result = time::array_to_time_hm([2024, 12, 18, 14, 30, 45]);
+    is($result, '14:30', 'Extract time HH:MM from datetime array');
+
+    $result = time::array_to_time_hm(9, 5);
+    is($result, '09:05', 'Convert individual values with padding');
+
+    done_testing();
+};
+
+# Test datetime_to_date
+subtest 'datetime_to_date' => sub {
+    my $result = time::datetime_to_date('2024-12-18 14:30:45');
+    is($result, '2024-12-18', 'Extract date from datetime');
+
+    $result = time::datetime_to_date('2024-1-5 9:5:3');
+    is($result, '2024-01-05', 'Extract and format date with single digits');
+
+    $result = time::datetime_to_date('');
+    is($result, undef, 'Empty string returns undef');
+
+    done_testing();
+};
+
+# Test datetime_to_time
+subtest 'datetime_to_time' => sub {
+    my $dt = '2024-12-18 14:30:45';
+    my $time = time::datetime_to_time($dt);
+    ok($time > 0, 'Convert datetime to unix timestamp');
+
+    # Verify round-trip conversion
+    my $dt_back = time::time_to_datetime($time);
+    is($dt_back, $dt, 'Round-trip datetime -> time -> datetime');
+
+    eval { time::datetime_to_time('invalid') };
+    ok($@, 'Invalid datetime throws error');
+    like($@->{error}, qr/no valid date time/, 'Error message contains expected text');
+
+    done_testing();
+};
+
+# Test time_to_datetime
+subtest 'time_to_datetime' => sub {
+    my $time = 1734528645;    # 2024-12-18 14:30:45 in Europe/Berlin (Zeitzone der Anwendung)
+    my $result = time::time_to_datetime($time);
+    is($result, '2024-12-18 14:30:45', 'Convert unix time to datetime');
+
+    # Test with current time (no argument)
+    $result = time::time_to_datetime();
+    like($result, qr/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/, 'Current time format');
+
+    done_testing();
+};
+
+# Test time_to_date
+subtest 'time_to_date' => sub {
+    my $time = 1734528645;    # 2024-12-18 14:30:45 in Europe/Berlin (Zeitzone der Anwendung)
+    my $result = time::time_to_date($time);
+    is($result, '2024-12-18', 'Convert unix time to date');
+
+    done_testing();
+};
+
+# Test add_days_to_datetime
+subtest 'add_days_to_datetime' => sub {
+    my $result = time::add_days_to_datetime('2024-12-18 14:30:45', 5);
+    is($result, '2024-12-23 14:30:45', 'Add 5 days');
+
+    $result = time::add_days_to_datetime('2024-12-18 14:30:45', -5);
+    is($result, '2024-12-13 14:30:45', 'Subtract 5 days');
+
+    $result = time::add_days_to_datetime('2024-12-18 14:30:45', 0);
+    is($result, '2024-12-18 14:30:45', 'Add 0 days (no change)');
+
+    # Test month rollover
+    $result = time::add_days_to_datetime('2024-12-30 14:30:45', 5);
+    is($result, '2025-01-04 14:30:45', 'Add days across year boundary');
+
+    done_testing();
+};
+
+# Test add_hours_to_datetime
+subtest 'add_hours_to_datetime' => sub {
+    my $result = time::add_hours_to_datetime('2024-12-18 14:30:45', 3);
+    is($result, '2024-12-18 17:30:45', 'Add 3 hours');
+
+    $result = time::add_hours_to_datetime('2024-12-18 22:30:45', 5);
+    is($result, '2024-12-19 03:30:45', 'Add hours across day boundary');
+
+    $result = time::add_hours_to_datetime('2024-12-18 14:30:45', -2);
+    is($result, '2024-12-18 12:30:45', 'Subtract hours');
+
+    done_testing();
+};
+
+# Test add_minutes_to_datetime
+subtest 'add_minutes_to_datetime' => sub {
+    my $result = time::add_minutes_to_datetime('2024-12-18 14:30:45', 45);
+    is($result, '2024-12-18 15:15:45', 'Add 45 minutes');
+
+    $result = time::add_minutes_to_datetime('2024-12-18 23:50:00', 20);
+    is($result, '2024-12-19 00:10:00', 'Add minutes across day boundary');
+
+    $result = time::add_minutes_to_datetime('2024-12-18 14:30:45', -15);
+    is($result, '2024-12-18 14:15:45', 'Subtract minutes');
+
+    done_testing();
+};
+
+# Test add_days_to_date
+subtest 'add_days_to_date' => sub {
+    my $result = time::add_days_to_date('2024-12-18', 7);
+    is($result, '2024-12-25', 'Add 7 days to date');
+
+    $result = time::add_days_to_date('2024-12-25', 10);
+    is($result, '2025-01-04', 'Add days across year boundary');
+
+    done_testing();
+};
+
+# Test date_cond
+subtest 'date_cond' => sub {
+    my $result = time::date_cond('2024-12-18');
+    is($result, '2024-12-18', 'Valid date unchanged');
+
+    $result = time::date_cond('2024-1-5');
+    is($result, '2024-01-05', 'Single digit month/day formatted');
+
+    $result = time::date_cond('today');
+    is($result, 'today', 'Special keyword "today" preserved');
+
+    $result = time::date_cond('');
+    is($result, '', 'Empty string returns empty');
+
+    $result = time::date_cond('invalid');
+    is($result, '', 'Invalid date returns empty');
+
+    done_testing();
+};
+
+# Test time_cond
+subtest 'time_cond' => sub {
+    my $result = time::time_cond('14:30:45');
+    is($result, '14:30:45', 'Valid time with seconds');
+
+    $result = time::time_cond('9:5');
+    is($result, '09:05:00', 'Single digit hour/minute formatted, seconds added');
+
+    $result = time::time_cond('');
+    is($result, '', 'Empty string returns empty');
+
+    $result = time::time_cond('now');
+    like($result, qr/^\d{2}:00$/, 'Special keyword "now" returns current hour');
+
+    done_testing();
+};
+
+# Test check_date
+subtest 'check_date' => sub {
+    my $result = time::check_date('2024-12-18');
+    is($result, '2024-12-18', 'ISO format date');
+
+    $result = time::check_date('18.12.2024');
+    is($result, '2024-12-18', 'German format converted to ISO');
+
+    $result = time::check_date('today');
+    is($result, 'today', 'Special keyword preserved');
+
+    $result = time::check_date('tomorrow');
+    is($result, 'tomorrow', 'Special keyword preserved');
+
+    $result = time::check_date('');
+    is($result, '', 'Empty string returns empty');
+
+    $result = time::check_date('invalid');
+    is($result, -1, 'Invalid date returns -1');
+
+    done_testing();
+};
+
+# Test check_time
+subtest 'check_time' => sub {
+    my $result = time::check_time('14:30');
+    is($result, '14:30', 'Valid time');
+
+    $result = time::check_time('now');
+    is($result, 'now', 'Special keyword preserved');
+
+    $result = time::check_time('');
+    is($result, '', 'Empty string returns empty');
+
+    eval { time::check_time('invalid') };
+    ok($@, 'Invalid time throws error');
+
+    done_testing();
+};
+
+# Test check_datetime
+subtest 'check_datetime' => sub {
+    my $result = time::check_datetime('2024-12-18 14:30');
+    is($result, '2024-12-18T14:30', 'Space separator converted to T');
+
+    $result = time::check_datetime('2024-12-18T14:30');
+    is($result, '2024-12-18T14:30', 'T separator preserved');
+
+    $result = time::check_datetime('2024-1-5 9:5');
+    is($result, '2024-01-05T09:05', 'Single digits formatted');
+
+    eval { time::check_datetime('invalid') };
+    ok($@, 'Invalid datetime throws error');
+
+    done_testing();
+};
+
+# Test datetime_to_utc_datetime
+subtest 'datetime_to_utc_datetime' => sub {
+    my $result = time::datetime_to_utc_datetime('2023-12-19 16:33:20', 'Europe/Berlin');
+    like($result, qr/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/, 'UTC datetime format');
+    is($result, '2023-12-19T15:33:20Z', 'Berlin winter time converts to UTC');
+
+    is(time::datetime_to_utc_datetime('2024-07-01 12:00:00', 'Europe/Berlin'), '2024-07-01T10:00:00Z', 'Summer time');
+
+    done_testing();
+};
+# Test getDurations
+subtest 'getDurations' => sub {
+    my $durations = time::durations();
+    is(ref($durations), 'ARRAY', 'Returns array reference');
+    ok(scalar(@$durations) > 0, 'Array is not empty');
+    is($durations->[0], 0, 'First duration is 0');
+    is($durations->[-1], 1440, 'Last duration is 1440 (24 hours)');
+
+    done_testing();
+};
+
+# Test getWeekdayNames
+subtest 'getWeekdayNames' => sub {
+    my $names_en = time::weekday_names('en');
+    is(scalar(@$names_en), 7, 'Returns 7 weekday names');
+    is($names_en->[0], 'Monday', 'First day is Monday (en)');
+
+    my $names_de = time::weekday_names('de');
+    is($names_de->[0], 'Montag', 'First day is Montag (de)');
+
+    my $names_default = time::weekday_names();
+    is_deeply($names_default, $names_en, 'Default is English');
+
+    done_testing();
+};
+
+# Test getWeekdayNamesShort
+subtest 'getWeekdayNamesShort' => sub {
+    my $names_en = time::weekday_names_short('en');
+    is(scalar(@$names_en), 7, 'Returns 7 abbreviated weekday names');
+    is($names_en->[0], 'Mo', 'First day abbreviation is Mo (en)');
+
+    my $names_de = time::weekday_names_short('de');
+    is($names_de->[0], 'Mo', 'First day abbreviation is Mo (de)');
+
+    done_testing();
+};
+
+# Test getMonthNamesShort
+subtest 'getMonthNamesShort' => sub {
+    my $names_en = time::month_names_short('en');
+    is(scalar(@$names_en), 12, 'Returns 12 abbreviated month names');
+    is($names_en->[0], 'Jan', 'First month abbreviation is Jan (en)');
+
+    my $names_de = time::month_names_short('de');
+    is($names_de->[2], 'Mär', 'March abbreviation is Mär (de)');
+
+    done_testing();
+};
+
+# Test time_format
+subtest 'time_format' => sub {
+    my $result = time::time_format('2024-12-18 14:30:45');
+    is($result, '14:30', 'Extract HH:MM from datetime');
+
+    $result = time::time_format('14:30');
+    is($result, '14:30', 'Time only input unchanged');
+
+    $result = time::time_format('invalid');
+    is($result, 'invalid', 'Invalid input returned as-is');
+
+    done_testing();
+};
+
+# Test get_duration_sec
+subtest 'get_duration_sec' => sub {
+    my $duration = time::get_duration_sec(
+        '2024-12-18 14:00:00',
+        '2024-12-18 15:30:00',
+        'UTC'
+    );
+    is($duration, 5400, 'Duration is 5400 seconds (1.5 hours)');
+
+    $duration = time::get_duration_sec(
+        '2024-12-18 15:30:00',
+        '2024-12-18 14:00:00',
+        'UTC'
+    );
+    is($duration, -5400, 'Negative duration when end is before start');
+
+    eval { time::get_duration_sec(undef, '2024-12-18 15:00:00') };
+    ok($@, 'Missing start throws error');
+
+    eval { time::get_duration_sec('2024-12-18 14:00:00', undef) };
+    ok($@, 'Missing end throws error');
+
+    done_testing();
+};
+
+# Test datetime_to_rfc822
+subtest 'datetime_to_rfc822' => sub {
+    my $result = time::datetime_to_rfc822('2024-12-18 14:30:00');
+    like($result, qr/^\w{2,3}, \d{2} \w{3} \d{4} \d{2}:\d{2}:\d{2}/, 'RFC822 format');
+
+    done_testing();
+};
+
+# Test _datetime
+subtest '_datetime' => sub {
+    my $dt = time::_datetime('2024-12-18 14:30:45', 'UTC');
+    ok(defined $dt, 'Returns Time::Moment object');
+    isa_ok($dt, 'Time::Moment');
+    is($dt->year, 2024, 'Year is correct');
+    is($dt->month, 12, 'Month is correct');
+    is($dt->day_of_month, 18, 'Day is correct');
+    is($dt->hour, 14, 'Hour is correct');
+    is($dt->minute, 30, 'Minute is correct');
+
+    $dt = time::_datetime('', 'UTC');
+    is($dt, undef, 'Empty string returns undef');
+
+    $dt = time::_datetime(undef, 'UTC');
+    is($dt, undef, 'undef returns undef');
+
+    done_testing();
+};
+
+# Test datetime_to_epoch
+subtest 'datetime_to_epoch' => sub {
+    my $epoch = time::datetime_to_epoch('2024-01-01 00:00:00', 'UTC');
+    ok($epoch > 0, 'Returns positive epoch');
+    is($epoch, 1704067200, 'Correct epoch for 2024-01-01 00:00:00 UTC');
+
+    done_testing();
+};
+
+done_testing();

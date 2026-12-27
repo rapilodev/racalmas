@@ -16,7 +16,7 @@ our @EXPORT_OK = qw(
   get_images
   assign_event unassign_event
   add_series_ids_to_events
-  can_user_update_events can_user_create_events
+  can_user_update_events can_user_create_events update_events_scope upload_audio_scope can_user_upload_audio
   is_series_assigned_to_user is_event_assigned_to_user
   update_recurring_events update_recurring_event
 );
@@ -124,7 +124,7 @@ sub insert ($$) {
     my ($config, $series) = @_;
 
     for ('project_id', 'studio_id') {
-        return undef unless defined $series->{$_}
+        ParamError->throw(error => "series:insert: missing $_") unless defined $series->{$_};
     };
 
     my $project_id = $series->{project_id};
@@ -142,6 +142,8 @@ sub insert ($$) {
 
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
+    db::check_lengths($dbh, 'calcms_series', $entry);
     my $series_id = db::insert($dbh, 'calcms_series', $entry);
 
     return undef unless defined $series_id;
@@ -163,7 +165,7 @@ sub update ($$) {
     my ($config, $series) = @_;
 
     for ('project_id', 'studio_id', 'series_id') {
-        return undef unless defined $series->{$_}
+        ParamError->throw(error => "series:update: missing $_") unless defined $series->{$_}
     };
 
     my $columns = series::get_columns($config);
@@ -179,6 +181,8 @@ sub update ($$) {
     $entry->{id}          = $series->{series_id};
     $entry->{modified_at} = time::time_to_datetime(time());
 
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
+    db::check_lengths(db::connect($config), 'calcms_series', $entry);
     my @keys = keys %$entry;
     my $values = join(",", map { $_ . '=?' } @keys);
     my @bind_values = map { $entry->{$_} } @keys;
@@ -200,7 +204,7 @@ sub delete($$) {
     my ($config, $series) = @_;
 
     for ('project_id', 'studio_id', 'series_id') {
-        return undef unless defined $series->{$_}
+        ParamError->throw(error => "series:delete: $_") unless defined $series->{$_}
     };
 
     my $project_id = $series->{project_id};
@@ -208,13 +212,12 @@ sub delete($$) {
     my $series_id  = $series->{series_id};
 
     unless (project::is_series_assigned($config, $series) == 1) {
-        print STDERR "series is not assigned to project $project_id and studio $studio_id\n";
-        return undef;
+        AssignError->throw(error=>"series is not assigned to project $project_id and studio $studio_id\n");
     }
 
     my $query       = undef;
     my $bind_values = undef;
-    
+
     local $config->{access}->{write} = 1;
     my $dbh         = db::connect($config);
     $bind_values = [ $project_id, $studio_id, $series_id ];
@@ -261,18 +264,10 @@ sub delete($$) {
         }
     );
 
-    #delete series
-
-    my $series_assignments = project::get_series_assignments(
-        $config,
-        {
-            series_id => $series_id
-        }
-    );
-    if (scalar @$series_assignments > 1) {
-        print STDERR "do not delete series, due to assigned to other project or studio";
-        return;
-    }
+    # Reihe selbst nur löschen, wenn sie keinem anderen Projekt/Studio mehr zugeordnet ist
+    # (vorher: Fehler erst bei > 1 verbleibenden Zuordnungen, bei genau einer wurde sie trotzdem gelöscht)
+    my $series_assignments = project::get_series_assignments($config, { series_id => $series_id });
+    return 'unassigned' if @$series_assignments > 0;
 
     $bind_values = [$series_id];
     $query       = qq{
@@ -281,7 +276,7 @@ sub delete($$) {
     };
 
     db::put($dbh, $query, $bind_values);
-    return;
+    return 'deleted';
 }
 
 # get users directly assigned to project, studio, series (editors)
@@ -332,7 +327,7 @@ sub add_user ($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id', 'series_id', 'user_id', 'user') {
-        return unless defined $entry->{$_}
+        ParamError->throw(error => "series:add_user: missing $_") unless defined $entry->{$_}
     };
 
     my $query = qq{
@@ -360,7 +355,7 @@ sub remove_user ($$) {
     my ($config, $condition) = @_;
 
     for ('project_id', 'studio_id', 'series_id') {
-        return unless defined $condition->{$_}
+        ParamError->throw(error => "series:remove_user: missing $_") unless defined $condition->{$_}
     };
 
     my @conditions  = ();
@@ -466,12 +461,12 @@ sub get_events ($$) {
         push @conditions,  'e.id = ?';
     }
 
-    if ((defined $options->{from_date}) && ($options->{from_date} =~ /(\d\d\d\d\-\d\d\-\d\d)/)) {
-        push @bind_values, $1;
+    if (defined(my $date = time::find_date($options->{from_date}))) {
+        push @bind_values, $date;
         push @conditions,  'e.start_date >= ?';
     }
-    if ((defined $options->{till_date}) && ($options->{till_date} =~ /(\d\d\d\d\-\d\d\-\d\d)/)) {
-        push @bind_values, $1;
+    if (defined(my $date = time::find_date($options->{till_date}))) {
+        push @bind_values, $date;
         push @conditions,  'e.start_date <= ?';
     }
     if (defined $options->{location}) {
@@ -556,22 +551,18 @@ sub get_event ($$) {
 
     unless (defined $options->{allow_any}) {
         if ($project_id eq '') {
-            uac::print_error("missing project_id");
-            return undef;
+            ParamError->throw(error=>"missing project_id");
         }
         if ($studio_id eq '') {
-            uac::print_error("missing studio_id");
-            return undef;
+            ParamError->throw(error=>"missing studio_id");
         }
         if ($series_id eq '') {
-            uac::print_error("missing series_id");
-            return undef;
+            ParamError->throw(error=>"missing series_id");
         }
     }
 
     if ($event_id eq '') {
-        uac::print_error("missing event_id");
-        return undef;
+        ParamError->throw(error=>"missing event_id");
     }
 
     my $queryOptions = {};
@@ -584,12 +575,12 @@ sub get_event ($$) {
     my $events = series::get_events($config, $queryOptions);
 
     unless (defined $events) {
-        uac::print_error("error on loading event");
+        ParamError->throw(error=>"error on loading event");
         return undef;
     }
 
     if (scalar(@$events) == 0) {
-        uac::print_error("event not found");
+        ParamError->throw(error=>"event not found");
         return undef;
     }
 
@@ -613,7 +604,7 @@ sub get_event_age($$) {
     my ($config, $options) = @_;
 
     for ('project_id', 'studio_id') {
-        return undef unless defined $options->{$_}
+        ParamError->throw(error => "series:get_event_age: missing $_") unless defined $options->{$_}
     };
 
     my @conditions  = ();
@@ -644,13 +635,16 @@ sub get_event_age($$) {
         $conditions = join(' and ', @conditions);
     }
     my $query = qq{
-        select 
-        s.id series_id, 
-        s.series_name, 
-        s.title, 
-        s.has_single_events has_single_events, 
+        select
+        s.id series_id,
+        s.series_name,
+        s.title,
+        s.has_single_events has_single_events,
         (to_days(now())-to_days(max(e.start))) days_over,
-        s.image
+        s.image,
+        count(e.id) event_count,
+        min(case when e.start >= now() then e.start end) next_start,
+        max(case when e.start <  now() then e.start end) last_start
         from      calcms_project_series ps
         left join calcms_series s         on ps.series_id=s.id
         left join calcms_series_events se on s.id=se.series_id
@@ -699,11 +693,14 @@ sub is_event_older_than_days ($$) {
     return 0;
 }
 
+# nächste Folgennummer einer Sendereihe: höchste Nummer (Feld episode oder "#n" im Titel) + 1.
+# Ohne "Folgen zählen" (count_episodes) 0, außer mit always => 1 (Vorschlag im Editor, broadcast.cgi).
+# exclude_event_id: diese Sendung nicht mitzählen (ihr eigenes Feld wird gerade bearbeitet)
 sub get_next_episode($$) {
     my ($config, $options) = @_;
 
     for ('project_id', 'studio_id', 'series_id') {
-        return 0 unless defined $options->{$_}
+        ParamError->throw(error => "missing $_") unless defined $options->{$_}
     };
 
     #return if episodes should not be counted for this series
@@ -716,7 +713,7 @@ sub get_next_episode($$) {
     my $dbh         = db::connect($config);
     my $results     = db::get($dbh, $query, $bind_values);
     return 0 if (@$results != 1);
-    return 0 if ($results->[0]->{count_episodes} eq '0');
+    return 0 if ($results->[0]->{count_episodes} eq '0') && !$options->{always};
 
     #get all
     $query = q{
@@ -724,6 +721,10 @@ sub get_next_episode($$) {
         where se.project_id=? and se.studio_id=? and se.series_id=? and se.event_id=e.id
     };
     $bind_values = [ $options->{project_id}, $options->{studio_id}, $options->{series_id} ];
+    if ($options->{exclude_event_id}) {
+        $query .= ' and e.id <> ?';
+        push @$bind_values, $options->{exclude_event_id};
+    }
     $results = db::get($dbh, $query, $bind_values);
 
     my $max = 0;
@@ -742,7 +743,7 @@ sub get_images ($$) {
     my ($config, $options) = @_;
 
     for ('project_id', 'studio_id', 'series_id') {
-        return undef unless defined $options->{$_}
+        ParamError->throw(error => "series:get_images: missing $_") unless defined $options->{$_}
     };
 
     #get images from all events of the series
@@ -801,7 +802,7 @@ sub assign_event($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id', 'series_id', 'event_id') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error => "series:assign_event: missing $_") unless defined $entry->{$_}
     };
 
     my $query = qq{
@@ -814,14 +815,14 @@ sub assign_event($$) {
     my $results     = db::get($dbh, $query, $bind_values);
 
     if (scalar @$results > 1) {
-        print STDERR
-"multiple assignments of project_id=$entry->{project_id}, studio_id=$entry->{studio_id}, series_id=$entry->{series_id}, event_id=$entry->{event_id}\n";
-        return;
+        AssignError->throw(error =>
+            "multiple assignments of project_id=$entry->{project_id}, studio_id=$entry->{studio_id}, series_id=$entry->{series_id}, event_id=$entry->{event_id}"
+       );
     }
     if (scalar @$results == 1) {
-        print STDERR
-"already assigned: project_id=$entry->{project_id}, studio_id=$entry->{studio_id}, series_id=$entry->{series_id}, event_id=$entry->{event_id}\n";
-        return;
+        AssignError->throw(error =>
+            "already assigned: project_id=$entry->{project_id}, studio_id=$entry->{studio_id}, series_id=$entry->{series_id}, event_id=$entry->{event_id}"
+       )
     }
 
     $query = qq{
@@ -829,9 +830,8 @@ sub assign_event($$) {
         values (?,?,?,?)
     };
     $bind_values =
-      [ $entry->{project_id}, $entry->{studio_id}, $entry->{series_id}, $entry->{event_id}];
-
-    return db::put($dbh, $query, $bind_values);
+      [ $entry->{project_id}, $entry->{studio_id}, $entry->{series_id}, $entry->{event_id} ];
+    db::put($dbh, $query, $bind_values) || AssignError->throw(error => "could not assign event");
 }
 
 #unassign event from series
@@ -839,7 +839,7 @@ sub unassign_event($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id', 'series_id', 'event_id') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error => "series:unassign_event: missing $_") unless defined $entry->{$_}
     };
 
     my $query = qq{
@@ -849,7 +849,7 @@ sub unassign_event($$) {
     my $bind_values = [ $entry->{project_id}, $entry->{studio_id}, $entry->{series_id}, $entry->{event_id} ];
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
-    return db::put($dbh, $query, $bind_values);
+    return db::put($dbh, $query, $bind_values) || AssignError->throw(error => "could not assign event");
 }
 
 # put series id to given events (for legacy handling)
@@ -909,15 +909,40 @@ sub can_user_update_events ($$) {
     my $permissions = $request->{permissions};
 
     for ('project_id', 'studio_id', 'series_id') {
-        return 0 unless defined $options->{$_}
+        ParamError->throw(error => "can_user_update_events: missing $_") unless defined $options->{$_}
     };
-    return 0 unless defined $request->{user};
+    ParamError->throw(error => "can_user_update_events: missing user") unless defined $request->{user};
 
-    return 1 if (defined $permissions->{update_event_of_others}) && ($permissions->{update_event_of_others} eq '1');
-    return 1 if (defined $permissions->{is_admin})               && ($permissions->{is_admin} eq '1');
-    return 0 if $permissions->{update_event_of_series} ne '1';
+    my $scope = update_events_scope($permissions);
+    return 1 if $scope eq 'all';
+    return 0 if $scope eq 'none';
 
     return is_series_assigned_to_user($request, $options);
+}
+
+# Reichweite von "Sendungen bearbeiten" (ohne Datenbank):
+#   all  = alle Sendereihen des Studios (update_event_of_others, Admins; Planung)
+#   own  = nur Sendereihen, in deren Redaktion der Nutzer ist (update_event_of_series)
+#   none = keine
+sub update_events_scope($) {
+    my ($permissions) = @_;
+    return 'all' if ($permissions->{update_event_of_others} // '') eq '1' || ($permissions->{is_admin} // '') eq '1';
+    return 'own' if ($permissions->{update_event_of_series} // '') eq '1';
+    return 'none';
+}
+
+# Audio zu einer Sendung hochladen: Recht upload_audio_recordings und die Sendungen der Sendereihe bearbeiten duerfen
+# (Redaktion der Sendereihe oder Planung). Reichweite wie update_events_scope, ohne Recht 'none'.
+sub upload_audio_scope($) {
+    my ($permissions) = @_;
+    return 'none' unless ($permissions->{upload_audio_recordings} // '') eq '1';
+    return update_events_scope($permissions);
+}
+
+sub can_user_upload_audio ($$) {
+    my ($request, $options) = @_;
+    return 0 if upload_audio_scope($request->{permissions}) eq 'none';
+    return can_user_update_events($request, $options);
 }
 
 # check if user allowed to create series events
@@ -929,9 +954,9 @@ sub can_user_create_events ($$) {
     my $permissions = $request->{permissions};
 
     for ('project_id', 'studio_id', 'series_id') {
-        return 0 unless defined $options->{$_}
+        ParamError->throw(error => "can_user_create_events: missing $_") unless defined $options->{$_}
     };
-    return 0 unless defined $request->{user};
+    ParamError->throw(error => "can_user_create_events: missing user") unless defined $request->{user};
 
     return 1 if (defined $permissions->{create_event}) && ($permissions->{create_event} eq '1');
     return 1 if (defined $permissions->{is_admin})     && ($permissions->{is_admin} eq '1');
@@ -947,9 +972,9 @@ sub is_series_assigned_to_user ($$) {
     my $permissions = $request->{permissions};
 
     for ('project_id', 'studio_id', 'series_id') {
-        return 0 unless defined $options->{$_}
+        ParamError->throw(error => "is_series_assigned_to_user: missing $_") unless defined $options->{$_}
     };
-    return 0 unless defined $request->{user};
+    ParamError->throw(error => "is_series_assigned_to_user: missing user") unless defined $request->{user};
 
     my $series_users = series::get_users(
         $config,
@@ -971,19 +996,21 @@ sub is_event_assigned_to_user ($$) {
 
     my $config = $request->{config};
     for ('project_id', 'studio_id', 'series_id', 'event_id') {
-        return "missing $_" unless defined $options->{$_}
+        ParamError->throw(error => "series:is_event_assigned_to_user: missing $_") unless defined $options->{$_}
     };
-    return "missing user" unless defined $request->{user};
+    ParamError->throw(error => "series:is_event_assigned_to_user: missing user") unless defined $request->{user};
 
     #check roles
-    my $user_studios = uac::get_studios_by_user(
-        $config,
-        {
+    my $is_admin_here = ($request->{permissions}->{is_admin} // '') eq '1'
+        && $options->{project_id} == ($request->{project_id} // -1)
+        && $options->{studio_id}  == ($request->{studio_id}  // -1);
+    my $user_studios = $is_admin_here
+        ? studios::get($config, { project_id => $options->{project_id}, studio_id => $options->{studio_id} })
+        : uac::get_studios_by_user($config, {
             project_id => $options->{project_id},
             studio_id  => $options->{studio_id},
             user       => $request->{user},
-        }
-    );
+        });
     return "user is not assigned to studio" if scalar @$user_studios == 0;
     my $studio   = $user_studios->[0];
     my $location = $studio->{location};
@@ -1013,11 +1040,11 @@ sub is_event_assigned_to_user ($$) {
     return 1;
 }
 
-sub get_rebuilt_episodes ($$) {
+sub get_rebuild_episodes ($$) {
     my ($config, $options) = @_;
 
     for ('project_id', 'studio_id', 'series_id') {
-        return undef unless defined $options->{$_}
+        ParamError->throw(error => "series:get_rebuild_episodes missing $_") unless defined $options->{$_}
     };
 
     # ignore project and studio as series can be used in multiple studios
@@ -1088,7 +1115,7 @@ sub update_recurring_events ($$) {
     my ($config, $options) = @_;
 
     for ('project_id', 'studio_id', 'series_id', 'event_id') {
-        return "missing $_" unless defined $options->{$_};
+        ParamError->throw(error => "series:update_recurring:events: missing $_") unless defined $options->{$_}
     };
 
     my $events = series::get_events(
@@ -1157,7 +1184,7 @@ sub update_recurring_event($$) {
     my ($config, $event) = @_;
 
     for ('event_id', 'recurrence', 'recurrence_count', 'rerun') {
-        return undef unless defined $event->{$_}
+        ParamError->throw(error => "series:update_recurring_event: missing $_") unless defined $event->{$_}
     };
 
     return unless $event->{event_id} =~ /^\d+$/;
@@ -1180,11 +1207,6 @@ sub update_recurring_event($$) {
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
     db::put($dbh, $update_sql, $bind_values);
-}
-
-sub error($) {
-    my $msg = shift;
-    print "ERROR: $msg<br/>\n";
 }
 
 #do not delete last line!

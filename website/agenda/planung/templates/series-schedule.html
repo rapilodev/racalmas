@@ -1,0 +1,82 @@
+<!-- Planung einer Sendereihe (series-schedule.cgi): Reiter Planung (Sendeplaene) und Termine.
+     Formulare: edit-series-schedule.html, js/schedule-form.js; Seite: js/series-schedule.js -->
+<TMPL_IF .allow.read_series>
+<main id="content"
+    data-js-init="calcms.init_series_schedule"
+    data-crumb-series="<TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF>" data-crumb-series-title="<TMPL_UNLESS has_single_events><TMPL_VAR title></TMPL_UNLESS>" data-crumb-page="<TMPL_VAR .loc.tab_schedule>"
+    title="<TMPL_VAR .loc.tab_schedule>: <TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name><TMPL_IF title> - <TMPL_VAR title></TMPL_IF></TMPL_IF>"
+    data-region="<TMPL_VAR loc.region escape=js>"
+    <TMPL_IF open_add>data-open-add="1"</TMPL_IF>
+>
+<!-- Seiten der Sendereihe -->
+<div class="sidebar nav">
+    <TMPL_INCLUDE series-nav.html>
+</div>
+
+<!-- Aktionen, Sortierung und Filter -->
+<div class="sidebar action">
+    <TMPL_IF .allow.update_schedule>
+    <button data-shortcut="n" id="add-schedule" type="button" class="primary">
+        <sprite-icon name="add"></sprite-icon><TMPL_VAR .loc.label_add_schedule>
+    </button>
+    </TMPL_IF>
+    <TMPL_IF has_takeovers><TMPL_IF .allow.create_event>
+    <button id="sync-takeovers" type="button">
+        <sprite-icon name="rerun"></sprite-icon><TMPL_VAR .loc.button_sync_takeovers>
+    </button>
+    </TMPL_IF></TMPL_IF>
+    <TMPL_IF .allow.menu_create_events>
+    <a class="button" href="create-events.cgi?action=show_events&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>">
+        <sprite-icon name="create-events"></sprite-icon><TMPL_VAR .loc.button_create_events>
+    </a>
+    </TMPL_IF>
+    <TMPL_INCLUDE schedule-tools.html>
+    <TMPL_IF .allow.edit_help_texts>
+    <a class="button text" href="help-texts.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&table=calcms_series_schedule">
+        <sprite-icon name="help"></sprite-icon><TMPL_VAR .loc.button_edit_help_texts>
+    </a>
+    </TMPL_IF>
+</div>
+
+<tab-group id="tabs" class="panel container">
+    <div class="tabs">
+        <a class="tab" href="#tabs-schedule"><TMPL_VAR .loc.tab_schedule> <span class="count"><TMPL_VAR count_schedule></span></a>
+        <a class="tab" href="#tabs-dates"><TMPL_VAR .loc.tab_dates> <span class="count" id="count-series-dates"></span></a>
+    </div>
+
+    <!-- Sendeplaene -->
+    <div id="tabs-schedule" class="scrollable">
+        <div id="schedules" class="editor">
+            <TMPL_LOOP schedule><TMPL_INCLUDE edit-series-schedule.html></TMPL_LOOP>
+            <TMPL_UNLESS schedule><p class="empty"><TMPL_VAR .loc.label_no_schedule></p></TMPL_UNLESS>
+        </div>
+    </div>
+
+    <!-- Termine aller Sendeplaene mit Plan, Status und Sendung, auch ausserhalb der Studiozeiten
+         (series-schedule.cgi?action=get_dates); Tabelle fuellt js/schedule-dates.js beim Oeffnen des Reiters -->
+    <div id="tabs-dates" class="scrollable">
+        <p class="empty dates-empty" hidden><TMPL_VAR .loc.label_no_schedule_dates></p>
+        <table id="schedule_table" class="list" hidden>
+            <thead>
+            <tr>
+                <th><TMPL_VAR .loc.from></th>
+                <th><TMPL_VAR .loc.till></th>
+                <th><TMPL_VAR .loc.schedule></th>
+                <th><TMPL_VAR .loc.label_date_status></th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</tab-group>
+
+<!-- Formular fuer den Dialog "Sendeplan hinzufuegen" (vorausgefuellt aus Kalender oder Sendung) -->
+<TMPL_IF .allow.update_schedule>
+<template id="new-schedule-template">
+    <div class="editor"><TMPL_WITH new_schedule><TMPL_INCLUDE edit-series-schedule.html></TMPL_WITH></div>
+</template>
+</TMPL_IF>
+</main>
+</body>
+</html>
+</TMPL_IF>

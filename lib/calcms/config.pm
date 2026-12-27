@@ -5,6 +5,7 @@ use warnings;
 no warnings 'redefine';
 
 use FindBin();
+use time();
 our @EXPORT_OK = qw(get set parse_size);
 
 my $config = undef;
@@ -37,8 +38,9 @@ sub read_config {
     while (my $line = <$fh>) {
         chomp $line;
 
-        # comments
-        $line =~ s/\#.*//;
+        # comments, \# is a literal #
+        $line =~ s/(?<!\\)\#.*//;
+        $line =~ s/\\\#/#/g;
 
         # trim
         $line =~ s/(^\s+)|(\s+)$//g;
@@ -74,6 +76,9 @@ sub read_config {
         }
     }
     close $fh or die;
+    # Zeitzone der Anwendung für alle Zeitrechnungen (time.pm)
+    my $time_zone = $entry->{config}->{date}->{time_zone};
+    time::set_time_zone($time_zone) if defined $time_zone && $time_zone ne '';
     return $entry->{config};
 }
 

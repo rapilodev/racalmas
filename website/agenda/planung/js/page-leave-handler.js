@@ -1,35 +1,44 @@
-var pageHasChangedCounter=0;
-var pageIsLoaded=0;
+if (window.namespace_page_leave_js) throw "stop"; window.namespace_page_leave_js = true;
+"use strict";
 
-function pageHasChanged(){
-    console.log("pageHasChanged="+pageHasChangedCounter)
-    if (pageIsLoaded==0) return;
-    pageHasChangedCounter++;
-    console.log("pageHasChanged="+pageHasChangedCounter);
-    return 1;
+/* Ungespeicherte Änderungen – einzige Stelle mit beforeunload-Warnung.
+   setUnsaved(key, dirty)   Änderung eines Bereichs melden/zurücknehmen (z. B. 'template', 'schedule_12')
+   addUnsavedCheck(fn)      zusätzliche Prüfung, fn() === true heißt "ungespeichert" (z. B. Warteschlangen)
+   hasUnsaved()             gibt es ungespeicherte Änderungen?
+   clearUnsaved()           alles als gespeichert markieren (vor bewusstem Verlassen)
+   leavePage()              wie clearUnsaved, vor dem Wechsel der Seite */
+
+var UNSAVED = { keys: new Set(), checks: [] };
+
+function setUnsaved(key, dirty = true) {
+    if (dirty) UNSAVED.keys.add(key); else UNSAVED.keys.delete(key);
+    renderPageStatus();        // js/page-head.js: "nicht gespeichert"
 }
 
-function confirmPageLeave(){
-     if(pageHasChangedCounter==0) return null;
-     return "Unsaved changed! Continue?";
+function addUnsavedCheck(fn) {
+    if (typeof fn === 'function' && !UNSAVED.checks.includes(fn)) UNSAVED.checks.push(fn);
 }
 
-function pageLeaveHandler(){
-    $('div.editor input'   ).change(function(){pageHasChanged()});
-    $('div.editor textarea').change(function(){pageHasChanged()});
-    $('div.editor select'  ).change(function(){pageHasChanged()});
-
-    window.onbeforeunload = function() {
-        return confirmPageLeave();
-    };
-
-    pageIsLoaded=1;
-    console.log("pageLeaveHandler=initialized")
-
+function hasUnsaved() {
+    return UNSAVED.keys.size > 0 || pageHasChangedCounter > 0 || UNSAVED.checks.some(fn => { try { return fn(); } catch { return false; } });
 }
 
-function leavePage(){
-    pageHasChangedCounter=0;
-    console.log("leavePage")
+function clearUnsaved() {
+    UNSAVED.keys.clear();
+    pageHasChangedCounter = 0;
+    renderPageStatus();
+}
+
+window.addEventListener('beforeunload', e => {
+    if (!hasUnsaved()) return;
+    e.preventDefault();
+    e.returnValue = '';
+});
+
+// Sendungs-Editor: vom Server vorbelegte, noch nicht gespeicherte Änderung (edit-event.html forced_change)
+var pageHasChangedCounter = 0;
+
+function leavePage() {
+    clearUnsaved();
     return 1;
 }

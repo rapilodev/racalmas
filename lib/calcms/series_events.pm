@@ -5,9 +5,9 @@ use warnings;
 no warnings 'redefine';
 
 use Data::Dumper;
-use Date::Calc;
 
 use markup();
+use creole_markdown();
 use db();
 use log();
 use time();
@@ -30,8 +30,7 @@ sub get_content_columns($) {
     'html_topic',   'episode',            'image',              'image_label',
     'series_image', 'series_image_label', 'podcast_url',        'archive_url',
     'live',         'published',          'playout',            'archived',
-    'rerun',        'draft',              'disable_event_sync', 'modified_by',
-    'content_format'
+    'rerun',        'draft',              'modified_by',        'content_format'
     );
 }
 
@@ -41,7 +40,7 @@ sub get_content_columns($) {
 sub save_content($$) {
     my ($config, $entry) = @_;
     for ('id') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
 
     for my $attr (keys %$entry) {
@@ -54,15 +53,16 @@ sub save_content($$) {
         $entry->{$attr} = images::normalizeName($entry->{$attr}) if defined $entry->{$attr};
     }
 
+    # gespeichert wird nur Markdown
+    creole_markdown::convert_entry($entry, $entry->{content_format})
+        if defined $entry->{content} || defined $entry->{topic};
     for my $attr ('content', 'topic') {
-        next unless defined $entry->{$attr};
-        if (($entry->{content_format}//'') eq 'markdown'){
-            $entry->{ 'html_' . $attr } = markup::markdown_to_html($entry->{$attr});
-        }else{
-            $entry->{ 'html_' . $attr } = markup::creole_to_html($entry->{$attr});
-        }
+        $entry->{ 'html_' . $attr } = markup::markdown_to_html($entry->{$attr}) if defined $entry->{$attr};
     }
 
+    # Eingaben aus dem Editor nicht länger als die Spalten (db.pm, Browser: maxlength); nur die Felder des Editors,
+    # nicht die aus der Sendereihe übernommenen (series_name u. a.)
+    db::check_lengths(db::connect($config), 'calcms_events', $entry, qw(title user_title podcast_url archive_url));
     $entry->{modified_at} = time::time_to_datetime(time());
     #update only existing atributes
 
@@ -74,7 +74,8 @@ sub save_content($$) {
     # rerun can be 0, 1, or "b" or ""
     $entry->{rerun} = $entry->{rerun} ? 1 : 0;
     $entry->{episode}   = undef if (defined $entry->{episode}) && ($entry->{episode} eq '0');
-    $entry->{published} = 0     if (defined $entry->{draft})   && ($entry->{draft} eq '1');
+    # ein Entwurf ist weder veroeffentlicht noch archiviert
+    @$entry{qw(published archived)} = (0, 0) if ($entry->{draft} // '') eq '1';
 
     my $values = join(",", map { $_ . '=?' } (@keys));
     my @bind_values = map { $entry->{$_} } (@keys);
@@ -88,11 +89,6 @@ sub save_content($$) {
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
     my $result = db::put($dbh, $query, \@bind_values);
-    unless (defined $result) {
-        print STDERR "error on updating event\n";
-        return undef;
-    }
-
     return $entry;
 }
 
@@ -100,7 +96,7 @@ sub set_episode {
     my ($config, $entry) = @_;
 
     for ('id', 'episode') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
 
     my $query = qq{
@@ -112,10 +108,6 @@ sub set_episode {
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
     my $result = db::put($dbh, $query, $bind_values);
-    unless (defined $result) {
-        print STDERR "error on setting episode in event\n";
-        return undef;
-    }
     return $entry;
 }
 
@@ -126,7 +118,7 @@ sub save_event_time($$) {
     my ($config, $entry) = @_;
 
     for ('id', 'duration', 'start_date') {
-        return undef unless defined $entry->{$_}
+       ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
 
     local $config->{access}->{write} = 1;
@@ -175,7 +167,7 @@ sub set_playout_status ($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id', 'start', 'playout') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
 
     local $config->{access}->{write} = 1;
@@ -211,7 +203,7 @@ sub is_event_assigned($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id', 'series_id', 'event_id') {
-        return 0 unless defined $entry->{$_}
+        ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
 
     my $dbh = db::connect($config);
@@ -230,14 +222,14 @@ sub delete_event ($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id', 'series_id', 'event_id', 'user') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error=>"missing $_") unless defined $entry->{$_}
     };
 
     #is event assigned to project, studio and series?
     unless (is_event_assigned($config, $entry) == 1) {
-        print STDERR
-"cannot delete event with project_id=$entry->{project_id}, studio_id=$entry->{studio_id}, series_id=$entry->{series_id}, event_id=$entry->{event_id}";
-        return 0;
+        AssignError->throw(error=>
+"cannot delete event with project_id=$entry->{project_id}, studio_id=$entry->{studio_id}, series_id=$entry->{series_id}, event_id=$entry->{event_id}"
+       );
     }
 
     event_history::insert_by_event_id($config, $entry);
@@ -253,9 +245,7 @@ sub delete_event ($$) {
         where id=?
     };
     my $bind_values = [ $entry->{event_id} ];
-    db::put($dbh, $sql, $bind_values);
-
-    return 1;
+    my $result = db::put($dbh, $sql, $bind_values);
 }
 
 #check permissions
@@ -266,30 +256,25 @@ sub delete_event ($$) {
 sub check_permission($$) {
     my ($request, $options) = @_;
 
-    return "missing permission at check" unless defined $options->{permission};
-    return "missing check_for at check"  unless defined $options->{check_for};
-    return "missing user at check"       unless defined $request->{user};
-    return "missing project_id at check" unless defined $options->{project_id};
-    return "missing studio_id at check"  unless defined $options->{studio_id};
-    return "missing series_id at check"  unless defined $options->{series_id};
+    ParamError->throw(error => "missing permission at check") unless defined $options->{permission};
+    ParamError->throw(error => "missing check_for at check")  unless defined $options->{check_for};
+    ParamError->throw(error => "missing user at check")       unless defined $request->{user};
+    ParamError->throw(error => "missing project_id at check") unless defined $options->{project_id};
+    ParamError->throw(error => "missing studio_id at check")  unless defined $options->{studio_id};
+    ParamError->throw(error => "missing series_id at check")  unless defined $options->{series_id};
 
     my $permissions = $request->{permissions};
     my $config      = $request->{config};
 
     my $studio_check = studios::check($config, $options);
-    return $studio_check if ($studio_check ne '1');
-    print STDERR "check studio ok\n";
-
     my $project_check = project::check($config, $options);
-    return $project_check if ($project_check ne '1');
-    print STDERR "check project ok\n";
 
     #check if permissions are set (like create_event)
     my $found = 0;
     for my $permission (split /\,/, $options->{permission}) {
         $found = 1 if (defined $permissions->{$permission}) && ($permissions->{$permission}) eq '1';
     }
-    return 'missing permission to ' . $options->{permission} if $found == 0;
+    uac::raise('PermissionError', 'error_missing_permission', split /,/, $options->{permission}) if $found == 0;
     delete $options->{permission};
 
     #convert check list to hash
@@ -297,7 +282,7 @@ sub check_permission($$) {
     delete $options->{check_for};
 
     # is project assigned to studio
-    return "studio is not assigned to project" unless project::is_studio_assigned($config, $options) == 1;
+    AssignError->throw(error => "studio is not assigned to project") unless project::is_studio_assigned($config, $options) == 1;
 
     #get studio names
     my $studios = studios::get(
@@ -307,8 +292,8 @@ sub check_permission($$) {
             studio_id  => $options->{studio_id}
         }
     );
-    return "unknown studio" unless defined $studios;
-    return "unknown studio" unless scalar @$studios == 1;
+    ExistError->throw(error =>  "unknown studio") unless defined $studios;
+    ExistError->throw(error =>  "unknown studio") unless scalar @$studios == 1;
     my $studio = $studios->[0];
     my $studio_name = $studio->{name} || '';
 
@@ -329,36 +314,35 @@ sub check_permission($$) {
 
     #check all items from checklist
     if ((defined $check->{user}) && (uac::is_user_assigned_to_studio($request, $options) == 0)) {
-        return "User '$request->{user}' is not assigned to studio $studio_name($options->{studio_id})";
-    }
+        uac::raise('AssignError', 'error_user_not_in_studio', $studio_name);
+        }
 
     if ((defined $check->{studio}) && (project::is_series_assigned($config, $options) == 0)) {
-        return
-"Series '$series_name' ($options->{series_id}) is not assigned to studio '$studio_name'($options->{studio_id})";
+        uac::raise('AssignError', 'error_series_not_in_studio', $series_name, $studio_name);
     }
 
     # check series and can user update events
     if ((defined $check->{series}) && (series::can_user_update_events($request, $options) == 0)) {
-        return "unknown series" unless defined $series;
-        return "User $request->{user} cannot update events for series '$series_name'($options->{series_id})";
+        PermissionError->throw(error => "unknown series") unless defined $series;
+        uac::raise('PermissionError', 'error_series_update_not_allowed', $series_name);
     }
 
     # check series and can user create events
     if ((defined $check->{create_events}) && (series::can_user_create_events($request, $options) == 0)) {
-        return "unknown series" unless defined $series;
-        return "User $request->{user} cannot create events for series '$series_name'($options->{series_id})";
+        PermissionError->throw(error => "unknown series") unless defined $series;
+        uac::raise('PermissionError', 'error_series_create_not_allowed', $series_name);
     }
 
     if (($draft == 0)
         && (defined $check->{studio_timeslots})
         && (studio_timeslot_dates::can_studio_edit_events($config, $options) == 0)
     ) {
-        return "requested time is not assigned to studio '$studio_name'($options->{studio_id})";
+        uac::raise('PermissionError', 'error_outside_timeslots', $studio_name);
     }
 
     #check if event is assigned to user,project,studio,series,location
     if (defined $check->{events}) {
-        return "missing event_id" unless defined $options->{event_id};
+        PermissionError->throw(error => "missing event_id") unless defined $options->{event_id};
         my $result = series::is_event_assigned_to_user($request, $options);
         return $result if $result ne '1';
     }
@@ -369,42 +353,40 @@ sub check_permission($$) {
           ($permissions->{update_event_after_week} // 0) ? 9999999
         : ($permissions->{update_event_after_day}  // 0) ? 7
         : 1;
-        return "show is over for more than $max_age days" if (
-            series::is_event_older_than_days(
-                $config,
-                {
-                    project_id => $options->{project_id},
-                    studio_id  => $options->{studio_id},
-                    series_id  => $options->{series_id},
-                    event_id   => $options->{event_id},
-                    max_age    => $max_age
-                }
+        uac::raise('PermissionError', 'error_event_too_old', $max_age) if (series::is_event_older_than_days(
+            $config,
+            {
+                project_id => $options->{project_id},
+                studio_id  => $options->{studio_id},
+                series_id  => $options->{series_id},
+                event_id   => $options->{event_id},
+                max_age    => $max_age
+            }
         ));
     }
 
     #check if schedule event exists for given date
     if (($draft == 0) && (defined $check->{schedule})) {
-        return "unknown series" unless defined $series;
-        return "missing start_at at check_permission" unless defined $options->{start_date};
+        PermissionError->throw(error =>  "unknown series") unless defined $series;
+        ParamError->throw(error =>  "missing start_at at check_permission") unless defined $options->{start_date};
 
         #TODO: check "is_event_scheduled" if start_at could be moved to start_date
         $options->{start_at} = $options->{start_date};
-        return "No event scheduled for series '$series_name'($options->{series_id})"
+        uac::raise('PermissionError', 'error_no_schedule_date', $series_name)
           if series_dates::is_event_scheduled($request, $options) == 0;
     }
 
-    return '1';
 }
 
 #not handled, yet:
-# responsible, status, rating, podcast_url, media_url, visible, recurrence, reference, created_at
+# responsible, status, rating, podcast_url, media_url, visible, recurrence, created_at
 
 #insert event
 sub insert_event ($$) {
     my ($config, $options) = @_;
 
     for ('project_id', 'studio', 'serie', 'event', 'user') {
-        return 0 unless defined $options->{$_}
+        ParamError->throw(error => "missing $_") unless defined $options->{$_}
     };
 
     my $project_id = $options->{project_id};
@@ -413,12 +395,11 @@ sub insert_event ($$) {
     my $params     = $options->{event};
     my $user       = $options->{user};
 
-    return 0 unless defined $studio->{location};
+    ParamError->throw(error => "missing studio location") unless defined $studio->{location};
 
     my $projects = project::get($config, { project_id => $project_id });
     if (scalar @$projects == 0) {
-        print STDERR "project not found at insert event\n";
-        return 0;
+        ProjectError->throw(error=>"project not found at insert event\n");
     }
     my $projectName = $projects->[0]->{name};
     my $event       = {
@@ -427,6 +408,10 @@ sub insert_event ($$) {
     };
 
     $event = series_events::add_event_dates($config, $event, $params);
+
+    # Texte der Reihe und des Formulars sind Markdown (Altbestand wird umgewandelt)
+    $params = creole_markdown::convert_entry({%$params}, $params->{content_format} || $serie->{content_format});
+    $serie  = creole_markdown::convert_entry({%$serie}, $serie->{content_format});
 
     #get event content from series
     for my $attr (
@@ -446,16 +431,12 @@ sub insert_event ($$) {
     ) {
         $event->{$attr} = $params->{$attr} if defined $params->{$attr};
     }
-    if (($event->{'content_format'}//'') eq 'markdown'){
-        $event->{'html_content'} = markup::markdown_to_html($event->{'content'}) if defined $event->{'content'};
-        $event->{'html_topic'}   = markup::markdown_to_html($event->{'topic'})   if defined $event->{'topic'};
-    }else{
-        $event->{'html_content'} = markup::creole_to_html($event->{'content'}) if defined $event->{'content'};
-        $event->{'html_topic'}   = markup::creole_to_html($event->{'topic'})   if defined $event->{'topic'};
+    for my $attr ('content', 'topic') {
+        $event->{"html_$attr"} = markup::markdown_to_html($event->{$attr}) if defined $event->{$attr};
     }
 
     #add event status
-    for my $attr ('live', 'published', 'playout', 'archived', 'rerun', 'draft', 'disable_event_sync') {
+    for my $attr ('live', 'published', 'playout', 'archived', 'rerun', 'draft') {
         $event->{$attr} = $params->{$attr} || 0;
     }
 
@@ -470,13 +451,15 @@ sub insert_event ($$) {
 
     my $dbh = db::connect($config);
     my $event_id = db::insert($dbh, 'calcms_events', $event);
+    EventError->throw(error => "Could not create event") unless $event_id;
 
     #add to history
     $event->{project_id} = $project_id;
     $event->{studio_id}  = $studio->{id};
     $event->{series_id}  = $serie->{series_id};
     $event->{event_id}   = $event_id;
-    event_history::insert($config, $event);
+    event_history::insert($config, $event) or EventError->throw(error=>"Could not create event history");
+
     return $event_id;
 }
 
@@ -490,18 +473,16 @@ sub add_event_dates($$$) {
 
     #set program days
     my $day_start = $config->{date}->{day_starting_hour};
-    $event->{start_date} = time::date_cond(time::add_hours_to_datetime($event->{start}, -$day_start));
-    $event->{end_date}   = time::date_cond(time::add_hours_to_datetime($event->{end},   -$day_start));
+    $event->{start_date} = time::date_hours_before($event->{start}, $day_start);
+    $event->{end_date}   = time::date_hours_before($event->{end},   $day_start);
     return $event;
 }
 
 sub update_series_images ($$) {
     my ($config, $options) = @_;
 
-    return "missing project_id"   unless defined $options->{project_id};
-    return "missing studio_id"    unless defined $options->{studio_id};
-    return "missing series_id"    unless defined $options->{series_id};
-    return "missing series_image" unless defined $options->{series_image};
+    ParamError->throw(error => "missing $_") for
+        grep uac::missing($options, 'project_id', 'studio_id', 'series_id', 'series_image');
 
     my $events = series::get_events(
         $config, uac::set($options, qw(project_id studio_id series_id))
@@ -511,11 +492,6 @@ sub update_series_images ($$) {
         $event->{series_image} = $options->{series_image};
         series_events::save_content($config, $event);
     }
-}
-
-sub error ($) {
-    my $msg = shift;
-    print "ERROR: $msg<br/>\n";
 }
 
 #do not delete last line!

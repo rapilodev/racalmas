@@ -2,13 +2,13 @@ package aggregator;
 
 use strict;
 use warnings;
+use time();
 no warnings 'redefine';
 
 use events ();
 use comments ();
 use calendar ();
 use project ();
-use Date::Calc;
 
 our @EXPORT_OK = qw(get_cache configure_cache put_cache get_list check_params);
 
@@ -29,7 +29,7 @@ sub get_list($$) {
 
     my $content = '';
     my $results = events::get($config, $request);
-    events::render($content, $config, $request, $results);
+    $content = events::render($config, $request, $results);
 
     my $url = $config->{controllers}->{events} . '/' . $params->{from_date} . '/' . $params->{till_date};
 
@@ -77,9 +77,7 @@ sub get_menu($$$$) {
     }
 
     #events menu
-    my $output = '';
-    events::render($output, $config, $request, $results);
-
+    my $output = events::render($config, $request, $results);
     return { content => $output };
 }
 
@@ -100,10 +98,7 @@ sub get_calendar($$$) {
     push @$options, 'till_date=' . $params->{till_date} if $params->{till_date} ne '';
     $ENV{QUERY_STRING} = '' . join("&", @$options);
 
-    my $content = '';
-    calendar::get_cached_or_render($content, $config, $request);
-
-    return { content => $content };
+    return { content => calendar::get_cached_or_render($config, $request) };
 }
 
 sub get_newest_comments($$) {
@@ -124,9 +119,7 @@ sub get_newest_comments($$) {
         config     => $config,
         connection => $request->{connection}
     };
-    my $content = '';
-    comments::get_cached_or_render($content, $config, $request);
-    return { content => $content };
+    return { content => comments::get_cached_or_render($config, $request) };
 }
 
 sub check_params($$) {
@@ -155,13 +148,10 @@ sub check_params($$) {
 
     if (defined $params->{month}){
         if ($params->{month} eq 'this') { # TODO:CURRENT
-            my ($y, $m) = split /-/, time::time_to_date();
-            $params->{from_date} = time::datetime_to_date("$y-$m-01");
-            $params->{till_date} = time::datetime_to_date("$y-$m-".Date::Calc::Days_in_Month($y,$m));
-        } elsif (my ($y, $m) = $params->{month} =~ m/^(\d\d\d\d)-(\d\d)$/) {
+            ($params->{from_date}, $params->{till_date}) = time::month_range(time::find_month(time::time_to_date()));
+        } elsif (my ($y, $m) = time::is_month($params->{month})) {
             if ($m) {
-                $params->{from_date} = time::datetime_to_date("$y-$m-01");
-                $params->{till_date} = time::datetime_to_date("$y-$m-".Date::Calc::Days_in_Month($y,$m));
+                ($params->{from_date}, $params->{till_date}) = time::month_range($y, $m);
             }
         }
     }

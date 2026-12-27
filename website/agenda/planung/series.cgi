@@ -4,9 +4,10 @@ use strict;
 use warnings;
 no warnings 'redefine';
 
-use Data::Dumper;
 use URI::Escape();
 use Encode();
+use Scalar::Util qw(blessed);
+use Try::Tiny qw(try catch finally);
 
 use utf8();
 use params();
@@ -21,198 +22,62 @@ use project();
 use studios();
 use events();
 use series();
-use series_dates();
 use markup();
+use creole_markdown();
 use localization();
-use series_schedule();
 use series_events();
 use user_stats();
-
+use event_history();
+use takeovers();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-(my $cgi, my $params, my $error) = params::get($r);
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'save_series', 'create_series', 'create_takeover_series', 'delete_series', 'assign_event', 'unassign_event', 'reassign_event', 'set_rebuild_episodes' ]});
 
-my $config = config::get('../config/config.cgi');
-my ($user, $expires) = auth::get_user($config, $params, $cgi);
-return if (!defined $user) || ($user eq '');
+# Sendereihen eines Studios: Liste, Vorlage (Ansicht/Bearbeitung), Sendungen zuordnen.
+# Weitere Seiten einer Sendereihe (Navigation: templates/series-nav.html):
+#   Planung: series-schedule.cgi   Sendungen: list-events.cgi?series_id=..
+#   Redaktion (Mitglieder): series-members.cgi
+#
+# Rechte:
+#   read_series             Liste, Ansicht, Vorschau der Folgennummern
+#   create_series           anlegen        update_series_template  Vorlage (Titel, Texte, Bild ...) speichern
+#   delete_series           loeschen       update_series           Folgennummern neu vergeben
+#   update_schedule         Sendepläne verlängern (Liste der Sendereihen, extend-schedules.cgi)
+#   assign_series_events    Sendungen zuordnen, entfernen, umhaengen
 
-my $user_presets = uac::get_user_presets(
-    $config,
-    {
-        user       => $user,
-        project_id => $params->{project_id},
-        studio_id  => $params->{studio_id}
+sub main {
+    my ($config, $session, $params, $user_presets, $request) = @_;
+    $params = $request->{params}->{checked};
+    my $out = $session->{header} // '';
+    $config->{access}->{write} = 0;
+
+    #process header
+    $params->{action} ||= 'list_series';
+    if ($params->{action} =~ m/^(show_series|list_series)$/ && !params::is_json()) {
+        $out .= uac::page_header($config, $session, $request, 'series-header.html');
+
+        my $header_template = {
+            'show_series' => 'show-series-header.html',
+            'list_series' => 'list-series-header.html',
+        }->{$params->{action}};
+        $out .= template::process($config, template::check($config, $header_template), {})
+            if defined $header_template;
     }
-);
-$params->{default_studio_id} = $user_presets->{studio_id};
-$params = uac::setDefaultStudio($params, $user_presets);
-$params = uac::setDefaultProject($params, $user_presets);
-
-#print STDERR $params->{project_id}."\n";
-my $request = {
-    url => $ENV{QUERY_STRING} || '',
-    params => {
-        original => $params,
-        checked  => check_params($config, $params),
-    },
-};
-$request = uac::prepare_request($request, $user_presets);
-$params = $request->{params}->{checked};
-
-#process header
-unless (params::is_json()) {
-    my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-    $headerParams->{loc} = localization::get($config, { user => $user, file => 'menu' });
-    template::process($config, 'print', template::check($config, 'series-header.html'),
-        $headerParams);
-}
-return unless uac::check($config, $params, $user_presets) == 1;
-
-if (defined $params->{action}) {
-    save_schedule($config, $request) if ($params->{action} eq 'save_schedule');
-    delete_schedule($config, $request) if ($params->{action} eq 'delete_schedule');
-    add_user($config, $request) if ($params->{action} eq 'add_user');
-    remove_user($config, $request) if ($params->{action} eq 'remove_user');
-    save_series($config, $request) if ($params->{action} eq 'save');
-    save_series($config, $request) if ($params->{action} eq 'create');
-    delete_series($config, $request) if ($params->{action} eq 'delete');
-
-    #    scan_events  ($config, $request)    if ($params->{action} eq 'scan_events');
-    assign_event($config, $request) if ($params->{action} eq 'assign_event');
-    unassign_event($config, $request) if ($params->{action} eq 'unassign_event');
-    if ($params->{action} eq 'reassign_event') {
-        my $result = reassign_event($config, $request);
-        return if defined $result;
-    }
-    if ($params->{action} eq 'rebuild_episodes') {
-        rebuild_episodes($config, $request);
-        return;
-    }
-    if ($params->{action} eq 'set_rebuilt_episodes') {
-        set_rebuilt_episodes($config, $request);
-        return;
-    }
-}
-
-if (defined $params->{series_id}) {
-    template::process($config, 'print', template::check($config, 'show-series-header.html'),{})
-        unless params::is_json();
-    show_series($config, $request);
-} else {
-    template::process($config, 'print', template::check($config, 'list-series-header.html'),{})
-        unless params::is_json();
-    list_series($config, $request);
-}
-
-return;
-
-#insert or update a schedule and update all schedule dates
-sub save_schedule {
-    my ($config, $request) = @_;
-
-    my $params = $request->{params}->{checked};
-
-    my $permissions = $request->{permissions};
-    return uac::permissions_denied('update_schedule')
-        unless $permissions->{update_schedule} == 1;
-
-    return uac::print_error("$_ not given") for
-        uac::missing($params, 'project_id', 'studio_id', 'series_id', 'start');
-
-    my $entry = {map {$_ => $params->{$_}} grep {defined $params->{$_}} (
-        'project_id', 'studio_id', 'series_id',     'start',
-        'duration',   'exclude',   'period_type',   'end',
-        'frequency',  'weekday',   'week_of_month', 'month',
-        'nextDay'
-    )};
-
-    unless (project::is_series_assigned($config, $entry) == 1) {
-        uac::print_error('series is not assigned to project!');
-        return undef;
-    }
-
-    my $found = 0;
-    for my $type ('single', 'days', 'week_of_month') {
-        $found = 1 if ($entry->{period_type} eq $type);
-    }
-    return uac::print_error('no period type selected!') if $found == 0;
-
-    $entry->{nextDay} = 0 unless defined $entry->{nextDay};
-    $entry->{exclude} = 0 if $entry->{exclude} ne '1';
-    $entry->{nextDay} = 0 if $entry->{nextDay} ne '1';
-
-    return uac::print_error('start date should be before end date!')
-        if $entry->{end} ne '' && $entry->{end} le $entry->{start};
-
-    #TODO: check if schedule is in studio_timeslots
-
-    #on adding a single exclude schedule, remove any existing single schedules with same date
-    if (($entry->{period_type} eq 'single') && ($entry->{exclude} eq '1')) {
-        return uac::permissions_denied('delete_schedule')
-            unless $permissions->{delete_schedule} == 1;
-
-        #get single schedules
-        my $schedules = series_schedule::get($config, {
-            uac::set($entry, 'project_id', 'studio_id', 'series_id', 'start'),
-            period_type => 'single',
-            exclude     => 0
-        });
-        if (scalar(@$schedules) > 0) {
-            local $config->{access}->{write} = 1;
-            for my $schedule (@$schedules) {
-                series_schedule::delete($config, $schedule);
-            }
-            my $updates = series_dates::update($config, $entry);
-            uac::print_info("single schedule deleted. $updates dates scheduled");
-            return;
-        }
-    }
-
-    local $config->{access}->{write} = 1;
-    if (defined $params->{schedule_id}) {
-        $entry->{schedule_id} = $params->{schedule_id};
-        series_schedule::update($config, $entry);
-
-        #timeslots are checked inside
-        my $updates = series_dates::update($config, $entry);
-        uac::print_info("schedule saved. $updates dates scheduled");
-    } else {
-        my $result = series_schedule::insert($config, $entry);
-        #timeslots are checked inside
-        my $updates = series_dates::update($config, $entry);
-        uac::print_info("schedule added. $updates dates added");
-    }
-}
-
-sub delete_schedule {
-    my ($config, $request) = @_;
-
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    return uac::permissions_denied('delete_schedule')
-        unless $permissions->{delete_schedule} == 1;
-
-    my $entry = {};
-    for my $attr ('project_id', 'studio_id', 'series_id', 'schedule_id') {
-        if (defined $params->{$attr}) {
-            $entry->{$attr} = $params->{$attr};
-        } else {
-            uac::print_error($attr . ' not given!');
-            return;
-        }
-    }
-
-    unless (project::is_series_assigned($config, $entry) == 1) {
-        uac::print_error('series is not assigned to project!');
-        return undef;
-    }
-
-    local $config->{access}->{write} = 1;
-    $entry->{schedule_id} = $params->{schedule_id};
-    series_schedule::delete($config, $entry);
-    series_dates::update($config, $entry);
-    uac::print_info("schedule deleted");
+    my %actions = (
+        show_series => \&show_series,
+        list_series => \&list_series,
+        save_series => \&save_series,
+        create_series => \&save_series,
+        create_takeover_series => \&create_takeover_series,
+        delete_series => \&delete_series,
+        assign_event => \&assign_event,
+        unassign_event => \&unassign_event,
+        reassign_event => \&reassign_event,
+        preview_rebuild_episodes => \&preview_rebuild_episodes,
+        set_rebuild_episodes => \&set_rebuild_episodes,
+    );
+    return $out . uac::dispatch($request, \%actions, $config);
 }
 
 #todo: check if assigned to studio
@@ -220,158 +85,170 @@ sub delete_series {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    return uac::permissions_denied('delete_series')
-        unless $permissions->{delete_series} == 1;
+    uac::require_permission($request, 'delete_series');
 
     my $entry = {};
     for my $attr ('project_id', 'studio_id', 'series_id') {
-        if (defined $params->{$attr}) {
-            $entry->{$attr} = $params->{$attr};
-        } else {
-            uac::print_error($attr . ' not given!');
-            return;
-        }
+        ParamError->throw(error => "missing $attr to delete series")
+            unless defined $params->{$attr};
+        $entry->{$attr} = $params->{$attr};
     }
 
-    unless (project::is_series_assigned($config, $entry) == 1) {
-        uac::print_error('series is not assigned to project!');
-        return undef;
-    }
-
+    ParamError->throw(error => "series is not assigned to project")
+        unless project::is_series_assigned($config, $entry) == 1;
 
     local $config->{access}->{write} = 1;
-    if ($entry->{series_id} ne '') {
-        my $result = series::delete($config, $entry);
+    # 'deleted' oder 'unassigned' (Reihe bleibt fuer andere Projekte/Studios erhalten)
+    my $result = series::delete($config, $entry) // 'deleted';
+    user_stats::increase($config, 'delete_series', {
+        uac::set($entry, 'project_id', 'studio_id', 'series_id'),
+        user => $params->{presets}->{user}
+    });
 
-        user_stats::increase($config, 'delete_series', {
-            uac::set($entry, 'project_id', 'studio_id', 'series_id'),
-            user => $params->{presets}->{user}
-        });
-        unless ($result == 1) {
-            uac::print_error('could not delete series');
-            return;
-        }
-    }
-    uac::print_info("series deleted");
+    return uac::json({
+        "entry" => { uac::set($params, 'project_id', 'studio_id', 'series_id') },
+        "status" => "series deleted",
+        "result" => $result,
+    });
+}
+
+# Sendereihe in Meldungen: Name - Titel
+sub series_label { return join ' - ', grep { ($_ // '') ne '' } @{ $_[0] }{qw(series_name title)} }
+
+# Pflichtangaben der Vorlage: sie werden in jede neue Sendung kopiert (Browser: required in edit-series.html).
+# Gilt nicht fuer Einzelsendungen, die keine gemeinsamen Texte haben
+sub check_template {
+    my ($config, $request, $entry) = @_;
+    my @missing = grep { ($entry->{$_} // '') !~ /\S/ } qw(series_name title excerpt content) or return;
+    my $loc = localization::for_request($config, $request, 'series.po');
+    my %label = (series_name => 'template_series', map { $_ => "template_$_" } qw(title excerpt content));
+    uac::raise('ParamError', 'error_template_incomplete', join(', ', map { $loc->{ $label{$_} } } @missing));
 }
 
 sub save_series {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
     my $columns     = series::get_columns($config);
 
-    for my $attr ('project_id', 'studio_id') {
-        return uac::print_error($attr . ' not given!') unless defined $params->{$attr};
-    }
+    ParamError->throw(error => "save_series: missing $_")
+        for uac::missing($params, 'project_id', 'studio_id');
+    uac::raise('ParamError', 'error_series_name_missing')
+        if ($params->{title} // '') eq '' && ($params->{series_name} // '') eq '';
+    # eine Sendung dauert höchstens 24 Stunden (wie die Sendepläne, save_schedule)
+    uac::raise('ParamError', 'error_duration_range', 1, 1440)
+        if ($params->{default_duration} // '') ne '' && ($params->{default_duration} < 1 || $params->{default_duration} > 1440);
 
     # fill series entry
     my $entry = {map {$_ => $params->{$_}||''} grep {exists $columns->{$_}} keys %$params };
     $entry->{$_} = $params->{$_} || '' for qw(project_id studio_id series_id);
     $entry->{$_} = $params->{$_} // 0 for qw(live count_episodes predecessor_id);
 
-    if ($entry->{predecessor_id} eq $entry->{series_id}){
-        uac::print_error(qq{save:Predecessor $entry->{predecessor_id} must be different from series id $entry->{series_id}.});
-        return;
+    # Vorgaenger: eine andere Sendereihe desselben Projekts und Studios
+    if ($entry->{predecessor_id}) {
+        uac::raise('ParamError', 'error_predecessor_self') if $entry->{predecessor_id} eq $entry->{series_id};
+        # ein bereits gespeicherter Vorgaenger (evtl. aus anderem Studio) bleibt erlaubt
+        my ($stored) = $entry->{series_id}
+            ? @{ series::get($config, { uac::set($entry, 'project_id', 'studio_id', 'series_id') }) } : ();
+        uac::raise('ExistError', 'error_predecessor_not_found')
+            unless ($stored && ($stored->{predecessor_id} // '') eq $entry->{predecessor_id})
+                || @{ series::get($config, { project_id => $entry->{project_id}, studio_id => $entry->{studio_id},
+                                             series_id => $entry->{predecessor_id} }) };
     }
 
-    if (($entry->{content_format} //'') eq "markdown"){
-        $entry->{html_content} = markup::markdown_to_html($entry->{content});
-    } else {
-        $entry->{html_content} = markup::creole_to_html($entry->{content});
-        $entry->{html_content} =~ s/([^\>])\n+([^\<])/$1<br\/><br\/>$2/g;
+    # Neue Reihen sind Markdown; Creole-Texte bestehender werden beim Speichern umgewandelt (wie broadcast.cgi).
+    # Das Formular sendet immer markdown; ohne Angabe (Schnittstelle) gilt das gespeicherte Format der Reihe
+    my $content_format = $entry->{content_format} || 'markdown';
+    if (!$entry->{content_format} && $entry->{series_id}) {
+        my ($current) = @{ series::get($config, { uac::set($entry, 'project_id', 'studio_id', 'series_id') }) };
+        $content_format = $current->{content_format} if $current;
+        $entry->{topic} //= $current->{topic} if $current;
     }
+    creole_markdown::convert_entry($entry, $content_format);
+    $entry->{html_content} = markup::markdown_to_html($entry->{content});
 
     $entry->{modified_at} = time::time_to_datetime(time());
     $entry->{modified_by} = $request->{user};
-
-    return uac::print_error("please set at least series name!")
-        if $params->{title} eq '' && $params->{series_name} eq '';
 
     # make sure name is not used anywhere else
     my $series_ids = series::get($config, {
         uac::set($entry, 'project_id', 'studio_id', 'series_name', 'title')
     });
 
-    if ($params->{action} eq 'create') {
-
-        unless ($permissions->{create_series} == 1) {
-            uac::permissions_denied('create_series');
-            return;
-        }
-        if (project::is_series_assigned($config, $entry) == 1) {
-            uac::print_error('series is already assigned to project!');
-            return undef;
-        }
-        return uac::permissions_denied('insert, entry already exists') if scalar(@$series_ids) > 0;
+    if ($params->{action} eq 'create_series') {
+        uac::require_permission($request, 'create_series');
+        AssignError->throw(error => 'series is already assigned to project!')
+            if project::is_series_assigned($config, $entry) == 1;
+        uac::raise('InsertError', 'error_series_exists', series_label($entry))
+            if scalar(@$series_ids) > 0;
 
         local $config->{access}->{write} = 1;
         my $series_id = series::insert($config, $entry);
+        $entry->{series_id} = $series_id;
+        InsertError->throw(error => 'could not insert series') unless defined $series_id;
 
         user_stats::increase($config, 'create_series', {
             uac::set($entry, 'project_id', 'studio_id', 'series_id'),
             user => $params->{presets}->{user}
         });
+        return uac::json({
+            "entry" => {uac::set($entry, 'project_id', 'studio_id', 'series_id')},
+            "status" => "series created"
+        });
+    } elsif ($params->{action} eq 'save_series') {
 
-        return uac::print_error('could not insert series') unless defined $series_id;
-    } elsif ($params->{action} eq 'save') {
+        # Titel, Texte, Bild usw. sind die Vorlage der Sendereihe (wie in der Oberflaeche)
+        uac::require_permission($request, 'update_series_template');
+        ParamError->throw(error => 'update. missing parameter series_id')
+            unless (defined $params->{series_id})
+            && ($params->{series_id} ne '');
+        uac::raise('AssignError', 'error_series_unassigned')
+            unless project::is_series_assigned($config, $entry) == 1;
 
-        return uac::permissions_denied('update_series') unless $permissions->{update_series} == 1;
-        return uac::permissions_denied('update. missing parameter series_id')
-            unless defined $params->{series_id} && $params->{series_id} ne '';
-        unless (project::is_series_assigned($config, $entry) == 1) {
-            uac::print_error('series is not assigned to project!');
-            return undef;
-        }
+        uac::raise('UpdateError', 'error_series_exists', series_label($entry)) if scalar(@$series_ids) > 1;
+        uac::raise('UserError', 'error_series_exists', series_label($entry)) if (scalar(@$series_ids) == 1)
+            && ($series_ids->[0]->{series_id} ne $params->{series_id});
 
-        return uac::permissions_denied(q{update due to series already exists multiple times with name "$entry->{series_name}" and title "$entry->{title}"})
-            if scalar(@$series_ids) > 1;
-        return uac::permissions_denied('update due to series id does not match to existing entry')
-            if scalar(@$series_ids) == 1 && $series_ids->[0]->{series_id} ne $params->{series_id};
-
+        my ($stored) = @{ series::get($config, { uac::set($entry, 'project_id', 'studio_id', 'series_id') }) };
+        check_template($config, $request, $entry) unless $stored->{has_single_events};
         local $config->{access}->{write} = 1;
-        my $result = series::update($config, $entry);
+        series::update($config, $entry);
 
+        # Bild der Reihe in die Sendungen uebernehmen - nur wenn es sich geaendert hat
+        # (schreibt sonst bei jedem Speichern alle Sendungen der Reihe neu)
         series_events::update_series_images($config, {
             uac::set($entry, 'project_id', 'studio_id', 'series_id'),
             series_image => $params->{image}
-        });
+        }) if defined $params->{image} && ($stored->{image} // '') ne $params->{image};
 
         user_stats::increase($config, 'update_series', {
             uac::set($entry, 'project_id', 'studio_id', 'series_id'),
             user => $params->{presets}->{user}
         });
 
-        return uac::print_error('could not update series') unless defined $result;
+        return uac::json({
+            "entry" => { uac::set($entry, 'project_id', 'studio_id', 'series_id'), },
+            "status" => "series saved"
+        });
     }
-    uac::print_info("series saved");
+    ActionError->throw(error => "Invalid save action");
 }
 
 sub assign_event {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{assign_series_events} == 1) {
-        uac::permissions_denied('assign_series_events');
-        return undef;
-    }
+    uac::require_permission($request, 'assign_series_events');
 
     my $entry = {};
     for my $attr ('project_id', 'studio_id', 'series_id', 'event_id') {
-        if (defined $params->{$attr}) {
-            $entry->{$attr} = $params->{$attr};
-        } else {
-            uac::print_error($attr . ' not given!');
-            return undef;
-        }
+        ParamError->throw(error => "missing $attr at assign_event")
+            unless defined $params->{$attr};
+        $entry->{$attr} = $params->{$attr};
     }
 
     # check if event exists,
     # this has to use events::get, since it cannot check for series_id
-    # TODO: check location of studio_id
     my $request2 = {
         params => {
             checked => events::check_params(
@@ -389,13 +266,20 @@ sub assign_event {
     $request2->{params}->{checked}->{published} = 'all';
 
     my $events = events::get($config, $request2);
-
-    if (scalar(@$events) != 1) {
-        uac::print_error("no event found for event_id=$entry->{event_id}, phase=all");
-        return undef;
-    }
-
+    EventExistError->throw(error =>
+            "no event found for event_id=$entry->{event_id}, archive=all")
+        if scalar(@$events) != 1;
     my $event = $events->[0];
+
+    # is event in studio
+    my $studio = studios::get($config, {uac::set($entry,'project_id','studio_id')})->[0]
+        or ExistError->throw(error => 'unknown studio');
+    uac::raise('AssignError', 'error_event_other_studio')
+        unless ($event->{location}//'') eq ($studio->{location}//'');
+    my $elsewhere = db::get(db::connect($config),
+        'select 1 from calcms_series_events where event_id=? and (project_id<>? or studio_id<>?)',
+        [$entry->{event_id}, $entry->{project_id}, $entry->{studio_id}]);
+    uac::raise('AssignError', 'error_event_other_studio') if @$elsewhere;
 
     #is series assigned to studio
     my $result = series_events::check_permission(
@@ -407,303 +291,217 @@ sub assign_event {
             end   => $event->{end_datetime}
         }
     );
-    unless ($result eq '1') {
-        uac::print_error($result);
-        return undef;
-    }
 
     local $config->{access}->{write} = 1;
-    $result = series::assign_event($config, {
-        uac::set($entry, 'project_id', 'studio_id', 'series_id', 'event_id')
+    series::assign_event($config, {
+        uac::set($entry, 'project_id', 'studio_id', 'series_id', 'event_id'),
     });
-    unless (defined $result) {
-        uac::print_error("error on assigning event to series");
-        return undef;
-    }
 
     my $series = series::get($config, {
         uac::set($entry, 'project_id', 'studio_id', 'series_id')
     });
 
-    if (@$series == 1) {
-        my $serie = $series->[0];
+    SeriesError->throw(
+        error => sprintf(
+            "no series title found for studio %s, series %s, event %s",
+            $entry->{studio_id}, $entry->{series_id}, $entry->{event_id}
+        )
+    ) if @$series != 1;
 
-        #set event's series name to value from series
-        my $series_name = $serie->{series_name} || '';
-        if ($series_name ne '') {
+    my $serie = $series->[0];
 
-            # prepend series_name from event to title on adding to single_events series
-            my $title = $event->{title};
-            if ($serie->{has_single_events} eq '1') {
-                $title = $event->{series_name} . ' - ' . $title if $event->{series_name} ne '';
-            }
+    #set event's series name to value from series
+    my $series_name = $serie->{series_name} || '';
+    if ($series_name ne '') {
 
-            # save event content
-            series_events::save_content(
-                $config,
-                {
-                    studio_id   => $entry->{studio_id},
-                    id          => $entry->{event_id},    #TODO: id=> event_id
-                    series_name => $series_name,
-                    title       => $title,
-                    episode     => $event->{episode},
-                    rerun       => $event->{rerun},
-                }
-            );
-
-            # add to history
-            $event->{project_id}  = $entry->{project_id};
-            $event->{studio_id}   = $entry->{studio_id};
-            $event->{series_id}   = $entry->{series_id};
-            $event->{event_id}    = $entry->{event_id};
-            $event->{series_name} = $series_name;
-            $event->{title}       = $title;
-            $event->{user}        = $params->{presets}->{user};
-            event_history::insert($config, $event);
+     # prepend series_name from event to title on adding to single_events series
+        my $title = $event->{title};
+        if (($serie->{has_single_events} // '') eq '1') {
+            $title = $event->{series_name} . ' - ' . $title
+                if ($event->{series_name} // '') ne '';
         }
-    } else {
-        print STDERR
-"no series title found for studio $entry->{studio_id} series $entry->{series_id}, event $entry->{event_id}\n";
-    }
 
-    uac::print_info("event successfully assigned to series");
-    $params->{getBack} = 1;
-    return 1;
+        # save event content
+        series_events::save_content(
+            $config,
+            {   studio_id   => $entry->{studio_id},
+                id          => $entry->{event_id},    #TODO: id=> event_id
+                series_name => $series_name,
+                title       => $title,
+                episode     => $event->{episode},
+                rerun       => $event->{rerun},
+        }
+        );
+
+        # add to history
+        $event->{project_id}  = $entry->{project_id};
+        $event->{studio_id}   = $entry->{studio_id};
+        $event->{series_id}   = $entry->{series_id};
+        $event->{event_id}    = $entry->{event_id};
+        $event->{series_name} = $series_name;
+        $event->{title}       = $title;
+        $event->{user}        = $params->{presets}->{user};
+        event_history::insert($config, $event);
+    }
+    return uac::json({
+        "entry" => { uac::set($entry, 'project_id', 'studio_id', 'series_id'), },
+        "status" => "event assigned"
+    });
 }
 
 sub unassign_event {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{assign_series_events} == 1) {
-        uac::permissions_denied('assign_series_events');
-        return undef;
-    }
+    uac::require_permission($request, 'assign_series_events');
 
     my $entry = {};
     for my $attr ('project_id', 'studio_id', 'series_id', 'event_id') {
-        if (defined $params->{$attr}) {
-            $entry->{$attr} = $params->{$attr};
-        } else {
-            uac::print_error($attr . ' not given!');
-            return undef;
-        }
+        ParamError->throw(error => "unassign_event: $attr not given at")
+            unless defined $params->{$attr};
+        $entry->{$attr} = $params->{$attr};
     }
 
     #check if event exists
     my $event = series::get_event($config, {
         uac::set($entry, 'project_id', 'studio_id', 'series_id', 'event_id')
     });
-    unless (defined $event) {
-        uac::print_error(
-"event $entry->{event_id} not found for project_id=$entry->{project_id}, studio_id=$entry->{studio_id}, series_id=$entry->{series_id}"
-        );
-        return undef;
-    }
+    ExistError->throw(
+        error => sprintf(
+            "event %s not found for project_id=%s, studio_id=%s, series_id=%s",
+            $entry->{event_id},  $entry->{project_id},
+            $entry->{studio_id}, $entry->{series_id}
+        )
+    ) unless defined $event;
 
     #is series assigned to studio
-    my $result = series_events::check_permission(
+    series_events::check_permission(
         $request,
-        {
-            permission => 'assign_series_events',
+        {   permission => 'assign_series_events',
             check_for  => [ 'studio', 'user', 'series', 'studio_timeslots' ],
-            uac::set($entry, 'project_id', 'studio_id', 'series_id', 'event_id'),
+            uac::set(
+                $entry, 'project_id', 'studio_id', 'series_id',
+                'event_id'
+            ),
             start => $event->{start_datetime},
             end   => $event->{end_datetime}
         }
     );
-    unless ($result eq '1') {
-        uac::print_error($result);
-        return undef;
-    }
 
     local $config->{access}->{write} = 1;
-    $result = series::unassign_event($config, {
+    series::unassign_event($config, {
         uac::set($entry, 'project_id', 'studio_id', 'series_id', 'event_id')
     });
-    unless (defined $result) {
-        uac::print_error("error on unassigning event from series");
-        return undef;
+
+    return uac::json({
+       "entry" => {uac::set($entry, 'project_id', 'studio_id', 'series_id', 'event_id'),},
+        "status" => "event unassigned"
+    });
+
     }
-    uac::print_info("event successfully unassigned from series");
-    $params->{getBack} = 1;
-    return 1;
-}
 
 # assign event to new series id and remove from old series id
 sub reassign_event {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{assign_series_events} == 1) {
-        uac::permissions_denied('assign_series_events');
-        return undef;
-    }
+    uac::require_permission($request, 'assign_series_events');
 
     for my $attr ('project_id', 'studio_id', 'series_id', 'new_series_id', 'event_id') {
-        unless (defined $params->{$attr}) {
-            uac::print_error($attr . ' not given!');
-            return undef;
-        }
+        ParamError->throw(error => "missing $attr at reassign_event") unless defined $params->{$attr};
     }
 
-    my $project_id    = $params->{project_id};
-    my $studio_id     = $params->{studio_id};
-    my $event_id      = $params->{event_id};
-    my $series_id     = $params->{series_id};
+    my $old_series_id = $params->{series_id};
     my $new_series_id = $params->{new_series_id};
+    uac::raise('ParamError', 'error_same_series') if $old_series_id == $new_series_id;
+    # erst pruefen, dass die Sendung in der alten Reihe ist, sonst haengt sie danach an zwei Reihen
+    uac::raise('ExistError', 'error_event_not_found')
+        unless defined series::get_event($config, { uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id') });
 
-    $request->{params}->{checked}->{series_id} = $new_series_id;
-    my $result = assign_event($config, $request);
-    unless (defined $result) {
-        uac::print_error("could not assign event");
-        return undef;
+    {
+        local $request->{params}->{checked}->{series_id} = $new_series_id;
+        assign_event($config, $request);
     }
 
-    $request->{params}->{checked}->{series_id} = $series_id;
-    $result = unassign_event($config, $request);
-    unless (defined $result) {
-        uac::print_error("could not unassign event");
-        return undef;
-    }
+    unassign_event($config, $request);
 
-    my $url =
-        'broadcast.cgi?project_id='
-      . $project_id
-      . '&studio_id='
-      . $studio_id
-      . '&series_id='
-      . $new_series_id
-      . '&event_id='
-      . $event_id;
-    print qq{<meta http-equiv="refresh" content="0; url=$url" />} . "\n";
-    delete $params->{getBack};
-    return 1;
-}
-
-sub add_user {
-    my ($config, $request) = @_;
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{assign_series_member} == 1) {
-        uac::permissions_denied('assign_series_member');
-        return;
-    }
-
-    for my $param ('project_id', 'studio_id', 'series_id', 'user_id') {
-        return uac::print_error("missing $param") if $params->{$param} eq '';
-    }
-
-    unless (project::is_series_assigned($config, $params) == 1) {
-        uac::print_error('series is not assigned to project!');
-        return undef;
-    }
-
-    local $config->{access}->{write} = 1;
-    series::add_user($config, {
-        uac::set($params, 'project_id', 'studio_id', 'series_id', 'user_id'),
-        user => $request->{user}
+    return uac::json({
+        "entry" => {
+            uac::set($params, 'project_id', 'studio_id', 'event_id'),
+            series_id => $new_series_id,
+        },
+        "status" => "event reassigned"
     });
-
-    uac::print_info("user assigned to series");
 }
 
-sub remove_user {
-    my ($config, $request) = @_;
-
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    return uac::permissions_denied('remove_series_member')
-        unless $permissions->{remove_series_member} == 1;
-
-    for my $param ('project_id', 'studio_id', 'series_id', 'user_id') {
-        return uac::print_error("missing $param") if $params->{$param} eq '';
-    }
-
-    unless (project::is_series_assigned($config, $params) == 1) {
-        uac::print_error('series is not assigned to project!');
-        return undef;
-    }
-
-    local $config->{access}->{write} = 1;
-    series::remove_user($config, {
-        uac::set($params, 'project_id', 'studio_id', 'series_id', 'user_id')
-    });
-    uac::print_info("user removed from series");
-}
+# ---- Mitglieder einer Sendereihe (gleiches Verfahren wie Rollen eines Nutzers, Studios eines Projekts)
 
 sub list_series {
     my ($config, $request) = @_;
 
     my $params = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{read_series} == 1) {
-        uac::permissions_denied('read_series');
-        return;
-    }
+    uac::require_permission($request, 'read_series');
 
-    my $studios = studios::get($config, {
-        uac::set($params, 'project_id', 'studio_id')
-    });
-
-    my $studio_by_id = {};
-    for my $studio (@$studios) {
-        $studio_by_id->{ $studio->{id} } = $studio;
-    }
-    my $studio = $studio_by_id->{ $params->{studio_id} };
-
-    my $series_conditions = { uac::set($params, 'project_id', 'studio_id') };
-    my $series = series::get_event_age($config, $series_conditions);
-
-    my $newSeries = [];
-    my $oldSeries = [];
-    for my $serie (sort { lc $a->{series_name} cmp lc $b->{series_name} } (@$series)) {
-		next unless $serie->{series_id}; 
-        if ($serie->{days_over} > 30) {
-            push @$oldSeries, $serie;
-        } else {
-            push @$newSeries, $serie;
+    # Gruppen: aktiv (geplant oder letzte Sendung <= 30 Tage), ohne Sendungen, Archiv
+    my $series = series::get_event_age($config, { uac::set($params, 'project_id', 'studio_id') });
+    my %groups = (active => [], empty => [], archive => []);
+    for my $serie (@$series) {
+        next unless $serie->{series_id};
+        for my $key ('next_start', 'last_start') {
+            $serie->{$key} = time::strip_seconds($serie->{$key});
         }
+        my $group
+            = $serie->{has_single_events}   ? 'active'
+            : $serie->{next_start}          ? 'active'
+            : !$serie->{event_count}        ? 'empty'
+            : $serie->{days_over} <= 30     ? 'active'
+            :                                 'archive';
+        $serie->{is_planned} = 1 if $serie->{next_start};
+        push @{ $groups{$group} }, $serie;
     }
-
-    $params->{newSeries} = $newSeries;
-    $params->{oldSeries} = $oldSeries;
+    for my $group (keys %groups) {
+        my @sorted = sort {
+            ($b->{has_single_events} // 0) <=> ($a->{has_single_events} // 0)
+                || lc($a->{series_name} // '') cmp lc($b->{series_name} // '')
+        } @{ $groups{$group} };
+        $params->{"series_$group"} = \@sorted;
+        $params->{"count_$group"}  = scalar @sorted;
+    }
+    $params->{count_all} = scalar map { @$_ } values %groups;
+    # Gesamtliste (z. B. fuer template=series-names.html)
+    $params->{series} = [ sort { lc($a->{series_name} // '') cmp lc($b->{series_name} // '') } map { @$_ } values %groups ];
 
     $params->{image} =
-      studios::getImageById($config, { uac::set($params, 'project_id', 'studio_id') })
+      studios::getImageById($config, { project_id => $params->{project_id}, studio_id => $params->{studio_id} })
       if ((!defined $params->{image}) || ($params->{image} eq ''));
     $params->{image} = project::getImageById($config, { project_id => $params->{project_id} })
       if ((!defined $params->{image}) || ($params->{image} eq ''));
 
-    $params->{loc} =
-      localization::get($config, { user => $params->{presets}->{user}, file => 'all,series' });
-    template::process($config, 'print', $params->{template}, $params);
+    # Seitenleiste: Sendereihe importieren (create_takeover_series), nur mit allen Rechten, die der Server dort prüft
+    $params->{can_import_series} = 1
+        unless grep { !uac::allowed($request, $_) } 'create_series', @takeovers::TARGET_PERMISSIONS;
+    # Seitenleiste: Sendepläne dieses Studios verlängern (schedule-tools.html)
+    $params->{extend_kind} = uac::allowed($request, 'update_schedule') ? 'series' : '';
+    $params->{loc} = localization::get($config,
+        { user => $params->{presets}->{user}, file => 'all,series.po,extend-schedules.po' });
+    return template::process($config, $params->{template}, $params);
 }
 
 sub show_series {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    return uac::permissions_denied('read_series')
-        unless $permissions->{read_series} == 1;
+    uac::require_permission($request, 'read_series');
 
     for my $param ('project_id', 'studio_id', 'series_id') {
-        return uac::print_error("missing $param")
+        ParamError->throw(error => "missing $param")
             unless defined $params->{$param};
     }
-
-    unless (project::is_series_assigned($config, $params) == 1) {
-        uac::print_error('series is not assigned to project!');
-        return undef;
-    }
+    uac::raise('AssignError', 'error_series_unassigned')
+        unless project::is_series_assigned($config, $params) == 1;
 
     #this will be updated later (especially allow_update_events)
-    for my $permission (keys %{ $request->{permissions} }) {
-        $params->{'allow'}->{$permission} = $request->{permissions}->{$permission};
-    }
+    uac::set_template_permissions($request->{permissions}, $params);
 
     #list of all studios by id
     my $studios = studios::get($config, {
@@ -720,46 +518,30 @@ sub show_series {
     };
 
     my $series = series::get($config, $series_conditions);
-    if (@$series > 1) {
-        return uac::print_error(
-            "too much series found for studio '" . $studio_by_id->{$params->{studio_id}}->{name} . "'");
-    }
 
-    if (@$series == 0) {
-        return uac::print_error("selected series not assigned to studio '"
-              . $studio_by_id->{$params->{studio_id}}->{name}
-              . "'");
-    }
+    ExistError->throw(error => "too much series found for studio '"
+            . $studio_by_id->{ $params->{studio_id} }->{name} . "'")
+        if @$series > 1;
+
+    AssignError->throw(error => "selected series not assigned to studio '"
+            . $studio_by_id->{ $params->{studio_id} }->{name} . "'")
+        if @$series == 0;
     my $serie = $series->[0];
 
-    uac::print_error(qq{show: Predecessor $serie->{predecessor_id} must be different from series id $serie->{series_id}.})
-        if ($serie->{predecessor_id} // '') eq $serie->{series_id};
-
-    #get all users currently assigned to the user
-    my $user_studios = uac::get_studios_by_user($config,
-        { project_id => $params->{project_id}, user => $request->{user} });
-
-    my $studio_users = uac::get_users_by_studio($config, {
-        uac::set($params, 'project_id', 'studio_id')
-    });
-    for my $studio_user (@$studio_users) {
-        $studio_user->{user_id} = $studio_user->{id};
-    }
-    my @users = @$studio_users;
-    @users = sort { lc $a->{full_name} cmp lc $b->{full_name} } @users;
-    $studio_users = \@users;
-
-    #show events from last month until next 3 months
-    my $from = DateTime->now(time_zone => $config->{date}->{time_zone})->subtract(months => 1)
-      ->datetime();
-    my $till =
-      DateTime->now(time_zone => $config->{date}->{time_zone})->add(months => 3)->datetime();
+    AssignError->throw(
+        error => sprintf(
+            qq{show: Predecessor %s must be different from series id %s.},
+            $serie->{predecessor_id},
+            $serie->{series_id}
+        )
+    ) if ($serie->{predecessor_id} // '') eq $serie->{series_id};
 
     #add name of current studio
     my $studio = $studio_by_id->{ $serie->{studio_id} };
     $serie->{studio} = $studio->{name};
-    my $location = $studio->{location};
 
+    # eigenes Bild der Reihe (Formularwert); angezeigt wird ersatzweise das Bild von Studio/Projekt
+    $serie->{own_image} = $serie->{image} // '';
     # set default image from studio
     $serie->{image} = studios::getImageById($config, {
         uac::set($params, 'project_id', 'studio_id')
@@ -769,97 +551,25 @@ sub show_series {
             { project_id => $params->{project_id} })
         if (!defined $serie->{image}) || ($serie->{image} eq '');
 
-    #add users
-    $serie->{series_users} = series::get_users($config, {
-        uac::set($serie, 'project_id', 'studio_id', 'series_id')
-    });
-    uac::print_warn("There is no user assigned, yet. Please assign a user!")
-      if scalar @{ $serie->{series_users} } == 0;
+    # der Editor zeigt immer Markdown, auch bei noch nicht umgewandelten Reihen
+    creole_markdown::convert_entry($serie, $serie->{content_format});
+    $serie->{html_content} = markup::markdown_to_html($serie->{content});
 
-    #add events
-    $serie->{events} = series::get_events(
-        $config, {
-            uac::set($serie, 'project_id', 'studio_id', 'series_id'),
-            from_date => $from,
-            till_date => $till,
-            location  => $location,
-            limit     => 30,
-            phase     => 'all',
-            published => 'all'
-        }
-    );
-    @{ $serie->{events} } = reverse @{ $serie->{events} };
+    # Vorgaenger: Auswahl aus den Reihen dieses Studios (statt ID eintippen)
+    $serie->{predecessor_options} = [
+        map { +{ id => $_->{series_id}, name => join(' - ', grep { $_ } $_->{series_name}, $_->{title}),
+                 selected => (($serie->{predecessor_id} // '') eq $_->{series_id}) ? 1 : 0 } }
+        sort { lc($a->{series_name} // '') cmp lc($b->{series_name} // '') }
+        grep { $_->{series_id} ne $serie->{series_id} && !$_->{has_single_events} }
+        @{ series::get($config, { uac::set($params, 'project_id', 'studio_id') }) }
+    ];
+    # gespeicherter Vorgaenger ausserhalb der Liste: erhalten statt beim Speichern verlieren
+    push @{ $serie->{predecessor_options} }, { id => $serie->{predecessor_id}, name => "#$serie->{predecessor_id}", selected => 1 }
+        if $serie->{predecessor_id} && !grep { $_->{selected} } @{ $serie->{predecessor_options} };
 
-    my $allow_update_event = series_events::check_permission(
-        $request, {
-            permission => 'update_event_of_series,update_event_of_others',
-            check_for  => [ 'studio', 'user', 'series' ],
-            uac::set($serie, 'project_id', 'studio_id', 'series_id')
-        }
-    );
-
-    $params->{allow}->{update_event} = 0;
-    $params->{allow}->{update_event} = 1 if ($allow_update_event eq '1');
-
-    $serie->{studio_users} = $studio_users;
-
-    if (($serie->{content_format} // '') eq 'markdown') {
-        $serie->{html_content} = markup::markdown_to_html($serie->{content});
-    } else {
-        $serie->{html_content} = markup::creole_to_html($serie->{content});
-        $serie->{html_content} =~ s/([^\>])\n+([^\<])/$1<br\/><br\/>$2/g;
-    }
-
-    for my $user (@{ $serie->{series_users} }) {
-        $user->{user_id} = $user->{id};
-    }
-
-    #add schedules
-    my $schedules = series_schedule::get($config, {
-        uac::set($serie, 'project_id', 'studio_id', 'series_id')
-    });
-
-    #remove seconds from dates
-    for my $schedule (@$schedules) {
-        $schedule->{start} =~ s/(\d\d\:\d\d)\:\d\d/$1/ if defined $schedule->{start};
-        $schedule->{end} =~ s/(\d\d\:\d\d)\:\d\d/$1/   if defined $schedule->{end};
-
-        #detect schedule type
-        if ($schedule->{period_type} eq '') {
-            $schedule->{period_type} = 'week_of_month';
-            $schedule->{period_type} = 'days' unless ($schedule->{week_of_month} =~ /\d/);
-            $schedule->{period_type} = 'single' unless ($schedule->{end} =~ /\d/);
-        }
-        $schedule->{ 'period_type_' . $schedule->{period_type} } = 1;
-    }
-
-    $serie->{schedule}  = $schedules;
-    $serie->{start}     = $params->{start};
-    $serie->{end}       = $params->{end};
-    $serie->{frequency} = $params->{frequency};
-    $serie->{duration}  = $serie->{default_duration};
-    my $duration = $params->{duration} || '';
-    $serie->{duration} = $params->{duration} if $duration ne '';
-
-    $serie->{start} =~ s/(\d\d\:\d\d)\:\d\d/$1/ if defined $serie->{start};
-    $serie->{end} =~ s/(\d\d\:\d\d)\:\d\d/$1/   if defined $serie->{end};
-
-    #add series dates
-    my $series_dates = series_dates::get($config, {
-        uac::set($serie, 'project_id', 'studio_id', 'series_id')
-    });
-
-    #remove seconds from dates
-    for my $date (@$series_dates) {
-        $date->{start} =~ s/(\d\d\:\d\d)\:\d\d/$1/;
-        $date->{end}   =~ s/(\d\d\:\d\d)\:\d\d/$1/;
-    }
-    $serie->{series_dates} = $series_dates;
-
-    $serie->{show_hint_to_add_schedule} = $params->{show_hint_to_add_schedule};
-
-    if ((defined $params->{setImage}) && ($params->{setImage} ne $serie->{image})) {
-        $serie->{image}          = $params->{setImage};
+    if ((defined $params->{set_image}) && ($params->{set_image} ne ($serie->{image} // ''))) {
+        $serie->{image}          = $params->{set_image};
+        $serie->{own_image}      = $params->{set_image};
         $params->{forced_change} = 1;
     }
 
@@ -868,38 +578,31 @@ sub show_series {
         $params->{$key} = $serie->{$key};
     }
 
-    for my $value ('markdown', 'creole'){
-        $params->{"content_format_$value"}=1 if ($params->{content_format}//'') eq $value;
-    }
-
+    $params->{series_page_template} = 1;    # Navigation (series-nav.html)
     $params->{loc} = localization::get($config, {
         user => $params->{presets}->{user},
-        file => 'all,series'
+        file => 'all,series.po'
     });
-    template::process($config, 'print', $params->{template}, $params);
+    return template::process($config, $params->{template}, $params);
 }
 
-sub set_rebuilt_episodes {
+sub set_rebuild_episodes {
     my ($config, $request) = @_;
-
+#    warn $request;
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    return uac::permissions_denied('read_series') unless $permissions->{read_series} == 1;
+    uac::require_permission($request, 'update_series');
 
     for my $param ('project_id', 'studio_id', 'series_id') {
-        return uac::print_error("missing $param") unless defined $params->{$param};
+        ParamError->throw(error => "missing $param")
+            unless defined $params->{$param};
     }
 
-    unless (project::is_series_assigned($config, $params) == 1) {
-        uac::print_error('series is not assigned to project!');
-        return undef;
-    }
+    uac::raise('AssignError', 'error_series_unassigned')
+        unless project::is_series_assigned($config, $params) == 1;
 
     #this will be updated later (especially allow_update_events)
-    for my $permission (keys %{ $request->{permissions} }) {
-        $params->{'allow'}->{$permission} = $request->{permissions}->{$permission};
-    }
-    my $events = series::get_rebuilt_episodes($config, {
+    uac::set_template_permissions($request->{permissions}, $params);
+    my $events = series::get_rebuild_episodes($config, {
         uac::set($params, 'project_id', 'studio_id', 'series_id')
     });
 
@@ -907,37 +610,37 @@ sub set_rebuilt_episodes {
     for my $event (@$events) {
         next if $event->{project_id} ne $params->{project_id};
         next if $event->{studio_id} ne $params->{studio_id};
-        next if $event->{old_episode} eq $event->{episode};
+        next if ($event->{old_episode} // '') eq ($event->{episode} // '');
         series_events::set_episode($config, {
             uac::set($event, 'id', 'episode')
         });
         $updates++;
     }
+    return uac::json({
+        "entry" => {
+            uac::set($params, 'project_id', 'studio_id', 'series_id'),
+        },
+        "status" => "episodes rebuilt",
+        "updates" => $updates,
+    });
 }
 
-sub rebuild_episodes {
+sub preview_rebuild_episodes {
     my ($config, $request) = @_;
-
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    return uac::permissions_denied('read_series')
-        unless $permissions->{read_series} == 1;
+    uac::require_permission($request, 'read_series');
 
     for my $param ('project_id', 'studio_id', 'series_id') {
-        return uac::print_error("missing $param")
+        ParamError->throw(error => "missing $param")
             unless defined $params->{$param};
     }
 
-    unless (project::is_series_assigned($config, $params) == 1) {
-        uac::print_error('series is not assigned to project!');
-        return undef;
-    }
+    uac::raise('AssignError', 'error_series_unassigned')
+        unless project::is_series_assigned($config, $params) == 1;
 
     #this will be updated later (especially allow_update_events)
-    for my $permission (keys %{ $request->{permissions} }) {
-        $params->{'allow'}->{$permission} = $request->{permissions}->{$permission};
-    }
-    my $events = series::get_rebuilt_episodes($config, {
+    uac::set_template_permissions($request->{permissions}, $params);
+    my $events = series::get_rebuild_episodes($config, {
         uac::set($params, 'project_id', 'studio_id', 'series_id')
     });
 
@@ -946,21 +649,12 @@ sub rebuild_episodes {
         $events_by_id->{ $event->{id} } = $event;
     }
 
-    print "<style>
-        tr        {cursor:pointer}
-        td        {border:1px solid gray}
-        tr.error  {background:#f99}
-        tr.warn   {background:#ff9}
-        tr.ok     {background:#9f9}
-        </style>
-    ";
-
     my $prev        = undef;
     my $max_episode = 0;
     my $changes     = 0;
     my $errors      = 0;
     for my $event (@$events) {
-        $max_episode = $event->{episode} if $event->{episode} > $max_episode;
+        $max_episode = $event->{episode} if ($event->{episode} // 0) > $max_episode;
         my $e1 = $event->{old_episode} // '';
         my $e2 = $event->{episode}     // '';
         my $o1 = $prev->{old_episode}  // '';
@@ -976,116 +670,116 @@ sub rebuild_episodes {
             $prev->{class} = "error" if defined $prev and $o1 ne $o2;
             $errors++;
         }
-        if ($event->{episode} < $max_episode and !$event->{recurrence}) {
+        if (($event->{episode} // 0) < $max_episode and !$event->{recurrence}) {
             $event->{class} = "error";
             $errors++;
         }
         $event->{recurrence_start} = $events_by_id->{ $event->{recurrence} }->{start};
-        $event->{recurrence} = '-' unless $event->{recurrence};
+        #$event->{recurrence} = '-' unless $event->{recurrence};
         $prev = $event;
     }
-    my $project_id = $params->{project_id};
-    my $studio_id  = $params->{studio_id};
-    my $series_id  = $params->{series_id};
+    my @cols = qw(id start series_name title old_episode episode
+        recurrence recurrence_start project_name studio_name class);
+    return uac::json {
+        uac::set($params, 'project_id', 'studio_id', 'series_id'),
+        result => { changes => $changes, conflicts => $errors, total => $changes + $errors },
+        cols   => \@cols,
+        rows   => [ map { my $event = $_; +{ map { $_ => $event->{$_} } @cols } } @$events]
+    };
+}
 
-    print "$errors errors, $changes changes\n";
-    if (($changes > 0) and ($errors == 0)) {
-        my $url =
-"series.cgi?action=set_rebuilt_episodes&project_id=$project_id&studio_id=$studio_id&series_id=$series_id";
-        print qq{<a class="button" href="$url"><button>apply changes</button></a>};
-    }
-    my @cols =
-      qw(id start series_name title episode old_episode recurrence recurrence_start project_name studio_name);
-    print "<table>\n";
-    print "<tr>" . join("", map { "<th>" . ($_ // '-') . "</th>" } @cols) . "</tr>\n";
+# POST series.cgi action=create_takeover_series  source_project_id, source_studio_id, source_series_id
+#      [series_name, title]
+# Neue Sendereihe im aktuellen Studio als Übernahme einer anderen: die Vorlage der Quelle wird einmalig kopiert,
+# danach pflegt jedes Studio seine Sendereihe selbst. Die Quelle bleibt gespeichert; neue Sendepläne der
+# Sendereihe übernehmen voreingestellt von ihr (series-schedule.cgi, lib/calcms/takeovers.pm).
+# Rechte: create_series und die Übernahme-Rechte in Quelle und Ziel.
+sub create_takeover_series {
+    my ($config, $request) = @_;
+    my $params = $request->{params}->{checked};
+    uac::require_permission($request, 'create_series');
+    ParamError->throw(error => "missing $_") for
+        uac::missing($params, 'project_id', 'studio_id', 'source_project_id', 'source_studio_id', 'source_series_id');
 
-    for my $event (@$events) {
-        print qq{<tr class="$event->{class}" onclick="window.location.href=\$(this).attr('href');"}
-          . qq{ href="broadcast.cgi?action=edit&project_id=$event->{project_id}&studio_id=$event->{studio_id}&series_id=$series_id&event_id=$event->{id}"\n}
-          . qq{>}
-          . join("", map { "<td>" . ($event->{$_} // '-') . "</td>" } @cols)
-          . "</tr>\n";
+    my $entry = { uac::set($params, 'project_id', 'studio_id', 'source_project_id', 'source_studio_id', 'source_series_id') };
+    takeovers::check_source($config, $request->{user}, $entry);
+    my ($source) = @{ series::get($config, {
+        project_id => $entry->{source_project_id},
+        studio_id  => $entry->{source_studio_id},
+        series_id  => $entry->{source_series_id},
+    }) };
+    ExistError->throw(error => 'source series not found') unless $source;
+    my $loc = localization::for_request($config, $request, 'series.po');
+    uac::fail($loc, 'error_import_single_events') if $source->{has_single_events};
+
+    # Vorlage der Quelle (nicht: Zuordnung, Vorgänger, Einzelsendungen, Zeitstempel)
+    for my $attr (qw(series_name title excerpt content html_content topic program image category
+                     default_duration live archive_url podcast_url count_episodes content_format)) {
+        $entry->{$attr} = $source->{$attr} if defined $source->{$attr};
     }
-    print "</table>\n";
+    creole_markdown::convert_entry($entry, $entry->{content_format});
+    $entry->{html_content} = markup::markdown_to_html($entry->{content});
+    for my $attr ('series_name', 'title') {
+        $entry->{$attr} = $params->{$attr} if ($params->{$attr} // '') ne '';
+    }
+    ParamError->throw(error => 'missing series_name') unless ($entry->{series_name} // '') ne '';
+    $entry->{modified_by} = $request->{user};
+
+    uac::raise('InsertError', 'error_series_exists', series_label($entry))
+        if @{ series::get($config, { uac::set($entry, 'project_id', 'studio_id', 'series_name', 'title') }) };
+
+    local $config->{access}->{write} = 1;
+    my $series_id = series::insert($config, $entry);
+    InsertError->throw(error => 'could not insert series') unless defined $series_id;
+    $entry->{series_id} = $series_id;
+
+    user_stats::increase($config, 'create_series', {
+        uac::set($entry, 'project_id', 'studio_id', 'series_id'),
+        user => $request->{user}
+    });
+    return uac::json({
+        entry  => { uac::set($entry, 'project_id', 'studio_id', 'series_id') },
+        status => 'series created',
+    });
 }
 
 sub check_params {
     my ($config, $params) = @_;
-
+    entry::alias($params, setImage => 'set_image');
     my $checked = {};
 
-    $checked->{action} = entry::element_of($params->{action},
-    [ qw(add_user remove_user
-          create delete save details show
-          save_schedule delete_schedule
-          save_scan scan_events
-          assign_event unassign_event reassign_event
-          rebuild_episodes set_rebuilt_episodes
-    )]);
+    $checked->{action} = entry::element_of(
+        $params->{action},
+        [ qw(show_series list_series
+            create_series create_takeover_series delete_series save_series
+            assign_event unassign_event reassign_event
+            preview_rebuild_episodes
+            set_rebuild_episodes
+        ) ]
+    );
 
-    $checked->{exclude} = 0;
     entry::set_numbers($checked, $params, [
-        'id',            'project_id',
-        'studio_id',     'default_studio_id',
-        'user_id',       'new_series_id',
-        'series_id',     'schedule_id',
-        'exclude',       'show_hint_to_add_schedule',
-        'event_id',      'weekday',
-        'week_of_month', 'month',
-        'nextDay',       'predecessor_id'
+        'project_id',     'studio_id',
+        'series_id',      'new_series_id',  'event_id',
+        'predecessor_id', 'default_duration', 'live', 'count_episodes',
+        'source_project_id', 'source_studio_id', 'source_series_id'
     ]);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
 
     if (defined $checked->{series_id}) {
         $checked->{template} = template::check($config, $params->{template}, 'edit-series');
     } else {
-        $checked->{template} = template::check($config, $params->{template}, 'series');
+        $checked->{template} = template::check($config, $params->{template}, 'list-series');
     }
 
-    if ((defined $checked->{action}) && ($checked->{action} eq 'save_schedule')) {
-
-        #set defaults
-        $checked->{create_events}  = 0;
-        $checked->{publish_events} = 0;
-    }
-
-    entry::set_numbers($checked, $params, [
-        'frequency',      'duration', 'default_duration', 'create_events',
-        'publish_events', 'live',     'count_episodes'
-    ]);
-
-    #scalars
-    entry::set_strings($checked, $params,
-        [ 'search', 'from', 'till', 'period_type' ]
-    );
-
+    # Felder der Vorlage (Spalten von calcms_series)
     entry::set_strings($checked, $params, [
         'series_name',        'title',
         'excerpt',            'content',
         'topic',              'image',
-        'image_label',        'assign_event_series_name',
+        'assign_event_series_name',
         'assign_event_title', 'comment',
         'podcast_url',        'archive_url',
-        'setImage',           'content_format'
+        'set_image',          'content_format'
     ]);
-
-    for my $attr ('start') {
-        if ((defined $params->{$attr})
-            && ($params->{$attr} =~ /(\d\d\d\d\-\d\d\-\d\d[ T]\d\d\:\d\d)/))
-        {
-            $checked->{$attr} = $1 . ':00';
-        }
-    }
-
-    for my $attr ('end') {
-        if ((defined $params->{$attr}) && ($params->{$attr} =~ /(\d\d\d\d\-\d\d\-\d\d)/)) {
-            $checked->{$attr} = $1;
-        }
-    }
     return $checked;
 }

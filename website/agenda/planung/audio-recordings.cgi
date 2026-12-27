@@ -5,10 +5,7 @@ use warnings;
 no warnings 'redefine';
 
 use Data::Dumper;
-use CGI::Simple();
 use ModPerl::Util ();
-use Date::Calc();
-use Time::Local();
 use File::Temp();
 use Scalar::Util qw(blessed);
 use Try::Tiny;
@@ -28,108 +25,95 @@ use audio_recordings();
 use series_events();
 use events();
 use audio();
+use takeovers();
 
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-our $config = config::get('../config/config.cgi');
-my $upload_limit = try {
-    config::parse_size($config->{permissions}->{audio_upload_limit});
-} catch {;
-    exit;
-};
+print uac::init($r, \&check_params, \&main, {
+    context => 'strict',
+    upload => {limit => 700_000_000},
+    post => [ 'upload', 'delete' ]
+});
 
-my ($cgi, $params, $error, $fh) = params::get($r,
-    {upload => { limit => $upload_limit } }
-);
-my ($user, $expires) = auth::get_user($config, $params, $cgi);
-exit if (!defined $user) || ($user eq '');
+sub main {
+    my ($config, $session, $params, $user_presets, $request, $fh) = @_;
 
-my $user_presets = uac::get_user_presets(
-    $config, {
-        user       => $user,
-        project_id => $params->{project_id},
-        studio_id  => $params->{studio_id}
+    $params = $request->{params}->{checked};
+
+    if ($params->{action} eq 'show') {
+        my $out = uac::page_header($config, $session, $request, { loc => 'menu.po,audio-recordings.po' },
+            'default.html', params::is_json() ? () : 'audio-recordings-header.html');
+        $params = show_audio_recording($config, $request);
+        print STDERR "$0 ERROR: " . $params->{error} . "\n"
+            if $params->{error} ne '';
+        # series.po: Texte des Untermenues der Sendereihe (series-nav.html)
+        $params->{loc} = localization::get($config,
+            {user => $params->{presets}->{user}, file => 'all,series.po,audio-recordings.po'});
+        $out .= template::process($config, $params->{template}, $params);
+        print STDERR "$0 ERROR2: " . $params->{action} . "\n$out";
+        return $out;
+
+    } elsif ($params->{action} eq 'upload') {
+        return upload_recording($config, $request, $session->{user}, $fh);
+    } elsif ($params->{action} eq 'delete') {
+        return delete_recording($config, $request);
     }
-);
+    ActionError->throw(error => "invalid action");
 
-$params->{default_studio_id} = $user_presets->{studio_id};
-$params = uac::setDefaultStudio($params, $user_presets);
-$params = uac::setDefaultProject($params, $user_presets);
-
-my $request = {
-    url => $ENV{QUERY_STRING} || '',
-    params => {
-        original => $params,
-        checked  => check_params($config, $params),
-    },
-};
-
-$request = uac::prepare_request($request, $user_presets);
-$params = $request->{params}->{checked};
-my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-$headerParams->{loc} = localization::get($config, { user => $user, file => 'menu' });
-template::process($config, 'print', template::check($config, 'default.html'), $headerParams);
-
-exit unless uac::check($config, $params, $user_presets) == 1;
-template::process($config, 'print', template::check($config, 'audio-recordings-header.html'), $headerParams)
-    unless params::is_json;
-
-my $permissions = $request->{permissions};
-$params->{action} = '' unless defined $params->{action};
-$params->{error} = $error || '';
-
-if ($params->{action} eq 'upload') {
-    upload_recording($config, $request, $user, $fh);
-} elsif ($params->{action} eq 'delete') {
-    delete_recording($config, $request);
 }
-show_audio_recording($config, $request);
-
-print STDERR "$0 ERROR: " . $params->{error} . "\n" if $params->{error} ne '';
-$params->{loc} =
-  localization::get($config, { user => $params->{presets}->{user}, file => 'event,comment' });
-template::process($config, 'print', $params->{template}, $params);
-
-exit;
 
 sub upload_recording {
     my ($config, $request, $user, $fh) = @_;
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
 
-    return uac::permissions_denied('upload_audio_recordings')
-        unless $permissions->{upload_audio_recordings} == 1;
+    uac::require_permission($request, 'upload_audio_recordings');
 
     for my $attr ('project_id', 'studio_id', 'series_id', 'event_id') {
-        return uac::print_error("missing " . $attr . " to upload productions")
+        ParamError->throw(error => "missing $attr to upload productions")
             unless defined $params->{$attr};
     }
+    series_events::check_permission($request, {
+        permission => 'upload_audio_recordings',
+        check_for  => ['studio','user','events'],
+        uac::set($params,'project_id','studio_id','series_id','event_id'),
+    });
+    # nur Redaktion der Sendereihe oder Planung (series::can_user_upload_audio)
+    uac::deny(localization::for_request($config, $request, 'audio-recordings.po'), 'error_upload_not_allowed')
+        unless series::can_user_upload_audio($request, { uac::set($params, 'project_id', 'studio_id', 'series_id') });
 
     local $config->{access}->{write} = 1;
-    if (defined $fh) {
-        print STDERR "upload\n";
+    uac::raise('ParamError', 'error_upload_failed') unless defined $fh;
+    print STDERR "start upload\n";
 
+    my ($event, $start, $end) = get_event($config, $request);
+    my $now      = time();
+    if ($now > $end) {
+        uac::raise('AppError', 'error_upload_over');
+    }
+    my $days = 24 * 60 * 60;
+    uac::raise('AppError', 'error_upload_early') if ($now + 7 * $days) < $start;
+
+    events::set_upload_status($config, {
+        event_id => $params->{event_id},
+        upload_status => 'uploading'
+    });
+
+    my $fileInfo = upload_file($config, $fh, $params->{event_id}, $user, $params->{upload});
+    $params->{error} .= $fileInfo->{error} if defined $fileInfo->{error};
+    $params->{path} = $fileInfo->{path};
+    $params->{size} = $fileInfo->{size};
+
+    if ($params->{error} eq '') {
+        $params = update_database($config, $params, $user);
         events::set_upload_status($config, {
             event_id => $params->{event_id},
-            upload_status => 'uploading'
+            upload_status => 'uploaded'
         });
-
-        my $fileInfo = upload_file($config, $fh, $params->{event_id}, $user, $params->{upload});
-        $params->{error} .= $fileInfo->{error} if defined $fileInfo->{error};
-        $params->{path} = $fileInfo->{path};
-        $params->{size} = $fileInfo->{size};
-
-        if ($params->{error} eq ''){
-            $params = update_database($config, $params, $user) ;
-            events::set_upload_status($config, {
-                event_id=>$params->{event_id},
-                upload_status=>'uploaded'
-            });
-        }
-    } else {
-        print STDERR "could not get file handle\n";
-        $params->{error} .= 'Could not get file handle';
+        # Übernahmen dieser Sendung bekommen die Datei gleich mit (Rechte des Nutzers im Ziel-Studio);
+        # ein Fehler darf den Upload nicht scheitern lassen
+        eval { takeovers::sync_audio_from_source($config, $user, $params->{event_id}); 1 }
+            or print STDERR "takeover audio sync failed: $@\n";
     }
 
     if ($params->{error} ne '') {
@@ -137,49 +121,46 @@ sub upload_recording {
             event_id => $params->{event_id},
             upload_status => 'upload failed'
         });
-        if ($params->{error} =~ /limit/) {
-            $params->{error} .=
-                "audio file size is limited to "
-              . int($upload_limit / 1000000) . " MB!"
-              . "Please make it smaller and try again!";
-        } else {
-            $params->{error} .= "Error:'$error'";
-        }
+        uac::raise('AppError', 'error_upload_too_large', $config->{permissions}->{audio_upload_limit})
+            if $params->{error} =~ /limit/;
     }
+    return uac::json{status=>"uploaded"};
 }
 
-# return 1 if file has been deleted
 sub delete_file {
     my ($file) = @_;
-    return 0 unless defined $file;
+    ConfigError->throw(error => "missing file") unless $file;
     if (-e $file) {
         if (-w $file) {
-            unlink $file;
-            # check if file has been deleted
-            if (-e $file) {
-                uac::print_error("could not delete audio file '$file', $!\n");
-                return 0;
-            }
+            unlink $file
+                or PermissionError->throw(
+                    error => "could not delete audio file '$file', $!\n");
         } else {
-            uac::print_error("cannot delete audio file '$file', missing permissions\n");
-            return 0;
+            PermissionError->throw(error =>
+                    "cannot delete audio file '$file', missing permissions\n");
         }
     }
-    return 1;
 }
 
 sub delete_recording {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    return uac::permissions_denied('delete_audio_recordings')
-        unless $permissions->{delete_audio_recordings} == 1;
 
-    for my $attr ('project_id', 'studio_id', 'event_id', 'path') {
-        return uac::print_error("missing " . $attr . " to delete production")
+    uac::require_permission($request, 'delete_audio_recordings');
+
+    for my $attr (
+        'project_id', 'studio_id', 'event_id', 'path'
+    ) {
+        ParamError->throw(error => "missing " . $attr . " to delete production")
             unless defined $params->{$attr};
     }
+
+    series_events::check_permission($request, {
+        permission => 'delete_audio_recordings',
+        check_for  => ['studio','user','events'],
+        uac::set($params,'project_id','studio_id','series_id','event_id'),
+    });
 
     my $audioRecordings = audio_recordings::get($config, {
         project_id => $params->{project_id},
@@ -188,19 +169,22 @@ sub delete_recording {
         path       => $params->{path}
     });
 
-    return uac::print_error("could not find audio file $params->{path} in database")
-        unless (defined $audioRecordings && scalar @$audioRecordings > 0);
+    uac::raise('ParamError', 'error_recording_not_found')
+        unless defined $audioRecordings && scalar @$audioRecordings > 0;
 
     my $targetDir = $config->{locations}->{local_audio_recordings_dir};
-    return uac::print_error("'local_audio_recordings_dir' is not configured.")
+    ConfigError->throw(
+        error => "local_audio_recordings_dir' is not configured.")
         unless defined $targetDir;
-    return uac::print_error("audio dir '$targetDir' does not exist")
+    ConfigError->throw(error => "audio dir '$targetDir' does not exist")
         unless -d $targetDir;
     my $file = $targetDir . '/' . $params->{path};
-    print STDERR "ERROR: cannot delete audio file '$file', file does not exist\n"
-        unless -e $file;
-    my $isDeleted = delete_file($file);
-    return unless $isDeleted;
+
+    # Die Datei kann von Uebernahmen/Wiederholungen mitgenutzt werden (gleicher Pfad, andere Sendung):
+    # dann nur den Eintrag dieser Sendung entfernen, die Datei bleibt fuer die anderen.
+    my $users = audio_recordings::get($config, { path => $params->{path} }) // [];
+    my $shared = grep { $_->{event_id} != $params->{event_id} } @$users;
+    delete_file($file) if !$shared && -e $file;
 
     local $config->{access}->{write} = 1;
     $audioRecordings = audio_recordings::delete($config, {
@@ -209,25 +193,49 @@ sub delete_recording {
         event_id   => $params->{event_id},
         path       => $params->{path},
     });
+    return uac::json{status=>"deleted"};
+}
+
+sub get_event {
+    my ($config, $request) = @_;
+
+    my $params      = $request->{params}->{checked};
+    my $event = series::get_event($config,{
+        project_id => $params->{project_id},
+        studio_id  => $params->{studio_id},
+        series_id  => $params->{series_id},
+        event_id   => $params->{event_id}
+    });
+    uac::raise('AppError', 'error_event_not_found') unless defined $event;
+    my $timeZone = $config->{date}->{time_zone};
+    my $start    = time::datetime_to_epoch($event->{start}, $timeZone);
+    my $end      = time::datetime_to_epoch($event->{end}, $timeZone);
+    return ($event, $start, $end);
 }
 
 sub show_audio_recording {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
     for my $attr ('project_id', 'studio_id', 'series_id', 'event_id') {
-        return uac::print_error("missing $attr to show productions")
+        ParamError->throw(error => "missing $attr to show productions")
             unless defined $params->{$attr};
     }
 
-    my $event = series::get_event($config, {
-        project_id => $params->{project_id},
-        studio_id  => $params->{studio_id},
-        series_id  => $params->{series_id},
-        event_id   => $params->{event_id}
-    });
-    return uac::print_error("event not found") unless defined $event;
+    # Liste lesen: read_event genuegt (Lesende sehen alles zur Sendung); Hochladen/Loeschen pruefen upload/delete
+    my $loc = localization::for_request($config, $request, 'audio-recordings.po');
+    uac::deny($loc, 'error_read_event') unless uac::allowed($request, 'read_event');
+    uac::deny($loc, 'error_event_not_in_series')
+        unless series_events::is_event_assigned($config, { uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id') });
+
+    my ($event, $start, $end) = get_event($config, $request);
+    my $now      = time();
+    if ($now > $end) {
+        #AppError->throw("upload is expired due to the show is over");
+        $params->{isOver} = 1;
+    }
+    my $days = 24 * 60 * 60;
+    $params->{error} = "show is more than a week ahead" if ($now + 7 * $days) < $start;
 
     my $audioRecordings = audio_recordings::get($config, {
         project_id => $params->{project_id},
@@ -235,36 +243,42 @@ sub show_audio_recording {
         event_id   => $params->{event_id},
     });
     for my $recording (@$audioRecordings) {
+        # Werte zum Sortieren (data-sort): gleich lang, Lautheit (negativ) verschoben
+        $recording->{sort_size}      = sprintf('%015d', $recording->{size} || 0);
+        $recording->{sort_duration}  = sprintf('%010.1f', $recording->{audioDuration} || 0);
+        $recording->{sort_rms_left}  = $recording->{rmsLeft}  ? sprintf('%08.2f', 1000 + $recording->{rmsLeft})  : '';
+        $recording->{sort_rms_right} = $recording->{rmsRight} ? sprintf('%08.2f', 1000 + $recording->{rmsRight}) : '';
+        $recording->{is_processed}   = $recording->{processed} ? 1 : 0;
+        $recording->{is_mastered}    = $recording->{mastered}  ? 1 : 0;
+
         $recording->{size} =~ s/(\d)(\d\d\d)$/$1\.$2/g;
         $recording->{size} =~ s/(\d)(\d\d\d\.\d\d\d)$/$1\.$2/g;
 
         $recording->{processed} = $recording->{processed} ? 'yes' : 'no';
         $recording->{mastered}  = $recording->{mastered}  ? 'yes' : 'no';
 
-        $recording->{eventDuration} = get_duration_hmsm($recording->{eventDuration});
         $recording->{audioDuration} = audio::formatDuration(
             $recording->{audioDuration},
             $recording->{eventDuration},
-            get_duration_hmsm($recording->{audioDuration})
+            time::array_to_time_hm($recording->{audioDuration}/60, $recording->{audioDuration}%60)
         );
+        $recording->{eventDuration} = time::array_to_time_hm($recording->{eventDuration}/60, $recording->{eventDuration}%60);
 
         $recording->{rmsLeft}  = audio::formatLoudness($recording->{rmsLeft}, 'L:');
         $recording->{rmsRight} = audio::formatLoudness($recording->{rmsRight}, 'R:');
     }
 
-    my $now      = time();
-    my $timeZone = $config->{date}->{time_zone};
-    my $start    = time::datetime_to_epoch($event->{start}, $timeZone);
-    my $end      = time::datetime_to_epoch($event->{end}, $timeZone);
-    if ($now > $end) {
-        uac::print_error("upload is expired due to the show is over");
-        $params->{isOver} = 1;
-    }
-    my $days = 24 * 60 * 60;
-    uac::print_warn("show is more than a week ahead") if ($now + 7 * $days) < $start;
-
     $params->{event}            = $event;
+    events::set_page_head($params, $event);
+    $params->{tab_title}        = events::get_tab_title($event);      # Browser-Tab
     $params->{audio_recordings} = $audioRecordings;
+    # Untermenue der Sendereihe (series-nav.html): Aufnahmen gehoeren zu "Sendungen"
+    my $serie = series::get($config, { uac::set($params, 'project_id', 'studio_id', 'series_id') })->[0] // {};
+    $params->{has_single_events}  = $serie->{has_single_events} ? 1 : 0;
+    $params->{series_page_events} = 1;
+    # Hochladen nur fuer Redaktion der Sendereihe oder Planung (wie upload_recording)
+    $params->{can_upload} = series::can_user_upload_audio($request, { uac::set($params, 'project_id', 'studio_id', 'series_id') }) ? 1 : 0;
+    return $params;
 }
 
 sub get_duration_hmsm {
@@ -291,8 +305,11 @@ sub upload_file {
 
     # check target directory
     my $targetDir = $config->{locations}->{local_audio_recordings_dir};
-    return { error => "local_audio_recordings_dir not configured" } unless defined $targetDir;
-    return { error => "local_audio_recordings_dir does not exist" } unless -e $targetDir;
+    ConfigError->throw(error => "local_audio_recordings_dir not configured")
+        unless defined $targetDir;
+    ConfigError->throw(error => "local_audio_recordings_dir does not exist")
+        unless -e $targetDir;
+    print STDERR Dumper("upload $fh");;
 
     # save file to disk
     my $userName = $user;
@@ -309,18 +326,19 @@ sub upload_file {
 
     $filename = join('-', ($time, 'id' . $eventId, $userName, $filename));
     $filename =~ s/[^a-zA-Z0-9\.\-\_]//g;
-    $filename .= ".$extension";
+    $filename .= $extension;
 
     my $tempFile = "$targetDir/$filename";
     print STDERR "tempFile=$tempFile\n";
 
     my $start = time();
     open my $out, '>', $tempFile
-      or return { error => "Could not save upload $! $tempFile" };
+        or do { warn "could not save upload $tempFile: $!"; uac::raise('AppError', 'error_upload_failed') };
     binmode $out;
     my $buffer='';
     print $out $buffer while read($fh, $buffer, 4096);
-    close $out;
+    close $out
+        or do { warn "could not save upload $tempFile: $!"; uac::raise('AppError', 'error_upload_failed') };
 
     my $size = (stat($tempFile))[7];
     return {
@@ -385,106 +403,39 @@ sub call_hooks {
         studio_id  => $entry->{studio_id},
         event_id   => $entry->{event_id},
         path       => $entry->{path}
-    })->[0] or die;
+    })->[0] or AppError->throw(error=>"Cannot find recording");
 
     for my $cmd (sort values %{$config->{"audio-upload-hooks"}}) {
         my $audio_file = $config->{locations}->{local_audio_recordings_dir} . '/' . $entry->{path};
-        open(my $fh, '-|', $cmd, $audio_file) or die "Failed to execute hook: $!";
+        open(my $fh, '-|', $cmd, $audio_file)
+            or AppError->throw(error=> "Failed to execute hook: $!");
         while (defined (my $line = (<$fh>))) {
             if ($line =~ m/^calcms_audio_recordings\.([a-zA-Z0-9_-]+)\s*=\s*(\S+)/) {
                 my ($key, $value) = ($1, $2);
                 $entry->{$key} = $value;
-                die "invalid column $key for table calcms_audio_recordings"
+                DbError->throw(error => "invalid column $key for table calcms_audio_recordings")
                     unless exists audio_recordings::get_columns($config)->{$key};
                 audio_recordings::update($config, $entry);
             } elsif ($line =~ m/^calcms_events\.([a-zA-Z0-9_-]+)\s*=\s*(\S+)/) {
                 my ($key, $value) = ($1, $2);
-                die "invalid column $key for calcms_events\n"
+                DbError->throw(error => "invalid column $key for calcms_events\n")
                     unless exists {map {$_ => 1}
                         series_events::get_content_columns($config)}->{$key};
                 series_events::save_content($config, {
                     id   => $entry->{event_id},
                     $key => $value
                 });
-            }
+    }
         }
-        close $fh or die $!;
+        close $fh or AppError->throw(error => "error in hook $cmd");
     }
-}
-
-# return filename, filehandle and optionally error from upload
-sub get_filename {
-    my $cgi    = shift;
-    my $upload = shift;
-
-    if (defined $upload) {
-        ## try apache2 module
-        my $filename = $upload->filename();
-        return {
-            filename => $filename,
-            fh       => $upload->fh(),
-            error    => ''
-        };
-
-    }
-
-    # fallback to CGI module
-    my $file = $cgi->param("upload");
-    return { error => "is no file" } if (defined $file) && ($file =~ /\|/);
-
-    my $fileInfo = $cgi->uploadInfo($file);
-
-    if (defined $fileInfo) {
-        my $filename = $fileInfo->{'Content-Disposition'} || '';
-        if ($filename =~ /filename=\"(.*?)\"/) {
-            $filename = $1;
-            return {
-                filename => $filename,
-                fh       => $file,
-                error    => ''
-            };
-        }
-    }
-
-    #error
-    return { error => 'Could not detect file name!' };
-}
-
-# get extension and optionally error
-sub check_filename {
-    my $filename = shift;
-
-    my @validExtensions = ('mp3','mp4','m4a','wav','ogg','flac');
-    if ($filename =~ /\.([a-zA-Z]{3,5})$/) {
-        my $extension = lc $1;
-        unless (grep(/$extension/, @validExtensions)) {
-            return {
-                error => 'Following file formats are supported: '
-                  . join(",", @validExtensions)
-                  . '!'
-            };
-        }
-        return {
-            extension => $extension,
-            error     => ''
-        };
-    }
-    return {
-        error => 'Not matching file extension found! Supported are: '
-          . join(",", @validExtensions)
-          . '!'
-    };
 }
 
 # return event duration in seconds
 sub get_event_duration {
     my ($config, $eventId) = @_;
 
-    if ($eventId < 1) {
-        print STDERR "invalid eventId $eventId\n";
-        return 0;
-    }
-
+    AppError->throw(error => "invalid eventId $eventId\n") if $eventId < 1;
     my $request = {
         params => {
             checked => events::check_params(
@@ -499,7 +450,8 @@ sub get_event_duration {
     };
     $request->{params}->{checked}->{published} = 'all';
     my $events = events::get($config, $request);
-    print STDERR "events::get: no event found with event_id=$eventId\n"
+    AppError->throw(error =>
+            "events::get: no event found with event_id=$eventId\n")
         if scalar @$events == 0;
     my $event = $events->[0];
     my $duration = time::get_duration_sec($event->{start}, $event->{end},
@@ -514,19 +466,12 @@ sub check_params {
     $checked->{error} = '';
     $checked->{template} = template::check($config, $params->{template}, 'upload-audio-recordings');
 
-    entry::set_numbers($checked, $params, [
-        'project_id', 'studio_id', 'default_studio_id', 'series_id', 'event_id', 'id'
-    ]);
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'series_id', 'event_id', 'id' ]);
 
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
+    $checked->{action} = entry::element_of($params->{action}, ['upload', 'delete', 'show'])
+        or ActionError->throw(error => "invalid or missing action");
 
-    $checked->{action} = entry::element_of($params->{action}, ['upload', 'delete']);
-
-    entry::set_strings($checked, $params, ['name', 'description', 'path']);
+    entry::set_strings($checked, $params, ['path']);
 
     $checked->{upload} = $params->{upload};
     return $checked;

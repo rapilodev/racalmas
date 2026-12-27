@@ -1,307 +1,71 @@
-#content {
-    min-height: 100%;
+/* series.css */
+
+
+#content.tabs.panel{
+    max-width:fit-content;
 }
 
-#content table.td{
-    padding:0;
-}
-
-#content .editor td.label {
-    max-width: min-content;
-    padding-top:0.5rem;
-}
-
-#content .editor td.label {
-    padding-top:0.5rem;
-}
-
-#content .label {
-    color: #555;
-}
-
-#content table.series {
-    border-radius: 1rem;
-}
-
+/* Series header styling */
 #content .series div.header {
     font-weight: bold;
     cursor: pointer;
 }
 
+/* Clear floats for headers */
 #content div.header {
     clear: both;
 }
 
-#content .right {
-    float: right;
+#content #series-template {
+    max-width:960px;
 }
 
-#content .editor {
-    padding:0.5rem;
-    clear: both;
-    background:white;
-}
 
-#content .editor td{
-    padding:0;
-}
-
-#content .editor div.buttons {
-    text-align: center;
-}
-
-#content .editor div.buttons button,
-#content .editor div.buttons input {
-    margin-left: 1rem;
-}
-
-#imagePreview {
-    border: none;
-    width: 24px;
-    height: 24px;
-}
-
-#content textarea {
-    width: 600px;
-    height: 100px;
-}
-
-#content table.series {
-    border: 1px solid #ddd;
-}
-
-#content table.series table {
-    width: 100%;
-}
-
-#content table.series tr:nth-child(4n+1) {
-    background-color: #eee;
-}
-
-#content table.series tr.active td {
-    background-color: #aaa;
-}
-
-#content .series table td:nth-child(1) {
-    width: 10rem;
-}
-
-#content .series table td {
-    padding: 0.5rem;
-}
-
-#content .editor .row {
-    min-height: 4rem;
-}
-
-#content .editor .row form{
-    display:flex;
-    flex-wrap:wrap;
-    justify-content:flex-start;
-    align-items:center;
-}
-
-#content #tabs-schedule {
-    width:1000px;
-    max-width:none;
-}
-
-#content .editor .cell {
-    text-align: center;
-    padding-right:0.5rem;
-}
-
+/* hervorgehobene Zeile im Editor */
 #content .editor .row.active {
-    background: #ff0;
+    background: var(--c-warn-soft);
     min-height: 4rem;
 }
 
-#content div.cell select,
-#content div.cell input{
-    text-align:center;
-}
-
-#content div.cell.exclude,
-#content div.cell.nextDay,
-#content div.cell.weekday {
-    margin-left: 0;
-}
-
-#content div.cell.containsInput {
-    margin-right: 1rem;
-}
-
-#content div.cell.containsSelect {
-    margin-right: 1rem;
-}
-
-#content div.cell.exclude,
-#content div.cell.nextDay {
-    width: 2ch;
-}
-
-#content div.cell.weekday,
-#content div.cell.weekday input,
-#content div.cell.weekday select {
-    width: 2.5ch;
-    padding-top: 1.6rem;
-}
-
-#content div.cell.start,
-#content div.cell.start input,
-#content div.cell.start select {
-    width: 14ch;
-}
-
-#content div.cell.duration,
-#content div.cell.duration input,
-#content div.cell.duration select {
-    width: 14ch;
-}
-
-#content div.cell.period_type,
-#content div.cell.period_type input,
-    #content div.cell.period_type select {
-    width: 14ch;
-}
-
-#content div.cell.period_type.isSingle,
-#content div.cell.period_type select.isSingle {
-    width: 14ch;
-}
-
-#content div.cell.end,
-#content div.cell.end input,
-#content div.cell.end select {
-    width: 14ch;
-}
-
-#content div.cell.frequency,
-#content div.cell.frequency input,
-#content div.cell.frequency select {
-    width: 14ch;
-}
-
-#content div.cell.week_of_month,
-#content div.cell.week_of_month input,
-#content div.cell.week_of_month select {
-    width: 7ch;
-}
-
-#content div.cell.schedule_weekday,
-#content div.cell.schedule_weekday input,
-#content div.cell.schedule_weekday select {
-    width: 2.5ch;
-}
-
-#content div.cell.schedule_month,
-#content div.cell.schedule_month input,
-#content div.cell.schedule_month select {
-    width: 7ch;
-}
-
-#content div.cell.frequency button{
-    width:10ch;
-}
-
-#content div.cell.delete,
-#content div.cell.delete button {
-    padding-right:0;
-    margin:0;
-    padding:0;
-}
-
-/* end of schedule */
-#content .create_events {
-    width: 5rem;
-}
-
-#content .publish_events {
-    width: 5rem;
-}
-
+/* Schedule display container */
 #content div.show_schedule {
     overflow: auto;
-    height: 20rem;
     clear: both;
 }
 
-#content div.show_schedule table {
-    width: 24rem;
-}
-
-#content div.show_schedule td {
-    width: 10rem;
-}
-
-#content div.show_schedule td:nth-child(1) {
-    width: 2rem;
-}
-
-#content div.show_schedule tr.exclude td {
-    text-decoration: line-through;
-}
-
-input.exclude{
-    margin-top:0.5rem;
-}
-
-#content div.editor input.image {
-    width: 90%;
-}
-
+/* Tabs container: clear floats and use panel background */
+/*
 div#tabs > div {
     clear: both;
-    background:white;
+    flex-grow:1;
 }
+*/
 
-ul.tabContainer,
-div.buttons,
-div.row form {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-#content #tabs-events td.weekday,
-#content #tabs-events td.date,
-#content #tabs-events td.time,
-#content #tabs-events td.spacer {
-    width: 0;
-}
-
-button {
-    cursor: pointer;
-}
-
-@media print {
-    input, button {
-        display: none;
-    }
-}
-
-div.editor > form > table{
-    background:white;
-}
-
-div.editor > form > table td{
-    padding-left:1rem;
-    padding-right:1rem;
-}
-
-/* rebuild episodes */
+/* Rebuild episodes section */
 #content #rebuild.card {
-    background:white;
-    max-width:1000px;
-    margin:0;
+    background: var(--c-surface);
+    margin: 0;
     transition: all 2s;
 }
-#rebuild tr        {cursor:pointer}
-#rebuild td        {border:1px solid gray}
-#rebuild tr.error  {background:#f99}
-#rebuild tr.warn   {background:#ff9}
-#rebuild tr.ok     {background:#9f9}
+#rebuild tr { cursor: pointer; }
+#rebuild td { border: 1px solid var(--c-border); }
+#rebuild tr:hover { filter: var(--cal-hover); }
+#rebuild tr.error { background: var(--c-danger-soft); }
+#rebuild tr.warn  { background: var(--c-warn-soft); }
+#rebuild tr.ok    { background: var(--c-ok-soft); }
 
-#event_history {
-    background: white;
-}
+
+
+/* ---------------------------------------------------- Sendereihe (show_series) */
+
+/* Vorlage: Bild links, Name/Titel/Dauer rechts */
+#content #series-template .template-head { align-items: flex-start; flex-wrap: nowrap; }
+#content #series-template .image-cell { flex: none; }
+#content #series-template .image-cell button.select-image { padding: 0; background: none; border: none; cursor: pointer; }
+#content #series-template .image-cell img.cover-art { display: block; width: 8rem; height: 8rem; object-fit: cover; border-radius: var(--radius-md); }
+#content #series-template .template-fields { display: flex; flex-direction: column; gap: var(--space-sm); flex: 1; min-width: 0; }
+.sidebar #save_series.dirty::after { content: " •"; }
+.sidebar .modified { margin-top: var(--space-md); }
+
+
+/* Sendungen */

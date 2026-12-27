@@ -1,0 +1,5 @@
+msgid "region"
+msgstr "es"
+
+msgid "toc"
+msgstr "Índice"

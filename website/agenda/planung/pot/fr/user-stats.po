@@ -1,0 +1,95 @@
+msgid "region"
+msgstr "fr"
+
+msgid "title"
+msgstr "Activités"
+
+msgid "label_user"
+msgstr "Utilisateur"
+
+msgid "label_create_events"
+msgstr "émissions créées"
+
+msgid "label_update_events"
+msgstr "émissions modifiées"
+
+msgid "label_delete_events"
+msgstr "émissions supprimées"
+
+msgid "label_create_series"
+msgstr "séries créées"
+
+msgid "label_update_series"
+msgstr "séries modifiées"
+
+msgid "label_delete_series"
+msgstr "séries supprimées"
+
+msgid "label_modified_at"
+msgstr "dernière modification"
+
+msgid "label_score"
+msgstr "Points"
+
+msgid "label_login"
+msgstr "Login"
+
+msgid "label_full_name"
+msgstr "Nom"
+
+msgid "label_last_login"
+msgstr "dernière connexion"
+
+msgid "label_login_count"
+msgstr "nombre de connexions"
+
+msgid "label_disabled"
+msgstr "désactivé"
+
+msgid "label_created_at"
+msgstr "créé le"
+
+msgid "label_created_by"
+msgstr "créé par"
+
+msgid "button_show_active_users"
+msgstr "Utilisateurs actifs"
+
+msgid "button_show_user_stats"
+msgstr "Statistiques des utilisateurs"
+
+msgid "button_show_users"
+msgstr "Utilisateurs"
+
+msgid "label_events"
+msgstr "Émissions"
+
+msgid "label_series"
+msgstr "Séries"
+
+msgid "label_created"
+msgstr "créées"
+
+msgid "label_updated"
+msgstr "modifiées"
+
+msgid "label_deleted"
+msgstr "supprimé"
+
+msgid "label_never"
+msgstr "jamais"
+
+msgid "label_no_data"
+msgstr "Aucune donnée disponible"
+
+msgid "label_users_count"
+msgstr "{0} utilisateurs"
+
+msgid "label_users_hidden"
+msgstr "{0} désactivés et masqués"
+
+msgid "label_show_disabled"
+msgstr "Afficher les utilisateurs désactivés"
+
+msgid "button_search"
+msgstr "Rechercher"

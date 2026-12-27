@@ -34,3 +34,47 @@ msgstr "als gelesen markieren"
 msgid "label_status_unread"
 msgstr "als ungelesen markieren"
 
+msgid "label_period"
+msgstr "Zeitraum"
+
+msgid "period_choose"
+msgstr "Zeitraum wählen"
+
+msgid "period_1"
+msgstr "letzte Stunde"
+
+msgid "period_6"
+msgstr "letzte 6 Stunden"
+
+msgid "period_24"
+msgstr "letzte 24 Stunden"
+
+msgid "period_168"
+msgstr "letzte Woche"
+
+msgid "period_720"
+msgstr "letzter Monat"
+
+msgid "period_2160"
+msgstr "letzte 3 Monate"
+
+msgid "period_4360"
+msgstr "letzte 6 Monate"
+
+msgid "period_all"
+msgstr "alle"
+
+msgid "button_search"
+msgstr "Suchen"
+
+msgid "label_show_comments"
+msgstr "Kommentare zeigen"
+
+msgid "label_show_event"
+msgstr "Sendung zeigen"
+
+msgid "title"
+msgstr "Kommentare"
+
+msgid "label_comments_in"
+msgstr "Kommentare in"

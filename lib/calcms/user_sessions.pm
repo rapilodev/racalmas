@@ -4,12 +4,16 @@ use strict;
 use warnings;
 no warnings 'redefine';
 use Session::Token();
+
 use time;
+use Exception::Class('SessionError');
+
 # access user name by session id
 
 # table:   calcms_user_sessions
 # columns: id,
 # user,
+# as_user (Rollenwechsel, sonst NULL),
 # timeout,
 # pid,
 # start (timestamp),
@@ -73,7 +77,7 @@ sub insert ($$) {
     my ($config, $entry) = @_;
 
     for ('user', 'timeout') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error=>"user_sessions:insert: $_") unless defined $entry->{$_}
     };
 
     $entry->{session_id} //= Session::Token->new->get;
@@ -89,7 +93,7 @@ sub start($$) {
     my ($config, $entry) = @_;
 
     for ('user', 'timeout') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error=>"user_sessions:start $_") unless defined $entry->{$_}
     };
 
     my $id = insert(
@@ -110,52 +114,65 @@ sub start($$) {
     return $session->{session_id};
 }
 
-# expand session by timeout
+# Sitzung verlaengern, hoechstens einmal je Minute (kurze Sitzungen: je Zehntel der Dauer): Eine Seite mit vielen
+# Bildern schreibt sonst fuer jedes Bild dieselbe Zeile. js/default.js (Session.touch) rechnet mit demselben Abzug.
+# Geschrieben werden nur die eigenen Spalten: eine gleichzeitige Anfrage darf as_user (Rollenwechsel) und end
+# (Abmelden) nicht mit alten Werten ueberschreiben.
 sub keep_alive ($$) {
     my ($config, $entry) = @_;
 
-    return undef unless defined $entry;
+    SessionError->throw unless defined $entry;
+
+    my $now   = time();
+    my $slack = $entry->{timeout} / 10;
+    $slack = 60 if $slack > 60;
+    return if $entry->{expires_at} gt time::time_to_datetime($now + $entry->{timeout} - $slack);
 
     $entry->{pid}        = $$;
-    $entry->{expires_at} = time::time_to_datetime(time() + $entry->{timeout});
-
-    my $dbh = db::connect($config);
-    return update($config, $entry);
+    $entry->{expires_at} = time::time_to_datetime($now + $entry->{timeout});
+    return update($config, { map { $_ => $entry->{$_} } qw(session_id pid expires_at) });
 }
 
 # get session by session id and expand session if valid
 sub check($$) {
     my ($config, $entry) = @_;
 
-    return undef unless defined $entry;
+    SessionError->throw if !defined $entry or !defined $entry->{session_id};
     my $entries = get($config, {session_id => $entry->{session_id}});
-    return undef unless defined $entries;
+    SessionError->throw unless defined $entries;
 
     $entry = $entries->[0];
-    return undef unless defined $entry;
+    SessionError->throw unless defined $entry;
 
-    my $now = time::time_to_datetime(time());
-    return undef unless defined $entry->{expires_at};
-    return undef unless defined $entry->{user};
+    my $now = time::time_to_datetime time();
+    SessionError->throw unless defined $entry->{expires_at};
+    SessionError->throw unless defined $entry->{user};
 
-    return undef if $entry->{expires_at} le $now;
-    return undef if $entry->{end} && ($entry->{end} le $now);
+    SessionError->throw if $entry->{expires_at} le $now;
+    SessionError->throw if $entry->{end} && $entry->{end} le $now;
 
     keep_alive($config, $entry);
     return $entry;
+}
+
+# Rollenwechsel: Konto, als das der angemeldete Nutzer arbeitet (undef = eigenes Konto)
+sub set_as_user ($$$) {
+    my ($config, $session_id, $as_user) = @_;
+    SessionError->throw unless defined $session_id;
+    return update($config, { session_id => $session_id, as_user => $as_user });
 }
 
 # stop session
 sub stop ($$) {
     my ($config, $entry) = @_;
 
-    return undef unless defined $entry;
+    SessionError->throw unless defined $entry;
 
     my $entries = get($config, { session_id => $entry->{session_id} });
-    return undef unless defined $entries;
+    SessionError->throw unless defined $entries;
 
     $entry = $entries->[0];
-    return undef unless defined $entry;
+    SessionError->throw unless defined $entry;
 
     $entry->{end} = time::time_to_datetime(time());
 
@@ -167,7 +184,7 @@ sub stop ($$) {
 sub update ($$) {
     my ($config, $entry) = @_;
 
-    return undef unless defined $entry->{session_id};
+    SessionError->throw unless defined $entry->{session_id};
 
     local $config->{access}->{write} = 1;
     my $dbh         = db::connect($config);
@@ -188,7 +205,7 @@ sub update ($$) {
 sub delete($$) {
     my ($config, $entry) = @_;
 
-    return undef unless defined $entry->{session_id};
+    SessionError->throw unless defined $entry->{session_id};
 
     my $dbh = db::connect($config);
     my $query = qq{
@@ -198,11 +215,6 @@ sub delete($$) {
     };
     my $bind_values = [ $entry->{session_id} ];
     return db::put($dbh, $query, $bind_values);
-}
-
-sub error($) {
-    my $msg = shift;
-    print "ERROR: $msg<br/>\n";
 }
 
 #do not delete last line!

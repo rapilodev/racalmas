@@ -5,6 +5,8 @@ use warnings;
 no warnings 'redefine';
 
 use Data::Dumper;
+use Scalar::Util qw(blessed);
+use Try::Tiny;
 
 use params();
 use config();
@@ -21,36 +23,13 @@ use user_selected_events();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-(my $cgi, my $params, my $error) = params::get($r);
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => '*'});
 
-my $config = config::get('../config/config.cgi');
-my ($user, $expires) = auth::get_user($config, $params, $cgi);
-return if ((!defined $user) || ($user eq ''));
-
-print "Content-type:text/plain; charset=UTF-8;\n\n";
-
-my $user_presets = uac::get_user_presets(
-    $config,
-    {
-        project_id => $params->{project_id},
-        studio_id  => $params->{studio_id},
-        user       => $user
-    }
-);
-$params->{default_studio_id} = $user_presets->{studio_id};
-$params                      = uac::setDefaultStudio($params, $user_presets);
-$params                      = uac::setDefaultProject($params, $user_presets);
-
-my $request = {
-    url    => $ENV{QUERY_STRING} || '',
-    params => {
-        original => $params,
-        checked  => check_params($config, $params),
-    },
-};
-$request = uac::prepare_request($request, $user_presets);
-return unless uac::check($config, $params, {}) == 1;
-log_event_selection($config, $request, $user);
+sub main {
+    my ($config, $session, $params, $user_presets, $request) = @_;
+    $params = $request->{params}->{checked};
+    return log_event_selection($config, $request, $session->{user});
+}
 
 sub get_select_fields {
     return [
@@ -70,11 +49,7 @@ sub log_event_selection {
     my ($config, $request, $user) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{read_event} == 1) {
-        uac::permissions_denied('read_event');
-        return;
-    }
+    uac::require_permission($request, 'read_event');
 
     my $select_fields = get_select_fields();
     my $value_fields  = get_value_fields();
@@ -84,15 +59,14 @@ sub log_event_selection {
     my $preset = user_selected_events::get($config, $entry);
     $entry->{$_} = $params->{$_} for (@$select_fields, @$value_fields);
     for (@$select_fields, @$value_fields) {
-        uac::print_error("missing $_") unless defined $entry->{$_};
+        ParamError->throw(error=> "missing $_") unless defined $entry->{$_};
     }
-
     if ($preset) {
-        print "update\n";
         user_selected_events::update($config, $entry);
+        return uac::json({status => "updated"});
     } else {
-        print "insert\n";
         user_selected_events::insert($config, $entry);
+        return uac::json({status => "inserted"});
     }
 }
 

@@ -1,0 +1,669 @@
+msgid "region"
+msgstr "es"
+
+msgid "title"
+msgstr "Series"
+
+msgid "button_add_series"
+msgstr "Añadir serie"
+
+msgid "button_create"
+msgstr "Crear"
+
+msgid "button_edit"
+msgstr "Editar"
+
+msgid "button_cancel"
+msgstr "Cancelar"
+
+msgid "button_old_series"
+msgstr "Series antiguas"
+
+msgid "button_show_changes"
+msgstr "Cambios"
+
+msgid "button_rebuild_episodes"
+msgstr "Recontar episodios"
+
+msgid "button_commit"
+msgstr "Aplicar los cambios propuestos"
+
+msgid "button_close"
+msgstr "Cerrar"
+
+msgid "label_name"
+msgstr "Nombre"
+
+msgid "label_title"
+msgstr "Título"
+
+msgid "button_event_list"
+msgstr "Mostrar programas"
+
+msgid "button_create_event"
+msgstr "Crear programa"
+
+msgid "tab_template"
+msgstr "Plantilla"
+
+msgid "button_save_template"
+msgstr "guardar"
+
+msgid "template_series"
+msgstr "Serie"
+
+msgid "template_title"
+msgstr "Título"
+
+msgid "template_excerpt"
+msgstr "Extracto"
+
+msgid "template_topic"
+msgstr "Temas actuales"
+
+msgid "template_content"
+msgstr "Descripción"
+
+msgid "template_image"
+msgstr "Imagen"
+
+msgid "template_duration"
+msgstr "Duración"
+
+msgid "template_live"
+msgstr "Programa en directo"
+
+msgid "template_count_episodes"
+msgstr "Contar episodios"
+
+msgid "template_comments"
+msgstr "Comentarios internos"
+
+msgid "template_podcast_url"
+msgstr "URL del podcast"
+
+msgid "template_archive_url"
+msgstr "URL del archivo"
+
+msgid "template_predecessor_id"
+msgstr "ID de la serie anterior"
+
+msgid "tab_schedule"
+msgstr "Planificación"
+
+msgid "button_save_schedule"
+msgstr "Guardar"
+
+msgid "button_delete_schedule"
+msgstr "Eliminar"
+
+msgid "button_add_schedule"
+msgstr "Añadir"
+
+msgid "label_add_schedule"
+msgstr "Añadir plan de emisión"
+
+msgid "label_remove_schedule"
+msgstr "Añadir excepción"
+
+msgid "label_hint_to_add_schedule"
+msgstr "Tomado del calendario o del programa: revísalo y añádelo."
+
+msgid "tab_current_events"
+msgstr "Programas actuales"
+
+msgid "schedule_start"
+msgstr "Inicio"
+
+msgid "schedule_end"
+msgstr "repetir hasta"
+
+msgid "duration"
+msgstr "Duración"
+
+msgid "duration_in_minutes"
+msgstr "Duración en minutos"
+
+msgid "frequency"
+msgstr "frecuencia"
+
+msgid "frequency_days"
+msgstr "cada x días"
+
+msgid "exception"
+msgstr "Excepción"
+
+msgid "week_of_month"
+msgstr "Semana"
+
+msgid "weekday"
+msgstr "Día de la semana"
+
+msgid "period_type"
+msgstr "Repetición"
+
+msgid "period_type_single"
+msgstr "ninguna"
+
+msgid "period_type_days"
+msgstr "intervalo fijo"
+
+msgid "period_type_week_of_month"
+msgstr "semana del mes"
+
+msgid "nextDay"
+msgstr "Noche"
+
+msgid "tab_members"
+msgstr "Redacción"
+
+msgid "button_edit_member"
+msgstr "Editar miembros"
+
+msgid "label_choose_member"
+msgstr "Elegir..."
+
+msgid "button_add_member"
+msgstr "Añadir"
+
+msgid "button_remove_member"
+msgstr "Quitar"
+
+msgid "tab_delete"
+msgstr "Eliminar serie"
+
+msgid "button_delete_series"
+msgstr "Eliminar serie"
+
+msgid "label_delete_series"
+msgstr "Se eliminan la serie, su plantilla y su planificación, y se quitan todos los usuarios.\nLos programas de la serie no se eliminan."
+
+msgid "event"
+msgstr "Programa"
+
+msgid "series"
+msgstr "Serie"
+
+msgid "schedule"
+msgstr "Plan de emisión"
+
+msgid "minutes"
+msgstr "minutos"
+
+msgid "hour"
+msgstr "hora"
+
+msgid "hours"
+msgstr "horas"
+
+msgid "day"
+msgstr "Día"
+
+msgid "days"
+msgstr "días"
+
+msgid "daily"
+msgstr "diario"
+
+msgid "week"
+msgstr "semana"
+
+msgid "weeks"
+msgstr "semanas"
+
+msgid "weekly"
+msgstr "semanal"
+
+msgid "month"
+msgstr "Mes"
+
+msgid "months"
+msgstr "meses"
+
+msgid "from"
+msgstr "de"
+
+msgid "till"
+msgstr "a"
+
+msgid "modified"
+msgstr "modificado"
+
+msgid "added"
+msgstr "añadido"
+
+msgid "at"
+msgstr "el"
+
+msgid "by"
+msgstr "por"
+
+msgid "unit"
+msgstr "en"
+
+msgid "choose_free"
+msgstr "libre"
+
+msgid "every"
+msgstr "cada"
+
+msgid "every_month"
+msgstr "frecuencia"
+
+msgid "every_time"
+msgstr "cada vez"
+
+msgid "every_2nd_time"
+msgstr "una de cada 2 veces"
+
+msgid "every_3rd_time"
+msgstr "una de cada 3 veces"
+
+msgid "every_4th_time"
+msgstr "una de cada 4 veces"
+
+msgid "week_1st"
+msgstr "primer"
+
+msgid "week_2nd"
+msgstr "segundo"
+
+msgid "week_3rd"
+msgstr "tercer"
+
+msgid "week_4th"
+msgstr "cuarto"
+
+msgid "week_5th"
+msgstr "quinto"
+
+msgid "monday"
+msgstr "lunes"
+
+msgid "tuesday"
+msgstr "martes"
+
+msgid "wednesday"
+msgstr "miércoles"
+
+msgid "thursday"
+msgstr "jueves"
+
+msgid "friday"
+msgstr "viernes"
+
+msgid "saturday"
+msgstr "sábado"
+
+msgid "sunday"
+msgstr "domingo"
+
+msgid "single_events"
+msgstr "Programas únicos"
+
+msgid "single_event"
+msgstr "Programa único"
+
+msgid "label_search"
+msgstr "Búsqueda"
+
+msgid "label_clear_search"
+msgstr "borrar"
+
+msgid "label_excerpt_too_long"
+msgstr "El extracto es demasiado largo. Para un texto más largo, usa el campo «Temas actuales»."
+
+msgid "no_action_needed"
+msgstr "No hace falta ningún cambio"
+
+msgid "hint_members"
+msgstr "Usuarios con permisos en este estudio. Los miembros pueden editar los programas de esta serie."
+
+msgid "label_member_no_rights"
+msgstr "sin permisos en este estudio"
+
+msgid "hint_member_remove_locked"
+msgstr "No tienes permiso para quitar miembros."
+
+msgid "hint_member_add_locked"
+msgstr "No tienes permiso para añadir miembros."
+
+msgid "label_no_members"
+msgstr "Esta serie todavía no tiene miembros."
+
+msgid "label_series_deleted"
+msgstr "Serie eliminada"
+
+msgid "label_schedule_saved"
+msgstr "Plan de emisión guardado"
+
+msgid "label_schedule_deleted"
+msgstr "Plan de emisión eliminado"
+
+msgid "label_episodes_rebuilt"
+msgstr "Números de episodio recalculados ({0} programas modificados)"
+
+msgid "label_next"
+msgstr "próximo"
+
+msgid "label_last"
+msgstr "último"
+
+msgid "label_events"
+msgstr "Programas"
+
+msgid "label_no_events"
+msgstr "sin programas"
+
+msgid "label_sort"
+msgstr "Orden"
+
+msgid "label_sort_name"
+msgstr "Nombre"
+
+msgid "label_sort_next"
+msgstr "próximo programa"
+
+msgid "label_sort_last"
+msgstr "último programa"
+
+msgid "label_group_active"
+msgstr "Activas"
+
+msgid "label_group_empty"
+msgstr "Sin programas"
+
+msgid "label_group_archive"
+msgstr "Archivo"
+
+msgid "hint_group_empty"
+msgstr "Series a las que aún no se ha asignado ningún programa."
+
+msgid "hint_group_archive"
+msgstr "Nada planificado y el último programa fue hace más de 30 días."
+
+msgid "label_no_active_series"
+msgstr "No hay series activas."
+
+msgid "label_no_results"
+msgstr "No hay series coincidentes."
+
+msgid "title_new_series"
+msgstr "Nueva serie"
+
+msgid "label_series_created"
+msgstr "Serie creada"
+
+msgid "ask_delete_series"
+msgstr "¿Eliminar la serie «{0}»?"
+
+msgid "hint_delete_series"
+msgstr "Se quitan los planes de emisión y los miembros. Los programas asignados se conservan, pero ya no pertenecen a ninguna serie."
+
+msgid "label_series_unassigned"
+msgstr "Serie quitada de este estudio (sigue en otros estudios)"
+
+msgid "label_no_schedule"
+msgstr "Todavía no hay plan de emisión."
+
+msgid "label_no_schedule_dates"
+msgstr "No hay fechas planificadas."
+
+msgid "label_events_range"
+msgstr "Programas del"
+
+msgid "label_all_events"
+msgstr "mostrar todos los programas"
+
+msgid "label_date"
+msgstr "Fecha"
+
+msgid "label_time"
+msgstr "Hora"
+
+msgid "label_episode"
+msgstr "Episodio"
+
+msgid "label_status"
+msgstr "Estado"
+
+msgid "label_next_event"
+msgstr "próximo"
+
+msgid "label_draft"
+msgstr "borrador"
+
+msgid "label_live"
+msgstr "en directo"
+
+msgid "label_rerun"
+msgstr "reposición"
+
+msgid "label_published"
+msgstr "publicado"
+
+msgid "label_recorded"
+msgstr "Grabación"
+
+msgid "label_no_events_in_range"
+msgstr "No hay programas en este periodo."
+
+msgid "label_starting"
+msgstr "desde el {0}"
+
+msgid "label_until"
+msgstr "hasta el {0}"
+
+msgid "label_no_end"
+msgstr "sin fin"
+
+msgid "label_new_schedule"
+msgstr "nuevo plan de emisión"
+
+msgid "label_past_events"
+msgstr "Programas pasados"
+
+msgid "button_series_schedule"
+msgstr "Planificación"
+
+msgid "button_back_to_series"
+msgstr "Volver a la serie"
+
+msgid "button_studio_timeslots"
+msgstr "Franjas del estudio"
+
+msgid "label_takeover_source"
+msgstr "Retransmisión de"
+
+msgid "label_takeover_none"
+msgstr "ninguna (programas propios)"
+
+msgid "button_choose_source"
+msgstr "Elegir origen"
+
+msgid "button_clear_source"
+msgstr "sin retransmisión"
+
+msgid "label_takeover_max_days"
+msgstr "días atrás como máximo"
+
+msgid "hint_takeover_max_days"
+msgstr "El programa retransmitido puede estar como máximo tantos días antes de la fecha."
+
+msgid "label_takeover"
+msgstr "Retransmisión"
+
+msgid "button_sync_takeovers"
+msgstr "Sincronizar retransmisiones"
+
+msgid "title_choose_source"
+msgstr "Origen de la retransmisión"
+
+msgid "button_this_series"
+msgstr "esta serie"
+
+msgid "label_takeover_days"
+msgstr "Periodo"
+
+msgid "label_takeover_next_days"
+msgstr "próximos {0} días"
+
+msgid "label_takeover_force"
+msgstr "sobrescribir también los programas cambiados o creados a mano"
+
+msgid "label_takeover_missing_permissions"
+msgstr "Te faltan permisos para la retransmisión: {0}"
+
+msgid "label_takeover_action_create"
+msgstr "se creará"
+
+msgid "label_takeover_action_update"
+msgstr "se sincronizará"
+
+msgid "label_takeover_action_audio"
+msgstr "se añadirá el audio"
+
+msgid "label_takeover_action_ok"
+msgstr "actualizado"
+
+msgid "label_takeover_action_locked"
+msgstr "cambiado a mano"
+
+msgid "label_takeover_action_manual"
+msgstr "programa sin retransmisión"
+
+msgid "label_takeover_action_no_source"
+msgstr "ningún programa adecuado del origen"
+
+msgid "label_takeover_audio"
+msgstr "con audio"
+
+msgid "label_takeover_result"
+msgstr "{0} creados, {1} sincronizados, {2}× audio retransmitido"
+
+msgid "label_takeover_failed"
+msgstr "No retransmitido: {0}"
+
+msgid "label_takeover_empty"
+msgstr "No hay fechas de retransmisión en este periodo."
+
+msgid "label_takeover_hint"
+msgstr "Cada fecha retransmite la última primera emisión del origen con texto y audio, pero sin estado de playout. El origen también puede ser esta serie (reposición diferida). La sincronización se puede repetir tantas veces como haga falta."
+
+msgid "label_takeover_date"
+msgstr "Fecha"
+
+msgid "label_takeover_source_event"
+msgstr "Origen"
+
+msgid "label_takeover_action"
+msgstr "Acción"
+
+msgid "button_apply_takeovers"
+msgstr "Sincronizar"
+
+msgid "label_no_series_selected"
+msgstr "Selecciona una serie."
+
+msgid "button_apply_takeover"
+msgstr "Aplicar"
+
+# Aktion: Sendungen aus den Sendeplänen anlegen (create-events.cgi)
+msgid "button_create_events"
+msgstr "Crear programas"
+
+msgid "label_date_status"
+msgstr "Estado / programa"
+
+msgid "date_plan_single"
+msgstr "fecha única"
+
+msgid "date_show_plan"
+msgstr "Mostrar el plan de emisión"
+
+msgid "date_open_event"
+msgstr "Abrir programa"
+
+msgid "date_create_event"
+msgstr "Crear programa"
+
+msgid "date_status_open"
+msgstr "pendiente"
+
+msgid "date_status_busy"
+msgstr "ocupado por otro programa"
+
+msgid "date_status_none"
+msgstr "sin programa"
+
+msgid "date_status_outside"
+msgstr "fuera de las franjas del estudio"
+
+msgid "date_status_after_timeslots"
+msgstr "después de la última franja"
+
+msgid "date_status_excluded"
+msgstr "cancelado (excepción)"
+
+msgid "date_status_exclude"
+msgstr "la fecha se cancela"
+
+msgid "date_status_exclude_unused"
+msgstr "la excepción no afecta a ninguna fecha"
+
+msgid "date_status_duplicate"
+msgstr "mismo inicio que otro plan"
+
+msgid "dates_upcoming"
+msgstr "Fechas futuras: {0}."
+
+msgid "dates_past"
+msgstr "Fechas pasadas: {0}."
+
+msgid "dates_more"
+msgstr "… y {0} más"
+
+msgid "dates_none"
+msgstr "Este plan no genera fechas."
+
+msgid "dates_some_outside"
+msgstr "Fuera de las franjas del estudio: {0}."
+
+msgid "dates_all_outside"
+msgstr "Todas las fechas están fuera de las franjas del estudio."
+
+msgid "dates_timeslots_end"
+msgstr "Las franjas terminan el {0}; al prolongarlas, las fechas se añaden automáticamente."
+
+msgid "dates_no_timeslots"
+msgstr "El estudio aún no tiene franjas."
+
+msgid "dates_not_saveable"
+msgstr "El plan no se puede guardar así."
+
+msgid "dates_exclude_unused"
+msgstr "Excepciones que no afectan a ninguna fecha: {0}."
+
+msgid "ask_save_outside"
+msgstr "{0} de {1} fechas futuras están fuera de las franjas del estudio y no se crearán. ¿Guardar de todos modos?"
+
+msgid "button_save_anyway"
+msgstr "Guardar de todos modos"
+
+msgid "error_schedule_outside"
+msgstr "No guardado: todas las fechas futuras están fuera de las franjas del estudio."
+
+msgid "error_schedule_after_timeslots"
+msgstr "No guardado: aún no hay franjas para las fechas futuras. Prolonga primero las franjas del estudio."
+
+msgid "button_import_series"
+msgstr "Importar serie"
+
+msgid "hint_import_series"
+msgstr "Copia la plantilla de una serie, también de otro estudio, en una serie propia de este estudio. El nombre y el título vienen del origen si los dejas vacíos. Después retransmites los programas con un plan de emisión."
+
+msgid "error_import_single_events"
+msgstr "Los programas sueltos no se pueden importar como serie."
+
+msgid "hint_template_missing"
+msgstr "Para guardar falta todavía: {0}. Estos datos se copian en cada programa nuevo."

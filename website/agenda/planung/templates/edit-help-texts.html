@@ -1,21 +1,38 @@
-<script src="js/edit-help-texts.js" type="text/javascript"></script>
-<link rel="stylesheet" href="css/edit-help-texts.css" type="text/css" />
+<link href="css/edit-help-texts.css" rel="preload" as="style" onload="this.rel='stylesheet'">
+<script src="js/edit-help-texts.js" type="text/javascript" defer></script>
 
-<TMPL_LOOP tables>
-Table <TMPL_VAR name>
-<table>
-    <TMPL_LOOP columns>
-    <tr>
-        <form action="help-texts.cgi" method=post>
-            <input type="hidden" name="project_id" value="<TMPL_VAR .project_id>">
-            <input type="hidden" name="studio_id" value="<TMPL_VAR .studio_id>">
-            <input type="hidden" name="table" value="<TMPL_VAR table>">
-            <input type="hidden" name="column" value="<TMPL_VAR column>">
-            <td><TMPL_VAR column></td>
-            <td><textarea name="text" style="width:80ch;height:8rem;"><TMPL_VAR value></textarea></td>
-            <td><input type="submit" name="action" value="save"></td>
-        </form>
-    </tr>
-    </TMPL_LOOP>
-</table>
-</TMPL_LOOP>
+<main id="content"
+    data-js-init="calcms.init_edit_help_texts"
+    title="<TMPL_VAR .loc.title>"
+>
+
+<!-- Navigation: alle Bereiche (Editoren); der angezeigte ist markiert -->
+<div class="sidebar nav">
+    <a class="button" href="help-texts.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&table=calcms_events"
+        <TMPL_IF .current_calcms_events>aria-current="page"</TMPL_IF>>
+        <sprite-icon name="edit"></sprite-icon><TMPL_VAR .loc.section_calcms_events>
+    </a>
+    <a class="button" href="help-texts.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&table=calcms_series"
+        <TMPL_IF .current_calcms_series>aria-current="page"</TMPL_IF>>
+        <sprite-icon name="edit"></sprite-icon><TMPL_VAR .loc.section_calcms_series>
+    </a>
+    <a class="button" href="help-texts.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&table=calcms_series_schedule"
+        <TMPL_IF .current_calcms_series_schedule>aria-current="page"</TMPL_IF>>
+        <sprite-icon name="schedule"></sprite-icon><TMPL_VAR .loc.section_calcms_series_schedule>
+    </a>
+</div>
+
+<div class="sidebar action">
+    <search-input id="search" placeholder="<TMPL_VAR .loc.button_search>"></search-input>
+    <div class="filters">
+        <label class="filter"><input type="checkbox" id="only_empty"><span><TMPL_VAR .loc.label_only_empty></span></label>
+    </div>
+</div>
+
+<div class="container scrollable">
+    <div id="help_list"></div>
+</div>
+
+</main>
+</body>
+</html>

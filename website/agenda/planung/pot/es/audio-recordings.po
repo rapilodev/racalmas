@@ -1,0 +1,101 @@
+msgid "region"
+msgstr "es"
+
+msgid "title"
+msgstr "Preproducciones de audio"
+
+msgid "button_delete"
+msgstr "Eliminar"
+
+msgid "button_save"
+msgstr "Guardar"
+
+msgid "button_upload"
+msgstr "Subir preproducción"
+
+msgid "play"
+msgstr "Reproducir"
+
+msgid "upload"
+msgstr "Subir programa"
+
+msgid "file"
+msgstr "Elegir archivo"
+
+msgid "upload_start"
+msgstr "El archivo se está subiendo…"
+
+msgid "upload_message"
+msgstr "Espera mientras se sube tu archivo de audio."
+
+msgid "action"
+msgstr "Acción"
+
+msgid "filename"
+msgstr "Nombre del archivo"
+
+msgid "uploaded_by"
+msgstr "Subido por"
+
+msgid "uploaded_at"
+msgstr "Subido el"
+
+msgid "size_in_bytes"
+msgstr "Tamaño en bytes"
+
+msgid "event_duration"
+msgstr "Duración del programa"
+
+msgid "audio_duration"
+msgstr "Duración del archivo"
+
+msgid "RMS_L"
+msgstr "RMS izquierdo"
+
+msgid "RMS_R"
+msgstr "RMS derecho"
+
+msgid "processed"
+msgstr "procesado"
+
+msgid "mastered"
+msgstr "masterizado"
+
+msgid "modified_at"
+msgstr "Última modificación"
+
+
+
+
+msgid "label_file_deleted"
+msgstr "Archivo eliminado"
+
+msgid "error_upload_not_allowed"
+msgstr "Solo la redacción de la serie y la programación pueden subir audio."
+
+msgid "button_show_event"
+msgstr "Volver al programa"
+
+msgid "error_file_too_small"
+msgstr "El archivo es demasiado pequeño (mínimo {0} MB)."
+
+msgid "error_file_too_large"
+msgstr "El archivo es demasiado grande (máximo {0} MB)."
+
+msgid "label_upload_finished"
+msgstr "Subida completada"
+
+msgid "label_time_left"
+msgstr "quedan {0}"
+
+msgid "name"
+msgstr "Archivo"
+
+msgid "label_yes"
+msgstr "sí"
+
+msgid "label_no"
+msgstr "no"
+
+msgid "tab_title"
+msgstr "Audio"

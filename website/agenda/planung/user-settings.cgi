@@ -1,242 +1,208 @@
-#! /usr/bin/perl
+#!/usr/bin/perl
 
 use strict;
 use warnings;
 no warnings 'redefine';
 
-use Data::Dumper;
+use utf8;
+
+use Try::Tiny;
+use Scalar::Util qw(blessed);
+use Exception::Class qw(ActionError ParamError PermissionError UserError);
 
 use config();
 use entry();
-use log();
 use template();
 use auth();
-use entry();
 use uac();
-use project();
-use studios();
 use params();
 use user_settings();
-use user_default_studios();
+use JSON();
+use ldap_auth();
+use password_requests();
+use email_changes();
 use localization();
 
+binmode STDOUT, ":utf8";
+
 my $r = shift;
-(my $cgi, my $params, my $error) = params::get($r);
-my $config = config::get('../config/config.cgi');
-my ($user, $expires) = auth::get_user($config, $params, $cgi);
-return if ((!defined $user) || ($user eq ''));
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'profile', 'email', 'email_cancel', 'language', 'password', 'set_pref' ]});
 
-my $user_presets = uac::get_user_presets(
-    $config,
-    {
-        user       => $user,
-        project_id => $params->{project_id},
-        studio_id  => $params->{studio_id}
-    }
-);
-$params->{default_studio_id} = $user_presets->{studio_id};
-$params = uac::setDefaultStudio($params, $user_presets);
-$params = uac::setDefaultProject($params, $user_presets);
+# Persoenliche Einstellungen: Anzeigename, E-Mail, Sprache, Passwort.
+# Farbschema (hell/dunkel/System), Kalenderzeitraum sowie Projekt/Studio merkt sich der Browser.
+#
+# GET  user-settings.cgi                         Seite (Geruest), Inhalt baut js/user-settings.js
+# GET  user-settings.cgi?action=confirm_email&token=...   Link aus der Bestaetigungs-Mail
+# GET  user-settings.cgi?action=get       Konto (Name, Anzeigename, E-Mail, offene Aenderung) und Sprache
+# POST user-settings.cgi action=profile   full_name
+# POST user-settings.cgi action=email     email: sendet Bestaetigungslink an die neue Adresse
+# POST user-settings.cgi action=email_cancel
+# POST user-settings.cgi action=language  language=de|en|es|fr
+# POST user-settings.cgi action=password  current_password, user_password, user_password2
+# GET  user-settings.cgi?action=get_pref&name=event_list        Ansichtseinstellung (JSON-Objekt, sonst {})
+# POST user-settings.cgi action=set_pref name=event_list value={...}   speichern (user_settings.pm: erlaubte Namen)
+sub main {
+    my ($config, $session, $params, $user_presets, $request) = @_;
+    $params = $request->{params}->{checked};
 
-my $request = {
-    url => $ENV{QUERY_STRING} || '',
-    params => {
-        original => $params,
-        checked  => check_params($config, $params),
-    },
-};
-$request = uac::prepare_request($request, $user_presets);
-
-$params = $request->{params}->{checked};
-
-#process header
-my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-$headerParams->{loc} = localization::get($config, { user => $user, file => 'menu' });
-template::process($config, 'print', template::check($config, 'default.html'), $headerParams);
-return unless uac::check($config, $params, $user_presets) == 1;
-
-our $errors = [];
-
-if (defined $params->{action}) {
-    update_settings($config, $request) if ($params->{action} eq 'save');
-    updateDefaultProjectStudio($config, $request)
-      if ($params->{action} eq 'updateDefaultProjectStudio');
-}
-show_settings($config, $request);
-
-sub show_settings {
-    my ($config, $request) = @_;
-
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-
-    my $user = $params->{presets}->{user};
-    my $colors = user_settings::getColors($config, { user => $user });
-
-    #map colors to params
-    my @colors = ();
-    my $c      = 0;
-    for my $color (@$colors) {
-        push @colors,
-          {
-            title => $color->{name},
-            class => $color->{css},
-            name  => 'color_' . $c,
-            value => $color->{color}
-          };
-        $c++;
+    if (params::is_json()) {
+        $params->{action} //= 'get';
+        return uac::json(uac::dispatch($request, {
+            get          => \&get_settings,
+            profile      => \&save_profile,
+            email        => \&request_email,
+            email_cancel => \&cancel_email,
+            language     => \&save_language,
+            password     => \&change_password,
+            get_pref     => \&get_pref,
+            set_pref     => \&set_pref,
+        }, $config));
     }
 
-    $params->{colors}      = \@colors;
-    $params->{css}         = user_settings::getColorCss($config, { user => $user });
-    $params->{permissions} = $permissions;
-    $params->{errors}      = $errors if scalar @$errors > 0;
-
-    my $user_settings = user_settings::get($config, { user => $user });
-    my $language = $user_settings->{language} || 'en';
-    $params->{language} = $language;
-    $params->{ 'language_' . $language } = 1;
-
-    my $period = $user_settings->{period} || 'month';
-    $params->{ 'period_' . $period } = 1;
-
-    $params->{loc} =
-      localization::get($config, { language => $language, file => 'user-settings' });
-
-    for my $color (@{ $params->{colors} }) {
-        $color->{title} = $params->{loc}->{ $color->{title} };
+    my $out = uac::page_header($config, $session, $request);
+    $params->{loc} = get_loc($config, $request);
+    if (($params->{action} // '') eq 'confirm_email') {
+        my $email = local_confirm($config, $request);
+        $params->{message} = $email ? ($params->{loc}->{label_email_confirmed} // 'e-mail changed') : '';
+        $params->{error}   = $email ? '' : ($params->{loc}->{error_email_token} // 'invalid link');
     }
-
-    uac::set_template_permissions($permissions, $params);
-
-    template::process($config, 'print', $params->{template}, $params);
+    uac::set_template_permissions($request->{permissions}, $params);
+    return $out . template::process($config, $params->{template}, $params);
 }
 
-sub updateDefaultProjectStudio {
+
+# Ansichtseinstellungen, die in jedem Browser gelten (user_settings.pm, Spalte prefs); nur für den angemeldeten Nutzer
+sub get_pref {
     my ($config, $request) = @_;
+    my $params = $request->{params}->{checked};
+    ParamError->throw(error => 'unknown name') unless $params->{name};
+    return { name => $params->{name}, value => user_settings::get_pref($config, $request->{user}, $params->{name}) };
+}
 
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    my $user        = $params->{presets}->{user};
+sub set_pref {
+    my ($config, $request) = @_;
+    my $params = $request->{params}->{checked};
+    ParamError->throw(error => 'unknown name') unless $params->{name};
+    my $value = eval { JSON->new->decode($params->{value} // q{}) };
+    ParamError->throw(error => 'value must be a JSON object') unless ref $value eq 'HASH';
+    user_settings::set_pref($config, $request->{user}, $params->{name}, $value);
+    return { status => 'saved', name => $params->{name} };
+}
 
-    my $entry = {
-        user       => $user,
-        project_id => $params->{project_id},
-        studio_id  => $params->{studio_id},
+# Texte dieser Seite (user-settings.po + all.po)
+sub get_loc { return localization::for_request($_[0], $_[1], 'user-settings.po') }
+sub get_settings {
+    my ($config, $request) = @_;
+    my $user = uac::get_user($config, $request->{user}) // {};
+    my $pending = email_changes::get_pending($config, $user->{id});
+    return {
+        user          => $request->{user},
+        password_ldap => ldap_auth::is_ldap_user($config, $request->{user}),     # Passwort hier nicht aenderbar
+        full_name     => $user->{full_name} // '',
+        email         => $user->{email} // '',
+        pending_email => $pending ? $pending->{email} : '',
+        language  => user_settings::get_language($config, $request->{user}),
+        languages => [ { code => 'de', label => 'Deutsch' }, { code => 'en', label => 'English' }, { code => 'es', label => 'Español' }, { code => 'fr', label => 'Français' } ],
     };
-
-    local $config->{access}->{write} = 1;
-    if (
-        defined user_settings::get(
-            $config,
-            { user => $user }
-        )
-    ) {
-        uac::print_info("update project and studio settings");
-        user_settings::update($config, $entry);
-    } else {
-        uac::print_info("insert user settings, as missing on updating default project and studio");
-        update_settings($config, $request);
-    }
-
-    if (
-        defined user_default_studios::get(
-            $config,
-            {
-                user       => $user,
-                project_id => $params->{project_id}
-            }
-        )
-    ) {
-        uac::print_info("update user default studio");
-        user_default_studios::update($config, $entry);
-    } else {
-        uac::print_info("insert user default studio");
-        user_default_studios::insert($config, $entry);
-    }
 }
 
-sub update_settings {
+sub save_profile {
     my ($config, $request) = @_;
-
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    my $user        = $params->{presets}->{user};
-
-    # map params to colors
-    my @colors = ();
-    my $c      = 0;
-    for my $color (@{$user_settings::defaultColors}) {
-        if (defined $params->{ 'color_' . $c }) {
-            push @colors, $color->{css} . '=' . $params->{ 'color_' . $c };
-        } else {
-            push @colors, $color->{css} . '=' . $color->{color};
-        }
-        $c++;
-    }
-
-    my $settings = {
-        user     => $user,
-        colors   => join("\n", @colors),
-        language => $params->{language},
-        period   => $params->{period},
-    };
-
-    my $results = user_settings::get($config, { user => $user });
+    my $loc  = get_loc($config, $request);
+    my $name = $request->{params}->{checked}->{full_name} // '';
+    $name =~ s/\s+/ /g;
+    $name =~ s/^ | $//g;
+    uac::fail($loc, 'error_full_name') if length($name) > 30 || $name =~ /[<>]/;
+    my $user = uac::get_user($config, $request->{user});
     local $config->{access}->{write} = 1;
-    if (defined $results) {
-        uac::print_info("update user settings");
-        user_settings::update($config, $settings);
-    } else {
-        uac::print_info("insert user settings");
-        $settings->{project_id} = $params->{project_id};
-        $settings->{studio_id}  = $params->{studio_id};
-        user_settings::insert($config, $settings);
+    uac::update_user($config, { id => $user->{id}, full_name => $name });
+    return { status => 'saved', full_name => $name };
+}
+
+sub request_email {
+    my ($config, $request) = @_;
+    my $loc   = get_loc($config, $request);
+    my $email = $request->{params}->{checked}->{email} // '';
+    uac::fail($loc, 'error_email_invalid')
+        unless $email =~ /^[a-zA-Z0-9._%+\-]+@([a-zA-Z0-9\-]+\.)+[A-Za-z]{2,}$/ && length($email) <= 300;
+    my $user = uac::get_user($config, $request->{user});
+    uac::fail($loc, 'error_email_same') if lc($email) eq lc($user->{email} // '');
+    for my $u (@{ uac::get_users($config, { email => $email }) }) {
+        uac::fail($loc, 'error_email_exists') if $u->{id} != $user->{id};
     }
+    local $config->{access}->{write} = 1;
+    my $result = email_changes::request($config, $user, $email);
+    uac::fail($loc, 'error_email_too_soon') if $result eq 'too_soon';
+    return { status => 'sent', pending_email => $email };
+}
+
+sub cancel_email {
+    my ($config, $request) = @_;
+    my $user = uac::get_user($config, $request->{user});
+    local $config->{access}->{write} = 1;
+    email_changes::cancel($config, $user->{id});
+    return { status => 'cancelled' };
+}
+
+# Link aus der Mail: gilt nur fuer das angemeldete Konto
+sub local_confirm {
+    my ($config, $request) = @_;
+    my $user = uac::get_user($config, $request->{user});
+    local $config->{access}->{write} = 1;
+    return email_changes::confirm($config, $user, $request->{params}->{checked}->{token});
+}
+
+sub save_language {
+    my ($config, $request) = @_;
+    my $loc  = get_loc($config, $request);
+    my $lang = $request->{params}->{checked}->{language} // '';
+    uac::fail($loc, 'error_language') unless grep { $_ eq $lang } @user_settings::LANGUAGES;
+    local $config->{access}->{write} = 1;
+    user_settings::set_language($config, $request->{user}, $lang);
+    return { status => 'saved', language => $lang };
+}
+
+# eigenes Passwort; das aktuelle Passwort muss bestaetigt werden
+sub change_password {
+    my ($config, $request) = @_;
+    my $loc = get_loc($config, $request);
+    my $p   = $request->{params}->{checked};
+
+    uac::fail($loc, 'error_password_ldap') if ldap_auth::is_ldap_user($config, $request->{user});
+    uac::fail($loc, 'error_current_password') if ($p->{current_password} // '') eq '';
+    my $ok = try {
+        auth::authenticate($config, $request->{user}, $p->{current_password});
+        1;
+    } catch {
+        0;
+    };
+    uac::fail($loc, 'error_current_password') unless $ok;
+    uac::fail($loc, 'error_password_same') if ($p->{user_password} // '') eq $p->{current_password};
+
+    my $result = password_requests::changePassword($config, $request, $request->{user});
+    uac::fail($loc, $result->{error}) if $result->{error};
+    return { status => 'changed' };
 }
 
 sub check_params {
     my ($config, $params) = @_;
     my $checked = {};
-
-    #template
-    my $template = '';
-    $template = template::check($config, $params->{template}, 'user-settings');
-    $checked->{template} = $template;
-
-    #numeric values
-    entry::set_numbers($checked, $params, [
-        'project_id', 'default_studio_id', 'studio_id', 'default_studio',
-        'default_project' ]);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
+    $checked->{template} = template::check($config, $params->{template}, 'user-settings');
+    $checked->{action}   = entry::element_of($params->{action},
+        ['get', 'profile', 'email', 'email_cancel', 'confirm_email', 'language', 'password', 'get_pref', 'set_pref']);
+    $checked->{name}  = entry::element_of($params->{name}, [ sort keys %user_settings::PREFS ]);
+    # JSON-Text; geprüft und begrenzt in set_pref / user_settings::set_pref
+    $checked->{value} = $params->{value} if defined $params->{value} && length $params->{value} <= $user_settings::MAX_PREFS_LENGTH;
+    entry::set_strings($checked, $params, ['full_name', 'email']);
+    $checked->{token} = $1 if ($params->{token} // '') =~ /^([A-Za-z0-9]{10,100})$/;
+    $checked->{language} = entry::element_of($params->{language}, \@user_settings::LANGUAGES);
+    entry::set_numbers($checked, $params, ['project_id', 'studio_id']);
+    # Passwoerter unveraendert uebernehmen (keine Leerzeichen abschneiden)
+    for my $key ('current_password', 'user_password', 'user_password2') {
+        $checked->{$key} = $params->{$key} if defined $params->{$key};
     }
-
-    for my $param (keys %$params) {
-        if ((defined $params->{$param}) && ($param =~ /^(color\_\d+)$/)) {
-            $checked->{$param} = $params->{$param};
-        }
-    }
-
-    $checked->{language} = 'en';
-    if ((defined $params->{language}) && ($params->{language} =~ /^de$/)) {
-        $checked->{language} = 'de';
-    }
-
-    if (defined $params->{period}) {
-        if ($params->{period} =~ /(\S+)/) {
-            $checked->{period} = $1;
-        }
-    }
-
-    $checked->{action} = entry::element_of($params->{action}, ['save', 'updateDefaultProjectStudio']);
     return $checked;
 }
 
-sub error {
-    push @$errors, { error => $_[0] };
-}
-
+#do not delete last line!
+1;

@@ -2,13 +2,7 @@ msgid "region"
 msgstr "en"
 
 msgid "title"
-msgstr "Studio permissions to edit events"
-
-msgid "tab_schedule"
-msgstr "Schedule"
-
-msgid "tab_events"
-msgstr "Events"
+msgstr "Studio timeslots"
 
 msgid "button_create"
 msgstr "add new"
@@ -49,26 +43,17 @@ msgstr "select range"
 msgid "label_show_schedule"
 msgstr "resulting dates"
 
-msgid "daily"
-msgstr "daily"
-
-msgid "weekly"
-msgstr "weekly"
-
 msgid "every_two_weeks"
 msgstr "every two weeks"
 
 msgid "every_four_weeks"
 msgstr "every four weeks"
 
-msgid "every_month"
-msgstr "every month"
-
 msgid "schedule_start"
-msgstr "start of schedule"
+msgstr "start"
 
 msgid "schedule_end"
-msgstr "end of schedule"
+msgstr "repeat until"
 
 msgid "duration"
 msgstr "duration"
@@ -211,3 +196,59 @@ msgstr "Saturday"
 msgid "sunday"
 msgstr "Sunday"
 
+msgid "button_add_schedule"
+msgstr "add"
+
+msgid "label_add_schedule"
+msgstr "Add timeslot"
+
+msgid "button_save_schedule"
+msgstr "save"
+
+msgid "button_delete_schedule"
+msgstr "delete"
+
+msgid "label_no_schedule"
+msgstr "No timeslot yet."
+
+msgid "label_no_dates"
+msgstr "No dates in this year."
+
+msgid "label_starting"
+msgstr "from {0}"
+
+msgid "label_until"
+msgstr "until {0}"
+
+msgid "label_no_end"
+msgstr "no end"
+
+msgid "label_new_schedule"
+msgstr "new timeslot"
+
+msgid "label_schedule_saved"
+msgstr "Timeslot saved"
+
+msgid "label_schedule_deleted"
+msgstr "Timeslot deleted"
+
+msgid "label_remove_schedule"
+msgstr "Add exception"
+
+msgid "label_end_time"
+msgstr "end"
+
+msgid "hint_end_time"
+msgstr "time; not after start = next day"
+
+msgid "label_next_day"
+msgstr "next day"
+
+msgid "label_not_in_project"
+msgstr "not part of the project"
+
+msgid "exception"
+msgstr "exception"
+
+msgid "period_type_single"
+msgstr "no"

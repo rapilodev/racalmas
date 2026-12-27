@@ -5,6 +5,9 @@ use warnings;
 no warnings 'redefine';
 use Data::Dumper;
 
+use Scalar::Util qw(blessed);
+use Try::Tiny;
+
 use params();
 use config();
 use entry();
@@ -20,76 +23,25 @@ use user_day_start();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-(my $cgi, my $params, my $error) = params::get($r);
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => '*'});
 
-my $config = config::get('../config/config.cgi');
-my ($user, $expires) = auth::get_user($config, $params, $cgi);
-return if ((!defined $user) || ($user eq ''));
-
-my $user_presets = uac::get_user_presets(
-    $config,
-    {
-        project_id => $params->{project_id},
-        studio_id  => $params->{studio_id},
-        user       => $user
-    }
-);
-$params->{default_studio_id} = $user_presets->{studio_id};
-$params = uac::setDefaultStudio($params, $user_presets);
-$params = uac::setDefaultProject($params, $user_presets);
-
-my $request = {
-    url => $ENV{QUERY_STRING} || '',
-    params => {
-        original => $params,
-        checked  => check_params($config, $params),
-    },
-};
-$request = uac::prepare_request($request, $user_presets);
-
-$params = $request->{params}->{checked};
-$params = uac::set_template_permissions($request->{permissions}, $params);
-$params->{loc} = localization::get($config, { user => $user, file => 'select-event' });
-
-#process header
-print "Content-type:text/plain; charset=UTF-8;\n\n";
-
-return unless uac::check($config, $params, $user_presets) == 1;
-set_start_date($config, $request);
-
-sub set_start_date {
-    my ($config, $request) = @_;
-
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{read_event} == 1) {
-        uac::permissions_denied('read_event');
-        return;
-    }
-
-    my $preset = user_day_start::insert_or_update($config, {
+# POST set-user-day-start.cgi project_id, studio_id, day_start   Tagesbeginn des Kalenders fuer den Nutzer
+sub main {
+    my ($config, $session, $params, $user_presets, $request) = @_;
+    $params = $request->{params}->{checked};
+    uac::require_permission($request, 'read_event');
+    user_day_start::insert_or_update($config, {
         user        => $request->{user},
         project_id  => $params->{project_id},
         studio_id   => $params->{studio_id},
         day_start   => $params->{day_start},
     });
-    print "done\n";
-    return;
+    return uac::json({ status => 'ok' });
 }
 
 sub check_params {
     my ($config, $params) = @_;
     my $checked = {};
-
-    entry::set_numbers($checked, $params, [
-        'id', 'project_id', 'studio_id', 'day_start'
-    ]);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'day_start' ]);
     return $checked;
 }
-

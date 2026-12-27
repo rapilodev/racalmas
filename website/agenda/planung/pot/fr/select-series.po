@@ -1,0 +1,32 @@
+msgid "region"
+msgstr "fr"
+
+msgid "title"
+msgstr "Choisir des émissions"
+
+msgid "label_project"
+msgstr "Projet"
+
+msgid "label_studio"
+msgstr "Studio"
+
+msgid "label_series"
+msgstr "Série"
+
+msgid "label_event"
+msgstr "Émission"
+
+msgid "label_filter"
+msgstr "Filtre"
+
+msgid "label_year"
+msgstr "Année"
+
+msgid "label_select"
+msgstr "veuillez choisir..."
+
+msgid "label_all"
+msgstr "tous"
+
+msgid "button_cancel"
+msgstr "Annuler"

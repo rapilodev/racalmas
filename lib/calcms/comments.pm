@@ -17,12 +17,8 @@ our @EXPORT_OK =
 sub init() {
 }
 
-sub get_cached_or_render($$$;$) {
-
-    #    my $response=$_[0];
-    my $config      = $_[1];
-    my $request     = $_[2];
-    my $mark_locked = $_[3];
+sub get_cached_or_render($$;$) {
+    my ($config, $request, $mark_locked) = @_;
 
     my $params = $request->{params}->{checked};
     $config->{app_name} = $config->{controllers}->{comments};
@@ -64,7 +60,7 @@ sub get_cached_or_render($$$;$) {
         $results = \@results2;
     }
 
-    comments::render($_[0], $config, $request, $results);
+    return comments::render($config, $request, $results);
 
 }
 
@@ -151,7 +147,7 @@ sub modify_results($$$) {
     my $params = $request->{params}->{checked};
     my $time_zone = $config->{date}->{time_zone};
     my $language = $config->{date}->{language} || 'en';
-    my $locale = $language eq 'de' ? 'de_DE' : 'en_US';
+    my $locale = time::get_locale($language);
 
     for my $result (@$results) {
         $result->{allow}->{new_comments} = 1 if ($params->{allow}->{new_comments});
@@ -177,16 +173,12 @@ sub modify_results($$$) {
     return $results;
 }
 
-sub render($$$$) {
-
-    #    my $response    =$_[0];
-    my $config  = $_[1];
-    my $request = $_[2];
-    my $results = $_[3];
+sub render($$$) {
+    my ($config, $request, $results) = @_;
 
     my $time_zone = $config->{date}->{time_zone};
     my $language = $config->{date}->{language} || 'en';
-    my $locale = $language eq 'de' ? 'de_DE' : 'en_US';
+    my $locale = time::get_locale($language);
 
     my $params = $request->{params}->{checked};
     my %template_parameters = %$params;
@@ -200,8 +192,7 @@ sub render($$$$) {
     $template_parameters->{event_id}    = $params->{event_id};
     $template_parameters->{event_start} = $params->{event_start};
     $template_parameters->{modified_at} = time::datetime_to_rfc3339(time::time_to_datetime(), $time_zone);
-    
-    template::process($config, $_[0], $params->{template}, $template_parameters);
+    return template::process($config, $params->{template}, $template_parameters);
 }
 
 #check if comment exists already
@@ -316,22 +307,10 @@ sub get_by_time($$$) {
             where event_id in (
                 select   distinct event_id
                 from     calcms_comments
-                where (
-                    unix_timestamp(now()) - ?   < unix_timestamp(created_at)
-                )
+                where created_at > now() - interval ? second
             )
         };
         $bind_values = [ $comment->{age} * 3600, ];
-    } elsif (($comment->{from} ne '') && ($comment->{till} ne '')) {
-        $where = qq{
-            where event_id in (
-                select  distinct event_id
-                from    calcms_comments
-                where   created_at >= ?
-                and     created_at <= ?
-            )
-        };
-        $bind_values = [ $comment->{from}, $comment->{till} ];
     }
     my $query = qq{
         select   *
@@ -537,10 +516,8 @@ sub check_params ($$) {
     my $comment = {};
 
     $comment->{event_start} = '';
-    if ((defined $params->{event_start})
-        && ($params->{event_start} =~ /(\d\d\d\d\-\d\d\-\d\d[T ]\d\d\:\d\d)(\:\d\d)?/))
-    {
-        $comment->{event_start} = $1;
+    if (defined(my $start = time::find_datetime_hm($params->{event_start}))) {
+        $comment->{event_start} = $start;
     }
 
     $comment->{sort_order} = 'desc';
@@ -580,9 +557,7 @@ sub check_params ($$) {
 
     my $delta_days = 1;
     if ($comment->{event_start} ne '') {
-        my $today = time::datetime_to_array(time::time_to_datetime());
-        my $date  = time::datetime_to_array($comment->{event_start});
-        $delta_days = time::days_between($today, $date);
+        $delta_days = time::days_until($comment->{event_start});
     }
     if (($delta_days > $config->{permissions}->{no_new_comments_before})
         || ($delta_days < -1 * $config->{permissions}->{no_new_comments_after}))
@@ -599,4 +574,3 @@ sub check_params ($$) {
 
 #do not delete last line!
 1;
-

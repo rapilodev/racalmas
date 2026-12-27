@@ -22,7 +22,7 @@ div.event div.title div{
 <TMPL_LOOP NAME=events>
 <a href="<TMPL_VAR widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR event_id>.html#<TMPL_VAR event_uri escape=url>"
 >
-    <div id="event_playlist_<TMPL_VAR event_id>" class="event"  title="<TMPL_VAR full_title><TMPL_IF excerpt>. <TMPL_VAR excerpt escape=url></TMPL_IF>">
+    <div id="event_playlist_<TMPL_VAR event_id>" class="event"  title="<TMPL_VAR full_title><TMPL_IF excerpt>. <TMPL_VAR excerpt></TMPL_IF>">
         <TMPL_COMMENT>
         <div class="icon">
             <img src="<TMPL_VAR icon>"></img>
@@ -39,4 +39,3 @@ div.event div.title div{
 </TMPL_LOOP>
 </body>
 </html>
-

@@ -1,11 +1,11 @@
 #!/usr/bin/perl
-
 use strict;
 use warnings;
+use time();
 no warnings 'redefine';
-
 use Data::Dumper;
-
+use Scalar::Util qw(blessed);
+use Try::Tiny;
 use params();
 use config();
 use entry();
@@ -13,102 +13,67 @@ use log();
 use template();
 use auth();
 use uac();
-
 use series();
 use localization();
 use user_selected_events();
-
 binmode STDOUT, ":utf8";
-
 my $r = shift;
-(my $cgi, my $params, my $error) = params::get($r);
-
-my $config = config::get('../config/config.cgi');
-my ($user, $expires) = auth::get_user($config, $params, $cgi);
-return if !defined $user or $user eq '';
-
-my $user_presets = uac::get_user_presets(
-    $config,
-    {
-        project_id => $params->{project_id},
-        studio_id  => $params->{studio_id},
-        user       => $user
-    }
-);
-$params->{default_studio_id} = $user_presets->{studio_id};
-$params = uac::setDefaultStudio($params, $user_presets);
-$params = uac::setDefaultProject($params, $user_presets);
-
-#process header
-print "Content-type:text/html; charset=UTF-8;\n\n";
-
-my $request = {
-    url => $ENV{QUERY_STRING} || '',
-    params => {
-        original => $params,
-        checked  => check_params($config, $params),
-    },
-};
-$request = uac::prepare_request($request, $user_presets);
-
-$params = $request->{params}->{checked};
-$params = uac::set_template_permissions($request->{permissions}, $params);
-$params->{loc} = localization::get($config, { user => $user, file => 'select-event' });
-
-return unless uac::check($config, $params, $user_presets) == 1;
-show_events($config, $request);
-
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
+sub main {
+    my ($config, $session, $params, $user_presets, $request) = @_;
+    $params = $request->{params}->{checked};
+    $params = uac::set_template_permissions($request->{permissions}, $params);
+    $params->{loc} = localization::get($config, { user => $session->{user}, file => 'select-event' });
+    return show_events($config, $request);
+}
 #TODO: filter by published, draft
 sub show_events {
     my ($config, $request) = @_;
-
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{read_event} == 1) {
-        uac::permissions_denied('read_event');
-        return;
-    }
-
-    my $preset = user_selected_events::get($config, {
+    uac::require_permission($request, 'read_event');
+    my $user_studios = [ map { +{
+            %{ $_->{studio} },
+            project_id   => $_->{project}->{project_id},
+            project_name => $_->{project}->{name},
+            logo         => $_->{studio}->{image} || $_->{project}->{image} || '',
+        } } @{ uac::get_accessible_studios($config, $request->{user}, 'read_event') } ];
+    # gemerkte Auswahl, nur beim Oeffnen: waehlt der Nutzer Studio oder Sendereihe selbst, gilt seine Wahl
+    my $preset = $params->{ignore_preset} ? undef : user_selected_events::get($config, {
         user                    => $request->{user},
-        project_id              => $params->{p_id},
-        studio_id               => $params->{s_id},
+        project_id              => $params->{pid},
+        studio_id               => $params->{sid},
         series_id               => $params->{series_id},
-        filter_project_studio   => $params->{selectProjectStudio},
-        filter_series           => $params->{selectSeries},
+        filter_project_studio   => $params->{select_project_studio},
+        filter_series           => $params->{select_series},
     });
-
-    # get user projects
-    my $user_projects = uac::get_projects_by_user($config, { user => $request->{user} });
-    my $project_by_id = {};
-    for my $project (@$user_projects) {
-        $project_by_id->{ $project->{project_id} } = $project;
-    }
-
-    # get user studios
-    my $user_studios = uac::get_studios_by_user($config, { user => $request->{user} });
+    # gemerktes Studio ohne Leserecht (Rolle entzogen, Studio geloescht): Auswahl verwerfen
+    undef $preset if $preset && !grep {
+        $_->{project_id} eq $preset->{selected_project} && $_->{id} eq $preset->{selected_studio}
+    } @$user_studios;
+    # the preset is user-writable: check the studio that is really used
+    my ($eff_p, $eff_s) = $preset
+        ? ($preset->{selected_project}, $preset->{selected_studio})
+        : ($params->{pid}, $params->{sid});
+    uac::assert_permission($config, $request->{user}, $eff_p, $eff_s, 'read_event');
     for my $studio (@$user_studios) {
         my $project_id = $studio->{project_id};
         my $studio_id  = $studio->{id};
-        $studio->{project_name} = $project_by_id->{$project_id}->{name};
         if ($preset) {
             $studio->{selected} = 1 if $project_id eq $preset->{selected_project} and $studio_id eq $preset->{selected_studio};
         } else {
-            $studio->{selected} = 1 if $project_id eq $params->{p_id} and $studio_id eq $params->{s_id};
+            $studio->{selected} = 1 if $project_id eq $params->{pid} and $studio_id eq $params->{sid};
         }
     }
-
     # get series
     my $options = {};
     if ($preset){
         $options->{project_id} = $preset->{selected_project};
         $options->{studio_id}  = $preset->{selected_studio};
     }else{
-        $options->{project_id} = $params->{p_id} if defined $params->{p_id};
-        $options->{studio_id}  = $params->{s_id} if defined $params->{s_id};
+        $options->{project_id} = $params->{pid} if defined $params->{pid};
+        $options->{studio_id}  = $params->{sid} if defined $params->{sid};
     }
     my $series = series::get($config, $options);
-
     for my $serie (@$series) {
         if (defined $params->{series_id}){
             if ($preset){
@@ -119,7 +84,6 @@ sub show_events {
         }
         $serie->{series_name} = 'Einzelsendung' if $serie->{series_name} eq '_single_';
     }
-
     # get events
     if ($preset){
         $options->{series_id} = $preset->{selected_series};
@@ -129,75 +93,35 @@ sub show_events {
     $options->{from_date} = $params->{from_date} if defined $params->{from_date};
     $options->{till_date} = $params->{till_date} if defined $params->{till_date};
     $options->{set_no_listen_keys} = 1;
+    # no drafts from foreign studios
+    $options->{draft} = 0 unless $eff_p == $request->{project_id} && $eff_s == $request->{studio_id};
     my $events = series::get_events($config, $options);
-
-    my $preset_year = '';
+    # die Sendung, die gerade bearbeitet wird, ist keine Vorlage fuer sich selbst
+    @$events = grep { $_->{id} != $params->{exclude_event_id} } @$events if $params->{exclude_event_id};
     for my $event (@$events) {
-        if ($preset and $preset->{selected_event} eq $event->{id}){
-            $event->{selected} = 1;
-            $preset_year = (split /\-/, $event->{start_date})[0];
-        }
+        $event->{selected} = 1 if $preset and $preset->{selected_event} eq $event->{id};
     }
-
-    # filter by year
-    my $years = [];
-    for my $year (2000 .. (localtime)[5] + 1900) {
-        my $date = { year => $year };
-        if ($preset){
-            $date->{selected} = 1 if $preset_year eq $year;
-        }else{
-            $date->{selected} = 1 if (defined $params->{from_date}) && ($params->{from_date} eq $year . '-01-01');
-        }
-        push @$years, $date;
-    }
-
+    # keine Jahresauswahl mehr: die Sendungsauswahl hat eine eingebaute Suche
     $params->{studios} = $user_studios;
     $params->{series}  = $series;
     $params->{events}  = $events;
-    $params->{years}   = $years;
-    template::process($config, 'print', $params->{template}, $params);
-    return;
+    return template::process($config, $params->{template}, $params);
 }
-
 sub check_params {
     my ($config, $params) = @_;
+    entry::alias($params, p_id => 'pid', s_id => 'sid',
+        selectProjectStudio => 'select_project_studio', selectSeries => 'select_series');
     my $checked = {};
-
-    entry::set_numbers($checked, $params, [
-        'id', 'project_id', 'studio_id', 'series_id', 'event_id', 'p_id', 's_id'
-    ]);
-
-    entry::set_bools($checked, $params,
-        [ 'selectProjectStudio', 'selectSeries', 'selectRange' ]
-    );
-
-    for my $param ('resultElemId') {
-        if ((defined $params->{$param}) && ($params->{$param} =~ /^[a-zA-ZöäüÖÄÜß_\d]+$/)) {
-            $checked->{$param} = $params->{$param};
-        }
-    }
-
+    # pid/sid: das Studio, dessen Sendungen angezeigt werden (Standard: der aktuelle Kontext)
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'series_id', 'pid', 'sid', 'exclude_event_id' ]);
+    entry::set_bools($checked, $params, [ 'select_project_studio', 'select_series', 'ignore_preset' ]);
+    # immer 0 oder 1: sonst faende die Auswahl "diese Sendereihe" auch die gemerkte Auswahl von "andere Sendung"
+    $checked->{$_} //= 0 for 'select_project_studio', 'select_series';
     for my $param ('from_date', 'till_date') {
-        if ((defined $params->{$param}) && ($params->{$param} =~ /(\d\d\d\d\-\d\d\-\d\d)/)) {
-            $checked->{$param} = $1;
-        }
+        $checked->{$param} = time::find_date($params->{$param}) if defined time::find_date($params->{$param});
     }
-
-    if ((defined $params->{year}) && ($params->{year} =~ /^\d\d\d\d$/)) {
-        $checked->{year} = $params->{year};
-    }
-
-    # set defaults for project and studio id if not given
-    $checked->{s_id} //= $params->{studio_id}  or die "missing s_id or studio_id";
-    $checked->{p_id} //= $params->{project_id} or die "missing p_id or project_id";
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
-
+    $checked->{sid} //= $params->{studio_id}  or die "missing sid or studio_id";
+    $checked->{pid} //= $params->{project_id} or die "missing pid or project_id";
     $checked->{template} = template::check($config, $params->{template}, 'select-event');
-
     return $checked;
 }

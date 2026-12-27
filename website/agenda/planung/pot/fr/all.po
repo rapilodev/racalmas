@@ -1,0 +1,129 @@
+msgid "locale"
+msgstr "fr-FR"
+
+msgid "button_back"
+msgstr "retour"
+
+msgid "button_cancel"
+msgstr "Annuler"
+
+msgid "weekday_Mo"
+msgstr "Lu"
+
+msgid "weekday_Tu"
+msgstr "Ma"
+
+msgid "weekday_We"
+msgstr "Me"
+
+msgid "weekday_Th"
+msgstr "Je"
+
+msgid "weekday_Fr"
+msgstr "Ve"
+
+msgid "weekday_Sa"
+msgstr "Sa"
+
+msgid "weekday_Su"
+msgstr "Di"
+
+msgid "label_search"
+msgstr "🔍 Rechercher"
+
+msgid "label_saved"
+msgstr "Modifications enregistrées"
+
+msgid "label_error"
+msgstr "L’action a échoué"
+
+msgid "label_login_required"
+msgstr "Veuillez vous reconnecter"
+
+msgid "label_ask_for_commit"
+msgstr "Êtes-vous sûr ?"
+
+msgid "button_ok"
+msgstr "OK"
+
+msgid "button_schedule"
+msgstr "Ajouter"
+
+msgid "label_event_deleted"
+msgstr "L’émission a été supprimée"
+
+msgid "button_select_image"
+msgstr "Choisir un logo"
+
+msgid "button_remove_image"
+msgstr "Retirer le logo"
+
+msgid "button_close"
+msgstr "Fermer"
+
+msgid "button_search"
+msgstr "Rechercher"
+
+msgid "button_save"
+msgstr "Enregistrer"
+
+msgid "button_delete"
+msgstr "Supprimer"
+
+msgid "button_create"
+msgstr "Créer"
+
+msgid "button_select_all"
+msgstr "Tous"
+
+msgid "button_select_none"
+msgstr "Aucun"
+
+msgid "label_ask_for_delete"
+msgstr "Cette action est irréversible."
+
+msgid "label_session_expires_soon"
+msgstr "Ta session expire dans {0} min. Pense à enregistrer tes modifications."
+
+msgid "button_edit_help_texts"
+msgstr "Modifier les textes d’aide"
+
+msgid "error_password_empty"
+msgstr "Saisis un mot de passe."
+
+msgid "error_password_short"
+msgstr "Le mot de passe doit comporter au moins 8 caractères."
+
+msgid "error_password_lower"
+msgstr "Le mot de passe doit contenir au moins une minuscule."
+
+msgid "error_password_upper"
+msgstr "Le mot de passe doit contenir au moins une majuscule."
+
+msgid "error_password_digit"
+msgstr "Le mot de passe doit contenir au moins un chiffre."
+
+msgid "error_read_event"
+msgstr "Pas d’autorisation de lire les émissions de ce studio."
+
+msgid "error_event_not_in_series"
+msgstr "L’émission n’appartient pas à cette série dans le studio choisi."
+
+msgid "error_location_missing"
+msgstr "Le studio a besoin d’un ID (Administration → Studios)."
+
+msgid "error_location_exists"
+msgstr "Le studio « {1} » utilise déjà l’ID « {0} ». Chaque studio d’un projet a besoin du sien."
+
+msgid "error_field_too_long"
+msgstr "Saisie trop longue : {0} accepte au plus {1} caractères."
+
+# Reiter der Planseiten (Dienstplan, Sendereihe, Studiozeiten)
+msgid "tab_schedule"
+msgstr "Planification"
+
+msgid "tab_dates"
+msgstr "Dates"
+
+msgid "error_password_ldap"
+msgstr "Ton mot de passe est géré de manière centralisée (LDAP) et ne peut pas être modifié dans calcms."

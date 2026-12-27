@@ -7,6 +7,8 @@ no warnings 'redefine';
 use Data::Dumper;
 use URI::Escape();
 use Encode();
+use Scalar::Util qw(blessed);
+use Try::Tiny;
 
 use params();
 use config();
@@ -28,62 +30,37 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-(my $cgi, my $params, my $error) = params::get($r);
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'assign_series', 'unassign_series' ]});
 
-my $config = config::get('../config/config.cgi');
-my ($user, $expires) = auth::get_user($config, $params, $cgi);
-return if (!defined $user) || ($user eq '');
+sub main {
+    my ($config, $session, $params, $user_presets, $request) = @_;
+    $params = $request->{params}->{checked};
 
-my $user_presets = uac::get_user_presets(
-    $config,
-    {
-        project_id => $params->{project_id},
-        studio_id  => $params->{studio_id},
-        user       => $user
+
+    uac::require_permission($request, 'scan_series_events');
+
+    if (defined $params->{action}) {
+        return assign_series($config, $request) if $params->{action} eq 'assign_series';
+        return unassign_series($config, $request) if $params->{action} eq 'unassign_series';
+        return uac::page_header($config, $session, $request, 'assign-series-header.html')
+            . show_series($config, $request) if $params->{action} eq 'get';
+
     }
-);
-$params->{default_studio_id} = $user_presets->{studio_id};
-$params = uac::setDefaultStudio($params, $user_presets);
-$params = uac::setDefaultProject($params, $user_presets);
+    ActionError->throw(error => "invalid action");
 
-my $request = {
-    url => $ENV{QUERY_STRING} || '',
-    params => {
-        original => $params,
-        checked  => check_params($config, $params),
-    },
-};
-$request = uac::prepare_request($request, $user_presets);
-
-$params = $request->{params}->{checked};
-
-#process header
-my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-$headerParams->{loc} = localization::get($config, { user => $user, file => 'menu' });
-template::process($config, 'print', template::check($config, 'assign-series-header.html'), $headerParams);
-return unless uac::check($config, $params, $user_presets) == 1;
-
-my $permissions = $request->{permissions};
-unless ($permissions->{scan_series_events} == 1) {
-    uac::permissions_denied('scan_series_events');
-    return;
 }
 
-if (defined $params->{action}) {
-    assign_series($config, $request) if $params->{action} eq 'assign_series';
-    unassign_series($config, $request) if $params->{action} eq 'unassign_series';
+sub visible_studios {
+    my ($config, $request) = @_;
+    return { map { join("_", $_->{project}->{project_id}, $_->{studio}->{id}) => 1 }
+        @{ uac::get_accessible_studios($config, $request->{user}, 'read_series') } };
 }
-show_series($config, $request);
 
 sub show_series {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{assign_series_events} == 1) {
-        uac::permissions_denied('assign_series_events');
-        return;
-    }
+    uac::require_permission($request, 'assign_series_events');
 
     my $projects = project::get($config, { project_id => $params->{project_id} });
     my $project = $projects->[0];
@@ -106,6 +83,8 @@ sub show_series {
         order  by series_name, title
     };
     my $results = db::get($dbh, $query);
+    my $ok = visible_studios($config, $request);
+    @$results = grep { $ok->{join("_", $_->{project_id}, $_->{studio_id})} } @$results;
 
     # get projects by id
     my $projects_by_id = {};
@@ -133,30 +112,29 @@ sub show_series {
     $params->{project_name} = $project_name;
     $params->{studio_name}  = $studio_name;
 
-    template::process($config, 'print', $params->{template}, $params);
+    return template::process($config, $params->{template}, $params);
 }
 
 sub assign_series {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{assign_series_events} == 1) {
-        uac::permissions_denied('assign_series_events');
-        return;
-    }
+    uac::require_permission($request, 'assign_series_events');
 
     my $entry = {};
     for my $attr ('project_id', 'studio_id', 'series_id') {
         if (defined $params->{$attr}) {
             $entry->{$attr} = $params->{$attr};
         } else {
-            uac::print_error($attr . ' not given!');
-            return;
+            ParamError->throw(error=> "missing $attr");
         }
     }
 
     local $config->{access}->{write} = 1;
+    my $ok = visible_studios($config, $request);
+    AssignError->throw(error => 'series is not visible for this user')
+        unless grep { $ok->{join("_", $_->{project_id}, $_->{studio_id}) } }
+            @{ project::get_series_assignments($config, { series_id => $entry->{series_id} }) };
 
     #check if series is assigned to project/studio
     my $series = series::get(
@@ -192,19 +170,14 @@ sub unassign_series {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{assign_series_events} == 1) {
-        uac::permissions_denied('assign_series_events');
-        return;
-    }
+    uac::require_permission($request, 'assign_series_events');
 
     my $entry = {};
     for my $attr ('project_id', 'studio_id', 'series_id') {
         if (defined $params->{$attr}) {
             $entry->{$attr} = $params->{$attr};
         } else {
-            uac::print_error($attr . ' not given!');
-            return;
+            ParamError->throw(error=> "missing $attr");
         }
     }
 
@@ -244,18 +217,9 @@ sub check_params {
     my ($config, $params) = @_;
     my $checked = {};
 
-    $checked->{action} = entry::element_of($params->{action}, ['assign_series','unassign_series']);
+    $checked->{action} = entry::element_of($params->{action}, ['get','assign_series','unassign_series']);
 
-    $checked->{exclude} = 0;
-    entry::set_numbers($checked, $params, [
-        'id', 'project_id', 'studio_id', 'series_id'
-    ]);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'series_id' ]);
 
     $checked->{template} = template::check($config, $params->{template}, 'assign-series');
 

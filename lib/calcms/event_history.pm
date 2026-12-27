@@ -18,8 +18,9 @@ sub get_columns ($){
 sub get ($$){
     my ($config, $condition) = @_;
 
-    return undef unless defined $condition->{studio_id};
-
+    for ('studio_id') {
+        ParamError->throw(error => "event_history: missing $_") unless defined $condition->{$_}
+    };
     my $dbh = db::connect($config);
 
     my @conditions  = ();
@@ -90,7 +91,6 @@ sub get_by_id($$) {
 
 sub insert($$) {
     my ($config, $entry) = @_;
-
     $entry->{modified_at} = time::time_to_datetime(time());
     $entry->{event_id} = $entry->{id} if (defined $entry->{id}) && (!(defined $entry->{event_id}));
     delete $entry->{id};
@@ -102,6 +102,7 @@ sub insert($$) {
         $event->{$column} = $entry->{$column} if defined $entry->{$column};
     }
     $event->{rerun}||=0;
+    $event->{recurrence_count} ||= 0 if $columns->{recurrence_count};    # events.pm liefert '' statt 0
 
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
@@ -114,7 +115,7 @@ sub insert_by_event_id ($$){
     my ($config, $options) = @_;
 
     for ('project_id', 'studio_id', 'series_id', 'event_id', 'user') {
-        return undef unless defined $options->{$_}
+        ParamError->throw(error => "event_history: missing $_") unless defined $options->{$_}
     };
 
     my $sql = q{
@@ -126,8 +127,7 @@ sub insert_by_event_id ($$){
     my $dbh         = db::connect($config);
     my $results     = db::get($dbh, $sql, $bind_values);
     if (@$results != 1) {
-        print STDERR "cannot find event with event_id=$options->{event_id}";
-        return 0;
+        EventError->throw(error=>"cannot find event with event_id=$options->{event_id}");
     }
 
     # add to history

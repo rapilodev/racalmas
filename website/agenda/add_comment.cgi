@@ -13,12 +13,13 @@ use markup();
 use comments();
 use template();
 use log();
+use mail();
 use time();
 
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-(my $cgi, my $params, my $error) = params::get($r);
+my ($params, $error) = params::get($r);
 
 my $config = config::getFromScriptLocation();
 my $request = {
@@ -105,8 +106,8 @@ $base_domain/programm/sendung/$comment->{event_id}.html#comments
 manage comments:
 $base_domain/agenda/planung/comment.cgi?project_id=1&studio_id=1
 
-lock this comment
-$base_domain/agenda/planung/comment.cgi?event_id=$comment->{event_id}&comment_id=$comment->{comment_id}&action=setLock&lockStatus=blocked
+show or lock this comment
+$base_domain/agenda/planung/comment.cgi?action=show&event_id=$comment->{event_id}&comment_id=$comment->{comment_id}
 !;
     }
 
@@ -120,15 +121,16 @@ COOKIE:         $cookie
 $nslookup
 };
 
-    use MIME::Lite;
-    my $msg = MIME::Lite->new(
-        From    => $from,
-        To      => $to,
-        Subject => $subject,
-        Data    => $content
-    );
-
-    $msg->send;
+    # der Kommentar ist schon gespeichert: ein Fehler beim Versand steht nur im Log
+    eval {
+        mail::send($config, {
+            From    => $from,
+            To      => $to,
+            Subject => $subject,
+            Data    => $content,
+        });
+        1;
+    } or warn "add_comment.cgi: mail not sent: $@\n";
 }
 
 sub nslookup {
@@ -150,8 +152,8 @@ sub check_params {
     my $comment = {};
 
     my $event_start = $params->{'event_start'} || '';
-    if ($event_start =~ /^(\d\d\d\d\-\d\d\-\d\d[ T]\d\d\:\d\d)(\:\d\d)?$/) {
-        $comment->{event_start} = $1;
+    if (defined(my $start = time::is_datetime_hm($event_start))) {
+        $comment->{event_start} = $start;
     } else {
         log::error($config, 'add_comment.cgi: invalid date "' . $event_start . '"');
     }
@@ -192,9 +194,7 @@ sub check_params {
     log::error($config, 'missing ip') if $comment->{ip} eq '';
     $comment->{ip} = Digest::MD5::md5_base64($comment->{ip});
 
-    my $today      = time::datetime_to_array(time::time_to_datetime());
-    my $date       = time::datetime_to_array($comment->{event_start});
-    my $delta_days = time::days_between($today, $date);
+    my $delta_days = time::days_until($comment->{event_start});
 
     log::error($config, 'add_comment.cgi: no comments allowed, yet')
       if $delta_days > $config->{permissions}->{no_new_comments_before};
@@ -223,4 +223,3 @@ sub escape_text {
     $s =~ s/\<br \/\>\s*$//g;
     return $s;
 }
-

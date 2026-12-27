@@ -1,0 +1,95 @@
+msgid "region"
+msgstr "es"
+
+msgid "title"
+msgstr "Actividades"
+
+msgid "label_user"
+msgstr "Usuario"
+
+msgid "label_create_events"
+msgstr "programas creados"
+
+msgid "label_update_events"
+msgstr "programas editados"
+
+msgid "label_delete_events"
+msgstr "programas eliminados"
+
+msgid "label_create_series"
+msgstr "series creadas"
+
+msgid "label_update_series"
+msgstr "series editadas"
+
+msgid "label_delete_series"
+msgstr "series eliminadas"
+
+msgid "label_modified_at"
+msgstr "última modificación"
+
+msgid "label_score"
+msgstr "Puntos"
+
+msgid "label_login"
+msgstr "Login"
+
+msgid "label_full_name"
+msgstr "Nombre"
+
+msgid "label_last_login"
+msgstr "último inicio de sesión"
+
+msgid "label_login_count"
+msgstr "número de inicios de sesión"
+
+msgid "label_disabled"
+msgstr "desactivado"
+
+msgid "label_created_at"
+msgstr "creado el"
+
+msgid "label_created_by"
+msgstr "creado por"
+
+msgid "button_show_active_users"
+msgstr "Usuarios activos"
+
+msgid "button_show_user_stats"
+msgstr "Estadísticas de usuarios"
+
+msgid "button_show_users"
+msgstr "Usuarios"
+
+msgid "label_events"
+msgstr "Programas"
+
+msgid "label_series"
+msgstr "Series"
+
+msgid "label_created"
+msgstr "creados"
+
+msgid "label_updated"
+msgstr "editados"
+
+msgid "label_deleted"
+msgstr "eliminado"
+
+msgid "label_never"
+msgstr "nunca"
+
+msgid "label_no_data"
+msgstr "No hay datos disponibles"
+
+msgid "label_users_count"
+msgstr "{0} usuarios"
+
+msgid "label_users_hidden"
+msgstr "{0} desactivados y ocultos"
+
+msgid "label_show_disabled"
+msgstr "Mostrar usuarios desactivados"
+
+msgid "button_search"
+msgstr "Buscar"

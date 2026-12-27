@@ -27,7 +27,7 @@ if ($0 =~ /aggregate.*?\.cgi$/) {
             $params->{$key} = $value;
         }
     } else {
-        (my $cgi, $params, my $error) = params::get($r);
+        ($params) = params::get($r);      # kein "my": sonst gingen event_id, date usw. verloren und es kaeme immer die Liste von heute
     }
 
     my $config = config::getFromScriptLocation();
@@ -40,7 +40,6 @@ if ($0 =~ /aggregate.*?\.cgi$/) {
 
     $params->{exclude_locations}    = 1;
     $params->{exclude_projects}     = 1;
-    $params->{exclude_event_images} = 1;
     $params->{ro} = 1;
     $params->{active_recording}    = 1;
 
@@ -64,8 +63,10 @@ s/\&lt\;span id\=&quot\;calcms_title&quot\;\&gt\;[^\&]*\&lt\;\/span\&gt\;/\<span
     my $menu = { content => '' };
 
     $list->{day} = '' unless defined $list->{day};
-    $list->{day} = $params->{date}      if (defined $params->{date})      && ($params->{date} ne '');
-    $list->{day} = $params->{from_date} if (defined $params->{from_date}) && ($params->{from_date} ne '');
+    # Seite einer Sendung: Menue und Kalender zeigen den Tag der Sendung
+    my $is_event = $params->{event_id} ne '' && $list->{day} ne '';
+    $list->{day} = $params->{date}      if !$is_event && (defined $params->{date})      && ($params->{date} ne '');
+    $list->{day} = $params->{from_date} if !$is_event && (defined $params->{from_date}) && ($params->{from_date} ne '');
     $list->{day} = 'today'              if $list->{day} eq '';
 
     $params->{active_recording} = 0;
@@ -135,4 +136,3 @@ sub load_file {
     $cache->{$filename} = {updated => time, content => $content};
     return $content;
 }
-

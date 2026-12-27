@@ -82,10 +82,12 @@ sub insert ($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id', 'start') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
+    db::check_lengths($dbh, 'calcms_work_schedule', $entry);
     return db::insert($dbh, 'calcms_work_schedule', $entry);
 }
 
@@ -94,10 +96,12 @@ sub update ($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id', 'schedule_id', 'start') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
     local $config->{access}->{write} = 1;
     my $dbh         = db::connect($config);
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
+    db::check_lengths(db::connect($config), 'calcms_work_schedule', $entry);
     my @keys        = sort keys %$entry;
     my $values      = join(",", map { $_ . '=?' } @keys);
     my @bind_values = map { $entry->{$_} } @keys;
@@ -112,7 +116,6 @@ sub update ($$) {
         where  project_id=? and studio_id=? and schedule_id=?
     };
     return db::put($dbh, $query, \@bind_values);
-    print "done\n";
 }
 
 #map schedule id to id
@@ -120,7 +123,7 @@ sub delete($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id', 'schedule_id') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
@@ -133,11 +136,6 @@ sub delete($$) {
     my $bind_values = [ $entry->{project_id}, $entry->{studio_id}, $entry->{schedule_id} ];
 
     return db::put($dbh, $query, $bind_values);
-}
-
-sub error($) {
-    my $msg = shift;
-    print "ERROR: $msg<br/>\n";
 }
 
 #do not delete last line!

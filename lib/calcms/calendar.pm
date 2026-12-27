@@ -2,10 +2,10 @@ package calendar;
 
 use strict;
 use warnings;
+use time();
 no warnings 'redefine';
 
 use Data::Dumper;
-use Date::Calc();
 
 use template();
 use events();
@@ -15,14 +15,11 @@ our @EXPORT_OK = qw(init get_cached_or_render get render get_calendar_weeks conf
 sub init() {
 }
 
-sub get_cached_or_render($$$) {
-    #   my $output  = $_[0]
-    my $config  = $_[1];
-    my $request = $_[2];
-
+sub get_cached_or_render($$) {
+    my ($config, $request) = @_;
     my $parms = $request->{params}->{checked};
     my $calendar = calendar::get($config, $request);
-    calendar::render($_[0], $config, $request, $calendar);
+    return calendar::render($config, $request, $calendar);
 }
 
 sub get($$) {
@@ -36,11 +33,10 @@ sub get($$) {
     my $from_time = $params->{from_time} || '';
     my $till_time = $params->{till_time} || '';
 
-    my @today = localtime(time());
-    my $today = sprintf('%04d-%02d-%02d', 1900 + $today[5], $today[4] + 1, $today[3]);
+    my $today = time::time_to_date();
 
-    my $weekday_names       = time::getWeekdayNames($language);
-    my $weekday_short_names = time::getWeekdayNamesShort($language);
+    my $weekday_names       = time::weekday_names($language);
+    my $weekday_short_names = time::weekday_names_short($language);
     my $week_label          = {};
     my $c                   = 0;
     for my $weekday (@$weekday_short_names) {
@@ -88,49 +84,41 @@ sub get($$) {
     #get today
     my $start_date = '';
     my $end_date   = '';
-    if ($date =~ /(\d{4})\-(\d{2})/) {
-        my $year  = $1;
-        my $month = $2;
-        $start_date = "$year-$month-01";
-        $end_date = "$year-$month-" . Date::Calc::Days_in_Month($year, $month);
+    if (my ($year, $month) = time::find_month($date)) {
+        ($start_date, $end_date) = time::month_range($year, $month);
     } else {
         $start_date = $params->{start_date};
         $end_date   = $params->{end_date};
     }
 
     my $previous_month = $start_date;
-    if ($previous_month =~ /(\d{4})\-(\d{2})/) {
-        my $year  = $1;
-        my $month = $2 - 1;
+    if (my ($year, $month) = time::find_month($previous_month)) {
+        $month = $month - 1;
         $month = '0' . $month if (length($month) < 2);
         if ($month lt '01') {
             $year -= 1;
             $month = '12';
         }
-        $previous_month = "$year-$month-01";
+        $previous_month = time::array_to_date($year, $month, 1);
         $previous_month = $params->{start_date} if ($previous_month lt $params->{start_date});
     }
 
     my $next_month = $end_date;
-    if ($next_month =~ /(\d{4})\-(\d{2})/) {
-        my $year  = $1;
-        my $month = $2 + 1;
+    if (my ($year, $month) = time::find_month($next_month)) {
+        $month = $month + 1;
         $month = '0' . $month if (length($month) < 2);
         if ($month gt '12') {
             $year += 1;
             $month = '01';
         }
-        $next_month = "$year-$month-01";
+        $next_month = time::array_to_date($year, $month, 1);
         $next_month = $params->{end_date} if ($next_month gt $params->{end_date});
     }
 
     my $start_year  = undef;
     my $start_month = undef;
-    if ($start_date =~ /(\d{4})\-(\d{2})/) {
-        $start_year  = $1;
-        $start_month = $2;
-    }
-    my $monthNames       = time::getMonthNamesShort($language);
+    ($start_year, $start_month) = time::find_month($start_date);
+    my $monthNames       = time::month_names_short($language);
     my $start_month_name = $monthNames->[ $start_month - 1 ];
 
     if ($params->{month_only} eq '1') {
@@ -175,11 +163,11 @@ sub get($$) {
                 my $woy_year     = undef;
 
                 for my $date (@$week) {
-                    my ($year, $month, $day) = split(/\-/, $date, 3);
+                    my ($year, $month, $day) = time::split_date($date);
                     my $weekday    = 0;
                     my $day_result = undef;
 
-                    ($week_of_year, $woy_year) = Date::Calc::Week_of_Year($year, $month, $day)
+                    ($week_of_year, $woy_year) = time::week_of_year($date)
                       unless defined $week_of_year;
 
                     $day_result = {
@@ -271,32 +259,20 @@ sub get($$) {
 
 }
 
-sub render($$$$) {
-
-    #    my $out     = $_[0];
-    my $config   = $_[1];
-    my $request  = $_[2];
-    my $calendar = $_[3];
-
+sub render($$$) {
+    my ($config, $request, $calendar) = @_;
     my $parms = $request->{params}->{checked};
     my $template_parameters = $calendar;
     $template_parameters->{base_url}         = $config->{locations}->{base_url};
     $template_parameters->{widget_render_url}= $config->{locations}->{widget_render_url};
-
-    template::process($config, $_[0], $parms->{template}, $template_parameters);
+    return template::process($config, $parms->{template}, $template_parameters);
 }
 
 sub get_calendar_weeks($$$) {
     my ($config, $start, $end) = @_;
 
-    $start = time::date_to_array($start);
-    $end   = time::date_to_array($end);
-
-    my $start_year = int($start->[0]);
-    my $end_year   = int($end->[0]);
-
-    my $start_month = int($start->[1]);
-    my $end_month   = int($end->[1]);
+    my ($start_year, $start_month) = map { int } time::split_date($start);
+    my ($end_year,   $end_month)   = map { int } time::split_date($end);
 
     my $years = {};
     for my $year ($start_year .. $end_year) {
@@ -312,90 +288,17 @@ sub get_calendar_weeks($$$) {
     return $years;
 }
 
+# Kalenderblatt eines Monats: 6 Wochen (Montag bis Sonntag) ab dem Montag der Woche des Monatsersten,
+# als [ [ YYYY-MM-DD, ... ], ... ]
 sub getWeeksOfMonth($$) {
-    my ($thisYear, $thisMonth) = @_;
-
-    my $thisDay   = 1;
-
-    # get weekday of 1st of month
-    my $thisMonthWeekday = Date::Calc::Day_of_Week($thisYear, $thisMonth, 1);
-
-    # get next month date
-    my ($nextYear, $nextMonth, $nextDay) = Date::Calc::Add_Delta_YM($thisYear, $thisMonth, $thisDay, 0, 1);
-
-    # get weekday of 1st of next month
-    my $nextMonthWeekday = Date::Calc::Day_of_Week($nextYear, $nextMonth, $nextDay);
-    my ($lastYear, $lastMonth, $lastDayOfMonth) = Date::Calc::Add_Delta_Days($nextYear, $nextMonth, $nextDay, -1);
-
-    # get date of 1st of row
-    my ($week, $year) = Date::Calc::Week_of_Year($thisYear, $thisMonth, $thisDay);
-    ($year, my $month, my $day) = Date::Calc::Monday_of_Week($week, $year);
-
-    my @weeks   = ();
-    my $weekday = 1;
-
-    {
-        # first week
+    my ($year, $month) = @_;
+    my $day   = time::week_start(time::array_to_date($year, $month, 1));
+    my @weeks = ();
+    for (1 .. 6) {
         my @days = ();
-        for $weekday (0 .. $thisMonthWeekday - 2) {
-            push @days, sprintf("%04d-%02d-%02d", $year, $month, $day);
-            $day++;
-        }
-
-        # set current month
-        $month = $thisMonth;
-        $year  = $thisYear;
-        $day   = 1;
-        for $weekday ($thisMonthWeekday .. 7) {
-            push @days, sprintf("%04d-%02d-%02d", $year, $month, $day);
-            $day++;
-        }
-
-        # next week
-        push @weeks, \@days;
-    }
-
-    # weeks until end of month
-    while (scalar(@weeks) < 6) {
-        my @days = ();
-        $weekday = 1;
-        while ($weekday <= 7) {
-            push @days, sprintf("%04d-%02d-%02d", $year, $month, $day);
-            $day++;
-            $weekday++;
-            last if $day > $lastDayOfMonth;
-        }
-
-        if ($day > $lastDayOfMonth) {
-
-            # set next month
-            $month = $nextMonth;
-            $year  = $nextYear;
-            $day   = 1;
-
-            if ($nextMonthWeekday != 1) {
-
-                # finish end week
-                if ($weekday <= 7) {
-                    while ($weekday <= 7) {
-                        push @days, sprintf("%04d-%02d-%02d", $year, $month, $day);
-                        $day++;
-                        $weekday++;
-                    }
-                }
-            }
-            push @weeks, \@days;
-            last;
-        }
-        push @weeks, \@days if $weeks[-1]->[-1] ne $days[-1];
-    }
-
-    #coming weeks
-    while (scalar(@weeks) < 6) {
-        my @days = ();
-        for $weekday (1 .. 7) {
-            push @days, sprintf("%04d-%02d-%02d", $year, $month, $day);
-            $day++;
+        for (1 .. 7) {
+            push @days, $day;
+            $day = time::add_days_to_date($day, 1);
         }
         push @weeks, \@days;
     }
@@ -414,7 +317,7 @@ sub check_params($$) {
     my $open_end = 0;
     if ((defined $params->{'open_end'}) && ($params->{'open_end'} =~ /(\d+)/)) {
         $open_end = $1;
-        $end_date = time::add_days_to_datetime(time::time_to_datetime(), 365);
+        $end_date = time::datetime_in_days(365);
     }
 
     my $month_only = $params->{month_only} || '';
@@ -455,4 +358,3 @@ sub check_params($$) {
 
 #do not delete last line!
 1;
-

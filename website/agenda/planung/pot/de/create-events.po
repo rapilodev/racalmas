@@ -28,3 +28,60 @@ msgstr "4 Wochen"
 msgid "8week"
 msgstr "8 Wochen"
 
+msgid "label_series"
+msgstr "Sendereihe"
+
+msgid "label_all_series"
+msgstr "alle Sendereihen"
+
+msgid "label_no_dates"
+msgstr "Keine offenen Termine in diesem Zeitraum."
+
+msgid "label_select_all"
+msgstr "alle auswählen"
+
+msgid "label_date"
+msgstr "Datum"
+
+msgid "label_time"
+msgstr "Zeit"
+
+msgid "label_failed"
+msgstr "Nicht angelegt"
+
+msgid "label_single_event"
+msgstr "Einzelsendung"
+
+msgid "label_stats"
+msgstr "{0} offene Termine vom {1} bis {2}"
+
+msgid "button_create_n"
+msgstr "{0} Sendungen anlegen"
+
+msgid "ask_create"
+msgstr "{0} Sendungen anlegen?"
+
+msgid "label_created"
+msgstr "{0} Sendungen angelegt"
+
+msgid "label_created_failed"
+msgstr "{0} Sendungen angelegt, {1} nicht (siehe Liste)"
+
+# Zeitraum bis zu einem Enddatum statt in Wochen
+msgid "label_till_date"
+msgstr "bis Datum …"
+
+msgid "label_till"
+msgstr "Enddatum (einschließlich)"
+
+msgid "tab_title"
+msgstr "Sendungen anlegen"
+
+msgid "label_conflict_with"
+msgstr "überschneidet sich mit {0}"
+
+msgid "hint_conflicts"
+msgstr "{0} Termine überschneiden sich und sind nicht ausgewählt. Bitte einzeln ankreuzen, was angelegt werden soll."
+
+msgid "ask_create_conflicts"
+msgstr "Davon mit Überschneidung: {0}."

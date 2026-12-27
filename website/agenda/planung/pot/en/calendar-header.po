@@ -37,9 +37,6 @@ msgstr "worktime"
 msgid "label_descriptions"
 msgstr "descriptions"
 
-msgid "label_playout"
-msgstr "playout"
-
 msgid "label_no_markup"
 msgstr "no filter"
 
@@ -63,9 +60,6 @@ msgstr "published"
 
 msgid "label_live"
 msgstr "live"
-
-msgid "label_disable_event_sync"
-msgstr "no Google Import"
 
 msgid "label_date"
 msgstr "date"
@@ -95,10 +89,10 @@ msgid "label_no_studio_selected"
 msgstr "Please select a studio and try again"
 
 msgid "label_event_not_assigned_to_series"
-msgstr "This event is not assigned to any series"
+msgstr "This show does not belong to a series yet"
 
 msgid "label_schedule_series"
-msgstr "schedule series"
+msgstr "Add series to schedule"
 
 msgid "label_name"
 msgstr "name"
@@ -132,3 +126,27 @@ msgstr "wd"
 
 msgid "label_day_of_year"
 msgstr "doy"
+
+msgid "label_no_events"
+msgstr "No shows"
+
+msgid "label_day_start"
+msgstr "Start of broadcast day"
+
+msgid "label_preproduced"
+msgstr "Pre-produced"
+
+msgid "label_select_studio"
+msgstr "Please select a studio first"
+
+msgid "label_period"
+msgstr "Period"
+
+msgid "label_comments"
+msgstr "Comments"
+
+msgid "button_assign"
+msgstr "Assign"
+
+msgid "button_close"
+msgstr "Close"

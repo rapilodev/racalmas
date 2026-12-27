@@ -17,7 +17,7 @@ use project();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-(my $cgi, my $params, my $error) = params::get($r);
+my ($params, $error) = params::get($r);
 my $config = config::getFromScriptLocation();
 
 #get request
@@ -31,20 +31,11 @@ my $request = {
 
 $params = $request->{params}->{checked};
 
-#connect
 my $dbh = db::connect($config);
-
-#fill template
 my $template_parameters = {};
 $template_parameters->{projects}         = getProjects($dbh, $config, $params);
-
-#output template
 my $template = $params->{template};
-my $out      = '';
-template::process($config, $out, $params->{template}, $template_parameters);
-print $out;
-
-$out = undef;
+print template::process( $config, $params->{template}, $template_parameters );
 
 sub getProjects {
     my $dbh    = shift;
@@ -63,11 +54,18 @@ sub getProjects {
         }
     }
 
+    # alle Projekte mit einer Abfrage
+    my $series_by_project = {};
+    push @{ $series_by_project->{ lc delete $_->{project} } }, $_
+        for @{ getSeriesNames($dbh, $config, $params, 'by_project') };
+
     my $results = [];
     for my $project (@$projects) {
         next if defined $excludedProjects->{ $project->{name} };
 
-        my $series_names = getSeriesNames($dbh, $config, $project->{name}, $params);
+        my $series_names = $project->{name} eq 'all'
+            ? getSeriesNames($dbh, $config, $params)
+            : $series_by_project->{ lc $project->{name} } // [];
         $project->{isEmpty} = 1 if scalar(@$series_names) == 0;
         $project->{series_names} = $series_names;
 
@@ -87,11 +85,9 @@ sub getProjects {
     return $results;
 }
 
+# Sendereihen mit Zahl der Sendungen, ueber alle Projekte oder je Projekt ($by_project)
 sub getSeriesNames {
-    my $dbh     = shift;
-    my $config  = shift;
-    my $project = shift;
-    my $params  = shift;
+    my ($dbh, $config, $params, $by_project) = @_;
 
     my $bind_values = [];
 
@@ -118,10 +114,7 @@ sub getSeriesNames {
         push @conds, 'project not in (' . join(',', @exclude) . ')';
     }
 
-    if (($project ne '') && ($project ne 'all')) {
-        push @conds,        'project=?';
-        push @$bind_values, $project;
-    }
+    push @conds, 'project is not null' if $by_project;
 
     if (($params->{search} ne '')) {
         push @conds,        'series_name like ?';
@@ -133,11 +126,12 @@ sub getSeriesNames {
         $where = 'where ' . join(' and ', @conds);
     }
 
+    my $project_column = $by_project ? ', project' : '';
     my $query = qq{
-        select series_name, count(series_name) sum
+        select series_name, count(series_name) sum $project_column
         from calcms_events
         $where
-        group by series_name
+        group by series_name $project_column
         order by series_name
     };
 
@@ -169,4 +163,3 @@ sub check_params {
         search   => $search,
     };
 }
-

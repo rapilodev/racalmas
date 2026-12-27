@@ -2,10 +2,10 @@ package project;
 
 use strict;
 use warnings;
+use time();
 no warnings 'redefine';
 
 use Data::Dumper;
-use Date::Calc;
 
 use config();
 use log();
@@ -15,7 +15,7 @@ our @EXPORT_OK = qw(
   check get_columns get insert delete get_date_range
   get_studios assign_studio unassign_studio is_studio_assigned get_studio_assignments
   get_series_ids assign_series unassign_series is_series_assigned get_series_assignments
-  get_with_dates get_sorted
+  get_with_dates get_sorted get_cached
 );
 
 #TODO: globally replace get_studios by get_studio_assignments
@@ -67,12 +67,26 @@ sub get ($;$) {
     return $projects;
 }
 
+# wie get, aber je Anfrage nur einmal aus der Datenbank gelesen ($config wird je Anfrage neu gelesen).
+# Liefert Kopien, Aufrufer duerfen die Eintraege ergaenzen. insert, update und delete leeren den Zwischenspeicher.
+sub get_cached ($;$) {
+    my ($config, $condition) = @_;
+    my $key = join("\0", map { $condition->{$_} // '' } qw(project_id name limit));
+    my $projects = $config->{request_cache}->{projects}->{$key} //= project::get($config, $condition);
+    return [ map { +{%$_} } @$projects ];
+}
+
+sub clear_cache($) {
+    my ($config) = @_;
+    delete $config->{request_cache}->{$_} for qw(projects project_date_range);
+}
+
 # requires at least project_id
 sub getImageById($$) {
     my ($config, $conditions) = @_;
 
     for ('project_id') {
-        return undef unless defined $conditions->{$_};
+        ParamError->throw(error => "missing $_") unless defined $conditions->{$_};
     };
 
     my $projects = project::get($config, $conditions);
@@ -83,6 +97,9 @@ sub getImageById($$) {
 sub get_date_range($) {
     my ($config) = @_;
 
+    my $range = $config->{request_cache}->{project_date_range};
+    return {%$range} if defined $range;
+
     my $query = qq{
         select min(start_date) start_date, max(end_date) end_date
         from   calcms_projects
@@ -90,7 +107,8 @@ sub get_date_range($) {
     my $dbh = db::connect($config);
 
     my $projects = db::get($dbh, $query);
-    return $projects->[0];
+    $config->{request_cache}->{project_date_range} = $projects->[0];
+    return {%{ $projects->[0] }};
 }
 
 # insert project
@@ -106,7 +124,10 @@ sub insert($$) {
     $project->{image} = images::normalizeName($project->{image}) if defined $project->{image};
 
     my $dbh = db::connect($config);
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
+    db::check_lengths($dbh, 'calcms_projects', $project);
     my $id = db::insert($dbh, 'calcms_projects', $project);
+    clear_cache($config);
     return $id;
 }
 
@@ -122,6 +143,8 @@ sub update($$) {
 
     $entry->{image} = images::normalizeName($entry->{image}) if defined $entry->{image};
 
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
+    db::check_lengths(db::connect($config), 'calcms_projects', $entry);
     my @keys = sort keys %$entry;
     my $values = join(",", map { $_ . '=?' } @keys);
     my @bind_values = map { $entry->{$_} } @keys;
@@ -133,6 +156,7 @@ sub update($$) {
         where project_id=?
     };
     my $dbh = db::connect($config);
+    clear_cache($config);
     db::put($dbh, $query, \@bind_values);
 }
 
@@ -140,6 +164,7 @@ sub update($$) {
 sub delete ($$) {
     my ($config, $entry) = @_;
     my $dbh = db::connect($config);
+    clear_cache($config);
     db::put($dbh, 'delete from calcms_projects where project_id=?', [ $entry->{project_id} ]);
 }
 
@@ -148,7 +173,7 @@ sub get_studios($$) {
     my ($config, $options) = @_;
 
     for ('project_id') {
-        return undef unless defined $options->{$_}
+        ParamError->throw(error => "missing $_") unless defined $options->{$_}
     };
     my $project_id = $options->{project_id};
 
@@ -199,7 +224,7 @@ sub is_studio_assigned ($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id') {
-        return 0 unless defined $entry->{$_}
+        ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
 
     my $project_id = $entry->{project_id};
@@ -223,7 +248,7 @@ sub assign_studio($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
     my $project_id = $entry->{project_id};
     my $studio_id  = $entry->{studio_id};
@@ -242,7 +267,7 @@ sub unassign_studio($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
     my $project_id = $entry->{project_id};
     my $studio_id  = $entry->{studio_id};
@@ -258,7 +283,7 @@ sub get_series ($$) {
     my ($config, $options) = @_;
 
     for ('project_id', 'studio_id') {
-        return undef unless defined $options->{$_}
+        ParamError->throw(error => "missing $_") unless defined $options->{$_}
     };
     my $project_id = $options->{project_id};
     my $studio_id  = $options->{studio_id};
@@ -316,7 +341,7 @@ sub is_series_assigned ($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id', 'series_id') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
 
     my $project_id = $entry->{project_id};
@@ -341,7 +366,7 @@ sub assign_series($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id', 'series_id') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
 
     my $project_id = $entry->{project_id};
@@ -364,7 +389,7 @@ sub unassign_series ($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id', 'series_id') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
 
     my $project_id = $entry->{project_id};
@@ -381,7 +406,7 @@ sub get_with_dates($;$) {
     my ($config, $options) = @_;
 
     my $language = $config->{date}->{language} || 'en';
-    my $projects = project::get($config, {});
+    my $projects = project::get_cached($config, {});
 
     foreach my $project (reverse sort { $a->{end_date} cmp $b->{end_date} } (@$projects)) {
         $project->{months}  = get_months($config, $project, $language);
@@ -395,7 +420,7 @@ sub get_with_dates($;$) {
 #TODO: add config
 sub get_sorted($) {
     my ($config) = @_;
-    my $projects = project::get($config, {});
+    my $projects = project::get_cached($config, {});
     my @projects = reverse sort { $a->{end_date} cmp $b->{end_date} } (@$projects);
 
     unshift @projects,
@@ -414,43 +439,24 @@ sub get_months ($$;$) {
     my ($config, $project, $language) = @_;
     $language ||= $config->{date}->{language} || 'en';
 
-    my $start = $project->{start_date};
-    my $end   = $project->{end_date};
+    my $start = time::normalize_date($project->{start_date});
+    my $end   = time::normalize_date($project->{end_date});
 
-    (my $start_year, my $start_month, my $start_day) = split(/\-/, $start);
-    my $last_day = Date::Calc::Days_in_Month($start_year, $start_month);
-    $start_day = 1         if ($start_day < 1);
-    $start_day = $last_day if ($start_day gt $last_day);
-
-    (my $end_year, my $end_month, my $end_day) = split(/\-/, $end);
-    $last_day = Date::Calc::Days_in_Month($end_year, $end_month);
-    $end_day = 1         if ($end_day < 1);
-    $end_day = $last_day if ($end_day gt $last_day);
-
-    my $monthNamesShort = time::getMonthNamesShort($language);
+    # Monate von Start bis Ende; Starttag gilt im ersten, Endtag im letzten Monat
+    my $monthNamesShort = time::month_names_short($language);
     my @months          = ();
-    for my $year ($start_year .. $end_year) {
-        my $m1 = 1;
-        my $m2 = 12;
-        $m1 = $start_month if $year eq $start_year;
-        $m2 = $end_month   if $year eq $end_year;
-
-        for my $month ($m1 .. $m2) {
-            my $d1 = 1;
-            my $d2 = Date::Calc::Days_in_Month($year, $month);
-            $d1 = $start_day if $month eq $start_month;
-            $d2 = $end_day   if $month eq $end_month;
-            push @months,
-              {
-                start      => time::array_to_date($year, $month, $d1),
-                end        => time::array_to_date($year, $month, $d2),
-                year       => $year,
-                month      => $month,
-                month_name => $monthNamesShort->[ $month - 1 ],
-                title      => $project->{title},
-                user       => $ENV{REMOTE_USER}
-              };
-        }
+    my $last  = time::month_start($end);
+    for (my $first = time::month_start($start) ; $first le $last ; $first = time::add_months_to_date($first, 1)) {
+        my ($year, $month) = map { 0 + $_ } time::split_date($first);
+        push @months, {
+            year       => $year,
+            month      => $month,
+            start      => $first lt $start ? $start : $first,
+            end        => $first eq $last ? $end : time::month_end($first),
+            month_name => $monthNamesShort->[ $month - 1 ],
+            title      => $project->{title},
+            user       => $ENV{REMOTE_USER}
+        };
     }
     @months = reverse @months;
     return \@months;
@@ -459,17 +465,11 @@ sub get_months ($$;$) {
 # check project_id
 sub check ($$) {
     my ($config, $options) = @_;
-    return "missing project_id at checking project" unless defined $options->{project_id};
-    return "Please select a project" if ($options->{project_id} eq '-1');
-    return "Please select a project" if ($options->{project_id} eq '');
+    ParamError->throw(error=> "missing project_id at checking project") unless defined $options->{project_id};
+    uac::raise('ParamError', 'error_select_project') if ($options->{project_id} eq '-1');
+    uac::raise('ParamError', 'error_select_project') if ($options->{project_id} eq '');
     my $projects = project::get($config, { project_id => $options->{project_id} });
-    return "Sorry. unknown project" unless defined $projects;
-    return 1;
-}
-
-sub error($) {
-    my $msg = shift;
-    print "ERROR: $msg<br/>\n";
+    ProjectError->throw(error=> "Unknown project") unless defined $projects;
 }
 
 #do not delete last line!

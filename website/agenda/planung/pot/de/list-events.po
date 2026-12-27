@@ -1,0 +1,247 @@
+msgid "region"
+msgstr "de"
+
+msgid "selected_language"
+msgstr "de"
+
+msgid "button_today"
+msgstr "Heute"
+
+msgid "button_search"
+msgstr "Suche"
+
+msgid "label_pin"
+msgstr "Anpinnen"
+
+msgid "label_month"
+msgstr "Monat"
+
+msgid "label_4_weeks"
+msgstr "4 Wochen"
+
+msgid "label_2_weeks"
+msgstr "2 Wochen"
+
+msgid "label_1_week"
+msgstr "1 Woche"
+
+msgid "label_day"
+msgstr "Tag"
+
+msgid "label_events"
+msgstr "Sendungen"
+
+msgid "label_schedule"
+msgstr "Planung"
+
+msgid "label_worktime"
+msgstr "Studiodienst"
+
+msgid "label_descriptions"
+msgstr "Beschreibungen"
+
+msgid "label_no_markup"
+msgstr "kein Filter"
+
+msgid "label_conflicts"
+msgstr "Konflikte"
+
+msgid "label_archived"
+msgstr "archiviert"
+
+msgid "label_playout"
+msgstr "Playout"
+
+msgid "label_published"
+msgstr "veröffentlicht"
+
+msgid "label_live"
+msgstr "Live"
+
+msgid "label_date"
+msgstr "Datum"
+
+msgid "label_duration"
+msgstr "Dauer"
+
+msgid "label_series"
+msgstr "Sendereihe"
+
+msgid "label_show_series"
+msgstr "Sendereihe zeigen"
+
+msgid "label_assign_event_series"
+msgstr "Sendung zu Sendereihe zuordnen"
+
+msgid "button_assign_event_series"
+msgstr "Hinzufügen"
+
+msgid "button_edit_series"
+msgstr "Sendereihe bearbeiten"
+
+msgid "label_create_series"
+msgstr "Sendereihe anlegen"
+
+msgid "button_create_series"
+msgstr "Anlegen"
+
+msgid "label_no_studio_selected"
+msgstr "Bitte ein Studio wählen und neu probieren"
+
+msgid "label_event_not_assigned_to_series"
+msgstr "Diese Sendung gehört noch zu keiner Serie"
+
+msgid "label_schedule_series"
+msgstr "Serie im Sendeplan eintragen"
+
+msgid "label_name"
+msgstr "Sendereihe"
+
+msgid "label_title"
+msgstr "Titel"
+
+msgid "label_subtitle"
+msgstr "Untertitel"
+
+msgid "label_episode"
+msgstr "Folge"
+
+msgid "label_rerun"
+msgstr "Wiederholung"
+
+msgid "label_draft"
+msgstr "Entwurf"
+
+msgid "button_cancel"
+msgstr "Abbrechen"
+
+msgid "single_events"
+msgstr "Einzelsendungen"
+
+msgid "single_event"
+msgstr "Einzelsendung"
+
+msgid "label_start"
+msgstr "Start"
+
+msgid "label_end"
+msgstr "Ende"
+
+msgid "label_weekday"
+msgstr "WT"
+
+msgid "label_day_of_year"
+msgstr "TiJ"
+
+msgid "id"
+msgstr "Nr."
+
+msgid "label_edit_show"
+msgstr "Sendung bearbeiten"
+
+msgid "label_create_show"
+msgstr "Neue Sendung"
+
+msgid "label_create_schedule"
+msgstr "Neuer Sendeplatz"
+
+msgid "label_cal_nav_next"
+msgstr "weiter"
+
+msgid "label_cal_nav_prev"
+msgstr "zurück"
+
+msgid "label_no_events"
+msgstr "Keine Sendungen"
+
+msgid "label_day_start"
+msgstr "Beginn des Sendetags"
+
+msgid "label_preproduced"
+msgstr "Vorproduziert"
+
+msgid "label_select_studio"
+msgstr "Bitte zuerst ein Studio auswählen"
+
+msgid "label_period"
+msgstr "Zeitraum"
+
+msgid "label_comments"
+msgstr "Kommentare"
+
+msgid "button_assign"
+msgstr "Zuordnen"
+
+msgid "button_close"
+msgstr "Schließen"
+
+
+
+msgid "label_columns"
+msgstr "Spalten"
+
+msgid "hint_columns"
+msgstr "Welche Spalten die Sendungsliste zeigt. Die Auswahl gilt für dich in jedem Browser."
+
+msgid "error_no_columns"
+msgstr "Bitte mindestens eine Spalte wählen."
+
+msgid "label_filter_upcoming"
+msgstr "Kommende"
+
+msgid "label_filter_past"
+msgstr "Vergangene"
+
+msgid "label_filter_planned"
+msgstr "Anzulegende"
+
+msgid "label_filter_playout"
+msgstr "Playout"
+
+msgid "hint_filter_upcoming"
+msgstr "Kommende Sendungen zeigen"
+
+msgid "hint_filter_past"
+msgstr "Vergangene Sendungen und Termine zeigen"
+
+msgid "hint_filter_planned"
+msgstr "Kommende Termine aus dem Sendeplan, für die noch keine Sendung angelegt ist"
+
+msgid "hint_filter_playout"
+msgstr "Playout-Einträge unter ihrer Sendung zeigen (wie in der Tagesansicht des Kalenders)"
+
+msgid "label_upcoming_events"
+msgstr "Kommende Sendungen"
+
+msgid "label_planned"
+msgstr "geplant"
+
+msgid "hint_planned"
+msgstr "Termin aus dem Sendeplan, noch ohne Sendung: anklicken zum Anlegen"
+
+msgid "label_no_series"
+msgstr "ohne Sendereihe"
+
+msgid "label_playout_ok"
+msgstr "Playout"
+
+msgid "label_playout_missing"
+msgstr "Playout fehlt"
+
+msgid "label_uploaded"
+msgstr "hochgeladen"
+
+msgid "label_upload_processing"
+msgstr "in Verarbeitung"
+
+msgid "label_event_error"
+msgstr "Fehler"
+
+msgid "label_recurrence"
+msgstr "Wdh."
+
+msgid "tab_events"
+msgstr "Sendungen"
+
+msgid "tab_search"
+msgstr "Suche"

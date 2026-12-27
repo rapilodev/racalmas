@@ -9,8 +9,8 @@ Access-Control-Allow-Origin: *
 >
 
 <channel>
-    <atom:link href="http:<TMPL_VAR base_domain>agenda/rss-media/rss" rel="self" type="application/rss+xml" />
-    <link>http:<TMPL_VAR base_domain><TMPL_VAR widget_render_url>/event.rss.xml</link>
+    <atom:link href="<TMPL_VAR absolute_url>/agenda/feed/rss-media/" rel="self" type="application/rss+xml" />
+    <link><TMPL_VAR absolute_render_url>/</link>
     <title><TMPL_VAR project_title></title>
     <description><TMPL_VAR project_subtitle></description>
     <itunes:owner>
@@ -22,11 +22,11 @@ Access-Control-Allow-Origin: *
     <pubDate><TMPL_VAR modified_at></pubDate>
     <ttl>3600</ttl>
     <image>
-        <url>http:<TMPL_VAR base_domain>agenda/images/logo.jpg</url>
-        <link>http:<TMPL_VAR base_domain>agenda/rss-media/</link>
+        <url><TMPL_VAR absolute_url>/agenda/images/logo.jpg</url>
+        <link><TMPL_VAR absolute_render_url>/</link>
         <title><TMPL_VAR project_title></title>
     </image>
-    <itunes:image href="http:<TMPL_VAR base_domain>/agenda/images/logo.jpg"/>
+    <itunes:image href="<TMPL_VAR absolute_url>/agenda/images/logo.jpg"/>
     <language>de-de</language>
     <itunes:category text="Arts" />
 
@@ -34,16 +34,16 @@ Access-Control-Allow-Origin: *
     <item>
         <title><TMPL_VAR weekday_short_name>, <TMPL_VAR start_date_name> - <TMPL_VAR start_time_name> - <TMPL_VAR end_time_name> | <TMPL_VAR full_title></title>
         <description><TMPL_VAR excerpt></description>
-        <link>http:<TMPL_VAR base_domain><TMPL_VAR .controllers.event>/<TMPL_VAR event_id>.html#<TMPL_VAR event_uri escape=url></link>
+        <link><TMPL_VAR .absolute_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR event_id>.html#<TMPL_VAR event_uri escape=url></link>
         <guid>http:<TMPL_VAR base_domain><TMPL_VAR .controllers.event>/<TMPL_VAR event_id>.html</guid>
         <pubDate><TMPL_VAR modified_at></pubDate>
-        <comments>http:<TMPL_VAR base_domain>/<TMPL_VAR .controllers.event>/<TMPL_VAR event_id>.html#comments</comments>
-        <enclosure url="https:<TMPL_VAR listen_url>" length="<TMPL_VAR size>" type="audio/mpeg" />
-        <itunes:duration><TMPL_VAR duration></itunes:duration>
-        <media:content url="http:<TMPL_VAR base_domain>media/images/<TMPL_VAR image>" medium="image">
-            <media:title type="html"><TMPL_VAR full_title></media:title>
-        </media:content>
-        <media:content url="https:<TMPL_VAR listen_url>" medium="audio" />
+        <comments><TMPL_VAR .absolute_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR event_id>.html#comments</comments>
+        <TMPL_IF listen_url><enclosure url="https:<TMPL_VAR listen_url>" length="<TMPL_VAR size>" type="audio/mpeg" /></TMPL_IF>
+        <TMPL_IF duration><itunes:duration><TMPL_VAR duration></itunes:duration></TMPL_IF>
+        <TMPL_IF image><media:content url="<TMPL_VAR .absolute_url><TMPL_VAR image_url>" medium="image">
+            <media:title type="plain"><TMPL_VAR full_title></media:title>
+        </media:content></TMPL_IF>
+        <TMPL_IF listen_url><media:content url="https:<TMPL_VAR listen_url>" medium="audio" /></TMPL_IF>
     </item>
 </TMPL_LOOP>
 </channel>

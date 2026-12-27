@@ -3,10 +3,8 @@ package series_dates;
 use strict;
 use warnings;
 no warnings 'redefine';
-use feature 'state';
 
 use Data::Dumper;
-use Date::Calc();
 
 use time();
 use db();
@@ -18,7 +16,7 @@ use series_schedule();
 # table:   calcms_series_dates
 # columns: id, studio_id, series_id, start(datetime), end(datetime)
 # TODO: delete column schedule_id
-our @EXPORT_OK = qw(get_columns get insert update delete get_dates get_series);
+our @EXPORT_OK = qw(get_columns get insert plan overview count_outside update update_studio delete get_dates get_series);
 
 sub get_columns ($) {
     my ($config) = @_;
@@ -110,7 +108,7 @@ sub is_event_scheduled($$) {
     my ($request, $options) = @_;
 
     for ('project_id', 'studio_id', 'series_id', 'start_at') {
-        return 0 unless defined $options->{$_}
+        ParamError->throw(error => "missing $_") unless defined $options->{$_}
     };
 
     my $config    = $request->{config};
@@ -230,7 +228,13 @@ sub get_series($;$) {
                 ,s.series_name
                 ,s.title
                 ,s.has_single_events
-        from     calcms_series_dates d, calcms_series s
+                ,ss.period_type        -- Rhythmus des Sendeplans (Kalender: scheduleRhythm in js/datetime.js)
+                ,ss.frequency
+                ,ss.week_of_month
+                ,ss.weekday            schedule_weekday
+                ,ss.month              schedule_month
+        from     calcms_series s, calcms_series_dates d
+        left join calcms_series_schedule ss on ss.id = d.series_schedule_id
         $conditions
         order by start
     };
@@ -277,78 +281,206 @@ sub addSeriesScheduleAttributes ($$) {
     return $entries;
 }
 
-#update series dates for all schedules of a series and studio_id
-sub update($$) {
-    my ($config, $entry) = @_;
-
+# Termine aller Sendeplaene einer Sendereihe berechnen, ohne etwas zu speichern. Grundlage fuer die gespeicherten
+# Plantermine (update), die Vorschau eines Plans und den Reiter "Termine" (overview).
+# $options: schedules (statt der gespeicherten Plaene), coverage (studio_timeslot_dates::coverage, sonst gelesen),
+#           all => 1 (auch Termine bereits abgelaufener Intervalle)
+# -> { timeslot_end, dates => [ { start, end, series_schedule_id, exclude, outside ('' | time | end),
+#      stored    => 1: Plantermin, der gespeichert wird (je Beginn hoechstens einer, innerhalb der Studiozeiten),
+#      duplicate => 1: ein anderer Plan hat denselben Beginn,
+#      excluded  => 1: faellt durch eine Ausnahme aus,
+#      hit       => 1: Ausnahme, die einen Termin trifft } ] }, nach Beginn sortiert
+sub plan($$;$) {
+    my ($config, $scope, $options) = @_;
+    $options //= {};
     for ('project_id', 'studio_id', 'series_id') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error => "missing $_") unless defined $scope->{$_}
     };
+    my $schedules = $options->{schedules} // series_schedule::get($config,
+        { map { $_ => $scope->{$_} } qw(project_id studio_id series_id) });
+    my $coverage = $options->{coverage} // studio_timeslot_dates::coverage($config,
+        { map { $_ => $scope->{$_} } qw(project_id studio_id) });
 
-    #delete all dates for series (by studio and series id)
-    series_dates::delete($config, $entry);
+    my @dates;
+    my %last = (0 => {}, 1 => {});    # je Art (Termin, Ausnahme) der letzte Plan mit diesem Beginn
+    for my $exclude (0, 1) {
+        for my $schedule (@$schedules) {
+            for my $date (@{ get_schedule_dates($schedule, { exclude => $exclude, all => $options->{all} }) // [] }) {
+                $date->{exclude} = $exclude;
+                $date->{outside} = $coverage->{check}->($date->{start}, $date->{end});
+                my $before = $last{$exclude}->{ $date->{start} };
+                $before->{duplicate} = 1 if $before;
+                $last{$exclude}->{ $date->{start} } = $date;
+                push @dates, $date;
+            }
+        }
+    }
+    for my $date (@dates) {
+        if ($date->{exclude}) {
+            $date->{hit} = 1 if $last{0}->{ $date->{start} };
+        } elsif ($last{1}->{ $date->{start} }) {
+            $date->{excluded} = 1;
+        }
+        $date->{stored} = 1 unless $date->{duplicate} || $date->{excluded} || $date->{outside} ne '';
+    }
+    return {
+        timeslot_end => $coverage->{end},
+        dates        => [ sort { $a->{start} cmp $b->{start} || $a->{exclude} <=> $b->{exclude} } @dates ],
+    };
+}
 
+# kommende Termine eines Plans, die stattfinden sollen: { upcoming, outside, after_end (davon nach der letzten Studiozeit) }
+sub count_outside($) {
+    my ($dates) = @_;
+    my $now = time::time_to_datetime();
+    my @upcoming = grep { !$_->{exclude} && !$_->{duplicate} && !$_->{excluded} && $_->{end} ge $now } @$dates;
+    return {
+        upcoming  => scalar @upcoming,
+        outside   => scalar(grep { $_->{outside} ne '' } @upcoming),
+        after_end => scalar(grep { $_->{outside} eq 'end' } @upcoming),
+    };
+}
+
+# Termine wie plan, zusaetzlich mit past, status und Sendung (event_id, event_title; bei busy event_series_id):
+#   event           Sendung der Sendereihe ueberschneidet den Termin
+#   open            kommend, noch keine Sendung
+#   busy            kommend, eine Sendung einer anderen Sendereihe des Studios belegt die Zeit
+#   none            vergangen, ohne Sendung
+#   outside         ausserhalb der Studiozeiten (kein Plantermin)
+#   excluded        faellt durch eine Ausnahme aus
+#   duplicate       ein anderer Plan hat denselben Beginn
+#   exclude, exclude_unused   Ausnahme, die einen bzw. keinen Termin trifft
+sub overview($$;$) {
+    my ($config, $scope, $options) = @_;
+    my $plan  = plan($config, $scope, { %{ $options // {} }, all => 1 });
+    my $dates = $plan->{dates};
+    return $plan unless @$dates;
+
+    my $now = time::time_to_datetime();
+    my $dbh = db::connect($config);
+    my $sql = q{
+        select e.id, e.start, e.end, e.title, e.user_title, e.series_name, se.series_id
+        from   calcms_series_events se
+        inner  join calcms_events e on e.id = se.event_id
+        where  se.project_id = ? and se.studio_id = ? and %s
+        order  by e.start
+    };
+    my @studio = @{$scope}{qw(project_id studio_id)};
+    my $till = (sort map { $_->{end} } @$dates)[-1];
+    _match_events($dates, 'event', db::get($dbh, sprintf($sql, 'se.series_id = ?'), [ @studio, $scope->{series_id} ]));
+    _match_events($dates, 'busy',  db::get($dbh, sprintf($sql, 'se.series_id <> ? and e.end > ? and e.start < ?'),
+        [ @studio, $scope->{series_id}, $now, $till ]));
+
+    for my $date (@$dates) {
+        $date->{past} = $date->{end} lt $now ? 1 : 0;
+        $date->{status} =
+              $date->{exclude}         ? ($date->{hit} ? 'exclude' : 'exclude_unused')
+            : $date->{duplicate}       ? 'duplicate'
+            : $date->{excluded}        ? 'excluded'
+            : $date->{event}           ? 'event'
+            : $date->{outside} ne ''   ? 'outside'
+            : $date->{past}            ? 'none'
+            : $date->{busy}            ? 'busy'
+            :                            'open';
+        my $event = $date->{exclude} ? undef : $date->{event} // ($date->{status} eq 'busy' ? $date->{busy} : undef);
+        delete @{$date}{qw(event busy)};
+        next unless $event;
+        $date->{event_id}        = $event->{id};
+        $date->{event_series_id} = $event->{series_id};
+        $date->{event_title}     = join ' - ', grep { ($_ // '') ne '' } @{$event}{qw(series_name title user_title)};
+    }
+    return $plan;
+}
+
+# erste Sendung, die den Termin ueberschneidet (gleicher Beginn bevorzugt), unter $key am Termin eintragen.
+# Termine und Sendungen sind nach Beginn sortiert.
+sub _match_events($$$) {
+    my ($dates, $key, $events) = @_;
+    my $first = 0;
+    for my $date (@$dates) {
+        $first++ while $first < @$events && $events->[$first]->{end} le $date->{start};
+        for (my $i = $first; $i < @$events && $events->[$i]->{start} lt $date->{end}; $i++) {
+            my $event = $events->[$i];
+            next if $event->{end} le $date->{start};
+            $date->{$key} //= $event;
+            next unless $event->{start} eq $date->{start};
+            $date->{$key} = $event;
+            last;
+        }
+    }
+}
+
+# gespeicherte Plantermine einer Sendereihe im Studio an die Sendeplaene angleichen; nur Unterschiede werden geschrieben
+# $options: coverage (siehe plan)
+# -> kommende Termine: { added, removed, outside (nicht angelegt, weil ausserhalb der Studiozeiten) }
+sub update($$;$) {
+    my ($config, $entry, $options) = @_;
+
+    my $plan = plan($config, $entry, $options);
     my $day_start = $config->{date}->{day_starting_hour};
-
-    #get all schedules for series ordered by exclude, date
-    my $schedules = series_schedule::get(
-        $config,
-        {
-            project_id => $entry->{project_id},
-            studio_id  => $entry->{studio_id},
-            series_id  => $entry->{series_id},
-        }
-    );
-
-    #add scheduled series dates and remove exluded dates
-    my $series_dates = {};
-
-    #TODO:set schedules exclude to 0 if not 1
-    #insert all normal dates (not excludes)
-    for my $schedule (@$schedules) {
-        my $dates = get_schedule_dates($schedule, { exclude => 0 });
-        for my $date (@$dates) {
-            $date->{exclude} = 0;
-            $series_dates->{ $date->{start} } = $date;
-        }
+    my @scope   = qw(project_id studio_id series_id);
+    my @columns = qw(start end start_date end_date exclude series_schedule_id);
+    my %new;
+    for my $date (grep { $_->{stored} } @{ $plan->{dates} }) {
+        $date->{start_date} = time::date_part(time::add_hours_to_datetime($date->{start}, -$day_start));
+        $date->{end_date}   = time::date_part(time::add_hours_to_datetime($date->{end},   -$day_start));
+        $new{ join '|', @{$date}{@columns} } = $date;
     }
 
-    #insert / overwrite all exlude dates
-    for my $schedule (@$schedules) {
-        my $dates = get_schedule_dates($schedule, { exclude => 1 });
-        for my $date (@$dates) {
-            $date->{exclude} = 1;
-            $series_dates->{ $date->{start} } = $date;
-        }
-    }
-
-    my $i = 0;
-    my $j = 0;
     local $config->{access}->{write} = 1;
-    for my $date (keys %$series_dates) {
-        state $dbh = db::connect($config);
-        my $series_date = $series_dates->{$date};
-
-        #insert date
-        my $entry = {
-            project_id         => $entry->{project_id},
-            studio_id          => $entry->{studio_id},
-            series_id          => $entry->{series_id},
-            series_schedule_id => $series_date->{series_schedule_id},
-            start              => $series_date->{start},
-            end                => $series_date->{end},
-            exclude            => $series_date->{exclude},
-        };
-        if (studio_timeslot_dates::can_studio_edit_events($config, $entry) == 1) {    # by studio_id, start, end
-            $entry->{start_date} = time::add_hours_to_datetime($entry->{start}, -$day_start);
-            $entry->{end_date}   = time::add_hours_to_datetime($entry->{end},   -$day_start);
-            my $result = db::insert($dbh, 'calcms_series_dates', $entry);
-            $i++;
-        } else {
-            $j++;
-        }
+    my $dbh = db::connect($config);
+    my $now = time::time_to_datetime();
+    my (%starts, @delete);
+    my $old = db::get($dbh, 'select id, ' . join(', ', map { "`$_`" } @columns)
+        . ' from calcms_series_dates where project_id=? and studio_id=? and series_id=?', [ @{$entry}{@scope} ]);
+    for my $row (@$old) {
+        # gezaehlt werden Termine, die stattfinden, ueber Beginn und Ende (nicht: anderer Plan, gleicher Termin)
+        $starts{"$row->{start} $row->{end}"}-- if !$row->{exclude} && $row->{end} ge $now;
+        push @delete, $row->{id} unless delete $new{ join '|', @{$row}{@columns} };
     }
-    return $j . " dates out of studio times, " . $i;
+    for my $date (grep { $_->{stored} && !$_->{exclude} && $_->{end} ge $now } @{ $plan->{dates} }) {
+        $starts{"$date->{start} $date->{end}"}++;
+    }
+
+    while (my @ids = splice @delete, 0, 500) {
+        db::put($dbh, 'delete from calcms_series_dates where id in (' . join(',', ('?') x @ids) . ')', \@ids);
+    }
+    my @insert = map { $new{$_} } sort keys %new;
+    while (my @rows = splice @insert, 0, 500) {
+        my $values = '(' . join(',', ('?') x (@scope + @columns)) . ')';
+        db::put($dbh, 'insert into calcms_series_dates (' . join(', ', map { "`$_`" } @scope, @columns) . ') values '
+            . join(',', ($values) x @rows), [ map { (@{$entry}{@scope}, @{$_}{@columns}) } @rows ]);
+    }
+    return {
+        added   => scalar(grep { $_ > 0 } values %starts),
+        removed => scalar(grep { $_ < 0 } values %starts),
+        outside => count_outside($plan->{dates})->{outside},
+    };
+}
+
+# Studiozeiten eines Studios geaendert: Plantermine aller Sendereihen neu berechnen, deren Sendeplaene noch laufen.
+# Es aendern sich nur Plantermine (calcms_series_dates), keine Sendungen.
+# -> kommende Termine: { added, removed, outside, series_count (Sendereihen mit Aenderungen) }
+sub update_studio($$) {
+    my ($config, $scope) = @_;
+    for ('project_id', 'studio_id') {
+        ParamError->throw(error => "missing $_") unless defined $scope->{$_}
+    };
+    my $today = time::time_to_date();
+    my $series = db::get(db::connect($config), q{
+        select distinct series_id from calcms_series_schedule
+        where  project_id=? and studio_id=? and (`end` >= ? or start >= ?)
+        order  by series_id
+    }, [ @{$scope}{qw(project_id studio_id)}, $today, $today ]);
+
+    my $coverage = studio_timeslot_dates::coverage($config, { map { $_ => $scope->{$_} } qw(project_id studio_id) });
+    my $result = { added => 0, removed => 0, outside => 0, series_count => 0 };
+    for my $row (@$series) {
+        my $changes = update($config, { %$scope, series_id => $row->{series_id} }, { coverage => $coverage });
+        $result->{$_} += $changes->{$_} for qw(added removed outside);
+        $result->{series_count}++ if $changes->{added} || $changes->{removed};
+    }
+    return $result;
 }
 
 sub get_schedule_dates($$) {
@@ -362,7 +494,7 @@ sub get_schedule_dates($$) {
     if ($schedule->{period_type} eq 'single') {
         $dates = get_single_date($schedule->{start}, $schedule->{duration});
     } elsif ($schedule->{period_type} eq 'days') {
-        $dates = get_dates($schedule->{start}, $schedule->{end}, $schedule->{duration}, $schedule->{frequency});
+        $dates = get_dates($schedule->{start}, $schedule->{end}, $schedule->{duration}, $schedule->{frequency}, $options->{all});
     } elsif ($schedule->{period_type} eq 'week_of_month') {
         $dates = get_week_of_month_dates(
             $schedule->{start},   $schedule->{end},   $schedule->{duration}, $schedule->{week_of_month},
@@ -383,116 +515,32 @@ sub get_week_of_month_dates ($$$$$$$) {
     my ($start, $end, $duration, $week, $weekday, $frequency, $nextDay) = @_;
     #datetime, datetime, minutes, every nth week of month, weekday [1..7], every 1st,2nd,3th time, add 24 hours to start, (for night hours at last weekday of month)
 
-    return undef if $start eq '';
-    return undef if $end eq '';
-    return undef if $duration eq '';
-    return undef if $week eq '';
-    return undef if $weekday eq '';
-    return undef if $frequency eq '';
+    return undef if grep { ($_ // '') eq '' } ($start, $end, $duration, $week, $weekday, $frequency);
     return undef if $frequency == 0;
 
-    my $start_dates = time::get_nth_weekday_in_month($start, $end, $week, $weekday);
-
-    if ((defined $nextDay) && ($nextDay > 0)) {
-        for (my $i = 0 ; $i < @$start_dates ; $i++) {
-            $start_dates->[$i] = time::add_hours_to_datetime($start_dates->[$i], 24);
-        }
-    }
-
-    my $results = [];
-
-    my $c = -1;
-    for my $start_datetime (@$start_dates) {
-        $c++;
-        my @start = @{ time::datetime_to_array($start_datetime) };
-        next unless @start >= 6;
-        next if ($c % $frequency) != 0;
-
-        my @end_datetime = Date::Calc::Add_Delta_DHMS(
-            $start[0], $start[1], $start[2],    # start date
-            $start[3], $start[4], $start[5],    # start time
-            0, 0, $duration, 0                  # delta days, hours, minutes, seconds
-        );
-        my $end_datetime = time::array_to_datetime(\@end_datetime);
-
-        push @$results,
-          {
-            start => $start_datetime,
-            end   => $end_datetime
-          };
-    }
-    return $results;
+    # Dauer in Minuten, ganzzahlig wie bisher
+    return time::nth_weekday_dates($start, $end, $week, $weekday, $frequency, $nextDay, int($duration) * 60);
 }
 
 #add duration to a single date
-sub get_single_date ($$) {
-    my ($start_datetime, $duration) = @_;
-
-    my @start = @{ time::datetime_to_array($start_datetime) };
-    return unless @start >= 6;
-
-    my @end_datetime = Date::Calc::Add_Delta_DHMS(
-        $start[0], $start[1], $start[2],    # start date
-        $start[3], $start[4], $start[5],    # start time
-        0, 0, $duration, 0                  # delta days, hours, minutes, seconds
-    );
-    my $date = {
-        start => $start_datetime,
-        end   => time::array_to_datetime(\@end_datetime)
-    };
-    return [$date];
-}
+# ein Termin aus Beginn und Dauer (Minuten); Implementierung in time.pm
+sub get_single_date ($$) { return time::single_date($_[0], $_[1]) }
 
 #calculate all dates between start_datetime and end_date with duration(minutes) and frequency(days)
-sub get_dates($$$$) {
-    my ($start_datetime, $end_date, $duration, $frequency) = @_;
+# abgelaufene Intervalle liefern nur mit $all Termine
+sub get_dates($$$$;$) {
+    my ($start_datetime, $end_date, $duration, $frequency, $all) = @_;
     # in minutes, in days
 
-    my @start = @{ time::datetime_to_array($start_datetime) };
-    return unless @start >= 6;
-    my @start_date = ($start[0], $start[1], $start[2]);
-    my $start_time = sprintf('%02d:%02d:%02d', $start[3], $start[4], $start[5]);
-
-    #return on single date
-    my $date = {};
-    $date->{start} = sprintf("%04d-%02d-%02d", @start_date) . ' ' . $start_time;
-    return undef if $duration eq '';
-
-    return undef if ($frequency eq '') || ($end_date eq '');
-
-    #continue on recurring date
-    my @end = @{ time::datetime_to_array($end_date) };
-    return unless scalar @end >= 3;
-    my @end_date = ($end[0], $end[1], $end[2]);
+    return undef if ($duration // '') eq '';
+    return undef if (($frequency // '') eq '') || (($end_date // '') eq '');
 
     my $today = time::time_to_date();
-    my ($year, $month, $day) = split(/\-/, $today);
+    return [] if $end_date lt $today && !$all;
+    return [] if $frequency < 1;
 
-    my $dates = [];
-    return $dates if $end_date lt $today;
-    return $dates if $frequency < 1;
-
-    my $j = Date::Calc::Delta_Days(@start_date, @end_date);
-    my $c = 0;
-    for (my $i = 0 ; $i <= $j ; $i += $frequency) {
-        my @date = Date::Calc::Add_Delta_Days($start[0], $start[1], $start[2], $i);
-        my $date = {};
-        $date->{start} = sprintf("%04d-%02d-%02d", @date) . ' ' . $start_time;
-
-        #if($date->{start} gt $today){
-        my @end_datetime = Date::Calc::Add_Delta_DHMS(
-            $date[0],  $date[1],  $date[2],     # start date
-            $start[3], $start[4], $start[5],    # start time
-            0, 0, $duration, 0                  # delta days, hours, minutes, seconds
-        );
-        $date->{end} = time::array_to_datetime(\@end_datetime);
-        push @$dates, $date;
-
-        #}
-        last if ($c > 2000);
-        $c++;
-    }
-    return $dates;
+    # wie bisher höchstens 10002 Termine
+    return time::interval_dates($start_datetime, $end_date, $duration, $frequency, 10002);
 }
 
 #remove all series_dates for studio_id and series_id
@@ -500,7 +548,7 @@ sub delete ($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id', 'series_id') {
-        return unless defined $entry->{$_}
+        ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
 
     my $query = qq{
@@ -515,44 +563,62 @@ sub delete ($$) {
     db::put($dbh, $query, $bind_values);
 }
 
-# get all series dates where no event has been created for
+# Plantermine im Zeitraum, für die noch keine Sendung angelegt ist. Ein Termin gilt als belegt, wenn im selben
+# Projekt/Studio eine Sendung den Zeitraum überschneidet (e.start < sd.end und e.end > sd.start).
+# Zwei Abfragen statt NOT EXISTS: Die Überschneidung in einer korrelierten Unterabfrage kann MariaDB nicht über
+# einen Index begrenzen und prüft je Termin alle Sendungen des Studios (Minuten bei vielen Sendungen).
+# Hier werden die Sendungen des Zeitraums einmal gelesen und in Perl abgeglichen.
 sub getDatesWithoutEvent ($$) {
     my ($config, $options) = @_;
 
     for ('project_id', 'studio_id', 'from', 'till') {
-        return unless defined $options->{$_}
+        ParamError->throw(error => "missing $_") unless defined $options->{$_}
     };
 
     my $dbh = db::connect($config);
     my $cond = $options->{series_id} ? 'and sd.series_id = ?' : '';
-
-    my $query = qq{
+    my $dates = db::get($dbh, qq{
         SELECT sd.*
-        FROM calcms_series_dates sd LEFT JOIN calcms_events e
-        on (sd.start = e.start)
-        where e.start is null
-        and sd.exclude != 1
+        FROM calcms_series_dates sd
+        where sd.exclude != 1
         and sd.project_id = ?
         and sd.studio_id  = ?
         $cond
         and sd.start      > ?
         and sd.end        < ?
-        order by sd.start
-    };
-
-    my $bind_values = [
+        order by sd.start, sd.series_id, sd.id
+    }, [
         $options->{project_id}, $options->{studio_id},
         $options->{series_id} ? $options->{series_id} : (),
         $options->{from}, $options->{till}
-    ];
-    my $entries = db::get($dbh, $query, $bind_values);
-    return $entries;
+    ]);
+    return $dates unless @$dates;
 
-}
+    # Sendungen, die den Zeitraum der Termine berühren
+    my $events = db::get($dbh, q{
+        select e.start, e.end
+        from calcms_series_events se
+        inner join calcms_events e on e.id = se.event_id
+        where se.project_id = ?
+        and   se.studio_id  = ?
+        and   e.start < ?
+        and   e.end   > ?
+        order by e.start
+    }, [ $options->{project_id}, $options->{studio_id}, $options->{till}, $options->{from} ]);
+    return $dates unless @$events;
 
-sub error($) {
-    my $msg = shift;
-    print "ERROR: $msg<br/>\n";
+    # belegt, wenn das späteste Ende aller Sendungen, die vor dem Terminende beginnen, nach dem Terminbeginn liegt.
+    # Termine nach Ende sortiert durchgehen, Sendungen nach Beginn (Zeitangaben 'YYYY-MM-DD HH:MM:SS' vergleichbar)
+    my ($i, $max_end) = (0, '');
+    my %busy;
+    for my $date (sort { $a->{end} cmp $b->{end} } @$dates) {
+        while ($i < @$events && $events->[$i]->{start} lt $date->{end}) {
+            $max_end = $events->[$i]->{end} if $events->[$i]->{end} gt $max_end;
+            $i++;
+        }
+        $busy{$date} = 1 if $max_end gt $date->{start};
+    }
+    return [ grep { !$busy{$_} } @$dates ];
 }
 
 #do not delete last line!

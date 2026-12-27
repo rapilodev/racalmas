@@ -1,81 +1,47 @@
-pre {
-    white-space: pre-wrap;
-}
 
-#content div.editor div p a img {
-    float: right;
-}
 
-#content div.editor td {
-    width: 100%;
-}
 
-#content div.editor td.label {
-    width:6rem;
-    color:#666;
-}
+/* Sendung bearbeiten (edit-event.html) */
+/* Bild rechts neben Titel, Zeit und Status (früher float:right) */
+#content .edit_event.row:has(> .image-col) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: var(--gap); }
+#content .edit_event.row:has(> .image-col) > * { grid-column: 1; }
+#content .edit_event.row > .image-col { grid-column: 2; grid-row: 1 / span 4; }
+/* Titel und Beschreibung sind das Wichtigste: Sie nutzen die freie Breite */
+html:has(#page-actions > .sidebar > *) main#content:has(.event-editor) { flex: 1 1 0; max-width: 64rem; }
+#content .event-editor textarea { max-width: none; }
+#content .event-editor #title { flex: 1 1 0; }
+#content .event-editor #title > div:has(> input[name="title"]) { flex: 3 1 14rem; }
+#content .event-editor #title > div:has(> input[name="user_title"]) { flex: 1 1 9rem; }
+#content .event-editor #title :is(input[name="title"], input[name="user_title"]) { width: 100% !important; }     /* statt der Breite nach Inhalt (default.js getInputWidth) */
+#content .event-editor #title input[name="title"] { font-weight: 600; }
+#content .event-editor textarea[name="content"] { min-height: 14rem; }
+#content .event-editor #event_status { min-width: 13rem; }
+#content .event-editor #event_status_hint { margin: 0; }
+#content .event-editor input.url { width: 100% !important; }     /* statt der Breite nach Inhalt */
+#content .event-editor .row.editor:has(> #event_status_field) { align-items: center; }
+#content .event-editor #event_recurrence { min-width: 2.5rem; text-align: center; color: var(--c-text-muted); cursor: default; }
+#content .event-editor #event_recurrence_field[hidden] { display: none; }
+/* Badge zum Audio (js/playout.js renderEventAudio), auch in der Leseansicht */
+#content #event-audio { display: inline-flex; cursor: help; }
+#content #event-audio[hidden] { display: none; }
+#content .event-editor #event_live { min-width: 11rem; }
+#content .event-editor :is(#event-audio, #event_rerun) { flex: none; align-self: flex-end; margin-bottom: var(--space-md); }
 
-#content div.editor span.label {
-    width: 6rem;
-    color:#666;
-}
-
-#content .editor img {
-    padding: 0;
-    margin: 0;
-    border: none;
-    width: 24px;
-    height: 24px;
-}
-
-#content .edit_event input,
-#content .edit_event select,
-#content .edit_event textarea {
-    padding: 0.5em;
-}
-
-#content .excerpt {
-    width: 100%;
-    height: 3rem;
-}
-
-#content textarea {
-    width: 100%;
-}
-
-#content .edit_event input.url {
-    width: 100%;
-}
-
-.date {
-    width: 9rem;
-}
-
-.time {
-    width: 5rem;
-}
-
-.episode {
-    width: 3rem;
-}
-
-div#edit_new form,
-div#edit_new table{
-    width:480px;
-}
-
-#content table.edit_event td{
-    padding-left:1rem;
-    padding-right:1rem;
-}
-
-div.buttons{
-    display:flex;
-    flex-wrap: wrap;
-    align-items:center;
-    justify-content: center;
-}
-
-div.buttons button{
-    max-width:12rem;
+/* Sendung lesen (show-event.html) */
+#content .event-view-msgs, #content .panel > .msg { margin-bottom: var(--space-md); }
+#content .event-view-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--gap); align-items: start; }
+#content .event-view-head .cover-art { width: 8rem; height: 8rem; object-fit: cover; border-radius: var(--radius-md); }
+#content .event-view-series { color: var(--c-text-muted); }
+#content .event-view h2 { margin: .2rem 0 .4rem; }
+#content .event-view h2 .user-title, #content .event-view h2 .episode { font-weight: normal; color: var(--c-text-muted); margin-left: .4rem; }
+#content .event-view-when { margin-bottom: .5rem; }
+#content .event-view-when .duration { color: var(--c-text-muted); }
+#content .event-view-fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .6rem var(--gap); margin: var(--space-md) 0 0; }
+#content .event-view-fields dt { font-weight: 600; color: var(--c-text-muted); }
+#content .event-view-fields dd { margin: 0; overflow-wrap: anywhere; }
+#content .event-view-fields dd.excerpt { white-space: pre-line; }
+#content .event-view-fields dd.rich > :first-child { margin-top: 0; }
+@media (max-width: 40rem) {
+    #content .event-view-fields { grid-template-columns: minmax(0, 1fr); }
+    #content .event-view-fields dd { margin-bottom: .4rem; }
 }

@@ -1,15 +1,10 @@
-@charset "UTF-8";
-
-#content td.label {
-    max-width: none;
-}
-
-#content #seriesContainer {
-    max-width: 80ch;
-    overflow:clip;
-    text-overflow: ellipsis;
-}
-
-form table td:first-child{
-    width: 10ch;
-}
+/* Geplante Sendungen anlegen */
+.sidebar label.field { display: flex; flex-direction: column; gap: var(--space-xs); margin-bottom: var(--space-sm); }
+#content #events td.check, #content #events th.check { width: 2rem; }
+#content #events tr { cursor: pointer; }
+#content #events tr.unchecked td:not(.check) { opacity: var(--muted-opacity); }
+#content #events tr.day-start td { border-top: 2px solid var(--c-border-subtle); }
+#content #events td.date, #content #events td.time { white-space: nowrap; }
+#content #events td.series .title { opacity: .7; }
+#content #failed td.error { color: var(--c-danger); }
+#content #events tr.conflict .badge { max-width: none; margin-top: var(--space-xs); white-space: normal; }

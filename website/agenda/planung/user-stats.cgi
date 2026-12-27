@@ -4,7 +4,11 @@ use strict;
 use warnings;
 no warnings 'redefine';
 
-use Data::Dumper;
+use utf8;
+
+use Scalar::Util qw(blessed);
+use Try::Tiny;
+use Exception::Class qw(ActionError PermissionError);
 
 use config();
 use entry();
@@ -12,6 +16,7 @@ use log();
 use template();
 use auth();
 use uac();
+use db();
 use project();
 use studios();
 use params();
@@ -19,116 +24,79 @@ use user_settings();
 use user_stats();
 use localization();
 
+binmode STDOUT, ":utf8";
+
 my $r = shift;
-(my $cgi, my $params, my $error) = params::get($r);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
-my $config = config::get('../config/config.cgi');
-my ($user, $expires) = auth::get_user($config, $params, $cgi);
-return if ((!defined $user) || ($user eq ''));
+# GET user-stats.cgi?action=show_user_stats               Aktivitaeten im gewaehlten Projekt/Studio (Seite)
+# GET user-stats.cgi?action=show_active_users             Logins aller Nutzer (nur globale Admins)
+# dieselben als JSON-Anfrage (Accept: application/json oder json=1) liefern die Daten; die Tabellen baut js/user-stats.js im Browser
+sub main {
+    my ($config, $session, $params, $user_presets, $request) = @_;
+    $params = $request->{params}->{checked};
+    my $action = $params->{action} // '';
+    ActionError->throw(error => 'Invalid action')
+        unless $action eq 'show_active_users' || $action eq 'show_user_stats';
 
-my $user_presets = uac::get_user_presets(
-    $config,
-    {
-        user       => $user,
-        project_id => $params->{project_id},
-        studio_id  => $params->{studio_id}
+    check_permissions($request, $action);
+    if (params::is_json()) {
+        return uac::json({ view => 'stats',  rows => get_stats($config, $params) })  if $action eq 'show_user_stats';
+        return uac::json({ view => 'active', rows => get_active($config) });
     }
-);
-$params->{default_studio_id} = $user_presets->{studio_id};
-$params = uac::setDefaultStudio($params, $user_presets);
-$params = uac::setDefaultProject($params, $user_presets);
 
-
-my $request = {
-    url => $ENV{QUERY_STRING} || '',
-    params => {
-        original => $params,
-        checked  => check_params($config, $params),
-    },
-};
-$request = uac::prepare_request($request, $user_presets);
-$params = $request->{params}->{checked};
-
-#process header
-my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-$headerParams->{loc} = localization::get($config, { user => $user, file => 'menu' });
-template::process($config, 'print', template::check($config, 'default.html'), $headerParams);
-return unless uac::check($config, $params, $user_presets) == 1;
-
-our $errors = [];
-
-if ($params->{action} eq 'show-active-users'){
-    show_active_users($config, $request);
-    return;
-};
-if ($params->{action} eq 'show-user-stats'){
-    show_user_stats($config, $request);
-    return;
-};
-
-sub show_user_stats {
-    my ($config, $request) = @_;
-
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{read_user_stats}) {
-        uac::permissions_denied('read_user_stats');
-        return;
-    }
-    $params->{user_stats}  = user_stats::get_stats($config, $params);
-    $params->{permissions} = $permissions;
-    $params->{errors}      = $errors;
-
-    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'user-stats' });
-    uac::set_template_permissions($permissions, $params);
-    my $template = template::check($config, 'user-stats');
-    template::process($config, 'print', $template, $params);
+    my $out = uac::page_header($config, $session, $request);
+    return $out . show_page($config, $request, $action);
 }
 
-sub show_active_users{
-    my ($config, $request) = @_;
+sub check_permissions {
+    my ($request, $action) = @_;
+    uac::require_permission($request, 'read_user_stats');
+    PermissionError->throw(error => 'active users of all projects: global admins only')
+        if $action eq 'show_active_users' && !uac::is_global_admin_request($request);
+}
 
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{read_user_stats}) {
-        uac::permissions_denied('read_user_stats');
-        return;
-    }
-    my $user_stats  = user_stats::get_active_users($config, $params);
-    for my $user (@$user_stats){
-        $user->{disabled} = $user->{disabled} ? 'x' : '-';
-    }
-    $params->{user_stats}  = $user_stats;
-    $params->{permissions} = $permissions;
-    $params->{errors}      = $errors;
+# nur das Geruest: Menue, Seitenleiste, Texte
+sub show_page {
+    my ($config, $request, $action) = @_;
+    my $params = $request->{params}->{checked};
+    $params->{loc} = localization::get($config, { user => $request->{user}, file => 'user-stats.po' });
+    $params->{view} = $action eq 'show_active_users' ? 'active' : 'stats';
+    $params->{ 'is_' . $params->{view} } = 1;
+    uac::set_template_permissions($request->{permissions}, $params);
+    my $out = template::process($config, template::check($config, 'user-stats'), $params);
+    return $out . qq{</main></body></html>};
+}
 
-    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'user-stats' });
-    uac::set_template_permissions($permissions, $params);
-    my $template = template::check($config, 'user-active');
-    template::process($config, 'print', $template, $params);
+# Aktivitaeten, nur fuer das validierte Projekt/Studio; Name und Status aus der Nutzertabelle
+sub get_stats {
+    my ($config, $params) = @_;
+    my $stats = user_stats::get_stats($config, {
+        project_id => $params->{project_id}, studio_id => $params->{studio_id} });
+    my %user = map { $_->{name} => $_ } @{ uac::get_users($config) };
+    my @columns = qw(user modified_at score create_events update_events delete_events
+        create_series update_series delete_series);
+    return [ map {
+        my $row = $_;
+        my $u   = $user{ $row->{user} } // {};
+        +{ (map { $_ => $row->{$_} } @columns),
+           full_name => $u->{full_name} // '', disabled => $u->{disabled} ? 1 : 0 };
+    } @$stats ];
+}
+
+sub get_active {
+    my ($config) = @_;
+    return [ map { $_->{disabled} = $_->{disabled} ? 1 : 0; $_ } @{ user_stats::get_active_users($config) } ];
 }
 
 sub check_params {
     my ($config, $params) = @_;
+    entry::alias_action($params, 'show_user_stats' => 'show_user_stats', 'show_active_users' => 'show_active_users');
     my $checked = {};
-
-    $checked->{action} = entry::element_of($params->{action},
-        ['show-user-stats', 'show-active-users']
-    );
-
-    entry::set_numbers($checked, $params, [
-        'project_id', 'default_studio_id', 'studio_id', 'series_id']);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
-
+    $checked->{action} = entry::element_of($params->{action}, [ 'show_user_stats', 'show_active_users' ]);
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id' ]);
     return $checked;
 }
 
-sub error {
-    push @$errors, { error => $_[0] };
-}
-
+#do not delete last line!
+1;

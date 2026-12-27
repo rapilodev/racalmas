@@ -1,544 +1,415 @@
-<html>
+<!-- Sendung bearbeiten; Seitenkopf (html/head/body) kommt aus event-header.html -->
+<link href="css/event.css" rel="preload" as="style" onload="this.rel='stylesheet'">
+<link href="css/comment.css" rel="preload" as="style" onload="this.rel='stylesheet'">
+<link href="css/image.css" rel="preload" as="style" onload="this.rel='stylesheet'">
 
-<head>
-    <meta http-equiv="content-type" content="text/html; charset=utf-8" />
-    <title><TMPL_VAR .doc.title></title>
-    <link href="css/event.css" type="text/css" rel="stylesheet"/>
-    <link type="text/css" href="css/comment.css" rel="stylesheet"/>
-    <link rel="stylesheet" href="css/flatpickr.min.css" type="text/css" />
+<script src="js/select-series.js" type="text/javascript" defer></script>
+<script src="js/playout.js" type="text/javascript" defer></script>
+<script src="js/edit-event.js" type="text/javascript" defer></script>
+<script src="js/select-event.js" type="text/javascript" defer></script>
+<script src="js/comment.js" type="text/javascript" defer></script>
+<script src="js/image.js" type="text/javascript" defer></script>
 
-    <!-- for edit series-->
-    <script src="js/flatpickr.js" type="text/javascript"></script>
-    <script src="js/series.js" type="text/javascript"></script>
-    <script src="js/edit-event.js" type="text/javascript"></script>
-    <script src="js/image.js" type="text/javascript"></script>
-    <script src="js/comment.js" type="text/javascript"></script>
-    <script src="js/page-leave-handler.js" type="text/javascript"></script>
-    <script>
-        var region='<TMPL_VAR loc.region escape=js>';
-        var event_id='<TMPL_VAR event_id escape=js>';
-        var selectImageId='';
-        <TMPL_IF .forced_change>pageHasChangedCounter=1;</TMPL_IF>
-        <TMPL_IF .event_edited>
-            $(document).ready(
-                function(){
-                    if ($('div.error').length>0) return;
-                    if(comeFromCalendar()) getBack();
-                }
-            );
-        </TMPL_IF>
-        $(document).ready(
-            function(){
-                loadComments('<TMPL_VAR .event_id escape=js>', function(){
-                    // initially hide comments
-                    $('#event_<TMPL_VAR id>_comments').hide();
-                    if ($('#comments table').length==0){
-                        // hide comment button if no comments exist
-                        $('#comments').hide();
-                        $('button#showComment').each(
-                            function(){
-                                $(this).hide();
-                            }
-                        );
+<!-- TODO: move to edit-event.js -->
+<script defer>
+var region='<TMPL_VAR loc.region escape=js>';
+var event_id='<TMPL_VAR event_id escape=js>';
+<TMPL_IF .forced_change>pageHasChangedCounter=1;</TMPL_IF>
+document.addEventListener("DOMContentLoaded",
+    function(){
+        loadComments('<TMPL_VAR .event_id escape=js>', function(){
+            // initially hide comments
+            $('#event_<TMPL_VAR id>_comments').hide();
+            if ($('#comments table').length==0){
+                // hide comment button if no comments exist
+                $('#comments').hide();
+                $('button.show-comments').each(
+                    function(){
+                        $(this).hide();
                     }
-                });
-            <TMPL_IF edit_lock>
-            $( "#edit_event input" ).prop( "disabled", true );
-            $( "#edit_event textarea" ).prop( "disabled", true );
-            $( "#edit_event select" ).prop( "disabled", true );
-            </TMPL_IF>
+                );
             }
-        );
-    </script>
-</head>
-<body>
+        });
+    <TMPL_IF edit_lock>
+    $( "#edit_event input" ).prop( "disabled", true );
+    $( "#edit_event textarea" ).prop( "disabled", true );
+    $( "#edit_event select" ).prop( "disabled", true );
+    </TMPL_IF>
+    }
+);
+</script>
 
-<TMPL_IF edit_lock>
-<div class="warn head"><TMPL_VAR loc.label_edit_lock></div>
+<main id="content"
+    data-js-init="calcms.init_edit_event"
+    data-crumb-series="<TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF>"
+    title="<TMPL_VAR .loc.title>"
+>
+
+<!-- sidebar -->
+<!-- Seiten der Sendereihe (wie auf allen Seiten der Sendereihe); die Sendung gehoert zu "Sendungen" -->
+<TMPL_IF series_id>
+<div class="sidebar nav">
+    <TMPL_INCLUDE series-nav.html>
+</div>
 </TMPL_IF>
 
-<div class="editor">
+<!-- edit1 -->
+<div
+    class="container panel scrollable"
+>
 
-<!-- buttons -->
-<div class="buttons">
-    <TMPL_IF series_id>
-        <TMPL_IF .allow.read_series>
-        <button
-            onclick="view_series_details('<TMPL_VAR series_id escape=js>','<TMPL_VAR .studio_id escape=js>','<TMPL_VAR .project_id escape=js>')"
-            style="float:left"
-            ><TMPL_VAR .loc.button_edit_series>
-        </button>
-        </TMPL_IF>
+    <!-- Uebernahme (lib/calcms/takeovers.pm): Quelle; nach dem Speichern kein automatischer Abgleich mehr -->
+    <TMPL_IF takeover_source_start>
+    <div class="msg info" role="status">
+        <TMPL_VAR loc.label_takeover_of> <span class="fmt-datetime"><TMPL_VAR takeover_source_start></span> <TMPL_VAR takeover_source_title>.
+        <TMPL_IF takeover_locked><TMPL_VAR loc.label_takeover_locked><TMPL_ELSE><TMPL_VAR loc.label_takeover_unlocked></TMPL_IF>
+    </div>
     </TMPL_IF>
 
-    <TMPL_IF .allow.read_event>
-            <button
-                onclick="window.location='calendar.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&series_id=<TMPL_VAR .series_id>&list=1'"
-                style="float:left"
-            ><TMPL_VAR .loc.button_event_list></button>
-    </TMPL_IF>
-
-    <TMPL_IF new_event>
-        <TMPL_IF .allow.delete_schedule>
-            <button
-                class="text"
-                onclick="load('series.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR studio_id>&series_id=<TMPL_VAR series_id>&start=<TMPL_VAR start escape=url>&exclude=1&show_hint_to_add_schedule=1#tabs-schedule')"
-            ><TMPL_VAR .loc.button_delete_from_schedule></button>
-        </TMPL_IF>
-    <TMPL_ELSE>
-        <TMPL_IF .allow.assign_series_events>
-            <button
-                class="text"
-                onclick="selectChangeSeries('changeSeriesId');return false;"
-            ><TMPL_VAR loc.button_assign_series></button>
-        </TMPL_IF>
-    </TMPL_IF>
-
-    <TMPL_IF .allow.update_event>
-        <!--
-        <button onclick="$('#copy_from_source').toggle();$('#change_series').hide();return false;"><TMPL_VAR .loc.button_copy_existing_event></button>
-        -->
-        <button
-            class="text"
-            onclick="selectRerun('rerunEventId', <TMPL_VAR start_date>)"
-        ><TMPL_VAR .loc.button_rerun></button>
-    </TMPL_IF>
-
-    <TMPL_UNLESS new_event>
-        <TMPL_IF .allow.upload_audio_recordings>
-            <form style="float:right" action="audio-recordings.cgi">
-                <input type="hidden" name="project_id" value="<TMPL_VAR .project_id>" />
-                <input type="hidden" name="studio_id"  value="<TMPL_VAR .studio_id>" />
-                <input type="hidden" name="series_id"  value="<TMPL_VAR .series_id>" />
-                <input type="hidden" name="event_id"   value="<TMPL_VAR .event_id>" />
-                <button
-                    class="text"
-                    type="submit"><TMPL_VAR .loc.button_upload></button>
-            </form>
-        </TMPL_IF>
-
-        <TMPL_IF .allow.create_download>
-            <form style="float:right">
-                <input type="hidden" name="project_id" value="<TMPL_VAR .project_id>" />
-                <input type="hidden" name="studio_id"  value="<TMPL_VAR .studio_id>" />
-                <input type="hidden" name="event_id"   value="<TMPL_VAR .event_id>" />
-                <input type="hidden" name="series_id"  value="<TMPL_VAR .series_id>" />
-                <input type="hidden" name="action"     value="download" />
-                <button
-                    class="text"
-                    type="submit"><TMPL_VAR .loc.button_download></button>
-            </form>
-        </TMPL_IF>
-
-        <button class="text" onclick="copyEventToClipboard();"><TMPL_VAR .loc.button_copy_to_clipboard></button>
-    </TMPL_UNLESS>
-
-    <!--
-    <TMPL_IF .allow.update_event>
-        <a class="button"
-            href="mailto:<TMPL_VAR .series_users_email_list>?cc=programm@radiopiloten.de&reply-to=programm@radiopiloten.de&subject=<TMPL_VAR start> - <TMPL_VAR series_name><TMPL_IF title> - <TMPL_VAR title></TMPL_IF><TMPL_IF episode> #<TMPL_VAR episode></TMPL_IF>&body=Hallo <TMPL_VAR .series_user_names>,%0A%0Anur zur Erinnerung...%0A%0Aam <TMPL_VAR weekday_name> ist die naechste '<TMPL_VAR series_name>'-Sendung.%0A%0Ahttp:<TMPL_VAR source_base_url><TMPL_VAR widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR event_id>.html%0A%0AGruss, <TMPL_VAR user>"
-        ><button><TMPL_VAR .loc.button_reminder></button></a>
-    </TMPL_IF>
-    -->
-
-    <TMPL_IF .allow.read_event>
-        <button target="_blank"
-            class="text"
-            onclick="load('event-history.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR studio_id>&series_id=<TMPL_VAR series_id>&event_id=<TMPL_VAR event_id>');"
-        ><TMPL_VAR .loc.button_show_changes></button>
-    </TMPL_IF>
-
-    <TMPL_IF .allow.read_event>
-        <button target="_blank"
-            class="text"
-            onclick="window.open('/programm/sendung/<TMPL_VAR event_id>.html', '_blank');"
-        ><TMPL_VAR .loc.button_show_event></button>
-    </TMPL_IF>
-
-    <TMPL_IF .allow.read_comment>
-        <button id="showComment"
-            class="text"
-            onclick="showEventComments('<TMPL_VAR id escape=js>')"
-        ><TMPL_VAR .loc.label_comments></button>
-    </TMPL_IF>
-
-</div>
-
-<div>
-    <!-- import rerun from old event of series or any event of any project -->
-    <TMPL_IF .allow.update_event>
-        <div id="selectRerun" style="display:none;" class="select panel">
-
-            <div class="panel-header">
-
-                <b><TMPL_VAR weekday_short_name>, <TMPL_VAR start_date_name>, <TMPL_VAR start_time></b>,
-                <TMPL_VAR .loc.label_overwrite_event> <TMPL_VAR .loc.label_rerun>
-            </div>
-
-            <div class="panel-body">
-                <div onclick="selectOldEventFromSeries('rerunEventId','<TMPL_VAR start_date escape=js>'); updateCheckBox($(this).find('input:radio'),true);"
-                    class="option"
-                >
-                    <input type="radio" name="group" class="default" />
-                    <TMPL_VAR .loc.label_rerun_select_old>
-                </div>
-
-                <div onclick="selectOtherEvent('rerunEventId'); updateCheckBox($(this).find('input:radio'),true);"
-                    class="option"
-                >
-                    <input type="radio" name="group" />
-                    <TMPL_VAR .loc.label_rerun_select_other>
-                </div>
-
-                <input id="rerunEventId" value="-1" style="display:none" onchange="" />
-
-                <div id="import_rerun" class="active text" style="display:none;"></div>
-                <button onclick="hideSelectRerun('rerunEventId')"><TMPL_VAR .loc.button_cancel></button>
-                <button onclick="if ($('#rerunEventId').val()) copyFromEvent('rerunEventId')"><TMPL_VAR .loc.button_apply></button>
-            </div>
-        </div>
-    </TMPL_IF>
-
-    <!-- move to other series -->
-    <TMPL_IF .allow.assign_series_events>
-        <div id="selectChangeSeries" class="active panel" style="display:none">
-            <div class="panel-header">
-                <TMPL_VAR .loc.button_assign_series>
-            </div>
-            <div class="panel-body">
-                <div id="changeSeriesContainer"> </div>
-                <input id="changeSeriesId" value="-1" style="display:none" />
-                <button onclick="hideChangeSeries()" ><TMPL_VAR .loc.button_cancel></button>
-                <button onclick="changeSeries()"><TMPL_VAR .loc.button_assign></button>
-            </div>
-        </div>
-    </TMPL_IF>
-
+    <!-- "Wiederholung uebernehmen" und "Sendereihe aendern": Dialoge (js/edit-event.js) -->
 
     <!-- edit event -->
-<div id="edit_event" class="panel">
-<form id="event_<TMPL_VAR event_id>" method="post"
-    action="broadcast.cgi?project_id=<TMPL_VAR .project_id>&studio_id=<TMPL_VAR .studio_id>&series_id=<TMPL_VAR .series_id><TMPL_UNLESS new_event>&event_id=<TMPL_VAR .event_id></TMPL_UNLESS>"
->
+<!-- data-limits: Feldlaengen aus der Datenbank (js/forms.js applyFieldLimits) -->
+<form id="edit_event_<TMPL_VAR event_id>" data-limits="calcms_events">
+<div id="edit_event" class="editor event-editor">
     <input type="hidden" name="project_id" value="<TMPL_VAR .project_id>" />
     <input type="hidden" name="studio_id"  value="<TMPL_VAR .studio_id>" />
     <input type="hidden" name="series_id"  value="<TMPL_VAR .series_id>" />
+    <!-- Format der Texte im Formular; "Wiederholung von" setzt das der uebernommenen Sendung -->
+    <input type="hidden" name="content_format" value="markdown" />
     <TMPL_UNLESS new_event>
-    <input type="hidden" name="event_id"   value="<TMPL_VAR .event_id>" />
+        <input type="hidden" name="event_id"   value="<TMPL_VAR .event_id>" />
     </TMPL_UNLESS>
-
-    <!-- header buttons -->
-    <TMPL_UNLESS edit_lock>
-    <div class="buttons" style="text-align:center;clear:both">
-        <TMPL_IF show_new_event_from_schedule>
-            <TMPL_IF .allow.create_event_from_schedule>
-                <button type="submit" name="action" value="create_event_from_schedule" class="primary"
-                    onclick="leavePage();return true"
-                ><TMPL_VAR .loc.button_create></button>
-             </TMPL_IF>
-        <TMPL_ELSIF show_new_event>
-            <TMPL_IF .allow.create_event>
-                <button type="submit" name="action" value="create_event" class="primary"
-                    onclick="leavePage();return true"
-                ><TMPL_VAR .loc.button_create></button>
-             </TMPL_IF>
-        <TMPL_ELSE>
-            <TMPL_IF .allow.update_event>
-                <button type="submit" name="action" value="save" class="primary"
-                    onclick="leavePage();return true"
-                ><TMPL_VAR .loc.button_save></button>
-            </TMPL_IF>
-        </TMPL_IF>
-        <TMPL_IF .allow.delete_event>
-            <TMPL_UNLESS new_event>
-                <button type="submit" name="action" value="delete"  class="text"
-                    onclick="commitForm('event_<TMPL_VAR event_id>','delete','delete event');return false;"
-                ><TMPL_VAR .loc.button_delete></button>
-            </TMPL_UNLESS>
-        </TMPL_IF>
-    </div>
-    </TMPL_UNLESS>
-    <!-- download output -->
-    <TMPL_IF download>
-        <div type="hidden" class="panel" name="event_id" ><TMPL_VAR download escape=none></div>
-    </TMPL_IF>
 
     <!-- edit event time -->
     <!-- <TMPL_UNLESS new_event>style="display:none"</TMPL_UNLESS> -->
-    <table id="edit_time_<TMPL_VAR event_id>" class="edit_event" >
-        <tr>
-            <td class="label"><strong>
-                <TMPL_IF has_single_events><TMPL_VAR .loc.single_event><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF>
-                </strong>
-            </td>
-            <td>
+    <div id="edit_time_<TMPL_VAR event_id>" class="edit_event row">
+        <TMPL_IF .allow.read_image>
+        <div class="col image-col">
+            <TMPL_IF .allow.update_event_field_image>
+            <div>
+                <label><TMPL_VAR .loc.label_image></label>
+                <button type="button" class="select-image"
+                    data-search="<TMPL_VAR series_name>"
+                    data-filename="<TMPL_VAR image>"
+                    data-target="broadcast"
+                    data-project_id="<TMPL_VAR .project_id>"
+                    data-studio_id="<TMPL_VAR .studio_id>"
+                    data-series_id="<TMPL_VAR series_id>"
+                    data-event_id="<TMPL_VAR event_id>"
+                    onclick="return false"
+                >
+                <img id="imagePreview" class="cover-art" title="<TMPL_VAR image>"
+                    src="show-image.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR studio_id>&type=thumbs&filename=<TMPL_VAR image escape=url>"
+                >
+                </button>
+                <input type="hidden" id="image_<TMPL_VAR event_id>" name="image" value="<TMPL_VAR image>" class="image" placeholder=" " />
+            </div>
+            <input type="hidden" name="series_image" value="<TMPL_VAR series_image>" />
+            </TMPL_IF>
+        </div>
+        </TMPL_IF>
+
+        <div id="title" class="row editor">
+            <div>
+                <label><TMPL_VAR .loc.label_series></label>
+                <span id="series_name">
+                <TMPL_IF has_single_events><TMPL_VAR .loc.single_event><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF></span>
+            </div>
+
+            <div>
+                <label><TMPL_VAR .loc.label_title></label>
                 <TMPL_IF .allow.update_event_field_title>
-                    <input name="title" value="<TMPL_VAR title>" placeholder="<TMPL_VAR .loc.label_title>" />
+                    <input name="title" value="<TMPL_VAR title>" placeholder=" " />
                 <TMPL_ELSE>
                     <TMPL_VAR title>
                 </TMPL_IF>
+            </div>
 
+            <div>
+                <label><TMPL_VAR .loc.label_title_extension></label>
                 <TMPL_IF .allow.update_event_field_title_extension>
-                    <input name="user_title" value="<TMPL_VAR user_title>" id="user_title_<TMPL_VAR event_id>" placeholder="<TMPL_VAR .loc.label_title_extension>" />
+                    <input name="user_title" value="<TMPL_VAR user_title>" id="user_title_<TMPL_VAR event_id>" placeholder=" " />
                 <TMPL_ELSE>
                     <TMPL_VAR user_title>
                 </TMPL_IF>
+            </div>
 
+            <div>
                 <TMPL_UNLESS has_single_events>
+                <label><TMPL_VAR .loc.label_episode></label>
                 <TMPL_IF .allow.update_event_field_episode>
-                    <span class="label"><TMPL_VAR .loc.label_episode></span>
-                    <input name="episode" value="<TMPL_VAR episode>" class="episode" placeholder="episode" />
+                    <!-- kein Formularverlauf des Browsers; Vorschlag naechste freie Folge (broadcast.cgi next_episode), bei leerem Feld
+                         oeffnet js/edit-event.js die Auswahl beim Klick -->
+                    <input name="episode" value="<TMPL_VAR episode>" class="episode" placeholder=" " autocomplete="off"<TMPL_IF next_episode> list="next_episode_<TMPL_VAR event_id>"</TMPL_IF> />
+                    <TMPL_IF next_episode><datalist id="next_episode_<TMPL_VAR event_id>"><option value="<TMPL_VAR next_episode>"><TMPL_VAR .loc.label_next_episode></option></datalist></TMPL_IF>
                 <TMPL_ELSE>
-                    <TMPL_VAR .loc.label_episode>: <TMPL_VAR episode>
+                    <span><TMPL_VAR episode></span>
                 </TMPL_IF>
                 </TMPL_UNLESS>
-            </td>
-        </tr>
-        <tr>
-            <td class="label"></td>
-            <td>
-                <TMPL_VAR start> - <TMPL_VAR full_title>
-            </td>
-        </tr>
-
+            </div>
+            <!-- Zaehlung der Wiederholung (b = zweite Ausstrahlung), nur Anzeige: der Server vergibt sie (js/edit-event.js syncRecurrence) -->
+            <div id="event_recurrence_field" hidden>
+                <label><TMPL_VAR .loc.label_recurrence></label>
+                <output id="event_recurrence" data-count="<TMPL_VAR recurrence_count_alpha>" data-open="<TMPL_VAR .loc.hint_recurrence_open>" title="<TMPL_VAR .loc.hint_recurrence>"></output>
+            </div>
+        </div>
 
         <TMPL_IF .allow.update_event_time>
+        <div class="row editor">
         <!-- event time edit -->
-        <tr>
-            <td class="label"><TMPL_VAR .loc.label_when></td>
-            <td>
-                <span class="label"><TMPL_VAR .loc.label_start>:</span>
-                <span id="start_date_weekday"></span>
-                <input id="start_date" class="date" name="start_date" value="<TMPL_VAR start>" onchange="onDateModified()" placeholder="<TMPL_VAR .loc.label_when>" />
+            <div>
+                <label><TMPL_VAR .loc.label_when></label>
+                <input id="start_date" class="date fmt-datetime" name="start" value="<TMPL_VAR start>" onchange="onDateModified()" placeholder=" " />
+            </div>
 
-                <span class="label"><TMPL_VAR .loc.label_duration>:</span>
+            <div>
+                <label><TMPL_VAR .loc.label_duration></label>
                 <select id="duration" name="duration" onchange="onDateModified()"> minutes
                 <TMPL_LOOP durations>
                     <option value="<TMPL_VAR value>" <TMPL_IF selected>selected="selected"</TMPL_IF>><TMPL_VAR name></option>
                 </TMPL_LOOP>
                 </select>
+            </div>
 
-                <span class="label"><TMPL_VAR .loc.label_end>:</span>
-                <span id="end_date" class="date" name="end_date" ><TMPL_VAR end></span>
-
-            </td>
-        </tr>
+            <div>
+                <label><TMPL_VAR .loc.label_end></label>
+                <span id="end_date" class="date"><TMPL_VAR end></span>
+            </div>
+        </div>
         <TMPL_ELSE>
+        <div class="row editor">
             <!-- event time read -->
             <TMPL_IF .allow.read_event>
                 <TMPL_UNLESS new_event></TMPL_UNLESS>
-                <tr>
-                    <td class="label"><TMPL_VAR .loc.label_when></td>
-                    <td><TMPL_VAR weekday_short_name>, <TMPL_VAR start_date_name>, <TMPL_VAR start_time_name> - <TMPL_VAR end_time>
-                        <input type="hidden" id="start_date" name="start_date" value="<TMPL_VAR start>" />
-                        <TMPL_LOOP durations><TMPL_IF selected><input type="hidden" name="duration" value="<TMPL_VAR value>" ></TMPL_IF></TMPL_LOOP>
-                    </td>
-                </tr>
+                <div>
+                    <TMPL_VAR weekday_short_name>, <TMPL_VAR start_date_name>, <TMPL_VAR start_time> - <TMPL_VAR end_time>
+                    <label><TMPL_VAR .loc.label_when></label>
+                    <input type="hidden" id="start_date" name="start" value="<TMPL_VAR start>" />
+                    <TMPL_LOOP durations><TMPL_IF selected><input type="hidden" name="duration" value="<TMPL_VAR value>" /></TMPL_IF></TMPL_LOOP>
+                </div>
             </TMPL_IF>
+        </div>
         </TMPL_IF>
 
-        <tr>
-            <td class="label"><TMPL_VAR .loc.label_status></td>
-            <td>
-                <TMPL_IF .allow.update_event_status_live>
-                    <input type="checkbox" name="live" <TMPL_IF live>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> /> <TMPL_VAR .loc.label_live>
-                <TMPL_ELSE>
-                    <TMPL_IF live><TMPL_VAR .loc.label_live></TMPL_IF>
-                </TMPL_IF>
-
-                <TMPL_IF .allow.update_event_status_published>
-                    <input type="checkbox" name="published"   <TMPL_IF published>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> /> <TMPL_VAR .loc.label_published>
-                <TMPL_ELSE>
-                    <TMPL_IF published><TMPL_VAR .loc.label_published></TMPL_IF>
-                </TMPL_IF>
-
-                <span <TMPL_IF path>title="<TMPL_VAR path>"</TMPL_IF>>
-                    <TMPL_IF .allow.update_event_status_playout>
-                        <input type="checkbox" name="playout"
-                            <TMPL_IF playout> checked="checked" value="1"<TMPL_ELSE> value="0"</TMPL_IF>
-                        /> <TMPL_VAR .loc.label_playout>
-                    <TMPL_ELSE>
-                        <TMPL_IF playout><TMPL_VAR .loc.label_playout></TMPL_IF>
-                    </TMPL_IF>
-                    <TMPL_IF path><img src="image/dark/play.svg" style="color:#03a9f4"></TMPL_IF>
-                </span>
-
-                <TMPL_IF .allow.update_event_status_archived>
-                    <input type="checkbox" name="archived"    <TMPL_IF archived>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> /> <TMPL_VAR .loc.label_archived >
-                <TMPL_ELSE>
-                    <TMPL_IF archived><TMPL_VAR .loc.label_archived></TMPL_IF>
-                </TMPL_IF>
-
-                <TMPL_IF .allow.update_event_status_rerun>
-                    <input type="checkbox" name="rerun"       <TMPL_IF rerun>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> /> <TMPL_VAR .loc.label_rerun>
-                <TMPL_ELSE>
-                    <TMPL_IF rerun><TMPL_VAR .loc.label_rerun></TMPL_IF>
-                </TMPL_IF>
-
-                <TMPL_IF .allow.update_event_status_draft>
-                    <input type="checkbox" name="draft"       <TMPL_IF draft>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> /> <TMPL_VAR .loc.label_draft>
-                <TMPL_ELSE>
-                    <TMPL_IF draft><TMPL_VAR .loc.label_draft></TMPL_IF>
-                </TMPL_IF>
-            </td>
-        </tr>
-
-    </table>
+        <div class="row editor">
+            <!-- Status: eine Auswahl statt der Haken "Entwurf", "veroeffentlicht" und "archiviert"; js/edit-event.js uebertraegt sie auf die
+                 versteckten Felder (nur vorhanden mit dem jeweiligen Recht). Ohne eines dieser Rechte steht der Status nur in der Kopfzeile -->
+            <div id="event_flags" hidden data-published="<TMPL_VAR published>" data-draft="<TMPL_VAR draft>" data-archived="<TMPL_VAR archived>" data-live="<TMPL_VAR live>" data-rerun="<TMPL_VAR rerun>">
+                <TMPL_IF .allow.update_event_status_published><input type="checkbox" name="published" <TMPL_IF published>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> /></TMPL_IF>
+                <TMPL_IF .allow.update_event_status_draft><input type="checkbox" name="draft" <TMPL_IF draft>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> /></TMPL_IF>
+                <TMPL_IF .allow.update_event_status_archived><input type="checkbox" name="archived" <TMPL_IF archived>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> /></TMPL_IF>
+                <TMPL_IF .allow.update_event_status_live><input type="checkbox" name="live" <TMPL_IF live>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> /></TMPL_IF>
+                <TMPL_IF .allow.update_event_status_rerun><input type="checkbox" name="rerun" <TMPL_IF rerun>checked="checked" value="1"<TMPL_ELSE>value="0"</TMPL_IF> /></TMPL_IF>
+            </div>
+            <div id="event_status_field" hidden>
+                <label><TMPL_VAR .loc.label_status></label>
+                <select id="event_status">
+                    <option value="draft"><TMPL_VAR .loc.label_draft></option>
+                    <option value="unpublished"><TMPL_VAR .loc.label_unpublished></option>
+                    <option value="published"><TMPL_VAR .loc.label_published></option>
+                    <option value="archived"><TMPL_VAR .loc.label_archived></option>
+                </select>
+            </div>
+            <div>
+                <label><TMPL_VAR .loc.label_production></label>
+                <select id="event_live" <TMPL_UNLESS .allow.update_event_status_live>disabled</TMPL_UNLESS>>
+                    <option value="1"><TMPL_VAR .loc.label_live></option>
+                    <option value="0"><TMPL_VAR .loc.label_preproduction></option>
+                </select>
+            </div>
+            <!-- Zustand des Audios, Einzelheiten im Infofeld (js/playout.js renderEventAudio) -->
+            <TMPL_IF audio_json><span id="event-audio" data-audio="<TMPL_VAR audio_json>" hidden></span></TMPL_IF>
+            <!-- nur Anzeige: gesetzt wird sie mit "Wiederholung von ..." -->
+            <span id="event_rerun" class="badge badge-accent" hidden<TMPL_IF first_event> data-first="<TMPL_VAR .loc.label_first_event>: <TMPL_VAR first_event.title>" data-start="<TMPL_VAR first_event.start>"</TMPL_IF>><TMPL_VAR .loc.label_rerun></span>
+        </div>
+        <p id="event_status_hint" class="hint" data-draft="<TMPL_VAR .loc.hint_status_draft>" data-unpublished="<TMPL_VAR .loc.hint_status_unpublished>" data-published="<TMPL_VAR .loc.hint_status_published>" data-archived="<TMPL_VAR .loc.hint_status_archived>"></p>
+    </div>
 
     <!-- edit event content -->
-    <table id="edit_content_<TMPL_VAR event_id>" class="edit_event" >
-        <tr id="excerpt">
-            <td class="label"><TMPL_VAR .loc.label_excerpt></td>
-            <td>
-                <div id="excerpt_too_long" class="error" style="display:none"><TMPL_VAR .loc.label_excerpt_too_long></div>
-                <TMPL_IF .allow.update_event_field_excerpt>
-                    <textarea name="excerpt" class="excerpt" maxlength="251" placeholder="<TMPL_VAR .loc.label_excerpt>"><TMPL_VAR excerpt></textarea>
-                <TMPL_ELSE>
-                    <TMPL_VAR excerpt>
-                </TMPL_IF>
-            </td>
-        </tr>
+    <div id="edit_content_<TMPL_VAR event_id>" class="edit_event form-group">
+        <div id="excerpt">
+            <label><TMPL_VAR .loc.label_excerpt></label>
+            <TMPL_IF .allow.update_event_field_excerpt>
+                <textarea name="excerpt" class="excerpt" maxlength="251" placeholder=" "><TMPL_VAR excerpt></textarea>
+            <TMPL_ELSE>
+                <TMPL_VAR excerpt>
+            </TMPL_IF>
+            <div id="excerpt_too_long" class="error" style="display:none"><TMPL_VAR .loc.label_excerpt_too_long></div>
+        </div>
 
-        <tr id="user_excerpt">
-            <td class="label">
+        <div id="user_excerpt">
+            <label>
                 <TMPL_IF .allow.update_event_field_excerpt_extension><TMPL_VAR .loc.label_excerpt_extension>
                 <TMPL_ELSE>
                     <TMPL_IF user_excerpt><TMPL_VAR .loc.label_excerpt_extension></TMPL_IF>
                 </TMPL_IF>
-            </td>
-            <td>
-                <div id="excerpt_extension_too_long" class="error" style="display:none"><TMPL_VAR .loc.label_excerpt_extension_too_long></div>
-                <TMPL_IF .allow.update_event_field_excerpt_extension>
-                     <textarea class="excerpt" name="user_excerpt" maxlength="251" placeholder="<TMPL_VAR .loc.label_excerpt_extension>"><TMPL_VAR user_excerpt></textarea>
-                <TMPL_ELSE>
-                    <TMPL_VAR user_excerpt>
-                </TMPL_IF>
-            </td>
-        </tr>
-
-        <tr id="topic_<TMPL_VAR event_id>">
-            <td class="label"><TMPL_VAR .loc.label_topics></td>
-            <td class="edit_topic">
-                <TMPL_IF .allow.update_event_field_topic>
-                    <textarea name="topic" placeholder="<TMPL_VAR .loc.label_topics>"><TMPL_VAR topic></textarea>
-                <TMPL_ELSE>
-                     <TMPL_VAR html_topic escape=none>
-                </TMPL_IF>
-            </td>
-        </tr>
-
-        <tr>
-            <td class="label"><TMPL_VAR .loc.label_description></td>
-            <td class="edit_content">
-                <TMPL_IF .allow.update_event_field_description>
-                    <textarea name="content" placeholder="<TMPL_VAR .loc.label_description>"><TMPL_VAR content></textarea>
-                <TMPL_ELSE>
-                    <TMPL_VAR html_content escape=none>
-                </TMPL_IF>
-            </td>
-        </tr>
-
-        <TMPL_IF .allow.read_image>
-        <tr>
-            <td class="label">
-                <TMPL_VAR .loc.label_image>
-            </td>
-            <td>
-                <TMPL_IF .allow.update_event_field_image>
-                    <button onclick="selectImage('<TMPL_VAR series_name escape=js>', '<TMPL_VAR image escape=js>', 'broadcast', '<TMPL_VAR .project_id escape=js>','<TMPL_VAR .studio_id escape=js>','<TMPL_VAR series_id escape=js>','<TMPL_VAR event_id escape=js>'); return false;"
-                        class="selectImage"
-                    >
-                        <img id="imagePreview" src="show-image.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR studio_id>&filename=<TMPL_VAR image>&type=icon">
-                    </button>
-                    <input id="image_<TMPL_VAR event_id>" name="image" value="<TMPL_VAR image>" class="image" placeholder="<TMPL_VAR .loc.label_image>" />
-                    <input type="hidden" name="series_image" value="<TMPL_VAR series_image>" />
-                </TMPL_IF>
-            </td>
-        </tr>
-        </TMPL_IF>
-
-        <tr>
-            <td class="label">
-                <TMPL_VAR .loc.label_podcast_url>
-            </td>
-            <td>
-                <TMPL_IF .allow.update_event_field_podcast_url>
-                    <input name="podcast_url" value="<TMPL_VAR podcast_url>" class="url" placeholder="<TMPL_VAR .loc.label_podcast_url>" />
-                <TMPL_ELSE>
-                    <TMPL_VAR podcast_url>
-                </TMPL_IF>
-            </td>
-        </tr>
-
-        <tr>
-            <td class="label">
-                <TMPL_VAR .loc.label_archive_url>
-            </td>
-            <td>
-                <TMPL_IF .allow.update_event_field_archive_url>
-                    <input name="archive_url" value="<TMPL_VAR archive_url>" class="url" placeholder="<TMPL_VAR .loc.label_archive_url>" />
-                <TMPL_ELSE>
-                    <TMPL_VAR archive_url>
-                </TMPL_IF>
-            </td>
-        </tr>
-
-        <tr>
-            <td class="label"><TMPL_VAR .loc.label_content_format></td>
-            <td>
-                <TMPL_IF .allow.update_event_field_content_format>
-                <select name="content_format" value="<TMPL_VAR content_format>">
-                    <option value="creole"<TMPL_IF content_format_creole> selected="selected"</TMPL_IF>><TMPL_VAR .loc.label_content_format_creole></option>
-                    <option value="markdown"<TMPL_IF content_format_markdown> selected="selected"</TMPL_IF>><TMPL_VAR .loc.label_content_format_markdown></option>
-                </select>
-                <TMPL_ELSE>
-                    <TMPL_VAR content_format>
-                </TMPL_IF>
-            </td>
-        </tr>
-
-    </table>
-
-    <!-- buttons -->
-    <TMPL_UNLESS edit_lock>
-
-    <div class="buttons" style="text-align:center">
-        <TMPL_IF show_new_event_from_schedule>
-            <TMPL_IF .allow.create_event_from_schedule>
-                <button type="submit" name="action" value="create_event_from_schedule"
-                    onclick="leavePage();return true"
-                ><TMPL_VAR .loc.button_create></button>
-             </TMPL_IF>
-        <TMPL_ELSIF show_new_event>
-            <TMPL_IF .allow.create_event>
-                <button type="submit" name="action" value="create_event"
-                    onclick="leavePage();return true"
-                ><TMPL_VAR .loc.button_create></button>
-             </TMPL_IF>
-        <TMPL_ELSE>
-            <TMPL_IF .allow.update_event>
-                <button type="submit" class="primary" name="action" value="save"
-                    onclick="leavePage();return true"
-                ><TMPL_VAR .loc.button_save></button>
+            </label>
+            <TMPL_IF .allow.update_event_field_excerpt_extension>
+                 <textarea class="excerpt" name="user_excerpt" maxlength="251" placeholder=" "><TMPL_VAR user_excerpt></textarea>
+            <TMPL_ELSE>
+                <TMPL_VAR user_excerpt>
             </TMPL_IF>
-        </TMPL_IF>
-    </div>
-    </TMPL_UNLESS>
+            <div id="excerpt_extension_too_long" class="error" style="display:none"><TMPL_VAR .loc.label_excerpt_extension_too_long></div>
+        </div>
 
-    </form>
-</div>
+        <div id="topic_<TMPL_VAR event_id>">
+            <div class="edit_topic">
+                <TMPL_IF .allow.update_event_field_topic>
+                    <label><TMPL_VAR .loc.label_topics></label>
+                    <textarea name="topic" placeholder=" "><TMPL_VAR topic></textarea>
+                <TMPL_ELSE>
+                    <label><TMPL_VAR .loc.label_topics></label>
+                    <TMPL_VAR html_topic escape=none>
+                </TMPL_IF>
+            </div>
+        </div>
+
+        <div>
+            <label><TMPL_VAR .loc.label_description></label>
+            <TMPL_IF .allow.update_event_field_content>
+                <textarea name="content" placeholder=" "><TMPL_VAR content></textarea>
+            <TMPL_ELSE>
+                <TMPL_VAR html_content escape=none>
+            </TMPL_IF>
+        </div>
+
+
+        <div>
+            <label><TMPL_VAR .loc.label_podcast_url></label>
+            <TMPL_IF .allow.update_event_field_podcast_url>
+                <input name="podcast_url" value="<TMPL_VAR podcast_url>" class="url" placeholder=" " />
+            <TMPL_ELSE>
+                <TMPL_VAR podcast_url>
+            </TMPL_IF>
+        </div>
+
+        <div>
+            <label><TMPL_VAR .loc.label_archive_url></label>
+            <TMPL_IF .allow.update_event_field_archive_url>
+                <input name="archive_url" value="<TMPL_VAR archive_url>" class="url" placeholder=" " />
+            <TMPL_ELSE>
+                <TMPL_VAR archive_url>
+            </TMPL_IF>
+        </div>
+
+    </div><!-- edit_content -->
+</div><!-- edit_event -->
+</form>
 
 <TMPL_IF .allow.read_comment>
 <div id="comments" class="panel">
-    <button id="showComment" onclick="showEventComments('<TMPL_VAR id escape=js>')"><TMPL_VAR .loc.label_comments></button>
-    <div class="event" id="event_<TMPL_VAR id>_comments" style="line-height:100%;display:none;"> </div>
+    <button class="show-comments" onclick="showEventComments('<TMPL_VAR id escape=js>')"><TMPL_VAR .loc.label_comments></button>
+    <div class="event" id="event_<TMPL_VAR id>_comments" style="display:none;"></div>
 </div>
 </TMPL_IF>
 
-</div>
-<TMPL_IF modified_at>
-    <div class="label right"><TMPL_VAR .loc.label_modified_at> <TMPL_VAR modified_at> <TMPL_VAR .loc.label_modified_by> <TMPL_VAR modified_by>.</div>
-</TMPL_IF>
+</div> <!-- Editor -->
+
+<!-- sidebar -->
+<div class="sidebar action">
+
+    <!-- header sidebar -->
+    <TMPL_UNLESS edit_lock>
+        <TMPL_IF show_new_event_from_schedule>
+            <TMPL_IF .allow.create_event_from_schedule>
+                <button class="primary" data-shortcut="mod+s"
+                    onclick="createEventFromSchedule('form#edit_event_<TMPL_VAR event_id>');return false"
+                ><sprite-icon name="create"></sprite-icon><TMPL_VAR .loc.button_create></button>
+             </TMPL_IF>
+        <TMPL_ELSIF show_new_event>
+            <TMPL_IF .allow.create_event>
+                <button class="primary" data-shortcut="mod+s"
+                    onclick="createEventForSeries('form#edit_event_<TMPL_VAR event_id>');return false"
+                ><sprite-icon name="create"></sprite-icon><TMPL_VAR .loc.button_create></button>
+             </TMPL_IF>
+        <TMPL_ELSE>
+            <TMPL_IF .allow.update_event>
+                <button class="primary" data-shortcut="mod+s"
+                    onclick="saveEvent('form#edit_event_<TMPL_VAR event_id>', 'save');return false"
+                ><sprite-icon name="save"></sprite-icon><TMPL_VAR .loc.button_save></button>
+            </TMPL_IF>
+        </TMPL_IF>
+    </TMPL_UNLESS>
+
+    <TMPL_UNLESS new_event>
+        <TMPL_UNLESS is_over>
+        <TMPL_IF .allow.upload_audio_recordings>
+            <a data-shortcut="a" class="button text" href="audio-recordings.cgi?action=show&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>&event_id=<TMPL_VAR .event_id escape=url>"
+            ><sprite-icon name="upload"></sprite-icon><TMPL_VAR .loc.button_upload_audio></a>
+        </TMPL_IF>
+        </TMPL_UNLESS>
+
+        <TMPL_IF is_over>
+        <TMPL_IF .allow.create_download>
+            <a class="button text" href="broadcast.cgi?action=download&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>&event_id=<TMPL_VAR .event_id escape=url>"
+            ><sprite-icon name="download"></sprite-icon><TMPL_VAR .loc.button_download></a>
+        </TMPL_IF>
+        </TMPL_IF>
+    </TMPL_UNLESS>
+
+    <!-- auch beim Anlegen: Werte einer frueheren Sendung ins Formular uebernehmen -->
+    <TMPL_IF .allow.update_event>
+        <button type="button" data-shortcut="w" class="text" onclick="selectRerun()"
+        ><sprite-icon name="rerun"></sprite-icon><TMPL_VAR .loc.button_rerun></button>
+    </TMPL_IF>
+
+    <TMPL_UNLESS new_event>
+        <TMPL_IF .allow.assign_series_events>
+            <button class="text" onclick="selectChangeSeries('changeSeriesId');"
+            ><sprite-icon name="assign"></sprite-icon><TMPL_VAR loc.button_assign_series></button>
+        </TMPL_IF>
+    </TMPL_UNLESS>
+
+    <!-- download output -->
+    <TMPL_IF download>
+        <div type="hidden" class="panel" name="event_id" ><TMPL_VAR download escape=none></div>
+    </TMPL_IF>
+
+    <TMPL_UNLESS new_event><TMPL_UNLESS show_new_event><TMPL_IF .allow.read_comment>
+        <button class="text show-comments"
+            onclick="showEventComments('<TMPL_VAR id escape=js>')"
+        ><sprite-icon name="comment"></sprite-icon><TMPL_VAR .loc.label_comments></button>
+    </TMPL_IF></TMPL_UNLESS></TMPL_UNLESS>
+
+    <TMPL_UNLESS new_event><TMPL_UNLESS show_new_event><TMPL_IF .allow.read_event>
+        <a data-shortcut="p" class="button text" href="/programm/sendung/<TMPL_VAR event_id escape=url>.html" target="_blank" rel="noopener"
+        ><sprite-icon name="open"></sprite-icon><TMPL_VAR .loc.button_show_event></a>
+        <a data-shortcut="v" class="button text" href="event-history.cgi?action=show&project_id=<TMPL_VAR project_id escape=url>&studio_id=<TMPL_VAR studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>&event_id=<TMPL_VAR event_id escape=url>"
+        ><sprite-icon name="history"></sprite-icon><TMPL_VAR .loc.button_show_changes></a>
+    </TMPL_IF></TMPL_UNLESS></TMPL_UNLESS>
+
+    <button class="text" onclick="copyEventToClipboard();return false;">
+        <sprite-icon name="copy"></sprite-icon>
+        <TMPL_VAR loc.button_copy_to_clipboard>
+    </button>
+
+    <TMPL_IF .allow.edit_help_texts>
+    <a class="button text" href="help-texts.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&table=calcms_events"
+    ><sprite-icon name="help"></sprite-icon><TMPL_VAR .loc.button_edit_help_texts></a>
+    </TMPL_IF>
+
+    <!-- Loeschen immer zuletzt -->
+    <TMPL_IF new_event><TMPL_IF .allow.delete_schedule>
+        <button class="text delete"
+            onclick="deleteFromSchedule('<TMPL_VAR .project_id>','<TMPL_VAR .studio_id>','<TMPL_VAR .series_id>','<TMPL_VAR start>');return false;"
+        ><sprite-icon name="delete"></sprite-icon><TMPL_VAR .loc.button_delete_from_schedule></button>
+    </TMPL_IF></TMPL_IF>
+    <TMPL_UNLESS edit_lock>
+        <TMPL_IF .allow.delete_event>
+            <TMPL_UNLESS new_event>
+                <button class="text delete"
+                    onclick="deleteEvent('form#edit_event_<TMPL_VAR event_id>', 'delete'); return false;"
+                ><sprite-icon name="delete"></sprite-icon><TMPL_VAR .loc.button_delete></button>
+            </TMPL_UNLESS>
+        </TMPL_IF>
+    </TMPL_UNLESS>
+
+    <TMPL_IF modified_at>
+        <div class="hint modified"><TMPL_VAR .loc.label_modified_at> <span class="fmt-datetime"><TMPL_VAR modified_at></span> <TMPL_VAR .loc.label_modified_by> <TMPL_VAR modified_by></div>
+    </TMPL_IF>
+
+</div> <!--  sidebar -->
 
 </main>
 </body>

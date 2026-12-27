@@ -1,0 +1,80 @@
+msgid "label_events"
+msgstr "Programas"
+
+msgid "label_comments"
+msgstr "Comentarios"
+
+msgid "label_no_comments_found"
+msgstr "no se encontraron comentarios"
+
+msgid "label_depth"
+msgstr "Profundidad"
+
+msgid "label_date"
+msgstr "Fecha"
+
+msgid "label_time"
+msgstr "Hora"
+
+msgid "label_author"
+msgstr "Autor"
+
+msgid "label_content"
+msgstr "Contenido"
+
+msgid "label_status_show"
+msgstr "publicar"
+
+msgid "label_status_hide"
+msgstr "despublicar"
+
+msgid "label_status_read"
+msgstr "marcar como leído"
+
+msgid "label_status_unread"
+msgstr "marcar como no leído"
+
+msgid "label_period"
+msgstr "Período"
+
+msgid "period_choose"
+msgstr "Elegir período"
+
+msgid "period_1"
+msgstr "última hora"
+
+msgid "period_6"
+msgstr "últimas 6 horas"
+
+msgid "period_24"
+msgstr "últimas 24 horas"
+
+msgid "period_168"
+msgstr "última semana"
+
+msgid "period_720"
+msgstr "último mes"
+
+msgid "period_2160"
+msgstr "últimos 3 meses"
+
+msgid "period_4360"
+msgstr "últimos 6 meses"
+
+msgid "period_all"
+msgstr "todos"
+
+msgid "button_search"
+msgstr "Buscar"
+
+msgid "label_show_comments"
+msgstr "Mostrar comentarios"
+
+msgid "label_show_event"
+msgstr "Mostrar programa"
+
+msgid "title"
+msgstr "Comentarios"
+
+msgid "label_comments_in"
+msgstr "comentarios en"

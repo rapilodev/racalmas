@@ -40,17 +40,11 @@ msgstr "Studiodienst"
 msgid "label_descriptions"
 msgstr "Beschreibungen"
 
-msgid "label_playout"
-msgstr "Playout"
-
 msgid "label_no_markup"
 msgstr "kein Filter"
 
 msgid "label_conflicts"
 msgstr "Konflikte"
-
-msgid "label_rerun"
-msgstr "Wiederholung"
 
 msgid "label_archived"
 msgstr "archiviert"
@@ -63,9 +57,6 @@ msgstr "veröffentlicht"
 
 msgid "label_live"
 msgstr "Live"
-
-msgid "label_disable_event_sync"
-msgstr "kein Google Import"
 
 msgid "label_date"
 msgstr "Datum"
@@ -98,10 +89,10 @@ msgid "label_no_studio_selected"
 msgstr "Bitte ein Studio wählen und neu probieren"
 
 msgid "label_event_not_assigned_to_series"
-msgstr "Die Sendung ist keiner Sendereihe hinzugefügt"
+msgstr "Diese Sendung gehört noch zu keiner Serie"
 
 msgid "label_schedule_series"
-msgstr "Sendung planen"
+msgstr "Serie im Sendeplan eintragen"
 
 msgid "label_name"
 msgstr "Sendereihe"
@@ -149,13 +140,54 @@ msgid "label_edit_show"
 msgstr "Sendung bearbeiten"
 
 msgid "label_create_show"
-msgstr "Sendung anlegen"
+msgstr "Neue Sendung"
 
 msgid "label_create_schedule"
-msgstr "Sendung planen"
+msgstr "Neuer Sendeplatz"
 
 msgid "label_cal_nav_next"
 msgstr "weiter"
 
 msgid "label_cal_nav_prev"
 msgstr "zurück"
+
+msgid "label_no_events"
+msgstr "Keine Sendungen"
+
+msgid "label_day_start"
+msgstr "Beginn des Sendetags"
+
+msgid "label_preproduced"
+msgstr "Vorproduziert"
+
+msgid "label_select_studio"
+msgstr "Bitte zuerst ein Studio auswählen"
+
+msgid "label_period"
+msgstr "Zeitraum"
+
+msgid "label_comments"
+msgstr "Kommentare"
+
+msgid "button_assign"
+msgstr "Zuordnen"
+
+msgid "button_close"
+msgstr "Schließen"
+
+msgid "button_delete"
+msgstr "Löschen"
+
+
+
+msgid "label_free_slot"
+msgstr "Freier Sendeplatz"
+
+msgid "hint_free_slot"
+msgstr "Eine Einzelsendung lässt sich später im Sendungs-Editor über „Sendereihe ändern“ einer Sendereihe zuordnen. Einen Sendeplan braucht es nur, wenn ein Schema im Voraus geplant werden soll."
+
+msgid "button_create_event"
+msgstr "Sendung anlegen"
+
+msgid "button_create_schedule"
+msgstr "Sendeplan anlegen"

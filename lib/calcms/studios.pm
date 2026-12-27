@@ -68,11 +68,48 @@ sub get($;$) {
     return $studios;
 }
 
+# Ist die ID (location) eines Studios als Filter brauchbar? Sie grenzt die Sendungen im Kalender auf das Studio ein;
+# events.pm trennt am Komma und entfernt Leerzeichen und Apostrophe: Bliebe nichts uebrig, entfiele der Filter.
+sub has_location($) {
+    my ($studio) = @_;
+    return ($studio->{location} // '') =~ /[^\s,;']/ ? 1 : 0;
+}
+
+# Studio aus der Liste $studio_ids, das die ID (location) $location schon verwendet, ohne $own_id; sonst undef.
+# Innerhalb eines Projekts muss die ID eindeutig sein, sonst zeigt der Kalender beider Studios dieselben Sendungen.
+sub location_conflict($$$;$) {
+    my ($config, $location, $studio_ids, $own_id) = @_;
+    my @ids = grep { !defined $own_id || $_ != $own_id } @$studio_ids;
+    return undef unless @ids;
+    return db::get(db::connect($config), 'select id, name, location from calcms_studios where location=? and id in ('
+        . join(',', ('?') x @ids) . ') order by name limit 1', [ $location, @ids ])->[0];
+}
+
+# ID (location) eines Studios geaendert: seine Sendungen mitziehen, sonst fehlen sie im Kalender. Das sind die Sendungen
+# seiner Sendereihen und, wenn kein anderes Studio die alte ID verwendet, auch die ohne Sendereihe.
+# modified_at bleibt (Abgleich der Uebernahmen). Liefert die Zahl der Sendungen.
+sub move_events($$$$) {
+    my ($config, $studio_id, $old, $new) = @_;
+    local $config->{access}->{write} = 1;
+    return db::put(db::connect($config), q{
+        update calcms_events e
+        set    e.location = ?, e.modified_at = e.modified_at
+        where  e.location = ?
+        and (
+            exists (select 1 from calcms_series_events se where se.event_id = e.id and se.studio_id = ?)
+            or (
+                not exists (select 1 from calcms_series_events se where se.event_id = e.id)
+                and not exists (select 1 from calcms_studios s where s.location = ? and s.id <> ?)
+            )
+        )
+    }, [ $new, $old, $studio_id, $old, $studio_id ]) // 0;
+}
+
 sub getImageById($$) {
     my ($config, $conditions) = @_;
 
     for ('project_id', 'studio_id') {
-        return undef unless defined $conditions->{$_}
+        ParamError->throw(error => "getImageById: missing $_") unless defined $conditions->{$_}
     };
     my $studios = studios::get($config, $conditions);
     return undef if scalar(@$studios) != 1;
@@ -87,6 +124,8 @@ sub insert ($$) {
     $entry->{image}       = images::normalizeName($entry->{image}) if defined $entry->{image};
 
     my $dbh = db::connect($config);
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
+    db::check_lengths($dbh, 'calcms_studios', $entry);
     my $id = db::insert($dbh, 'calcms_studios', $entry);
     return $id;
 }
@@ -103,6 +142,8 @@ sub update ($$) {
     }
     $entry->{image} = images::normalizeName($entry->{image}) if defined $entry->{image};
 
+    # Eingaben nicht länger als die Spalten (db.pm, Browser: maxlength)
+    db::check_lengths(db::connect($config), 'calcms_studios', $entry);
     my @keys = sort keys %$entry;
     my $values = join(",", map { $_ . '=?' } @keys);
     my @bind_values = map { $entry->{$_} } @keys;
@@ -115,13 +156,13 @@ sub update ($$) {
     };
 
     my $dbh = db::connect($config);
-    db::put($dbh, $query, \@bind_values);
+    return db::put($dbh, $query, \@bind_values);
 }
 
 sub delete ($$) {
     my ($config, $studio) = @_;
     my $dbh = db::connect($config);
-    db::put($dbh, 'delete from calcms_studios where id=?', [ $studio->{id} ]);
+    return db::put($dbh, 'delete from calcms_studios where id=?', [ $studio->{id} ]);
 }
 
 #TODO rename to check
@@ -132,19 +173,12 @@ sub check_studio($$) {
 
 sub check ($$) {
     my ($config, $options) = @_;
-
-    return "missing studio_id" unless defined $options->{studio_id};
-    return "Please select a studio" if ($options->{studio_id} eq '-1');
-    return "Please select a studio" if ($options->{studio_id} eq '');
+    ParamError->throw(error => "missing studio_id") unless defined $options->{studio_id};
+    ParamError->throw(error => "Please select a studio") if ($options->{studio_id} eq '-1');
+    ParamError->throw(error => "Please select a studio") if ($options->{studio_id} eq '');
     my $studios = studios::get($config, { studio_id => $options->{studio_id} });
-    return "Sorry. unknown studio" unless defined $studios;
-    return "Sorry. unknown studio" unless scalar @$studios == 1;
-    return 1;
-}
-
-sub error {
-    my $msg = shift;
-    print "ERROR: $msg<br/>\n";
+    StudioError->throw(error => "unknown studio") unless defined $studios;
+    StudioError->throw(error => "unknown studio") unless scalar @$studios == 1;
 }
 
 #do not delete last line!

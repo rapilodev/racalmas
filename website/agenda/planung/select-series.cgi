@@ -2,9 +2,11 @@
 
 use strict;
 use warnings;
-no warnings 'redefine';
+#no warnings 'redefine';
 
 use Data::Dumper;
+use Scalar::Util qw(blessed);
+use Try::Tiny;
 
 use params();
 use config();
@@ -19,80 +21,42 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-(my $cgi, my $params, my $error) = params::get($r);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
-my $config = config::get('../config/config.cgi');
-my ($user, $expires) = auth::get_user($config, $params, $cgi);
-return if ((!defined $user) || ($user eq ''));
-
-my $user_presets = uac::get_user_presets(
-    $config,
-    {
-        project_id => $params->{project_id},
-        studio_id  => $params->{studio_id},
-        user       => $user
-    }
-);
-$params->{default_studio_id} = $user_presets->{studio_id};
-$params = uac::setDefaultStudio($params, $user_presets);
-$params = uac::setDefaultProject($params, $user_presets);
-
-my $request = {
-    url => $ENV{QUERY_STRING} || '',
-    params => {
-        original => $params,
-        checked  => check_params($config, $params),
-    },
-};
-$request = uac::prepare_request($request, $user_presets);
-
-$params = $request->{params}->{checked};
-$params = uac::set_template_permissions($request->{permissions}, $params);
-$params->{loc} = localization::get($config, { user => $user, file => 'select-series' });
-
-#process header
-print "Content-type:text/html; charset=UTF-8;\n\n";
-
-return unless uac::check($config, $params, $user_presets) == 1;
-
-my $permissions = $request->{permissions};
-unless ($permissions->{read_series} == 1) {
-    uac::permissions_denied('read_series');
-    return;
+sub main {
+    my ($config, $session, $params, $user_presets, $request) = @_;
+    $params = $request->{params}->{checked};
+    $params = uac::set_template_permissions($request->{permissions}, $params);
+    $params->{loc} = localization::get($config, { user => $session->{user}, file => 'select-series' });
+    uac::require_permission($request, 'read_series');
+    return show_series($config, $request);
 }
-
-show_series($config, $request);
 
 sub show_series {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{read_series} == 1) {
-        uac::permissions_denied('read_series');
-        return;
-    }
+    uac::require_permission($request, 'read_series');
 
-    # get user projects
-    my $user_projects = uac::get_projects_by_user($config, { user => $request->{user} });
-    my $projects = {};
-    for my $project (@$user_projects) {
-        $projects->{ $project->{project_id} } = $project;
-    }
+    uac::assert_permission($config, $request->{user}, $params->{pid}, $params->{sid}, 'read_series');
 
-    # get user studios
-    my $user_studios = uac::get_studios_by_user($config, { user => $request->{user} });
+    # only studios where the user may read series
+    my $user_studios = [ map { +{
+            %{ $_->{studio} },
+            project_id   => $_->{project}->{project_id},
+            project_name => $_->{project}->{name},
+            logo         => $_->{studio}->{image} || $_->{project}->{image} || '',
+        } } @{ uac::get_accessible_studios($config, $request->{user}, 'read_series') } ];
     for my $studio (@$user_studios) {
         my $project_id = $studio->{project_id};
         my $studio_id  = $studio->{id};
-        $studio->{project_name} = $projects->{$project_id}->{name};
-        $studio->{selected} = 1 if ($project_id eq $params->{p_id}) && ($studio_id eq $params->{s_id});
+        $studio->{selected} = 1 if ($project_id eq $params->{pid}) && ($studio_id eq $params->{sid});
     }
 
     # get series
     my $options = {};
-    $options->{project_id} = $params->{p_id} if defined $params->{p_id};
-    $options->{studio_id}  = $params->{s_id} if defined $params->{s_id};
+    $options->{project_id} = $params->{pid} if defined $params->{pid};
+    $options->{studio_id}  = $params->{sid} if defined $params->{sid};
     my $series = series::get($config, $options);
 
     for my $serie (@$series) {
@@ -103,39 +67,24 @@ sub show_series {
     $params->{studios} = $user_studios;
     $params->{series}  = $series;
 
-    template::process($config, 'print', $params->{template}, $params);
-    return;
+    return template::process($config, $params->{template}, $params);
 }
 
 sub check_params {
     my ($config, $params) = @_;
+    entry::alias($params, p_id => 'pid', s_id => 'sid', resultElemId => 'result_elem_id',
+        selectProjectStudio => 'select_project_studio', selectSeries => 'select_series');
     my $checked = {};
 
-    entry::set_numbers($checked, $params, [
-        'id', 'project_id', 'studio_id', 'series_id', 'p_id', 's_id'
-    ]);
+    # pid/sid: das Studio, dessen Sendereihen angezeigt werden (Standard: der aktuelle Kontext)
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'series_id', 'pid', 'sid' ]);
+    entry::set_bools($checked, $params, [ 'select_project_studio', 'select_series' ]);
 
-    entry::set_bools($checked, $params, [
-         'selectProjectStudio', 'selectSeries', 'selectRange' ]);
+    $checked->{result_elem_id} = $1 if ($params->{result_elem_id} // '') =~ /^(\w+)$/;
 
-    for my $param ('resultElemId') {
-        if ((defined $params->{$param}) && ($params->{$param} =~ /^[a-zA-ZöäüÖÄÜß_\d]+$/)) {
-            $checked->{$param} = $params->{$param};
-        }
-    }
-
-    # set defaults for project and studio id if not given
-    $checked->{s_id} = $params->{studio_id}  || '-1' unless defined $params->{s_id};
-    $checked->{p_id} = $params->{project_id} || '-1' unless defined $params->{p_id};
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
+    $checked->{sid} //= $params->{studio_id}  || '-1';
+    $checked->{pid} //= $params->{project_id} || '-1';
 
     $checked->{template} = template::check($config, $params->{template}, 'select-series');
-
     return $checked;
 }
-

@@ -14,7 +14,6 @@ use template();
 use config();
 use time();
 use db();
-use Datetime::Hash;
 
 use markup();
 use log();
@@ -41,63 +40,44 @@ our @EXPORT_OK = qw(
 sub init {
 }
 
-sub get_cached_or_render($$$) {
-    my ($response, $config, $request) = @_;
-
+sub get_cached_or_render($$) {
+    my ($config, $request) = @_;
     my $params = $request->{params}->{checked};
     my $results = events::get($config, $request);
-    events::render($response, $config, $request, $results);
-    return $response;
+    return events::render($config, $request, $results);
 }
 
-sub get_prev{
-    my ($config, $event) = @_;
-    my $params = {
-        till_date => time::check_date($event->{start}),
-        till_time => time::check_time($event->{start}),
-        phase     => 'all',
-        order     => 'desc',
-        limit     => 1,
-        exclude_locations => 1,
-        exclude_projects  => 1,
-    };
-    my $request = {
-        url    => $ENV{QUERY_STRING},
-        params => {
-            original  => $params,
-            checked  => events::check_params($config, $params),
-        }
-    };
-    $request->{params}->{checked}->{stop_nav} = 1;
-    my $results = events::get($config, $request);
-    return $results->[0];
+# IDs der vorherigen und naechsten oeffentlichen Sendung (fuer die Navigation der Sendungsseite)
+sub get_prev_event_id($$$) {
+    my ($dbh, $config, $event) = @_;
+    return get_neighbour_id($dbh, $config, 'start < ?', $event->{start}, 'start desc');
 }
 
-sub get_next{
-    my ($config, $event) = @_;
-
-    my $params = {
-        from_date => time::check_date($event->{end}),
-        from_time => time::check_time($event->{end}),
-        phase     => 'all',
-        order     => 'asc',
-        limit     => 1,
-        exclude_locations => 1,
-        exclude_projects  => 1,
-    };
-    my $request = {
-        url    => $ENV{QUERY_STRING},
-        params => {
-            original => $params,
-            checked  => events::check_params($config, $params),
-        },
-    };
-    $request->{params}->{checked}->{stop_nav} = 1;
-    my $results = events::get($config, $request);
-    return $results->[0];
+sub get_next_event_id($$$) {
+    my ($dbh, $config, $event) = @_;
+    return get_neighbour_id($dbh, $config, 'start >= ?', $event->{end}, 'start');
 }
 
-sub get($$);
+sub get_neighbour_id($$$$$) {
+    my ($dbh, $config, $condition, $datetime, $order) = @_;
+
+    my $conditions  = [ $condition, 'published = 1', 'draft = 0' ];
+    my $bind_values = [ $datetime ];
+    setDefaultEventConditions($config, $conditions, $bind_values, { exclude_projects => 1, exclude_locations => 1 });
+    $conditions = join(' and ', @$conditions);
+
+    my $events = db::get($dbh, qq{
+        select   id
+        from     calcms_events
+        where    $conditions
+        order by $order
+        limit    1
+    }, $bind_values);
+    return @$events ? $events->[0]->{id} : undef;
+}
+
+sub setDefaultEventConditions ($$$$);
+
 sub get($$) {
     my ($config, $request) = @_;
     my $dbh = db::connect($config, $request);
@@ -108,12 +88,12 @@ sub get($$) {
 
     # get prev and next event
     if (@$results==1
-        and !$request->{params}->{checked}->{stop_nav}  #< prevent recursion!
+        and !$request->{params}->{checked}->{stop_nav}
         and  my $event_id = $request->{params}->{original}->{event_id}
     ){
         my $event = $results->[0];
-        $event->{prev_event_id} = (get_prev($config, $event)//{})->{event_id};
-        $event->{next_event_id} = (get_next($config, $event)//{})->{event_id};
+        $event->{prev_event_id} = get_prev_event_id($dbh, $config, $event);
+        $event->{next_event_id} = get_next_event_id($dbh, $config, $event);
     }
 
     return $results;
@@ -124,7 +104,8 @@ sub modify_results ($$$$) {
     my $params = $request->{params}->{checked};
     my $projects         = {};
     my $studios          = {};
-    my $running_event_id = @$results ? events::get_running_event_id($dbh) : 0;
+    # je Anfrage nur einmal abfragen ($config wird je Anfrage neu gelesen)
+    my $running_event_id = @$results ? ($config->{request_cache}->{running_event_id} //= events::get_running_event_id($dbh)) : 0;
     if (@$results) {
         $results->[0]->{__first__} = 1;
         $results->[-1]->{__last__} = 1;
@@ -136,11 +117,17 @@ sub modify_results ($$$$) {
     my $is_atom = $params->{template} =~ /\.atom\.xml/;
     my $is_rss_xml = $params->{template} =~ /\.rss\.xml/;
     my $time_zone = $config->{date}->{time_zone};
-    
+
     for my $result (@$results) {
         if (defined $params->{template}) {
             if ($is_ics) {
                 markup::plain_to_ical($result, qw(content title user_title excerpt user_excerpt series_name));
+                # Zeitstempel in UTC
+                for my $field (qw(modified_at created_at)) {
+                    my $utc = ($result->{$field} // '') =~ /[1-9]/
+                        ? time::datetime_to_utc_datetime($result->{$field}, $time_zone) : undef;
+                    ($result->{$field . '_ical'} = $utc // $result->{modified_at_ical} // '') =~ s/[:-]//g;
+                }
                 $result->{created_at} = time::datetime_to_rfc5545($result->{created_at});
                 $result->{modified_at} = time::datetime_to_rfc5545($result->{modified_at});
 
@@ -243,7 +230,7 @@ sub modify_results ($$$$) {
         my $project_name = $result->{project};
         if (defined $project_name) {
             unless (defined $projects->{$project_name}) {
-                my $results = project::get($config, { name => $project_name });
+                my $results = project::get_cached($config, { name => $project_name });
                 $projects->{$project_name} = $results->[0] || {};
             }
             my $project = $projects->{$project_name};
@@ -258,7 +245,7 @@ sub modify_results ($$$$) {
         my $project_id = $result->{project_id};
         if (defined $project_id) {
             unless (defined $projects->{$project_id}) {
-                my $results = project::get($config, { project_id => $project_id });
+                my $results = project::get_cached($config, { project_id => $project_id });
                 $projects->{$project_id} = $results->[0] || {};
             }
             my $project = $projects->{$project_id};
@@ -286,6 +273,7 @@ sub modify_results ($$$$) {
                 $result->{ $name . '_mapped' } = $val if $val;
             }
         }
+        markup::plain_to_ical($result, qw(full_title location_mapped project_title)) if $is_ics;
         $previous_result = $result;
 
         $result->{ 'counter_' . $counter } = 1;
@@ -380,10 +368,10 @@ sub add_recurrence_dates {
         next if $result->{recurrence} == 0;
         my $rdate = $recurrence_dates->{ $result->{recurrence} };
         my $time_zone = $config->{date}->{time_zone};
-        my $locale = ($config->{date}->{language} || 'en') eq 'de' ? 'de_DE' : 'en_US';
+        my $locale = time::get_locale($config->{date}->{language} || 'en');
         $result->{time_zone} = $time_zone;
         if ($rdate) {
-            my $dt = Datetime::Hash::format_datetime_cached($rdate, $time_zone, $locale);
+            my $dt = time::format_datetime_parts($rdate, $time_zone, $locale);
             $result->{recurrence_date} = $dt->{datetime};
             $result->{recurrence_date_name} = $dt->{date_name};
             $result->{recurrence_time_name} = $dt->{time_hm};
@@ -398,15 +386,15 @@ sub calc_dates {
 
     $params ||= {};
     my $time_zone = $config->{date}->{time_zone};
-    my $locale = ($config->{date}->{language} || 'en') eq 'de' ? 'de_DE' : 'en_US';
+    my $locale = time::get_locale($config->{date}->{language} || 'en');
     $result->{time_zone} = $time_zone;
-    my $start = Datetime::Hash::format_datetime_cached($result->{start}, $time_zone, $locale);
+    my $start = time::format_datetime_parts($result->{start}, $time_zone, $locale);
     $result->{start_datetime} = $start->{datetime};
     $result->{start_epoch} = $start->{epoch};
     $result->{start_datetime_utc} = $start->{rfc3339};
     $result->{dtstart} = $start->{iso8601_basic};
 
-    my $end = Datetime::Hash::format_datetime_cached($result->{end}, $time_zone, $locale);
+    my $end = time::format_datetime_parts($result->{end}, $time_zone, $locale);
     $result->{end_datetime} = $end->{datetime};
     $result->{end_epoch} = $end->{epoch};
     $result->{end_datetime_utc} = $end->{rfc3339};
@@ -418,11 +406,8 @@ sub calc_dates {
     $result->{start_hour} = $start->{hour};
     $result->{start_minute} = $start->{minute};
     $result->{start_second} = $start->{second};
-    
-    $result->{day} = time::datetime_to_array($result->{start})->[3] < 6
-        ? time::add_days_to_date($result->{start}, -1)
-        : time::datetime_to_date($result->{start})
-        unless defined $result->{day};
+
+    $result->{day} = time::program_date($result->{start}, 6);
 
     $result->{start_date} = $start->{date};
     $result->{start_date_name} = $start->{date_name};
@@ -434,7 +419,7 @@ sub calc_dates {
     $result->{end_time} = $end->{'time'};
     $result->{end_time_name} = $end->{'time_hm'};
 
-    $result->{weekday} = $start->{dow};
+    $result->{weekday} = $start->{dow_iso};
     $result->{weekday_name} = $start->{weekday_long};
     $result->{weekday_short_name} = $start->{weekday_short};
     return $result;
@@ -469,8 +454,8 @@ sub set_listen_key{
     my $archive_dir = $config->{locations}->{local_archive_dir};
     my $archive_url = $config->{locations}->{listen_url};
     my $datetime = $event->{start_datetime};
-    if ($datetime =~ /(\d\d\d\d\-\d\d\-\d\d)[ T](\d\d)\:(\d\d)/) {
-        $datetime = $1 . '\ ' . $2 . '_' . $3;
+    if (defined(my $stamp = time::datetime_to_file_stamp($datetime))) {
+        ($datetime = $stamp) =~ s/ /\\ /;    # Leerzeichen fuer glob schuetzen
     } else {
         print STDERR "update_recording_link: no valid datetime found $datetime\n";
         return;
@@ -504,7 +489,7 @@ sub set_upload_status($$){
     my ($config, $event) = @_;
 
     for ('event_id', 'upload_status') {
-        return undef unless defined $event->{$_}
+        ParamError->throw(error => "missing $_") unless defined $event->{$_}
     };
 
     my $bindValues = [ $event->{upload_status}, $event->{event_id}, $event->{upload_status} ];
@@ -559,9 +544,8 @@ sub getDateQueryConditions ($$$) {
     }
 
     # given date
-    my $start = time::datetime_cond($date . 'T00:00:00');
+    my $start = time::day_start_plus_hours($date, $day_starting_hour);
     if ($start ne '') {
-        $start = time::add_hours_to_datetime($start, $day_starting_hour);
         my $end = time::add_hours_to_datetime($start, 24);
         if ($date_range_include eq '1') {
             push @$date_conds,  ' end > ? ';
@@ -576,13 +560,8 @@ sub getDateQueryConditions ($$$) {
     }
 
     if ($params->{phase} eq 'ongoing') {
-        push @$date_conds, qq{
-           (
-             (unix_timestamp(end)   >  unix_timestamp(now()))
-             and
-             (unix_timestamp(start) <= unix_timestamp(now()))
-           )
-        };
+        # direkt vergleichen (start/end und now() in der Zeitzone der Verbindung), damit der Index auf end greift
+        push @$date_conds, ' (end > now() and start <= now()) ';
         return $date_conds;
     }
 
@@ -604,8 +583,7 @@ sub getDateQueryConditions ($$$) {
 
     # after start of daily broadcast
     if ($from_date ne '' && $from_time eq '') {
-        my $start = time::datetime_cond($from_date . 'T00:00:00');
-        $start = time::add_hours_to_datetime($start, $day_starting_hour);
+        my $start = time::day_start_plus_hours($from_date, $day_starting_hour);
         if ($date_range_include eq '1') {
             ## end is after start
             push @$date_conds,  ' (end >= ?)';
@@ -629,8 +607,7 @@ sub getDateQueryConditions ($$$) {
 
     # before end of daily broadcast
     if ($till_date ne '' && $till_time eq '') {
-        my $end = time::datetime_cond($till_date . 'T00:00:00');
-        $end = time::add_hours_to_datetime($end, $day_starting_hour);
+        my $end = time::day_start_plus_hours($till_date, $day_starting_hour);
         if ($date_range_include eq '1') {
             ## start is before end
             push @$date_conds,  ' (start <= ?)';
@@ -672,6 +649,7 @@ sub getDateQueryConditions ($$$) {
 # if "all_recordings" is set in params, all event recordings will be included
 # if "active_recording" is set in params, recordings date and path will be included
 my $invalid = qr/[^a-zA-Z0-9\-\_,]/;
+sub find_series_names($$);
 sub get_query($$$) {
     my ($dbh, $config, $request) = @_;
 
@@ -731,11 +709,10 @@ sub get_query($$$) {
     }
 
     my $series_name_cond = '';
-    if ($params->{series_name} ne '' &&
-        (my $series_name = (split(/\,/, $params->{series_name} =~ s/$invalid/%/gr))[0])
-    ) {
-        $series_name_cond = ' series_name like ? ';
-        push @$bind_values, $series_name;
+    if ($params->{series_name} ne '') {
+        my $series_names = find_series_names($dbh // db::connect($config), $params->{series_name});
+        $series_name_cond = 'series_name in (' . join(',', ('?') x @$series_names) . ')';
+        push @$bind_values, @$series_names;
     }
 
     #filter for tags
@@ -837,7 +814,6 @@ sub get_query($$$) {
             ,e.image_label
             ,e.series_image
             ,e.series_image_label
-            ,e.reference
             ,e.recurrence
             ,e.recurrence_count
             ,e.podcast_url
@@ -903,8 +879,25 @@ sub get_query($$$) {
     return (\$query, $bind_values);
 }
 
-sub render($$$$;$) {
-    my ($response, $config, $request, $results, $root_params) = @_;
+# Namen der Sendereihen zu einem Namen aus der Adresse: genau dieser Name, sonst (Name mit ersetzten Zeichen, z. B.
+# ohne Anfuehrungszeichen aus series_names.cgi) alle Namen, bei denen nur die Sonderzeichen abweichen.
+# Mit genauen Namen greift der Index auf series_name, mit LIKE '...%...' liest MySQL alle Sendungen.
+sub find_series_names($$) {
+    my ($dbh, $name) = @_;
+
+    my ($first) = split /,/, $name;
+    for my $exact ($name, $first // ()) {
+        my $events = db::get($dbh, 'select series_name from calcms_events where series_name=? limit 1', [$exact]);
+        return [$exact] if @$events;
+    }
+    my $pattern = ($first // '') =~ s/$invalid/%/gr;
+    return [$name] unless $pattern =~ /[^%]/;
+    my $events = db::get($dbh, 'select distinct series_name from calcms_events where series_name like ?', [$pattern]);
+    return @$events ? [ map { $_->{series_name} } @$events ] : [$name];
+}
+
+sub render($$$;$) {
+    my ($config, $request, $results, $root_params) = @_;
 
     my $params = $request->{params}->{checked};
     if (ref($root_params) eq 'HASH') {
@@ -953,9 +946,8 @@ sub render($$$$;$) {
             $tparams->{first_of_list} = $results->[0]->{event_id};
         }
         my $start = $results->[0]->{start_datetime} || '';
-        if ($start =~ /(\d{4}\-\d{2})/) {
-            $tparams->{month} = $1;
-        }
+        my $month = time::find_month($start);
+        $tparams->{month} = $month if defined $month;
     }
 
     my $timezone = $config->{date}->{time_zone};
@@ -980,13 +972,11 @@ sub render($$$$;$) {
       if (defined $config->{permissions}->{hide_event_images})
       && ($config->{permissions}->{hide_event_images} == 1);
 
-    for my $attr (qw(no_result events_title events_description)){
+    for my $attr (qw(no_result_message events_title events_description)){
         $tparams->{$attr} = $config->{$attr};
     }
 
-    template::process($config, $_[0], $params->{template}, $tparams);
-
-    return $_[0];
+    return template::process($config, $params->{template}, $tparams);
 }
 
 sub get_running_event_id($) {
@@ -995,15 +985,7 @@ sub get_running_event_id($) {
     my $query = qq{
         select id event_id, start, title
         from calcms_events
-        where
-    (
-        (unix_timestamp(start) <= unix_timestamp(now()))
-        and
-        (unix_timestamp(end) > unix_timestamp(now()))
-        and
-        (unix_timestamp(end) - unix_timestamp(now())) < 24*3600
-    )
-
+        where end > now() and end < now() + interval 1 day and start <= now()
         order by start
         limit 1
     };
@@ -1028,8 +1010,9 @@ sub setDefaultEventConditions ($$$$) {
         && (defined $config->{filter}->{projects_to_exclude}))
     {
         my @projects_to_exclude =
-          split(/,/, $config->{filter}->{projects_to_exclude});
-        push @$conditions, 'project not in (' . join(",", map { '?' } @projects_to_exclude) . ')';
+          grep { length } split(/\s*,\s*/, $config->{filter}->{projects_to_exclude});
+        push @$conditions, 'project not in (' . join(",", map { '?' } @projects_to_exclude) . ')'
+            if @projects_to_exclude;
         for my $project (@projects_to_exclude) {
             push @$bind_values, $project;
         }
@@ -1042,8 +1025,9 @@ sub setDefaultEventConditions ($$$$) {
         && (defined $config->{filter}->{locations_to_exclude}))
     {
         my @locations_to_exclude =
-          split(/,/, $config->{filter}->{locations_to_exclude});
-        push @$conditions, 'location not in (' . join(",", map { '?' } @locations_to_exclude) . ')';
+          grep { length } split(/\s*,\s*/, $config->{filter}->{locations_to_exclude});
+        push @$conditions, 'location not in (' . join(",", map { '?' } @locations_to_exclude) . ')'
+            if @locations_to_exclude;
         for my $location (@locations_to_exclude) {
             push @$bind_values, $location;
         }
@@ -1155,11 +1139,8 @@ sub get_by_date_range ($$$$$) {
 
     my $day_starting_hour = $config->{date}->{day_starting_hour};
 
-    my $start = time::datetime_cond($start_date . 'T00:00:00');
-    $start = time::add_hours_to_datetime($start, $day_starting_hour);
-
-    my $end = time::datetime_cond($end_date . 'T00:00:00');
-    $end = time::add_hours_to_datetime($end, $day_starting_hour);
+    my $start = time::day_start_plus_hours($start_date, $day_starting_hour);
+    my $end   = time::day_start_plus_hours($end_date,   $day_starting_hour);
 
     my $conditions = [];
     push @$conditions, 'published = 1';
@@ -1223,37 +1204,44 @@ sub delete ($$$) {
     db::put($dbh, $query, [$event_id]);
 }
 
-sub _get_duration_sec ($$) {
-    my ($config, $event) = @_;
-    my $timezone = $config->{date}->{time_zone};
-    my $start    = time::get_datetime($event->{start}, $timezone);
-    return undef unless defined $start;
-    my $end      = time::get_datetime($event->{end}, $timezone);
-    return undef unless defined $end;
-    my $duration = $end->epoch() - $start->epoch();
-    return $duration;
-}
-
 sub get_duration_min ($$) {
     my ($config, $event) = @_;
-    my $d = _get_duration_sec($config, $event);
+    my $timezone = $config->{date}->{time_zone};
+    my $d = time::get_duration_sec($event->{start}, $event->{end}, $timezone);
     return defined $d ? $d/60 : undef;
 }
 
 sub check_params ($$) {
     my ($config, $params) = @_;
 
-    #define running at
+    # time (Altform): now = laeuft gerade, future = kommend,
+    # HH:MM = laeuft um diese Uhrzeit (am Tag aus date, sonst heute)
+    my $time = $params->{time} // '';
+    if ($time ne '' && !defined $params->{phase}) {
+        if ($time eq 'now') {
+            $params->{phase} = 'running';
+        } elsif ($time eq 'future') {
+            $params->{phase} = 'upcoming';
+        } elsif (defined(my $hm = time::is_time_hm($time)) && !$params->{running_at}) {
+            my $day = time::check_date($params->{date} // '');
+            $day = time::time_to_date() if $day !~ /^\d/;
+            $params->{running_at} = "$day $hm";
+        }
+    }
+
+    # running_at: die Sendung, die zu diesem Zeitpunkt laeuft (start <= running_at < end)
     my $running_at = $params->{running_at} // '';
     if ($running_at) {
-        my $run_date = time::check_date($running_at);
-        my $run_time = time::check_time($running_at);
-        if (($run_date ne '') && ($run_time ne '')) {
-            $params->{till_date} = $run_date;
-            $params->{till_time} = $run_time;
+        my $run = time::check_datetime($running_at);
+        if ($run ne '') {
+            my $next = time::add_minutes_to_datetime($run, 1);
+            ($params->{from_date}, $params->{from_time}) = time::split_datetime($run);
+            $params->{till_date} = time::date_part($next);
+            $params->{till_time} = time::time_part($next);
+            $params->{date_range_include} = 1;
             $params->{order}     = 'asc';
             $params->{limit}     = 1;
-            $params->{phase}   = 'all';
+            $params->{phase}     = 'all';
         }
     }
 
@@ -1298,7 +1286,6 @@ sub check_params ($$) {
           if ($series_name =~ /\;/);
         $series_name =~ s/^\s+//gi;
         $series_name =~ s/\s+$//gi;
-        $series_name =~ s/\'//gi;
     }
 
     my $title = $params->{title} // '';
@@ -1338,18 +1325,22 @@ sub check_params ($$) {
     #enable exclude locations filter
     my $exclude_locations = (($params->{exclude_locations}//'') eq '1') ?1:0;
     my $exclude_projects = (($params->{exclude_projects}//'') eq '1') ?1:0;
-    my $exclude_event_images = (($params->{exclude_event_images}//'') eq '1') ?1:0;
 
     #show future events by default
-    my $archive = { coming => 'future', gone => 'past' }->{ $params->{archive} // '' };
-    my $phase = $params->{phase}
-             // $archive
-             // (defined $params->{time} ? time::check_time($params->{time}) : 'future');
-    if    ($phase =~ /^(?:future|upcoming)$/)       { $phase = 'future'  }
-    elsif ($phase =~ /^(?:ongoing|running|now)$/)   { $phase = 'ongoing' }
-    elsif ($phase eq 'all' or ($from_date ne '' && $till_date ne '')) { $phase = 'all' }
-    elsif ($phase =~ /^(?:past|completed)$/)        { $phase = 'past'    }
-    else  { log::error($config, "invalid phase '$phase'") }
+    # Standard: kommende Sendungen, bei einem Zeitraum (from_date und till_date) alle
+    my $phase = $params->{phase} // (($from_date ne '' && $till_date ne '') ? 'all' : 'future');
+    if ($phase =~ /^(?:future|upcoming)$/) {
+        $phase = 'future';
+    } elsif ($phase =~/^(?:ongoing|running|now)$/) {
+        $phase = 'ongoing';
+    } elsif ($phase eq 'all' or ($from_date ne '' && $till_date ne '')) {
+        $phase = 'all';
+    } elsif ($phase =~ /^(?:past|completed)$/) {
+        $phase = 'past'    ;
+    } else {
+        die "invalid phase";
+    }
+    #show all on defined timespans
 
     my $last_days = defined $params->{last_days} ? int($params->{last_days}) : 0;
     my $next_days = defined $params->{next_days} ? int($params->{next_days}) : 0;
@@ -1396,7 +1387,7 @@ sub check_params ($$) {
 
     #get default project
     my $default_project = undef;
-    my $projects = project::get($config, { name => $project_name });
+    my $projects = project::get_cached($config, { name => $project_name });
     log::error($config, "no configuration found for project '$project_name'")
       unless scalar(@$projects) == 1;
     $default_project = $projects->[0];
@@ -1408,7 +1399,7 @@ sub check_params ($$) {
         && ($params->{project} ne 'all')
     ) {
         my $project_name = $params->{project};
-        my $projects = project::get($config, { name => $project_name });
+        my $projects = project::get_cached($config, { name => $project_name });
         log::error($config, 'invalid project ' . $project_name) unless scalar(@$projects) == 1;
         $project = $projects->[0];
     }
@@ -1460,7 +1451,6 @@ sub check_params ($$) {
         projects_to_exclude  => $projects_to_exclude,
         exclude_locations    => $exclude_locations,
         exclude_projects     => $exclude_projects,
-        exclude_event_images => $exclude_event_images,
         extern               => $extern,
         all_recordings       => $all_recordings,
         active_recording     => $active_recording,
@@ -1506,6 +1496,25 @@ sub get_keys($) {
         full_title                      => $series_name . $stkey . $te,
         full_title_no_series            => $te,
     };
+}
+
+# kurzer Titel einer Sendung fuer den Browser-Tab: "<Titel> #<Folge> <Punkt> <Sendereihe>", ohne Sendereihe bei Einzelsendungen
+sub get_tab_title($) {
+    my ($event) = @_;
+    my $keys   = get_keys($event);
+    my $series = $keys->{skey} eq '_single_' ? '' : $keys->{skey};
+    return join(" \x{b7} ", grep { /\S/ } ($keys->{full_title_no_series}, $series));
+}
+
+# Angaben einer Sendung fuer die Kopfzeile der Seite (js/page-head.js): Sendereihe, "Titel #5", Status
+sub set_page_head($$) {
+    my ($params, $event) = @_;
+    my $keys = get_keys($event);
+    $params->{crumb_series} = $keys->{skey};
+    $params->{crumb_event}  = $keys->{full_title_no_series};
+    $params->{event_status} = ($event->{draft} // '') eq '1' ? 'draft'
+        : ($event->{published} // '') ne '1' ? 'unpublished'
+        : ($event->{archived} // '') eq '1' ? 'archived' : 'published';
 }
 
 #do not delete last line!

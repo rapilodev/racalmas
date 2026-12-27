@@ -5,6 +5,10 @@ use warnings;
 no warnings 'redefine';
 
 use Data::Dumper;
+use Try::Tiny;
+use Scalar::Util qw(blessed);
+use JSON();
+
 use uac();
 use user_settings();
 
@@ -20,8 +24,7 @@ sub get($$) {
 
     #get pot file
     unless (defined $options->{file}) {
-        print STDERR "missing po file\n";
-        return $options->{loc} || {};
+        LocalizationError->throw(error=> "missing po file\n");
     }
 
     my $language = undef;
@@ -35,7 +38,7 @@ sub get($$) {
         $language = $user_settings->{language};
     }
     $language = 'en' unless defined $language;
-    $language = 'en' unless $language eq 'de';
+    $language = 'en' unless grep { $_ eq $language } @user_settings::LANGUAGES;
 
     my $loc = {};
     $loc = $options->{loc} if defined $options->{loc};
@@ -44,22 +47,36 @@ sub get($$) {
     $files =~ s/[^a-zA-Z\,\_\-\.]//g;
 
     #get all comma separated po files
-    for my $file (split /\,/, $files) {
-        my $po_file = $config->{locations}->{admin_pot_dir} . '/' . $language . '/' . $file . '.po';
-        $loc = read_po_file($po_file, $loc);
+    for my $file (split /\,+/, $files) {
+        my $po_file = $file =~ /\.po$/ ? $file : "$file.po";
+        $loc = read_po_file("$config->{locations}->{admin_pot_dir}/$language/$po_file", $loc);
     }
     return $loc;
+}
+
+# Text aus einer po-Tabelle, {0}, {1} … werden durch @args ersetzt; fehlt der Schlüssel, der Schlüssel selbst
+sub text($$@) {
+    my ($loc, $key, @args) = @_;
+    my $text = $loc->{$key} // $key;
+    $text =~ s/\{(\d+)\}/$args[$1] \/\/ ''/ge;
+    return $text;
+}
+
+# po-Datei(en) einer Seite plus all.po in der Sprache des angemeldeten Nutzers
+sub for_request($$@) {
+    my ($config, $request, @files) = @_;
+    return get($config, { user => $request->{user} // $request->{params}->{checked}->{presets}->{user}, file => join(',', @files, 'all.po') });
 }
 
 sub read_po_file($$) {
     my ($po_file, $loc) = @_;
 
     unless (-e $po_file) {
-        print STDERR "po file $po_file does not exist\n";
+        LocalizationError->throw(error=> "po file $po_file does not exist\n");
         return $loc;
     }
     unless (-r $po_file) {
-        print STDERR "cannot read po file $po_file\n";
+        LocalizationError->throw(error=> "cannot read po file $po_file\n");
         return $loc;
     }
 
@@ -87,14 +104,7 @@ sub read_po_file($$) {
 
 sub getJavascript ($){
     my ($loc) = @_;
-
-    my $out = '<script defer>';
-    $out .= "var loc={};\n";
-    for my $key (sort keys %$loc) {
-        $out .= qq{loc['$key']='$loc->{$key}';} . "\n";
-    }
-    $out .= "</script>\n";
-    return $out;
+    return '<script>var loc=' . JSON->new->encode($loc) . '</script>';
 }
 
 1;

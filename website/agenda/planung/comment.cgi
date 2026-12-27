@@ -8,6 +8,8 @@ use URI::Escape();
 use Encode();
 use Data::Dumper;
 use Encode::Locale();
+use Scalar::Util qw(blessed);
+use Try::Tiny;
 
 use params();
 use config();
@@ -28,84 +30,47 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-(my $cgi, my $params, my $error) = params::get($r);
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => ['set_lock', 'set_read']});
 
-my $config = config::get('../config/config.cgi');
-my ($user, $expires) = auth::get_user($config, $params, $cgi);
-return if (!defined $user) || ($user eq '');
+sub main {
+    my ($config, $session, $params, $user_presets, $request) = @_;
+    $params = $request->{params}->{checked};
 
-my $user_presets = uac::get_user_presets(
-    $config,
-    {
-        user       => $user,
-        project_id => $params->{project_id},
-        studio_id  => $params->{studio_id}
+    my $out = '';
+    # fragment=1: Kommentarliste wird per JS in eine Seite geladen (comment.js: loadComments) -> ohne Seitenkopf,
+    # sonst würden die Skripte des Kopfes ein zweites Mal ausgeführt
+    if (!params::is_json() && ($params->{action} // '') eq 'show' && !$params->{fragment}) {
+        $out = uac::page_header($config, $session, $request, 'header.html');
+    };
+
+    if (defined $params->{action}) {
+        return $out . set_lock($config, $request) if $params->{action} eq 'set_lock';
+        return $out . set_read($config, $request) if $params->{action} eq 'set_read';
+        return $out . show($config, $request)     if $params->{action} eq 'show'
     }
-);
-$params->{default_studio_id} = $user_presets->{studio_id};
-$params = uac::setDefaultStudio($params, $user_presets);
-$params = uac::setDefaultProject($params, $user_presets);
-
-my $request = {
-    url => $ENV{QUERY_STRING} || '',
-    params => {
-        original => $params,
-        checked  => check_params($config, $params),
-    },
-};
-
-#set user at params->presets->user
-$request = uac::prepare_request($request, $user_presets);
-
-$params = $request->{params}->{checked};
-
-#show header
-if ((params::is_json()) || (defined $params->{action})) {
-    print "Content-Type:text/html; charset=utf-8;\n\n";
-} else {
-    my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-    $headerParams->{loc} = localization::get($config, { user => $user, file => 'menu' });
-    template::process($config, 'print', template::check($config, 'default.html'), $headerParams);
-    template::process($config, 'print', template::check($config, 'comment-header.html'), $headerParams)
-        unless (params::is_json);
+    ActionError->throw(error=>'Invalid action');
 }
-return unless uac::check($config, $params, $user_presets) == 1;
 
-if (defined $params->{action}) {
-    if ($params->{action} eq 'get_json') {
-        get_json($config, $request);
-        return;
-    }
-    if ($params->{action} eq 'setLock') {
-        setLock($config, $request);
-        return;
-    }
-    if ($params->{action} eq 'setRead') {
-        setRead($config, $request);
-        return;
-    }
-}
-showComments($config, $request);
-
-sub showComments {
+sub show {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
     my $permissions = $request->{permissions};
-    unless ($permissions->{read_comment} == 1) {
-        uac::permissions_denied('read_comment');
-        return;
+
+    # Kommentare einer Sendung gehoeren zur Sendung: dafuer genuegt read_event (Lesende sehen alles zur Sendung).
+    # Die Uebersicht aller Kommentare (ohne event_id) braucht read_comment; Sperren/Gelesen eigene Rechte.
+    my $event_only = ($params->{comment}->{event_id} // '') ne '' && ($params->{search} // '') eq '';
+    if ($event_only) {
+        uac::require_any_permission($request, 'read_comment', 'read_event');
+    } else {
+        uac::require_permission($request, 'read_comment');
     }
 
     for my $attr ('project_id', 'studio_id') {
-        unless (defined $params->{$attr}) {
-            uac::print_error("missing " . $attr . " to show comment");
-            return;
-        }
+        ParamError->throw(error=> "missing $attr to show comment") unless defined $params->{$attr};
     }
 
     my $dbh = db::connect($config);
-
     my $comment             = $params->{comment};
     my $template_parameters = {};
 
@@ -118,6 +83,12 @@ sub showComments {
     } else {
         $results = comments::get_by_time($dbh, $config, $comment);
     }
+
+    # only comments of events assigned to this project/studio
+    my $allowed = { map { $_->{event_id} => 1 } @{ db::get($dbh,
+        'select event_id from calcms_series_events where project_id=? and studio_id=?',
+        [ $params->{project_id}, $params->{studio_id} ]) } };
+    @$results = grep { $allowed->{ $_->{event_id} } } @$results;
 
     my $events        = [];
     my $comment_count = 0;
@@ -143,12 +114,14 @@ sub showComments {
     $template_parameters->{is_empty}      = 1 if scalar @$events == 0;
     $template_parameters->{projects}      = project::get_with_dates($config);
     $template_parameters->{controllers}   = $config->{controllers};
-    $template_parameters->{allow}         = $permissions;
+    # Kommentare einer Sendung: Leserecht der Sendung genuegt (Template fragt read_comment ab)
+    $template_parameters->{allow}         = $event_only ? { %$permissions, read_comment => 1 } : $permissions;
+    $template_parameters->{fragment}      = $params->{fragment};
     $template_parameters->{loc} =
-      localization::get($config, { user => $params->{presets}->{user}, file => 'comment' });
+      localization::get($config, { user => $params->{presets}->{user}, file => 'comment.po' });
 
-    #fill and output template
-    template::process($config, 'print', $params->{template}, $template_parameters);
+    #print STDERR Dumper($template_parameters);
+    return template::process($config, $params->{template}, $template_parameters);
 }
 
 sub modify_comments {
@@ -164,42 +137,43 @@ sub modify_comments {
     return $results;
 }
 
-sub setLock {
+sub assert_comment_access {
+    my ($config, $request, $comment_id) = @_;
+    my $p = $request->{params}->{checked};
+    my $rows = db::get(db::connect($config), q{
+        select 1 from calcms_comments c, calcms_series_events se
+        where c.id=? and se.event_id=c.event_id and se.project_id=? and se.studio_id=?},
+        [$comment_id, $p->{project_id}, $p->{studio_id}]);
+    PermissionError->throw(error => 'comment not in this studio') unless @$rows;
+}
+
+sub set_lock {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
 
-    unless ($permissions->{update_comment_status_lock} == 1) {
-        uac::permissions_denied('update_comment_status_lock');
-        return;
-    }
-
+    uac::require_permission($request, 'update_comment_status_lock');
     my $comment = $params->{comment};
     $comment->{id} = $comment->{comment_id};
     return if $comment->{id} eq '';
 
+    assert_comment_access($config, $request, $comment->{id});
+
     #todo change set_news_status to lock_status in comment module
-    $comment->{set_lock_status} = $comment->{lockStatus};
+    $comment->{set_lock_status} = $comment->{lock_status};
     $comment->{set_lock_status} = 'blocked' unless $comment->{set_lock_status} eq 'show';
 
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
-    print STDERR "setLock " . Dumper($comment);
-    comments::set_lock_status($dbh, $config, $comment);
-    print "done\n";
+    return uac::json(comments::set_lock_status($dbh, $config, $comment));
 }
 
-sub setRead {
+sub set_read {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
 
-    unless ($permissions->{update_comment_status_read} == 1) {
-        uac::permissions_denied('update_comment_status_read');
-        return;
-    }
+    uac::require_permission($request, 'update_comment_status_read');
 
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
@@ -208,13 +182,11 @@ sub setRead {
     $comment->{id} = $comment->{comment_id};
     return if $comment->{id} eq '';
 
+    assert_comment_access($config, $request, $comment->{id});
     #todo change set_news_status to read_status in comment module
-    $comment->{set_news_status} = $comment->{readStatus};
+    $comment->{set_news_status} = $comment->{read_status};
     $comment->{set_news_status} = 'received' unless $comment->{set_news_status} eq 'unread';
-
-    print STDERR "setRead " . Dumper($comment);
-    comments::set_news_status($dbh, $config, $comment);
-    print "done\n";
+    return uac::json(comments::set_news_status($dbh, $config, $comment));
 }
 
 sub check_params {
@@ -222,43 +194,34 @@ sub check_params {
 
     my $checked = {};
 
-    $checked->{action} = entry::element_of($params->{action},
-        [ 'setLock', 'setRead', 'showComment', 'update', 'delete']);
+    entry::alias_action($params, setLock => 'set_lock', setRead => 'set_read');
+    entry::alias($params, lockStatus => 'lock_status', readStatus => 'read_status', age => 'last_hours');
+    $checked->{action} = entry::element_of($params->{action}, [ 'set_lock', 'set_read', 'show' ]);
+    $checked->{fragment} = 1 if ($params->{fragment} // '') eq '1';
 
     #template
     my $template = '';
     if (defined $checked->{action}) {
         $template = template::check($config, $params->{template}, 'edit-comment')
-          if $checked->{action} eq 'showComment';
+          if $checked->{action} eq 'show';
     } else {
         $template = template::check($config, $params->{template}, 'comments');
     }
     $checked->{template} = $template;
 
-    entry::set_numbers($checked, $params, [
-        'project_id', 'studio_id', 'default_studio_id']);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id' ]);
 
     my $comment = {};
 
-    for my $key ('readStatus') {
+    for my $key ('read_status') {
         my $value = $params->{$key};
         $comment->{$key} = $value if (defined $value) && ($value =~ /^(received|unread)$/);
     }
 
-    for my $key ('lockStatus') {
+    for my $key ('lock_status') {
         my $value = $params->{$key};
         $comment->{$key} = $value if (defined $value) && ($value =~ /^(blocked|show)$/);
     }
-
-    $comment->{event_start} = time::check_date($params->{event_start}) || '';
-    $comment->{from}        = time::check_date($params->{from})        || '';
-    $comment->{till}        = time::check_date($params->{till})        || '';
 
     my $event_id = $params->{event_id} || '';
     if ($event_id =~ /^(\d+)$/) {
@@ -272,11 +235,8 @@ sub check_params {
     }
     $comment->{comment_id} = '' unless defined $comment->{comment_id};
 
-    my $age = $params->{age} || '';
-    if ($age =~ /^(\d+)$/) {
-        $comment->{age} = $1;
-    }
-    $comment->{age} = '365' unless defined $comment->{age};
+    # Kommentare der letzten Stunden (Auswahl in comments.html)
+    $comment->{age} = (($params->{last_hours} // '') =~ /^(\d+)$/) ? $1 : 365;
 
     my $search = $params->{search} || '';
     if ((defined $search) && ($search ne '')) {

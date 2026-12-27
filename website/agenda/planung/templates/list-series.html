@@ -1,0 +1,74 @@
+<main id="content"
+    data-js-init="calcms.init_list_series"
+    title="<TMPL_VAR .loc.title>"
+    data-tab-studio
+    data-region="<TMPL_VAR loc.region escape=js>"
+>
+
+<div id="container" class="scrollable"
+    <TMPL_IF .getBack>data-get-back="true"</TMPL_IF>
+>
+    <section class="series-group" data-group="active">
+        <h3><TMPL_VAR .loc.label_group_active> <span class="count"><TMPL_VAR .count_active></span></h3>
+        <div class="series-grid">
+            <TMPL_LOOP series_active><TMPL_INCLUDE list-series-card.html></TMPL_LOOP>
+        </div>
+        <TMPL_UNLESS .count_active><p class="empty"><TMPL_VAR .loc.label_no_active_series></p></TMPL_UNLESS>
+    </section>
+
+    <TMPL_IF .count_empty>
+    <details class="series-group" data-group="empty">
+        <summary><h3><TMPL_VAR .loc.label_group_empty> <span class="count"><TMPL_VAR .count_empty></span></h3></summary>
+        <p class="hint"><TMPL_VAR .loc.hint_group_empty></p>
+        <div class="series-grid">
+            <TMPL_LOOP series_empty><TMPL_INCLUDE list-series-card.html></TMPL_LOOP>
+        </div>
+    </details>
+    </TMPL_IF>
+
+    <TMPL_IF .count_archive>
+    <details class="series-group" data-group="archive">
+        <summary><h3><TMPL_VAR .loc.label_group_archive> <span class="count"><TMPL_VAR .count_archive></span></h3></summary>
+        <p class="hint"><TMPL_VAR .loc.hint_group_archive></p>
+        <div class="series-grid">
+            <TMPL_LOOP series_archive><TMPL_INCLUDE list-series-card.html></TMPL_LOOP>
+        </div>
+    </details>
+    </TMPL_IF>
+
+    <p id="no-results" class="empty" hidden><TMPL_VAR .loc.label_no_results></p>
+</div>
+<!-- Aktionen und Filter: Sendereihe anlegen und importieren (Dialoge, js/list-series.js), Sendungen anlegen (create-events.cgi),
+     Sendeplaene dieses Studios verlaengern (schedule-tools.html, js/schedule-tools.js), Suche und Sortierung -->
+<div class="sidebar action">
+    <TMPL_IF .allow.create_series>
+    <button data-shortcut="n" id="add-series" type="button" class="primary" data-image="<TMPL_VAR .image>">
+        <sprite-icon name="add"></sprite-icon><TMPL_VAR .loc.button_add_series>
+    </button>
+    </TMPL_IF>
+    <TMPL_IF .can_import_series>
+    <button id="import-series" type="button">
+        <sprite-icon name="rerun"></sprite-icon><TMPL_VAR .loc.button_import_series>
+    </button>
+    </TMPL_IF>
+    <TMPL_IF .allow.menu_create_events>
+    <a data-shortcut="a" class="button" href="create-events.cgi?action=show_events&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>">
+        <sprite-icon name="create-events"></sprite-icon><TMPL_VAR .loc.button_create_events>
+    </a>
+    </TMPL_IF>
+    <TMPL_INCLUDE schedule-tools.html>
+
+    <search-input id="search" placeholder="<TMPL_VAR .loc.label_search>" label="<TMPL_VAR .loc.label_search>"></search-input>
+
+    <label class="sort-series">
+        <span class="field-label"><TMPL_VAR .loc.label_sort></span>
+        <select id="sort-series">
+            <option value="name"><TMPL_VAR .loc.label_sort_name></option>
+            <option value="next"><TMPL_VAR .loc.label_sort_next></option>
+            <option value="last"><TMPL_VAR .loc.label_sort_last></option>
+        </select>
+    </label>
+</div>
+</main>
+</body>
+</html>

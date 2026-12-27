@@ -1,0 +1,33 @@
+/* Schalter (Kalender-Seitenleiste): <div class="switch"><label><input type="checkbox"><span class="lever"></span>Text</label></div>
+   Farben aus default.css; die Checkbox bleibt fokussierbar (nur unsichtbar), Fokus wird am Hebel gezeigt */
+.switch, .switch * { -webkit-tap-highlight-color: transparent; user-select: none; }
+.switch label { display: inline-flex; align-items: center; padding: 0; cursor: pointer; }
+.switch input[type="checkbox"] { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; opacity: 0; }
+.switch .lever {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: 36px;
+    height: 14px;
+    margin: 0 var(--space-md);
+    vertical-align: middle;
+    background-color: var(--c-border);
+    border-radius: var(--radius-pill);
+    transition: background-color var(--transition-fast);
+}
+.switch .lever::before, .switch .lever::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    left: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    transition: left var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.switch .lever::before { background-color: var(--c-accent-soft); }
+.switch .lever::after { background-color: var(--c-surface); box-shadow: var(--shadow-light); }
+.switch input:checked + .lever { background-color: var(--c-accent-soft-hover); }
+.switch input:checked + .lever::before, .switch input:checked + .lever::after { left: 18px; }
+.switch input:checked + .lever::after { background-color: var(--c-accent); }
+.switch input:focus-visible + .lever { outline: 2px solid var(--c-focus); outline-offset: 4px; }

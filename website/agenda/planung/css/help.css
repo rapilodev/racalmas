@@ -1,0 +1,42 @@
+/* Hilfeseite (help.cgi, templates/help-de.html / help-en.html) */
+#help {
+    max-width: 48rem;
+    line-height: 1.55;
+}
+
+#help h1 {
+    font-size: 1.5rem;
+    margin: var(--space-xl) 0 var(--space-sm);
+    padding-bottom: var(--space-xs);
+    border-bottom: 1px solid var(--c-border);
+    scroll-margin-top: var(--space-md);
+}
+
+#help h1:first-child {
+    margin-top: 0;
+}
+
+#help h2 {
+    font-size: 1.15rem;
+    margin: var(--space-lg) 0 var(--space-xs);
+    scroll-margin-top: var(--space-md);
+}
+
+#help h3, #help h4 {
+    font-size: 1rem;
+    margin: var(--space-md) 0 var(--space-xs);
+    scroll-margin-top: var(--space-md);
+}
+
+#help p {
+    margin: 0 0 var(--space-sm);
+}
+
+#help ul, #help ol {
+    margin: 0 0 var(--space-sm);
+    padding-left: 1.5em;
+}
+
+#help li {
+    margin-bottom: var(--space-xs);
+}

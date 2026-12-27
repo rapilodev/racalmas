@@ -7,46 +7,33 @@ no warnings 'redefine';
 use CGI::Simple();
 use CGI::Cookie();
 use Authen::Passphrase::BlowfishCrypt();
-use time();
-use user_sessions ();
+use user_sessions();
+use localization();
+use user_settings();
+use ldap_auth();
 
-#use base 'Exporter';
-our @EXPORT_OK = qw(get_user login logout crypt_password);
 my $defaultExpiration = 60;
 
-#TODO: remove CGI
-sub get_user($$$) {
-    my ($config, $params, $cgi) = @_;
-
-    # login or logout on action
+sub get_session($$) {
+    my ($config, $params) = @_;
     if (defined $params->{authAction}) {
         if ($params->{authAction} eq 'login') {
-            my $user = login($config, $params->{user}, $params->{password});
-            $cgi->delete('user', 'password', 'uri', 'authAction') if defined $cgi;
-            return $user;
-        } elsif ($params->{authAction} eq 'logout') {
-            $cgi = new CGI::Simple() unless defined $cgi;
-            logout($config, $cgi);
-            $cgi->delete('user', 'password', 'uri', 'authAction');
-            return undef;
+            my ($user, $password, $uri) = ($params->{user}, $params->{password}, $params->{uri});
+            print login($config, $user, $password) .  new CGI::Simple()->redirect($uri);
+            return;#exit;
+        } elsif($params->{authAction} eq 'logout') {
+            print logout($config);
+            LogoutDone->throw;
+        } elsif ($params->{authAction} eq 'end_impersonation') {
+            print end_impersonation($config);
+            LogoutDone->throw;      # wie beim Abmelden: Umleitung ist ausgegeben, keine weitere Antwort
         }
     }
-
-    # read session id from cookie
-    my $session_id = read_cookie();
-
-    # login if no cookie found
-    return show_login_form($params->{user}, 'Please login') unless defined $session_id;
-
-    # read session
-    my $session = read_session($config, $session_id);
-
-    # login if user not found
-    return show_login_form($params->{user}, 'unknown User') unless defined $session;
-
-    $params->{user}    = $session->{user};
-    $params->{expires} = $session->{expires};
-    return $session->{user}, $session->{expires};
+    my $session_id = read_cookie() or die;
+    my $session    = read_session($config, $session_id) or die;
+    $params->{$_} = $session->{$_} for qw(user expires);
+    $session->{params} = $params;
+    return $session;
 }
 
 sub crypt_password($) {
@@ -65,68 +52,59 @@ sub crypt_password($) {
 
 sub login($$$) {
     my ($config, $user, $password) = @_;
-    my $result = authenticate($config, $user, $password);
-
-    return show_login_form($user, 'Could not authenticate you') unless defined $result;
-    return unless ($result->{login}//'') eq '1';
-
-    my $timeout = $result->{timeout} || $defaultExpiration;
+    my $timeout    = authenticate($config, $user, $password);
     my $session_id = create_session($config, $user, $timeout * 60);
-
-    # here timeout is in minutes
-    return $user if create_cookie($session_id, '+' . $timeout . 'm');
-    return undef;
+    return create_cookie($session_id, '+' . $timeout . 'm');
 }
 
-#TODO: remove cgi
-sub logout($$) {
-    my ($config, $cgi) = @_;
-    my $session_id = read_cookie();
-    unless (delete_session($config, $session_id)) {
-        return show_login_form('Cant delete session', 'logged out');
-    }
-    unless (delete_cookie($cgi)) {
-        return show_login_form('Cant remove cookie', 'logged out');
-    }
-    my $uri = $ENV{HTTP_REFERER} || '';
-    $uri =~ s/authAction=logout//g;
-    print $cgi->redirect($uri);
-    return;
+# Abmelden: Sitzung beenden, Cookie im Browser löschen (im selben Redirect, sonst bleibt es bestehen)
+# und zur aufgerufenen Seite ohne Parameter umleiten (dort erscheint das Anmeldeformular).
+sub logout($) {
+    my ($config) = @_;
+    my $session_id = eval { read_cookie() };      # ohne Cookie: trotzdem sauber umleiten
+    my $session = $session_id ? eval { read_session($config, $session_id) } : undef;
+    my $user = $session ? ($session->{real_user} // $session->{user}) : undef;     # Anmeldeformular des Admins
+    my $lang = $user ? eval { user_settings::get_language($config, $user) } : undef;
+    delete_session($config, $session_id) if defined $session_id;
+    my $uri = params::get_uri() || '';
+    $uri =~ s/\?.*//;
+    $uri ||= './';
+    # Anmeldeformular zeigt "abgemeldet" in der Sprache des Nutzers
+    $uri .= '?login_message=logged_out' . ($lang ? "&login_lang=$lang" : '');
+    return CGI::Simple->new()->redirect(-uri => $uri, -cookie => delete_cookie());
 }
 
 #read and write data from browser, http://perldoc.perl.org/CGI/Cookie.html
+# Sitzungs-Cookie ohne Ablaufdatum: Die Sitzung endet serverseitig (user_sessions, wird bei jeder
+# Anfrage verlaengert). Ein festes Ablaufdatum wuerde auch aktive Nutzer nach $timeout abmelden.
 sub create_cookie($$) {
     my ($session_id, $timeout) = @_;
     my $cookie = CGI::Cookie->new(
         -name    => 'sessionID',
         -value   => $session_id,
-        -expires => $timeout,
         -secure  => 1,
         -samesite => "Lax"
-    );
-    print "Set-Cookie: " . $cookie->as_string . "\n";
-
-    return 1;
+   );
+    return CGI::Simple->new()->header(-cookie => $cookie);
 }
 
 sub read_cookie() {
     my %cookie = CGI::Cookie->fetch;
     my $cookie = $cookie{'sessionID'};
-    return undef unless defined $cookie;
-    my $session_id = $cookie->value || undef;
+    AuthError->throw(message => 'please_login') unless defined $cookie;
+    my $session_id = $cookie->value;
+    AuthError->throw(message => 'please_login') unless defined $session_id;
     return $session_id;
 }
 
-#TODO: remove CGI
-sub delete_cookie($) {
-    my ($cgi) = @_;
-    my $cookie = $cgi->cookie(
+sub delete_cookie() {
+    return CGI::Cookie->new(
         -name    => 'sessionID',
         -value   => '',
-        -expires => '+1s',
+        -expires => '-1d',
+        -secure   => 1,
+        -samesite => "Lax"
     );
-    print $cgi->header(-cookie => $cookie);
-    return 1;
 }
 
 # read and write server-side session data
@@ -142,28 +120,55 @@ sub create_session ($$$) {
     );
 }
 
+# user ist das Konto, mit dessen Rechten die Anfrage laeuft; beim Rollenwechsel (as_user) ist real_user
+# der angemeldete globale Admin, sonst undef
 sub read_session($$) {
     my ($config, $session_id) = @_;
-
-    return undef unless defined $session_id;
-
     my $session = user_sessions::check($config, { session_id => $session_id });
-    return undef unless defined $session;
-
+    my $as = $session->{as_user};
+    my $impersonating = defined $as && $as ne '';
     return {
-        user    => $session->{user},
-        expires => $session->{expires_at}
+        session_id => $session_id,
+        user       => $impersonating ? $as : $session->{user},
+        real_user  => $impersonating ? $session->{user} : undef,
+        expires    => $session->{expires_at},
+        timeout    => $session->{timeout},    # Sekunden; jede Anfrage verlaengert die Sitzung um so viel
     };
+}
+
+# Rollenwechsel (users.cgi action=impersonate): der angemeldete Nutzer arbeitet ab der naechsten Anfrage
+# mit dem Konto $user. Wer das darf, prueft der Aufrufer; uac::init prueft es bei jeder Anfrage erneut.
+sub start_impersonation($$$) {
+    my ($config, $session, $user) = @_;
+    user_sessions::set_as_user($config, $session->{session_id}, $user);
+    warn "impersonation: $session->{user} acts as $user\n";
+}
+
+# zurueck zum eigenen Konto; $session gilt danach wieder fuer den angemeldeten Nutzer
+sub stop_impersonation($$) {
+    my ($config, $session) = @_;
+    return unless defined $session->{real_user};
+    user_sessions::set_as_user($config, $session->{session_id}, undef);
+    warn "impersonation: $session->{real_user} stops acting as $session->{user}\n";
+    $session->{user} = delete $session->{real_user};
+}
+
+# authAction=end_impersonation (Link im Menue, js/context.js): Rollenwechsel beenden und zur Nutzerverwaltung
+# umleiten, wo er begonnen hat. Ohne gueltige Sitzung (AuthError, SessionError) erscheint das Anmeldeformular.
+sub end_impersonation($) {
+    my ($config) = @_;
+    stop_impersonation($config, read_session($config, read_cookie()));
+    return CGI::Simple->new()->redirect(-uri => 'users.cgi');
 }
 
 sub delete_session($$) {
     my ($config, $session_id) = @_;
     return unless defined $session_id;
     user_sessions::stop($config, { session_id => $session_id });
-    return 1;
 }
 
-#check user authentication
+# Passwort pruefen: gegen die Datenbank oder, wenn eingerichtet, gegen LDAP (ldap_auth.pm). Das Konto muss es in
+# beiden Faellen in calcms geben, und es darf nicht gesperrt sein.
 sub authenticate($$$) {
     my ($config, $user, $password) = @_;
 
@@ -175,47 +180,51 @@ sub authenticate($$$) {
     };
     my $bind_values = [$user];
     my $users = db::get($dbh, $query, $bind_values);
+    LoginError->throw(user => $user, message => 'authentication_failed')
+        if scalar(@$users) != 1;
 
-    if (scalar(@$users) != 1) {
-        print STDERR "auth: did not find user '$user'\n";
-        return undef;
-    }
+    my $name = $users->[0]->{name};
+    my $ok = ldap_auth::is_ldap_user($config, $name)
+        ? ldap_auth::check_password($config, $name, $password)
+        : Authen::Passphrase::BlowfishCrypt->from_crypt($users->[0]->{pass}, $users->[0]->{salt})->match($password);
+    LoginError->throw(user => $user, message => 'authentication_failed') unless $ok;
+    LoginError->throw(user => $user, message => 'authentication_failed')
+        if $users->[0]->{disabled} == 1;
 
-    my $salt = $users->[0]->{salt};
-    my $ppr = Authen::Passphrase::BlowfishCrypt->from_crypt($users->[0]->{pass}, $users->[0]->{salt});
-
-    return undef unless $ppr->match($password);
-    if ($users->[0]->{disabled} == 1) {
-        print STDERR "user '$user' is disabled\n";
-        return undef;
-    }
-
-    # timeout in seconds
-    my $timeout = $users->[0]->{session_timeout} || 120;
+    my $timeout = $users->[0]->{session_timeout} || $defaultExpiration;
     $timeout = 60 if $timeout < 60;
-
-    return {
-        timeout => $timeout,
-        login   => 1
-    };
+    return $timeout;
 }
 
-sub esc { HTML::Entities::encode_entities($_[0] // '', q{&<>"'}) }
+# Hinweise ueber dem Formular: Abmeldung bzw. abgelaufene Sitzung kommen als URL-Parameter
+# login_message (auth::logout, js/default.js Session), sonst die Meldung des Fehlers.
+my %LOGIN_MESSAGES = (logged_out => 'info', session_expired => 'warn');
 
-sub show_login_form ($$) {
-    my ($user, $message) = @_;
-    ($user, $message) = (esc($user), esc($message));
-    my $uri = esc($ENV{HTTP_REFERER});
+sub show_login_form ($$$) {
+    my ($config, $user, $message) = @_;
+    my $uri = params::get_uri() // '';
+    my ($lang) = $uri =~ /[?&]login_lang=(\w+)/;      # gueltige Sprachen prueft localization::get
+    my $loc = localization::get($config, { user => $user, file => 'login.po', $lang ? (language => $lang) : () });
+    my ($hint) = $uri =~ /[?&]login_message=(\w+)/;
+    $message = $hint if defined $hint && $LOGIN_MESSAGES{$hint} && ($message // 'please_login') eq 'please_login';
+    my $message_class = $LOGIN_MESSAGES{$message // ''} // '';
+    $uri =~ s/_=\d+//;
+    $uri =~ s/[?&]login_(?:message|lang)=\w+//g;
+    $uri =~ s/^([^?]*)&/$1?/;          # entfernter erster Parameter
+    $uri =~ s/\?$//;
+    my $esc = sub { my $v = shift // ''; $v =~ s/&/&amp;/g; $v =~ s/</&lt;/g; $v =~ s/>/&gt;/g; $v =~ s/"/&quot;/g; $v };
+    my $account = $user;
+    $uri  = $esc->($uri);
+    $user = $esc->($user);
     my $requestReset = '';
-
-    if (($user ne '') && ($message ne '')) {
+    if ($user && $message && !ldap_auth::is_ldap_user($config, $account)) {
         $requestReset = qq{
-            <a href="request-password.cgi?user=$user">Passwort vergessen?</a>
+            <a href="request-password.cgi?user=$user">$loc->{password_lost}</a>
         };
     }
 
-    print qq{Status: 401
-Cache-Control: no-store, no-cache, must-revalidate, max-age=01
+    return qq{Status: 401
+Cache-Control: no-store, no-cache, must-revalidate, max-age=0
 Pragma: no-cache
 Expires: 0
 Content-type:text/html
@@ -225,6 +234,7 @@ Content-type:text/html
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>$loc->{login} - calcms</title>
 <style type="text/css">
     *{
         font-family:Roboto,sans-serif;
@@ -280,11 +290,19 @@ Content-type:text/html
         transition: all 0.1s ease;
     }
 
+    #login_form .actions{
+        display:flex;
+        flex-direction:row-reverse;
+        justify-content:center;
+    }
+
     #login_form .field{
         width:8rem;
         float:left;
     }
 
+    #login_form .message.info{ background:#2e7d32; }
+    #login_form .message.warn{ background:#b26a00; }
     #login_form .message{
         border-top-left-radius:1rem;
         border-top-right-radius:1rem;
@@ -333,19 +351,21 @@ Content-type:text/html
 
 <div class="container">
     <div id="login_form">
-        <div class="message">$message</div><br/>
+        <div class="message $message_class">}.($loc->{$message}//$message).qq{</div><br/>
         <form method="post">
             <div class="row">
-                <div class="field">user</div>
+                <div class="field">$loc->{user}</div>
                 <input name="user" value="$user"><br/>
             </div>
             <div class="row">
-                <div class="field">password</div>
+                <div class="field">$loc->{password}</div>
                 <input type="password" name="password"><br/>
             </div>
-            <div class="row">
-                <input class="button" type="submit" name="authAction" value="login">
-                <input class="button" type="submit" name="authAction" value="logout">
+            <!-- Anmelden steht im Quelltext zuerst: Enter sendet den ersten Absende-Knopf. Anzeige wie bisher
+                 (Abmelden links) über row-reverse -->
+            <div class="row actions">
+                <button class="button" type="submit" name="authAction" value="login">$loc->{login}</button>
+                <button class="button" type="submit" name="authAction" value="logout" style="opacity:0.5">$loc->{logout}</button>
             </div>
             <input type="hidden" name="uri" value="$uri">
         </form>
@@ -355,7 +375,6 @@ Content-type:text/html
 </body>
 </html>
 };
-    return undef;
 }
 
 #do not delete last line!

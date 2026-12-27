@@ -4,8 +4,10 @@ use strict;
 use warnings;
 no warnings 'redefine';
 
-use Data::Dumper;
-use URI::Escape();
+use utf8;
+
+use Exception::Class qw(ActionError ParamError PermissionError UserError);
+
 use params();
 use config();
 use entry();
@@ -13,223 +15,262 @@ use template();
 use auth();
 use uac();
 use help_texts();
+use user_settings();
 use localization();
-use JSON;
+
 binmode STDOUT, ":utf8";
 
-my $r = shift;
-(my $cgi, my $params, my $error) = params::get($r);
+# vor uac::init festlegen: main laeuft beim Aufruf von uac::init, also vor allem, was danach steht
+our $MAX_LENGTH = 1000;
 
-my $config = config::get('../config/config.cgi');
-my ($user, $expires) = auth::get_user($config, $params, $cgi);
-return if ((!defined $user) || ($user eq ''));
-
-my $user_presets = uac::get_user_presets(
-    $config,
-    {
-        project_id => $params->{project_id},
-        studio_id  => $params->{studio_id},
-        user       => $user
-    }
-);
-$params->{default_studio_id} = $user_presets->{studio_id};
-$params = uac::setDefaultStudio($params, $user_presets);
-$params = uac::setDefaultProject($params, $user_presets);
-
-my $request = {
-    url => $ENV{QUERY_STRING} || '',
-    params => {
-        original => $params,
-        checked  => check_params($config, $params),
+# Bereiche (Tabellen) mit ihren Feldern in Anzeigereihenfolge.
+# po: Datei mit den Bezeichnungen wie im jeweiligen Editor; [feld => schluessel]
+our @SECTIONS = (
+    {   table  => 'calcms_events',
+        po     => 'broadcast.po',
+        fields => [
+            [ title          => 'label_title' ],
+            [ user_title     => 'label_title_extension' ],
+            [ episode        => 'label_episode' ],
+            [ start_date     => 'label_when' ],
+            [ duration       => 'label_duration' ],
+            [ end_date       => 'label_end' ],
+            [ live           => 'label_live' ],
+            [ published      => 'label_published' ],
+            [ archived       => 'label_archived' ],
+            [ rerun          => 'label_rerun' ],
+            [ draft          => 'label_draft' ],
+            [ excerpt        => 'label_excerpt' ],
+            [ user_excerpt   => 'label_excerpt_extension' ],
+            [ topic          => 'label_topics' ],
+            [ content        => 'label_description' ],
+            [ image          => 'label_image' ],
+            [ podcast_url    => 'label_podcast_url' ],
+            [ archive_url    => 'label_archive_url' ],
+        ],
     },
-};
-$request = uac::prepare_request($request, $user_presets);
-$params = $request->{params}->{checked};
-return get_help($config, $request)    if $params->{action} eq 'get';
+    {   table  => 'calcms_series',
+        po     => 'series.po',
+        fields => [
+            [ series_name      => 'template_series' ],
+            [ title            => 'template_title' ],
+            [ default_duration => 'template_duration' ],
+            [ image            => 'label_image' ],
+            [ excerpt          => 'template_excerpt' ],
+            [ topic            => 'template_topic' ],
+            [ content          => 'template_content' ],
+            [ live             => 'template_live' ],
+            [ count_episodes   => 'template_count_episodes' ],
+            [ podcast_url      => 'template_podcast_url' ],
+            [ archive_url      => 'template_archive_url' ],
+            [ comment          => 'template_comments' ],
+            [ predecessor_id   => 'template_predecessor_id' ],
+        ],
+    },
+    {   table  => 'calcms_series_schedule',
+        po     => 'series.po',
+        fields => [
+            [ exclude       => 'exception' ],
+            [ start         => 'schedule_start' ],
+            [ duration      => 'duration' ],
+            [ period_type   => 'period_type' ],
+            [ end           => 'schedule_end' ],
+            [ frequency     => 'frequency' ],
+            [ week_of_month => 'week_of_month' ],
+            [ weekday       => 'weekday' ],
+            [ month         => 'every_month' ],
+            [ nextDay       => 'nextDay' ],
+        ],
+    },
+);
+our %FIELD = map { my $t = $_->{table}; map { ("$t.$_->[0]" => 1) } @{ $_->{fields} } } @SECTIONS;
+our @TABLES = map { $_->{table} } @SECTIONS;
 
-#process header
-my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-$headerParams->{loc} = localization::get($config, { user => $user, file => 'menu' });
-template::process($config, 'print', template::check($config, 'default.html'), $headerParams);
-return unless uac::check($config, $params, $user_presets) == 1;
+my $r = shift;
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'save', 'delete' ]});
 
-if (defined $params->{action}) {
-    save_help($config, $request)   if $params->{action} eq 'save';
-    delete_help($config, $request) if $params->{action} eq 'delete';
-    edit_help($config, $request)   if $params->{action} eq 'edit';
-    get_help($config, $request)    if $params->{action} eq 'get';
+# Hilfetexte zu den Feldern von Sendungen, Sendereihen und ihren Sendeplaenen,
+# global fuer alle Projekte und Studios, je Sprache. Sie erscheinen im jeweiligen Editor
+# als Tooltip am Feld. Bearbeiten nur globale Admins.
+#
+# GET  help-texts.cgi                          Seite (Geruest), die Liste baut js/edit-help-texts.js
+# GET  help-texts.cgi?action=get&table=...     Texte fuer einen Editor: { feld => text }
+#                                              table: calcms_events (Standard), calcms_series, calcms_series_schedule
+#                                              (Sprache des Nutzers, sonst Englisch, sonst eine andere)
+# GET  help-texts.cgi?action=list       alle Bereiche mit Feldern, Bezeichnung und Text (nur globale Admins)
+# POST help-texts.cgi action=save       table, column, text; leerer Text loescht den Hilfetext
+# POST help-texts.cgi action=delete     table, column
+#
+# Gespeichert wird immer in der Sprache des Anwenders (Benutzereinstellungen).
+
+
+sub main {
+    my ($config, $session, $params, $user_presets, $request) = @_;
+    $params = $request->{params}->{checked};
+    my $action = $params->{action} // '';
+
+    return uac::json(get_texts($config, $request)) if $action eq 'get';
+    if (params::is_json()) {
+        return uac::json(uac::dispatch($request, {
+            list   => \&list_texts,
+            save   => \&save_text,
+            delete => \&delete_text,
+        }, $config));
+    }
+
+    my $out = uac::page_header($config, $session, $request);
+    return $out . show_page($config, $request);
 }
 
-return;
+# ---------------------------------------------------------------- helpers
 
-sub save_help {
+# Texte dieser Seite (help-texts.po + all.po); Helfer: localization::text, uac::deny, uac::fail, uac::allowed
+sub get_loc { return localization::for_request($_[0], $_[1], 'help-texts.po') }
+
+# Hilfetexte gelten global, daher bearbeiten sie nur globale Admins
+sub assert_editor {
     my ($config, $request) = @_;
+    uac::deny(get_loc($config, $request), 'error_not_allowed')
+        unless uac::is_global_admin_request($request);
+}
 
-    my $params = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{edit_help_texts} == 1) {
-        uac::permissions_denied('edit_help_texts');
-        return;
+sub language {
+    my ($config, $request) = @_;
+    my $settings = user_settings::get($config, { user => $request->{user} }) // {};
+    my $lang = $settings->{language} // '';
+    return $lang =~ /^[a-z]{2}(?:_[A-Z]{2})?$/ ? $lang : 'en';
+}
+
+# alle Texte eines Bereichs: { feld => { sprache => text } }
+sub texts_by_column {
+    my ($config, $table) = @_;
+    my %texts;
+    for my $row (@{ help_texts::get($config, { table => $table }) }) {
+        next unless $FIELD{ "$table." . ($row->{column} // '') };
+        $texts{ $row->{column} }->{ $row->{lang} // '' } = $row->{text};
     }
+    return \%texts;
+}
 
-    for my $attr ('project_id', 'studio_id', 'table', 'column', 'text') {
-        unless (defined $params->{$attr}) {
-            uac::print_error($attr . ' not given!');
-            return;
+# Text in der gewuenschten Sprache, sonst Englisch, sonst irgendeine
+sub pick {
+    my ($by_lang, $lang) = @_;
+    return undef unless $by_lang && %$by_lang;
+    return $by_lang->{$lang} // $by_lang->{en} // $by_lang->{ (sort keys %$by_lang)[0] };
+}
+
+sub checked_table {
+    my ($request) = @_;
+    return $request->{params}->{checked}->{table} // 'calcms_events';
+}
+
+sub checked_column {
+    my ($config, $request) = @_;
+    my $table  = checked_table($request);
+    my $column = $request->{params}->{checked}->{column} // '';
+    uac::fail(get_loc($config, $request), 'error_field_unknown')
+        unless $FIELD{"$table.$column"};
+    return $column;
+}
+
+# ---------------------------------------------------------------- actions
+
+# fuer die Editoren (jeder angemeldete Nutzer)
+sub get_texts {
+    my ($config, $request) = @_;
+    my $lang  = language($config, $request);
+    my $texts = texts_by_column($config, checked_table($request));
+    my %out;
+    for my $column (keys %$texts) {
+        my $text = pick($texts->{$column}, $lang);
+        $out{$column} = $text if defined $text && $text ne '';
+    }
+    return \%out;
+}
+
+sub list_texts {
+    my ($config, $request) = @_;
+    assert_editor($config, $request);
+    my $lang = language($config, $request);
+    my $loc  = get_loc($config, $request);
+    my %labels_of;
+    my @sections;
+    for my $section (@SECTIONS) {
+        my $table  = $section->{table};
+        my $texts  = texts_by_column($config, $table);
+        my $labels = $labels_of{ $section->{po} } //= localization::get($config, { user => $request->{user}, file => $section->{po} });
+        my @fields;
+        for my $f (@{ $section->{fields} }) {
+            my ($column, $label) = @$f;
+            my $by_lang = $texts->{$column} // {};
+            my $own     = $by_lang->{$lang};
+            my %others  = map { $_ => $by_lang->{$_} } grep { $_ ne $lang } keys %$by_lang;
+            push @fields, {
+                column => $column,
+                label  => $labels->{$label} // $loc->{$label} // $column,
+                text   => $own // '',
+                # Vorlage aus einer anderen Sprache, solange es keinen eigenen Text gibt
+                (defined $own || !%others ? () : (fallback => pick(\%others, 'en'))),
+            };
         }
+        push @sections, { table => $table, label => $loc->{"section_$table"} // $table, fields => \@fields };
     }
+    return { lang => $lang, max_length => $MAX_LENGTH, sections => \@sections };
+}
 
-    my $entry = {};
-    for my $attr ('project_id', 'studio_id', 'table', 'column', 'text') {
-        $entry->{$attr} = $params->{$attr} if defined $params->{$attr};
-    }
-    my $user_settings = user_settings::get($config, { user => $user });
-    $entry->{lang} = $user_settings->{language} || 'en';
-    my $results = help_texts::get($config, {
-        project_id => $entry->{project_id},
-        studio_id => $entry->{studio_id},
-        lang => $entry->{lang},
-        table => $entry->{table},
-        column => $entry->{column},
-    });
+sub save_text {
+    my ($config, $request) = @_;
+    assert_editor($config, $request);
+    my $column = checked_column($config, $request);
+    my $text   = $request->{params}->{checked}->{text} // '';
+    $text =~ s/\r\n?/\n/g;
+    $text =~ s/^\s+|\s+$//g;
+    return delete_text($config, $request) if $text eq '';
+
+    my $loc = get_loc($config, $request);
+    uac::fail($loc, 'error_too_long', $MAX_LENGTH)
+        if length($text) > $MAX_LENGTH;
+
     local $config->{access}->{write} = 1;
-    if (@$results) {
-        help_texts::update($config, $entry);
-        uac::print_info("help text saved.");
-    } else {
-        my $schedule_id = help_texts::insert($config, $entry);
-        uac::print_info("help text added.");
-    }
+    my $table = checked_table($request);
+    help_texts::save($config, { lang => language($config, $request), table => $table, column => $column, text => $text });
+    return { status => 'saved', table => $table, column => $column, text => $text };
 }
 
-sub delete_help {
+sub delete_text {
     my ($config, $request) = @_;
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{edit_help_texts} == 1) {
-        uac::permissions_denied('edit_help_texts');
-        return;
-    }
-
-    for my $attr ('project_id', 'studio_id', 'table', 'column', 'text') {
-        unless (defined $params->{$attr}) {
-            uac::print_error($attr . ' not given!');
-            return;
-        }
-    }
-
-    my $entry = {};
-    for my $attr ('project_id', 'studio_id', 'table', 'column') {
-        $entry->{$attr} = $params->{$attr} if defined $params->{$attr};
-    }
-    my $user_settings = user_settings::get($config, { user => $user });
-    $entry->{lang} = $user_settings->{language} || 'en';
-
+    assert_editor($config, $request);
+    my $column = checked_column($config, $request);
     local $config->{access}->{write} = 1;
-    help_texts::delete($config, $entry);
-    uac::print_info("help-text deleted");
+    my $table = checked_table($request);
+    help_texts::delete($config, { lang => language($config, $request), table => $table, column => $column });
+    return { status => 'deleted', table => $table, column => $column, text => '' };
 }
 
-sub edit_help {
+# ---------------------------------------------------------------- html
+
+sub show_page {
     my ($config, $request) = @_;
-
-    my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{edit_help_texts} == 1) {
-        uac::permissions_denied('edit_help_texts');
-        return;
-    }
-
-    for my $param ('project_id', 'studio_id') {
-        unless (defined $params->{$param}) {
-            uac::print_error("missing $param");
-            return;
-        }
-    }
-
-    my $table = "calcms_events";
-    my $help_texts = help_texts::get(
-        $config,
-        {
-            project_id => $params->{project_id},
-            studio_id  => $params->{studio_id},
-            table => $table
-        }
-    );
-    my %texts_by_column = map { $_->{column} => $_->{text} } @$help_texts;
-    my $texts_by_column = \%texts_by_column;
-
-    $params->{tables} = [{
-        name => $table,
-        columns => [
-            {table => $table, column => 'title',         value => ($texts_by_column->{title} // '')       },
-            {table => $table, column => 'user_title',    value => ($texts_by_column->{user_title} // '')  },
-            {table => $table, column => 'episode',       value => ($texts_by_column->{episode} // '')  },
-            {table => $table, column => 'start_date',    value => ($texts_by_column->{start_date} // '')  },
-            {table => $table, column => 'end_date',      value => ($texts_by_column->{end_date} // '')  },
-            {table => $table, column => 'duration',      value => ($texts_by_column->{duration} // '')  },
-            {table => $table, column => 'live',          value => ($texts_by_column->{live} // '')  },
-            {table => $table, column => 'published',     value => ($texts_by_column->{published} // '')  },
-            {table => $table, column => 'playout',       value => ($texts_by_column->{playout} // '')  },
-            {table => $table, column => 'archived',      value => ($texts_by_column->{archived} // '')  },
-            {table => $table, column => 'rerun',         value => ($texts_by_column->{rerun} // '')  },
-            {table => $table, column => 'draft',         value => ($texts_by_column->{draft} // '')  },
-            {table => $table, column => 'excerpt',       value => ($texts_by_column->{excerpt} // '')     },
-            {table => $table, column => 'topic',         value => ($texts_by_column->{topic} // '')      },
-            {table => $table, column => 'content',       value => ($texts_by_column->{content} // '') },
-            {table => $table, column => 'image',         value => ($texts_by_column->{image} // '')      },
-            {table => $table, column => 'podcast_url',   value => ($texts_by_column->{podcast_url} // '') },
-            {table => $table, column => 'archive_url',   value => ($texts_by_column->{archive_url} // '') },
-            {table => $table, column => 'content_format', value => ($texts_by_column->{content_format} // '') },
-        ]
-    }];
-
-    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'edit-help-texts' });
-    template::process($config, 'print', $params->{template}, $params);
-}
-
-sub get_help{
-    my ($config, $request) = @_;
+    assert_editor($config, $request);
     my $params = $request->{params}->{checked};
-    for my $param ('project_id', 'studio_id') {
-        unless (defined $params->{$param}) {
-            uac::print_error("missing $param");
-            return;
-        }
-    }
-
-    my $table = "calcms_events";
-    my $help_texts = help_texts::get(
-        $config,
-        {
-            project_id => $params->{project_id},
-            studio_id  => $params->{studio_id},
-            table => $table
-        }
-    );
-    my %texts_by_column = map { $_->{column} => $_->{text}} @$help_texts;
-    my $texts_by_column = \%texts_by_column;
-    print "Content-type:application/json\n\n".JSON::encode_json($texts_by_column);
+    $params->{loc} = get_loc($config, $request);
+    # angezeigter Bereich, in der Navigation markiert
+    $params->{'current_' . ($params->{table} // $TABLES[0])} = 1;
+    uac::set_template_permissions($request->{permissions}, $params);
+    return template::process($config, $params->{template}, $params);
 }
 
 sub check_params {
     my ($config, $params) = @_;
-
     my $checked = {};
-
-    $checked->{action} = entry::element_of($params->{action},
-        ['get', 'edit', 'save', 'delete']
-    );
-
+    # "edit" war der fruehere Name der Seite (Menue-Links, Lesezeichen)
+    $checked->{action} = entry::element_of($params->{action}, ['get', 'edit', 'list', 'save', 'delete']);
     entry::set_numbers($checked, $params, ['project_id', 'studio_id']);
-    entry::set_strings($checked, $params, ['table', 'column', 'text']);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
-
+    entry::set_strings($checked, $params, ['column', 'text']);
+    $checked->{table} = entry::element_of($params->{table}, \@TABLES);
     $checked->{template} = template::check($config, $params->{template}, 'edit-help-texts');
     return $checked;
 }
+
+#do not delete last line!
+1;

@@ -1,66 +1,62 @@
-<TMPL_IF .allow.read_event>
-<script type="text/javascript">
-<TMPL_IF .getBack>
-$(document).ready(function() {
-    getBack()
-});
-</TMPL_IF>
-</script>
+<link href="css/create-events.css" rel="preload" as="style" onload="this.rel='stylesheet'">
+<script src="js/create-events.js" type="text/javascript" defer></script>
 
-<script src="js/create-events.js" type="text/javascript"></script>
-<link rel="stylesheet" href="css/create-events.css" type="text/css" />
-
-<script>
-var series_id=0;
-</script>
-<h1><TMPL_VAR loc.title></h1>
-<div class="panel">
-<form id="create_event_form" method="post">
-    <input type="hidden" name="project_id" value="<TMPL_VAR .project_id>">
-    <input type="hidden" name="studio_id" value="<TMPL_VAR .studio_id>">
-    <input type="hidden" id="select_series_id" name="series_id" value="<TMPL_VAR .series_id>">
-
-    <table><tr>
-    <td class="label"><TMPL_VAR loc.create_till></td>
-    <td>
-    <select name="duration">
-        <option value="1" <TMPL_VAR duration1>><TMPL_VAR loc.today></option>
-        <option value="7" <TMPL_VAR duration7>><TMPL_VAR loc.1week></option>
-        <option value="14" <TMPL_VAR duration14>><TMPL_VAR loc.2week></option>
-        <option value="21" <TMPL_VAR duration21>><TMPL_VAR loc.3week></option>
-        <option value="28" <TMPL_VAR duration28>><TMPL_VAR loc.4week></option>
-        <option value="56" <TMPL_VAR duration56>><TMPL_VAR loc.8week></option>
-    </select>
-
-    <div id="seriesContainer"></div>
-
-    <TMPL_IF .allow.read_event>
-    <button target="_blank" type='submit' name="action" value="show_events"><TMPL_VAR loc.show_button></button>
-    </TMPL_IF>
-    <TMPL_IF .allow.assign_series_events>
-    <button target="_blank" type='submit' name="action" value="create_events"><TMPL_VAR loc.create_button></button>
-    </TMPL_IF>
-</form>
+<main id="content"
+    data-js-init="calcms.init_create_events"
+    title="<TMPL_VAR .loc.title>"
+    data-tab-title="<TMPL_VAR .loc.tab_title>" data-tab-studio
+    data-series-id="<TMPL_VAR .series_id>"
+    data-duration="<TMPL_VAR .duration>"
+    data-till="<TMPL_VAR .till>"
+>
+<div class="sidebar action">
+    <button id="create_events" class="primary" data-shortcut="n" disabled>
+        <sprite-icon name="create"></sprite-icon><span class="label"><TMPL_VAR .loc.create_button></span>
+    </button>
+    <label class="field">
+        <span class="field-label"><TMPL_VAR .loc.create_till></span>
+        <select id="duration">
+            <option value="1"><TMPL_VAR .loc.today></option>
+            <option value="7"><TMPL_VAR .loc.1week></option>
+            <option value="14"><TMPL_VAR .loc.2week></option>
+            <option value="21"><TMPL_VAR .loc.3week></option>
+            <option value="28"><TMPL_VAR .loc.4week></option>
+            <option value="56"><TMPL_VAR .loc.8week></option>
+            <option value="date"><TMPL_VAR .loc.label_till_date></option>
+        </select>
+    </label>
+    <!-- alternativ zu den Wochen: letzter Tag (nur bei "bis Datum") -->
+    <label class="field" id="till_field" hidden>
+        <span class="field-label"><TMPL_VAR .loc.label_till></span>
+        <input type="text" id="till">
+    </label>
+    <label class="field">
+        <span class="field-label"><TMPL_VAR .loc.label_series></span>
+        <search-select id="series_filter"><option value=""><TMPL_VAR .loc.label_all_series></option></search-select>
+    </label>
+    <p id="stats" class="hint"></p>
+    <p id="conflict_hint" class="hint-warn" role="status" hidden></p>
 </div>
-<div class="panel view" style="clear: both">
-    <TMPL_VAR action> <TMPL_VAR total>
-    events from <TMPL_VAR from_date> till <TMPL_VAR till_date>:
-    <br><br>
 
-    <table>
-    <TMPL_LOOP events>
+<div class="container scrollable">
+    <p id="empty" class="empty" hidden><TMPL_VAR .loc.label_no_dates></p>
+    <table id="events" class="list" hidden>
+        <thead>
         <tr>
-        <td><TMPL_var start></td>
-        <td><TMPL_var series_name></td>
-        <td><TMPL_var series_title></td>
+            <th class="check"><input type="checkbox" id="check_all" title="<TMPL_VAR .loc.label_select_all>" checked></th>
+            <th><TMPL_VAR .loc.label_date></th>
+            <th><TMPL_VAR .loc.label_time></th>
+            <th><TMPL_VAR .loc.label_series></th>
         </tr>
-    </TMPL_LOOP>
+        </thead>
+        <tbody></tbody>
     </table>
-
+    <div id="failed" hidden>
+        <h4><TMPL_VAR .loc.label_failed></h4>
+        <table class="list"><tbody></tbody></table>
+    </div>
 </div>
+
+</main>
 </body>
 </html>
-
-<TMPL_ELSE>
-missing permission to read events
-</TMPL_IF>

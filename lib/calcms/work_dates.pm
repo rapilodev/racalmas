@@ -5,7 +5,6 @@ use warnings;
 no warnings 'redefine';
 
 use Data::Dumper;
-use Date::Calc();
 
 use time();
 use db();
@@ -119,7 +118,7 @@ sub update($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id', 'schedule_id') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
@@ -227,106 +226,30 @@ sub get_week_of_month_dates($$$$$$) {
     return undef if $frequency eq '';
     return undef if $frequency == 0;
 
-    my $start_dates = time::get_nth_weekday_in_month($start, $end, $week, $weekday);
-
-    my $results = [];
-
-    my $c = -1;
-    for my $start_datetime (@$start_dates) {
-        $c++;
-        my @start = @{ time::datetime_to_array($start_datetime) };
-        next unless @start >= 6;
-        next if ($c % $frequency) != 0;
-
-        my @end_datetime = Date::Calc::Add_Delta_DHMS(
-            $start[0], $start[1], $start[2],    # start date
-            $start[3], $start[4], $start[5],    # start time
-            0, 0, $duration, 0                  # delta days, hours, minutes, seconds
-        );
-        my $end_datetime = time::array_to_datetime(\@end_datetime);
-
-        push @$results,
-          {
-            start => $start_datetime,
-            end   => $end_datetime
-          };
-    }
-    return $results;
+    # Dauer in Minuten, ganzzahlig wie bisher
+    return time::nth_weekday_dates($start, $end, $week, $weekday, $frequency, 0, int($duration) * 60);
 }
 
 #add duration to a single date
-sub get_single_date($$) {
-    my ($start_datetime, $duration) = @_;
-
-    my @start = @{ time::datetime_to_array($start_datetime) };
-    return unless @start >= 6;
-
-    my @end_datetime = Date::Calc::Add_Delta_DHMS(
-        $start[0], $start[1], $start[2],    # start date
-        $start[3], $start[4], $start[5],    # start time
-        0, 0, $duration, 0                  # delta days, hours, minutes, seconds
-    );
-    my $date = {
-        start => $start_datetime,
-        end   => time::array_to_datetime(\@end_datetime)
-    };
-    return [$date];
-}
+# ein Termin aus Beginn und Dauer (Minuten); Implementierung in time.pm
+sub get_single_date ($$) { return time::single_date($_[0], $_[1]) }
 
 #calculate all dates between start_datetime and end_date with duration(minutes) and frequency(days)
 sub get_dates($$$$) {
     my ($start_datetime, $end_date, $duration, $frequency) = @_;
     #duration in seconds, frequency in minutes
 
-    my @start = @{ time::datetime_to_array($start_datetime) };
-    return unless @start >= 6;
-    my @start_date = ($start[0], $start[1], $start[2]);
-    my $start_time = sprintf('%02d:%02d:%02d', $start[3], $start[4], $start[5]);
-
-    #return on single date
-    my $date = {};
-    $date->{start} = sprintf("%04d-%02d-%02d", @start_date) . ' ' . $start_time;
     return undef if $duration eq '';
-
     return undef if ($frequency eq '') || ($end_date eq '');
 
-    #continue on recurring date
-    my @end = @{ time::datetime_to_array($end_date) };
-    return unless @end >= 3;
-    my @end_date = ($end[0], $end[1], $end[2]);
-
     my $today = time::time_to_date();
-    my ($year, $month, $day) = split(/\-/, $today);
+    return [] if $end_date lt $today;
+    return [] if $frequency < 1;
 
-    #do not show dates one month back
-    my $not_before = sprintf("%04d-%02d-%02d", Date::Calc::Add_Delta_Days($year, $month, $day, -30));
-
-    my $dates = [];
-    return $dates if ($end_date lt $today);
-    return $dates if ($frequency < 1);
-
-    my $j = Date::Calc::Delta_Days(@start_date, @end_date);
-    my $c = 0;
-    for (my $i = 0 ; $i <= $j ; $i += $frequency) {
-        my @date = Date::Calc::Add_Delta_Days($start[0], $start[1], $start[2], $i);
-        my $date = {};
-        $date->{start} = sprintf("%04d-%02d-%02d", @date) . ' ' . $start_time;
-
-        my @end_datetime = Date::Calc::Add_Delta_DHMS(
-            $date[0],  $date[1],  $date[2],     # start date
-            $start[3], $start[4], $start[5],    # start time
-            0, 0, $duration, 0                  # delta days, hours, minutes, seconds
-        );
-        $date->{end} = time::array_to_datetime(\@end_datetime);
-
-        last if ($c > 2000);
-        $c++;
-
-        next if $date->{end} lt $not_before;
-        push @$dates, $date;
-
-    }
-    return $dates;
+    # wie bisher höchstens 2001 Termine erzeugen; Termine, die vor einem Monat endeten, nicht zeigen
+    my $dates = time::interval_dates($start_datetime, $end_date, $duration, $frequency, 2001) or return undef;
+    my $not_before = time::add_days_to_date(time::time_to_date(), -30);
+    return [ grep { $_->{end} ge $not_before } @$dates ];
 }
 
 #remove all work_dates for studio_id and schedule_id
@@ -334,7 +257,7 @@ sub delete($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id', 'schedule_id') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     };
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
@@ -346,11 +269,6 @@ sub delete($$) {
     };
     my $bind_values = [ $entry->{project_id}, $entry->{studio_id}, $entry->{schedule_id} ];
     return db::put($dbh, $query, $bind_values);
-}
-
-sub error($) {
-    my $msg = shift;
-    print "ERROR: $msg<br/>\n";
 }
 
 #do not delete last line!

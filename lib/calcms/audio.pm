@@ -1,5 +1,6 @@
 package audio;
 use warnings;
+
 use strict;
 use time ();
 
@@ -26,16 +27,8 @@ sub class{
 }
 
 # get duration in seconds
-sub parse_duration($) {
-    my ($s) = @_;
-    return unless defined $s;
-    return $s if $s =~ /^\d+(\.\d+)?$/;
-    if ($s =~ /^\-?(\d{1,2}):(\d{2}):(\d{2})(?:[.,](\d+))?$/o) {
-        my $ms = (defined $4 ? "0.$4" : 0);
-        return ($1 * 3600) + ($2 * 60) + $3 + $ms;
-    }
-    die "Invalid duration format: $s";
-}
+# Dauer "hh:mm:ss[.ms]" oder Sekunden -> Sekunden; Implementierung in time.pm
+sub parse_duration($) { return time::parse_duration($_[0]) }
 
 sub formatDuration($$$;$) {
     my ($audioDuration, $eventDuration, $value, $mouseOver) = @_;
@@ -119,3 +112,5 @@ sub formatFile {
 
 # do not delete this line
 1;
+
+

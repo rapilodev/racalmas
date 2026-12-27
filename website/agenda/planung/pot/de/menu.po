@@ -10,8 +10,8 @@ msgstr "Schließen"
 msgid "calendar"
 msgstr "Kalender"
 
-msgid "series"
-msgstr "Sendereihe"
+msgid "nav_series"
+msgstr "Sendereihen"
 
 msgid "users"
 msgstr "Nutzer"
@@ -46,16 +46,13 @@ msgstr "Projekt"
 msgid "playout"
 msgstr "Playout"
 
-msgid "import"
-msgstr "Import"
-
 msgid "help"
 msgstr "Hilfe"
 
 msgid "images"
 msgstr "Bilder"
 
-msgid "schedule"
+msgid "nav_worktime"
 msgstr "Dienstplan"
 
 msgid "preview"
@@ -73,3 +70,35 @@ msgstr "Hilfe bearbeiten"
 msgid "notify-events"
 msgstr "Erinnerungen verschicken"
 
+msgid "nav_program"
+msgstr "Programm"
+
+msgid "nav_operation"
+msgstr "Sendebetrieb"
+
+msgid "nav_admin"
+msgstr "Verwaltung"
+
+msgid "comments"
+msgstr "Kommentare"
+
+msgid "my-overview"
+msgstr "Meine Übersicht"
+
+msgid "nav_back"
+msgstr "Zurück"
+
+msgid "impersonation_as"
+msgstr "Ansicht als"
+
+msgid "impersonation_end"
+msgstr "Zurück zu meinem Konto"
+
+msgid "nav_context"
+msgstr "Projekt und Studio wählen"
+
+msgid "nav_breadcrumb"
+msgstr "Du bist hier"
+
+msgid "nav_shortcuts"
+msgstr "Tastenkürzel"

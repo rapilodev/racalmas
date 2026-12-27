@@ -4,9 +4,10 @@ use strict;
 use warnings;
 no warnings 'redefine';
 
-use URI::Escape();
-use Data::Dumper;
-use File::Temp qw(tempfile);
+use File::Temp();
+use Encode qw(decode);
+use Scalar::Util qw( blessed );
+use Try::Tiny;
 
 use params();
 use config();
@@ -21,66 +22,26 @@ use markup();
 use studios();
 use event_history();
 use events();
+use series();
 use series_events();
 use localization();
 use utf8;
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-(my $cgi, my $params, my $error) = params::get($r);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
-my $config = config::get('../config/config.cgi');
-my ($user, $expires) = auth::get_user($config, $params, $cgi);
-return if ((!defined $user) || ($user eq ''));
-my $user_presets = uac::get_user_presets(
-    $config,
-    {
-        user       => $user,
-        project_id => $params->{project_id},
-        studio_id  => $params->{studio_id}
-    }
-);
-$params->{default_studio_id} = $user_presets->{studio_id};
-$params = uac::setDefaultStudio($params, $user_presets);
-$params = uac::setDefaultProject($params, $user_presets);
+sub main {
+    my ($config, $session, $params, $user_presets, $request) = @_;
+    $params = $request->{params}->{checked};
 
-my $request = {
-    url => $ENV{QUERY_STRING} || '',
-    params => {
-        original => $params,
-        checked  => check_params($config, $params),
-    },
-};
+    my $out = uac::page_header($config, $session, $request);
 
-#set user at params->presets->user
-$request = uac::prepare_request($request, $user_presets);
-
-$params = $request->{params}->{checked};
-
-#show header
-my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-$headerParams->{loc} = localization::get($config, { user => $user, file => 'menu' });
-template::process($config, 'print', template::check($config, 'default.html'), $headerParams);
-return unless uac::check($config, $params, $user_presets) == 1;
-
-print q{
-    <style>
-        pre{
-            font-family:monospace;
-        }
-        textarea{
-            height:fit-content;
-            min-height:500px;
-            width:50%;
-        }
-    </style>
-};
-
-if ($params->{action} eq 'diff') {
-    compare($config, $request);
-    return;
+    $config->{access}->{write} = 0;
+    return $out . compare( $config, $request ) if $params->{action} eq 'diff';
+    return $out . show_history( $config, $request ) if $params->{action} eq 'show';
+    ActionError->throw(error=>'Invalid action');
 }
-show_history($config, $request);
 
 #show existing event history
 sub show_history {
@@ -89,57 +50,44 @@ sub show_history {
     my $params      = $request->{params}->{checked};
     my $permissions = $request->{permissions};
     for my $attr ('studio_id') {    # 'series_id','event_id'
-        unless (defined $params->{$attr}) {
-            uac::print_error("missing " . $attr . " to show changes");
-            return;
-        }
+        ParamError->throw(error=> "missing " . $attr . " to show changes" ) unless defined $params->{$attr};
     }
-
-    unless ($permissions->{read_event} == 1) {
-        uac::print_error("missing permissions to show changes");
-        return;
-    }
+    uac::require_permission($request, 'read_event');
 
     my $options = {
         project_id => $params->{project_id},
         studio_id  => $params->{studio_id},
-        limit      => 200
+        limit      => 200,
     };
     $options->{series_id} = $params->{series_id} if defined $params->{series_id};
     $options->{event_id}  = $params->{event_id}  if defined $params->{event_id};
 
     my $events = event_history::get($config, $options);
+    $_->{full_title} = events::get_keys($_)->{full_title} for @$events;
+    $params->{events} = $events if @$events;        # leere Liste gilt im Template als wahr
 
-    return unless defined $events;
-    $params->{events} = $events;
+    # Browser-Tab: Sendung oder, ohne event_id, Sendereihe
+    $params->{tab_title} = $params->{event_id} && @$events ? events::get_tab_title($events->[0]) : '';
+    events::set_page_head($params, $events->[0]) if $params->{event_id} && @$events;
+    set_series_navigation($config, $params);
 
-    for my $permission (keys %{$permissions}) {
-        $params->{'allow'}->{$permission} = $request->{permissions}->{$permission};
-    }
-    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'event-history' });
+    uac::set_template_permissions($permissions, $params);
+    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'series.po,event-history.po' });
 
-    template::process($config, 'print', template::check($config, 'event-history'), $params);
+    return template::process( $config, template::check( $config, 'event-history' ), $params );
 }
 
-#show existing event history
+# zwei Fassungen einer Sendung vergleichen
 sub compare {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    for my $attr ('project_id', 'studio_id', 'event_id', 'v1', 'v2') {
-        unless (defined $params->{$attr}) {
-            uac::print_error("missing " . $attr . " to show changes");
-            return;
-        }
+    for my $attr ( 'project_id', 'studio_id', 'event_id', 'v1', 'v2' ) {
+        ParamError->throw(error=> "missing $attr to show changes" ) unless defined $params->{$attr};
     }
+    uac::require_permission($request, 'read_event');
 
-    unless ($permissions->{read_event} == 1) {
-        uac::print_error("missing permissions to show changes");
-        return;
-    }
-
-    if ($params->{v1} > $params->{v2}) {
+    if ( $params->{v1} > $params->{v2} ) {
         my $t = $params->{v1};
         $params->{v1} = $params->{v2};
         $params->{v2} = $t;
@@ -155,122 +103,90 @@ sub compare {
     };
 
     my $events = event_history::get($config, $options);
-    return unless @$events == 1;
+    uac::raise('ExistError', 'error_event_not_found') unless @$events == 1;
     my $v1 = $events->[0];
 
     $options->{change_id} = $params->{v2};
     $events = event_history::get($config, $options);
-    return unless @$events == 1;
+    uac::raise('ExistError', 'error_event_not_found') unless @$events == 1;
     my $v2 = $events->[0];
 
-    my $t1 = eventToText($v1);
-    my $t2 = eventToText($v2);
-
-    if ($t1 eq $t2) {
-        print "no changes\n";
-        return;
+    # Texte, die sich unterscheiden, je Feld mit Markierung (event-history.po: Beschriftungen)
+    my @fields = (
+        [ 'label_title',             sub { events::get_keys($_[0])->{full_title} } ],
+        [ 'label_excerpt',           sub { $_[0]->{excerpt} } ],
+        [ 'label_excerpt_extension', sub { $_[0]->{user_excerpt} } ],
+        [ 'label_topics',            sub { $_[0]->{topic} } ],
+        [ 'label_content',           sub { $_[0]->{content} } ],
+    );
+    my $loc = localization::for_request($config, $request, 'series.po', 'event-history.po');
+    my @changes;
+    for my $field (@fields) {
+        my ($label, $get) = @$field;
+        my ($old, $new) = map { my $t = $get->($_) // ''; $t =~ s/\r\n?/\n/g; $t =~ s/\s+\z//; $t } ($v1, $v2);
+        push @changes, { label => $loc->{$label} // $label, parts => word_diff($old, $new) } if $old ne $new;
     }
 
-    print '<textarea>' . $t1 . '</textarea>';
-    print '<textarea>' . $t2 . '</textarea>';
-
-use File::Temp qw(tempfile);
-
-    my ($fh1, $file1) = tempfile(UNLINK => 1, SUFFIX => '.txt');
-    my ($fh2, $file2) = tempfile(UNLINK => 1, SUFFIX => '.txt');
-    close($fh1);
-    close($fh2);
-    
-    log::save_file($file1, $t1);
-    log::save_file($file2, $t2);
-    
-    my $cmd = "/usr/bin/colordiff $file1 $file2 | ansi2html";
-    my $diff = qx{$cmd};
-    
-    print qq{
-        <style>
-        pre {
-    font-weight: normal;
-    color: #bbb;
-    white-space: -moz-pre-wrap;
-    white-space: -o-pre-wrap;
-    white-space: -pre-wrap;
-    white-space: pre-wrap;
-    word-wrap: break-word;
-    overflow-wrap: break-word;
+    uac::set_template_permissions($request->{permissions}, $params);
+    events::set_page_head($params, $v2);
+    set_series_navigation($config, $params);
+    return template::process($config, template::check($config, 'event-history-diff'), {
+        %$params,
+        loc     => $loc,
+        tab_title => events::get_tab_title($v2),
+        old     => $v1,
+        new     => $v2,
+        @changes ? (changes => \@changes) : (),
+    });
 }
-b {font-weight: normal}
-b.BOLD {color: #fff}
-b.ITA {font-style: italic}
-b.UND {text-decoration: underline}
-b.STR {text-decoration: line-through}
-b.UNDSTR {text-decoration: underline line-through}
-b.BLK {color: #000000}
-b.RED {color: #aa0000}
-b.GRN {color: #00aa00}
-b.YEL {color: #aa5500}
-b.BLU {color: #0000aa}
-b.MAG {color: #aa00aa}
-b.CYN {color: #00aaaa}
-b.WHI {color: #aaaaaa}
-b.HIK {color: #555555}
-b.HIR {color: #ff5555}
-b.HIG {color: #55ff55}
-b.HIY {color: #ffff55}
-b.HIB {color: #5555ff}
-b.HIM {color: #ff55ff}
-b.HIC {color: #55ffff}
-b.HIW {color: #ffffff}
-b.BBLK {background-color: #000000}
-b.BRED {background-color: #aa0000}
-b.BGRN {background-color: #00aa00}
-b.BYEL {background-color: #aa5500}
-b.BBLU {background-color: #0000aa}
-b.BMAG {background-color: #aa00aa}
-b.BCYN {background-color: #00aaaa}
-b.BWHI {background-color: #aaaaaa}
-    </style>
+
+# Untermenue der Sendereihe (series-nav.html): die Aenderungen gehoeren zu "Sendungen"
+sub set_series_navigation {
+    my ($config, $params) = @_;
+    return unless $params->{series_id};
+    my $series = series::get($config, { map { $_ => $params->{$_} } qw(project_id studio_id series_id) });
+    $params->{has_single_events} = $series->[0]->{has_single_events} if @$series;
+    $params->{tab_title}    ||= $series->[0]->{series_name} if @$series && !$series->[0]->{has_single_events};
+    $params->{crumb_series} ||= $series->[0]->{series_name} if @$series;
+    $params->{series_page_events} = 1;
+}
+
+# Wortweiser Vergleich zweier Texte mit git: Liste aus { text, is_old | is_new }, gleiche Teile ohne Kennzeichen
+sub word_diff {
+    my ($old, $new) = @_;
+    my @files = map {
+        my $file = File::Temp->new();       # wird mit dem Objekt geloescht
+        binmode $file, ':utf8';
+        print $file "$_\n";
+        close $file or AppError->throw(error => "cannot write temporary file: $!");
+        $file;
+    } ($old, $new);
+    my ($f1, $f2) = map { $_->filename } @files;
+    my $diff = decode('UTF-8',
+        qx{git diff -U10000000 --minimal --no-color --no-ext-diff --no-index --word-diff=porcelain '$f1' '$f2'});
+    AppError->throw(error => 'git diff failed') unless $diff =~ s/\A.*?^\@\@[^\n]*\n//ms;
+
+    # porcelain: je Zeile ein Teil (" " gleich, "-" alt, "+" neu), "~" = Zeilenende
+    my @parts;
+    my $add = sub {
+        my ($kind, $text) = @_;
+        if (@parts && $parts[-1]->{kind} eq $kind) { $parts[-1]->{text} .= $text }
+        else { push @parts, { kind => $kind, text => $text } }
     };
-    $diff = substr($diff, index($diff, "<body>")+6);
-    $diff = substr($diff, 0, index($diff, "</body>"));
-    print "$diff\n";
-
-}
-
-sub eventToText {
-    my $event = shift;
-
-    my $s = events::get_keys($event)->{full_title} . "\n";
-    $s .= $event->{excerpt} . "\n";
-    $s .= $event->{user_excerpt} . "\n";
-    $s .= $event->{topic} . "\n";
-    $s .= $event->{content} . "\n";
-
-    #print STDERR "DUMP\n$s";
-    return $s;
-
+    for my $line (split /\n/, $diff) {
+        if    ($line eq '~')            { $add->(' ', "\n") }
+        elsif ($line =~ /^([ +-])(.*)/) { $add->($1, $2) }
+    }
+    return [ map { { text => $_->{text}, is_old => $_->{kind} eq '-', is_new => $_->{kind} eq '+' } } @parts ];
 }
 
 sub check_params {
     my ($config, $params) = @_;
 
     my $checked  = {};
-    my $template = '';
-    $checked->{template} = template::check($config, $params->{template}, 'event-history');
-
-    #numeric values
-    entry::set_numbers($checked, $params, [
-        'id', 'project_id', 'studio_id', 'default_studio_id', 'user_id', 'series_id', 'event_id', 'v1', 'v2'
-    ]);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'series_id', 'event_id', 'v1', 'v2' ]);
 
     $checked->{action} = entry::element_of($params->{action}, ['show', 'diff']);
 
     return $checked;
 }
-

@@ -1,0 +1,14 @@
+msgid "button_back"
+msgstr "volver"
+
+msgid "label_start"
+msgstr "Inicio"
+
+msgid "label_path"
+msgstr "Ruta"
+
+msgid "label_properties"
+msgstr "Propiedades"
+
+msgid "label_image"
+msgstr "Imagen"

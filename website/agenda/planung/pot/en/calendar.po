@@ -37,9 +37,6 @@ msgstr "worktime"
 msgid "label_descriptions"
 msgstr "descriptions"
 
-msgid "label_playout"
-msgstr "playout"
-
 msgid "label_no_markup"
 msgstr "no filter"
 
@@ -63,9 +60,6 @@ msgstr "published"
 
 msgid "label_live"
 msgstr "live"
-
-msgid "label_disable_event_sync"
-msgstr "no Google Import"
 
 msgid "label_date"
 msgstr "date"
@@ -98,10 +92,10 @@ msgid "label_no_studio_selected"
 msgstr "Please select studio and try again"
 
 msgid "label_event_not_assigned_to_series"
-msgstr "This event is not assigned to any series"
+msgstr "This show does not belong to a series yet"
 
 msgid "label_schedule_series"
-msgstr "schedule series"
+msgstr "Add series to schedule"
 
 msgid "label_name"
 msgstr "name"
@@ -143,10 +137,10 @@ msgid "label_edit_show"
 msgstr "Edit Show"
 
 msgid "label_create_show"
-msgstr "Create Show"
+msgstr "New show"
 
 msgid "label_create_schedule"
-msgstr "Create Schedule"
+msgstr "New schedule slot"
 
 msgid "label_cal_nav_next"
 msgstr "next"
@@ -154,3 +148,44 @@ msgstr "next"
 msgid "label_cal_nav_prev"
 msgstr "previous"
 
+
+msgid "label_no_events"
+msgstr "No shows"
+
+msgid "label_day_start"
+msgstr "Start of broadcast day"
+
+msgid "label_preproduced"
+msgstr "Pre-produced"
+
+msgid "label_select_studio"
+msgstr "Please select a studio first"
+
+msgid "label_period"
+msgstr "Period"
+
+msgid "label_comments"
+msgstr "Comments"
+
+msgid "button_assign"
+msgstr "Assign"
+
+msgid "button_close"
+msgstr "Close"
+
+msgid "button_delete"
+msgstr "Delete"
+
+
+
+msgid "label_free_slot"
+msgstr "Free slot"
+
+msgid "hint_free_slot"
+msgstr "A single show can later be assigned to a series in the show editor via \"Change series\". A schedule is only needed to plan a pattern in advance."
+
+msgid "button_create_event"
+msgstr "Create show"
+
+msgid "button_create_schedule"
+msgstr "Create schedule"

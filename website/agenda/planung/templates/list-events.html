@@ -1,0 +1,57 @@
+<TMPL_INCLUDE default.html>
+<link href="css/calendar-list.css" rel="preload" as="style" onload="this.rel='stylesheet'">
+<TMPL_IF series_id><link href="css/series.css" rel="preload" as="style" onload="this.rel='stylesheet'"></TMPL_IF>
+<script src="js/playout.js" type="text/javascript" defer></script>
+<script src="js/calendar-tools.js" type="text/javascript" defer></script>
+<script src="js/list-events.js" type="text/javascript" defer></script>
+
+<!-- Sendungen einer Sendereihe oder Suchergebnis (list-events.cgi). Die Tabelle baut js/list-events.js aus dem JSON;
+     data-prefs: Spalten und Filter des Nutzers (user_settings.pm, gelten in jedem Browser) -->
+<main id="content" class="cal-colors"
+    data-js-init="calcms.init_list_events"
+    <TMPL_IF series_id>data-crumb-series="<TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF>" data-crumb-series-title="<TMPL_UNLESS has_single_events><TMPL_VAR title></TMPL_UNLESS>" data-crumb-page="<TMPL_VAR .loc.tab_events>"</TMPL_IF>
+    title="<TMPL_IF series_id><TMPL_VAR .loc.button_event_list>: <TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name><TMPL_IF title> - <TMPL_VAR title></TMPL_IF></TMPL_IF><TMPL_ELSE><TMPL_VAR .loc.title></TMPL_IF>"
+    <TMPL_IF series_id>data-tab-title="<TMPL_VAR .loc.tab_events>: <TMPL_IF has_single_events><TMPL_VAR .loc.single_events><TMPL_ELSE><TMPL_VAR series_name><TMPL_IF title> - <TMPL_VAR title></TMPL_IF></TMPL_IF>"</TMPL_IF>
+    data-prefs="<TMPL_VAR event_list_prefs>"
+    <TMPL_IF .allow.create_event_from_schedule>data-can-create="1"</TMPL_IF>
+>
+<!-- Seiten der Sendereihe -->
+<TMPL_IF series_id>
+<div class="sidebar nav">
+    <TMPL_INCLUDE series-nav.html>
+</div>
+</TMPL_IF>
+
+<!-- Aktionen und Filter -->
+<div class="sidebar action">
+    <TMPL_IF series_id><TMPL_IF .allow.create_event>
+    <a data-shortcut="n" class="button primary" href="broadcast.cgi?action=show_new_event&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>">
+        <sprite-icon name="add"></sprite-icon>
+        <TMPL_VAR .loc.button_create_event>
+    </a>
+    </TMPL_IF></TMPL_IF>
+
+    <search-input id="search" placeholder="<TMPL_VAR .loc.button_search>" label="<TMPL_VAR .loc.button_search>"></search-input>
+
+    <button id="choose-columns" type="button">
+        <sprite-icon name="settings"></sprite-icon>
+        <TMPL_VAR .loc.label_columns>
+    </button>
+
+    <!-- Filter: welche Zeilen die Liste zeigt, daneben die Anzahl (js/list-events.js); Playout standardmaessig aus -->
+    <div class="filters">
+        <label class="filter" title="<TMPL_VAR .loc.hint_filter_upcoming>"><input type="checkbox" id="filter-upcoming"><span><TMPL_VAR .loc.label_filter_upcoming></span>
+            <span class="count" id="count-upcoming"></span></label>
+        <label class="filter" title="<TMPL_VAR .loc.hint_filter_past>"><input type="checkbox" id="filter-past"><span><TMPL_VAR .loc.label_filter_past></span>
+            <span class="count" id="count-past"></span></label>
+        <label class="filter" title="<TMPL_VAR .loc.hint_filter_planned>"><input type="checkbox" id="filter-planned"><span><TMPL_VAR .loc.label_filter_planned></span>
+            <span class="count" id="count-planned"></span></label>
+        <label class="filter" title="<TMPL_VAR .loc.hint_filter_playout>"><input type="checkbox" id="filter-playout"><span><TMPL_VAR .loc.label_filter_playout></span>
+            <span class="count" id="count-playout"></span></label>
+    </div>
+</div>
+
+<div id="event_list" class="table-scroll scrollable" aria-live="polite"></div>
+</main>
+</body>
+</html>

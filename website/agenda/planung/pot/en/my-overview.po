@@ -1,0 +1,124 @@
+# My overview (my-overview.cgi, js/my-overview.js)
+
+msgid "title"
+msgstr "My overview"
+
+msgid "label_hello"
+msgstr "Hello {0}"
+
+msgid "label_no_roles"
+msgstr "No role in this studio"
+
+msgid "label_admin_global"
+msgstr "Admin (global)"
+
+msgid "label_admin_project"
+msgstr "Project admin"
+
+msgid "label_admin_studio"
+msgstr "Studio admin"
+
+msgid "label_running"
+msgstr "on air"
+
+msgid "label_today"
+msgstr "today"
+
+msgid "label_tomorrow"
+msgstr "tomorrow"
+
+msgid "label_in_days"
+msgstr "in {0} days"
+
+msgid "label_urgent_n"
+msgstr "{0} urgent"
+
+msgid "label_mine"
+msgstr "my series"
+
+msgid "label_single_events"
+msgstr "Single events"
+
+msgid "label_level_0"
+msgstr "complete"
+
+msgid "label_level_1"
+msgstr "incomplete"
+
+msgid "label_level_2"
+msgstr "something is missing for the broadcast"
+
+msgid "issue_audio_missing"
+msgstr "audio missing"
+
+msgid "issue_draft"
+msgstr "draft"
+
+msgid "issue_unpublished"
+msgstr "not published"
+
+msgid "issue_no_text"
+msgstr "no text"
+
+msgid "issue_no_image"
+msgstr "no image"
+
+msgid "title_my_events"
+msgstr "My next broadcasts"
+
+msgid "label_no_events"
+msgstr "No broadcasts of your series in the next {0} days."
+
+msgid "title_audio_missing"
+msgstr "Audio missing"
+
+msgid "hint_audio_missing"
+msgstr "Pre-produced broadcasts you may upload audio for (editorial team of the series or program planning), without audio in playout and without upload."
+
+msgid "label_no_audio_missing"
+msgstr "Audio is available for all pre-produced broadcasts of the next {0} days."
+
+msgid "title_open_schedule"
+msgstr "Scheduled dates without broadcast"
+
+msgid "label_create_event"
+msgstr "create broadcast"
+
+msgid "label_no_open_schedule"
+msgstr "All scheduled dates of the next {0} days have a broadcast."
+
+msgid "title_plans_ending"
+msgstr "Schedules are ending"
+
+msgid "hint_plans_ending"
+msgstr "The last schedules of this studio end in less than {0} days. After that no more dates are created."
+
+msgid "label_plans_series"
+msgstr "Series schedules"
+
+msgid "label_plans_timeslots"
+msgstr "Studio time slots"
+
+msgid "label_plans_count"
+msgstr "Schedules with this end date: {0}"
+
+msgid "label_plans_ended"
+msgstr "ended"
+
+msgid "label_extend"
+msgstr "extend"
+
+msgid "title_my_series"
+msgstr "My series"
+
+msgid "label_no_next_event"
+msgstr "no upcoming broadcast"
+
+msgid "label_no_series"
+msgstr "You are not assigned to any series in this studio."
+
+msgid "hint_getting_started"
+msgstr "You have no role and no series in this studio yet. Roles are assigned by the studio admins or by users who may manage members."
+
+msgid "label_help"
+msgstr "Help"

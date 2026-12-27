@@ -1,0 +1,250 @@
+msgid "region"
+msgstr "es"
+
+msgid "selected_language"
+msgstr "es"
+
+msgid "button_today"
+msgstr "Hoy"
+
+msgid "button_search"
+msgstr "Búsqueda"
+
+msgid "label_pin"
+msgstr "Fijar"
+
+msgid "label_month"
+msgstr "Mes"
+
+msgid "label_4_weeks"
+msgstr "4 semanas"
+
+msgid "label_2_weeks"
+msgstr "2 semanas"
+
+msgid "label_1_week"
+msgstr "1 semana"
+
+msgid "label_day"
+msgstr "Día"
+
+msgid "label_events"
+msgstr "Programas"
+
+msgid "label_schedule"
+msgstr "Planificación"
+
+msgid "label_worktime"
+msgstr "Turno de estudio"
+
+msgid "label_descriptions"
+msgstr "Descripciones"
+
+msgid "label_no_markup"
+msgstr "sin filtro"
+
+msgid "label_conflicts"
+msgstr "Conflictos"
+
+msgid "label_archived"
+msgstr "archivado"
+
+msgid "label_playout"
+msgstr "Playout"
+
+msgid "label_published"
+msgstr "publicado"
+
+msgid "label_live"
+msgstr "Directo"
+
+msgid "label_date"
+msgstr "Fecha"
+
+msgid "label_duration"
+msgstr "Duración"
+
+msgid "label_series"
+msgstr "Serie"
+
+msgid "label_show_series"
+msgstr "Mostrar serie"
+
+msgid "label_assign_event_series"
+msgstr "Asignar el programa a una serie"
+
+msgid "button_assign_event_series"
+msgstr "Añadir"
+
+msgid "button_edit_series"
+msgstr "Editar serie"
+
+msgid "label_create_series"
+msgstr "Crear serie"
+
+msgid "button_create_series"
+msgstr "Crear"
+
+msgid "label_no_studio_selected"
+msgstr "Elige un estudio y vuelve a intentarlo"
+
+msgid "label_event_not_assigned_to_series"
+msgstr "Este programa aún no pertenece a ninguna serie"
+
+msgid "label_schedule_series"
+msgstr "Añadir la serie al plan de emisión"
+
+msgid "label_name"
+msgstr "Serie"
+
+msgid "label_title"
+msgstr "Título"
+
+msgid "label_subtitle"
+msgstr "Subtítulo"
+
+msgid "label_episode"
+msgstr "Episodio"
+
+msgid "label_rerun"
+msgstr "reposición"
+
+msgid "label_draft"
+msgstr "borrador"
+
+msgid "button_cancel"
+msgstr "Cancelar"
+
+msgid "single_events"
+msgstr "Programas únicos"
+
+msgid "single_event"
+msgstr "Programa único"
+
+msgid "label_start"
+msgstr "Inicio"
+
+msgid "label_end"
+msgstr "Fin"
+
+msgid "label_weekday"
+msgstr "DS"
+
+msgid "label_day_of_year"
+msgstr "DdA"
+
+msgid "id"
+msgstr "N.º"
+
+msgid "label_edit_show"
+msgstr "Editar programa"
+
+msgid "label_create_show"
+msgstr "Nuevo programa"
+
+msgid "label_create_schedule"
+msgstr "Nueva franja"
+
+msgid "label_cal_nav_next"
+msgstr "siguiente"
+
+msgid "label_cal_nav_prev"
+msgstr "anterior"
+
+msgid "label_no_events"
+msgstr "Ningún programa"
+
+msgid "label_day_start"
+msgstr "Inicio del día de emisión"
+
+msgid "label_preproduced"
+msgstr "Preproducido"
+
+msgid "label_select_studio"
+msgstr "Elige primero un estudio"
+
+msgid "label_period"
+msgstr "Periodo"
+
+msgid "label_comments"
+msgstr "Comentarios"
+
+msgid "button_assign"
+msgstr "Asignar"
+
+msgid "button_close"
+msgstr "Cerrar"
+
+
+
+msgid "label_columns"
+msgstr "Columnas"
+
+msgid "hint_columns"
+msgstr "Columnas que muestra la lista de programas. La selección se aplica a ti en cualquier navegador."
+
+msgid "error_no_columns"
+msgstr "Elige al menos una columna."
+
+msgid "label_filter_upcoming"
+msgstr "Próximos"
+
+msgid "label_filter_past"
+msgstr "Pasados"
+
+msgid "label_filter_planned"
+msgstr "Por crear"
+
+msgid "label_filter_playout"
+msgstr "Playout"
+
+msgid "hint_filter_upcoming"
+msgstr "Mostrar los próximos programas"
+
+msgid "hint_filter_past"
+msgstr "Mostrar programas y fechas pasados"
+
+msgid "hint_filter_planned"
+msgstr "Próximas fechas del plan de emisión, aún sin programa"
+
+msgid "hint_filter_playout"
+msgstr "Mostrar las entradas del playout bajo su programa (como en la vista diaria del calendario)"
+
+msgid "label_upcoming_events"
+msgstr "Próximos programas"
+
+msgid "label_planned"
+msgstr "planificado"
+
+msgid "hint_planned"
+msgstr "Fecha del plan de emisión, aún sin programa: haz clic para crearlo"
+
+msgid "label_no_series"
+msgstr "sin serie"
+
+msgid "label_playout_ok"
+msgstr "Playout"
+
+msgid "label_playout_missing"
+msgstr "Falta el playout"
+
+msgid "label_uploaded"
+msgstr "subido"
+
+msgid "label_upload_processing"
+msgstr "en proceso"
+
+msgid "label_event_error"
+msgstr "Error"
+
+msgid "label_id"
+msgstr "N.º"
+
+msgid "label_recurrence"
+msgstr "Repet."
+
+msgid "tab_events"
+msgstr "Programas"
+
+msgid "tab_search"
+msgstr "Búsqueda"

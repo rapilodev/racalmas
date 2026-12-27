@@ -129,7 +129,7 @@ sub insert($$) {
     my ($config, $stats) = @_;
 
     for ('user', 'project_id', 'studio_id', 'series_id') {
-        return undef unless defined $stats->{$_}
+        ParamError->throw(error => "missing $_") unless defined $stats->{$_}
     };
 
     #TODO:filter for existing attributes
@@ -150,7 +150,7 @@ sub update ($$) {
     my ($config, $stats) = @_;
 
     for ('user', 'project_id', 'studio_id', 'series_id') {
-        return undef unless defined $stats->{$_}
+        ParamError->throw(error => "missing $_") unless defined $stats->{$_}
     };
 
     my $columns = get_columns($config);
@@ -183,7 +183,7 @@ sub increase ($$$) {
 
     return undef unless defined $usecase;
     for ('user', 'project_id', 'studio_id', 'series_id',) {
-        return undef unless defined $options->{$_}
+        ParamError->throw(error => "missing $_") unless defined $options->{$_}
     };
 
     my $columns = get_columns($config);
@@ -228,11 +228,6 @@ sub get_active_users{
     };
     my $results = db::get($dbh, $query, []);
     return $results;
-}
-
-sub error ($) {
-    my $msg = shift;
-    print "ERROR: $msg<br/>\n";
 }
 
 #do not delete last line!

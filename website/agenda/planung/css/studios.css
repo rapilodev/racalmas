@@ -1,67 +1,15 @@
-#content .label {
-    width: 10ch;
-    padding: 0;
+/* Studios: nur das Layout im Inneren der Karte.
+   Panel, Raster, Chips, Vorschaubild, leere Liste, Dialog und Buttons kommen aus default.css. */
+#studio_list .panel.studio { display: flex; flex-direction: column; min-width: 0; }
+#studio_list .panel-body { display: flex; gap: var(--space-md); min-width: 0; }
+#studio_list .info { display: flex; flex: 1; flex-direction: column; gap: var(--space-sm); min-width: 0; }
+#studio_list .description {
+    display: -webkit-box;
     margin: 0;
-    color: #555;
+    padding-inline: 2px;
+    overflow: hidden;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
 }
-
-#content div.studio {
-    min-width: 40ch;
-}
-
-#content div.editor {
-    clear: both;
-}
-
-#content div.view {
-    clear: both;
-}
-
-#content div.editor div.right {
-    float: right;
-    padding: 0;
-    margin: 0;
-}
-
-#content div.editor div.buttons {
-    text-align: center;
-    padding: 0;
-}
-
-#content div.editor div.buttons button,
-#content div.editor div.buttons input {
-    margin-left: 1em;
-}
-
-#content div.view {
-    text-align: left;
-}
-
-#content div.flex{
-    align-items: inherit;
-}
-
-body #content{
-    max-width:none;
-}
-
-.buttons{
-    display: flex;
-}
-
-#content .bottom,
-.bottom{
-    position: absolute;
-    bottom: 1rem;
-}
-
-#content .bottom.right,
-.bottom.right{
-    position: absolute;
-    right: 1rem;
-}
-
-#content .panel{
-    min-height: 25rem;
-}
-
+#studio_list a.stream { display: inline-flex; align-items: center; gap: var(--space-xs); min-width: 0; font-size: .9rem; }
+#studio_list a.stream span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

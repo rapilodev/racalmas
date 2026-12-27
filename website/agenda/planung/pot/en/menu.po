@@ -10,7 +10,7 @@ msgstr "Close"
 msgid "calendar"
 msgstr "Calendar"
 
-msgid "series"
+msgid "nav_series"
 msgstr "Series"
 
 msgid "users"
@@ -46,16 +46,13 @@ msgstr "Project"
 msgid "playout"
 msgstr "Playout"
 
-msgid "import"
-msgstr "Import"
-
 msgid "help"
 msgstr "Help"
 
 msgid "images"
 msgstr "Images"
 
-msgid "schedule"
+msgid "nav_worktime"
 msgstr "Schedule"
 
 msgid "preview"
@@ -73,3 +70,35 @@ msgstr "Remind Of Editors Broadcasts"
 msgid "edit-help-texts"
 msgstr "Edit Help"
 
+msgid "nav_program"
+msgstr "Program"
+
+msgid "nav_operation"
+msgstr "Operation"
+
+msgid "nav_admin"
+msgstr "Admin"
+
+msgid "comments"
+msgstr "Comments"
+
+msgid "my-overview"
+msgstr "My overview"
+
+msgid "nav_back"
+msgstr "Back"
+
+msgid "impersonation_as"
+msgstr "Viewing as"
+
+msgid "impersonation_end"
+msgstr "Back to my account"
+
+msgid "nav_context"
+msgstr "Select project and studio"
+
+msgid "nav_breadcrumb"
+msgstr "You are here"
+
+msgid "nav_shortcuts"
+msgstr "Keyboard shortcuts"

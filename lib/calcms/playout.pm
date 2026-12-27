@@ -5,7 +5,6 @@ use warnings;
 no warnings 'redefine';
 
 use Data::Dumper;
-use Date::Calc();
 
 use db();
 use time();
@@ -22,7 +21,9 @@ sub get_columns ($) {
 # get playout entries
 sub get_scheduled($$) {
     my ($config, $condition) = @_;
-    return undef unless defined $condition->{studio_id};
+    for ('studio_id') {
+        ParamError->throw(error => "missing $_") unless defined $condition->{$_}
+    };
 
     my $date_range_include = 0;
     $date_range_include = 1
@@ -121,12 +122,11 @@ sub get_scheduled($$) {
     return $entries;
 }
 
-
 # get playout entries
 sub get($$) {
     my ($config, $condition) = @_;
     for ('studio_id') {
-        return undef unless defined $condition->{$_}
+        ParamError->throw(error => "missing $_") unless defined $condition->{$_}
     };
 
     my $date_range_include = 0;
@@ -227,7 +227,7 @@ sub sync ($$) {
     my ($config, $options) = @_;
 
     for ('project_id', 'studio_id', 'from', 'till', 'events') {
-        return undef unless defined $options->{$_}
+        ParamError->throw(error => "missing $_") unless defined $options->{$_}
     };
 
     my $project_id = $options->{project_id};
@@ -379,7 +379,7 @@ sub update ($$$$) {
 sub insert ($$$) {
     my ($config, $dbh, $entry) = @_;
     for ('project_id', 'studio_id', 'start', 'duration', 'file') {
-        return undef unless defined $entry->{$_};
+        ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     }
 
     my $day_start = $config->{date}->{day_starting_hour};
@@ -423,7 +423,7 @@ sub insert ($$$) {
 sub delete($$$) {
     my ($config, $dbh, $entry) = @_;
     for ('project_id', 'studio_id', 'start') {
-        return undef unless defined $entry->{$_};
+        ParamError->throw(error => "missing $_") unless defined $entry->{$_}
     }
     my $query = qq{
         delete
@@ -437,20 +437,7 @@ sub delete($$$) {
 sub get_end ($$) {
     my ($start, $duration) = @_;
     # calculate end from start + duration
-    my @start = @{ time::datetime_to_array($start) };
-    return unless @start >= 6;
-
-    my @end_datetime = Date::Calc::Add_Delta_DHMS(
-        $start[0], $start[1], $start[2],    # start date
-        $start[3], $start[4], $start[5],    # start time
-        0, 0, 0, int($duration)             # delta days, hours, minutes, seconds
-    );
-    return time::array_to_datetime(\@end_datetime);
-}
-
-sub error($) {
-    my $msg = shift;
-    print "ERROR: $msg<br/>\n";
+    return time::add_seconds_wallclock($start, int($duration));
 }
 
 #do not delete last line!

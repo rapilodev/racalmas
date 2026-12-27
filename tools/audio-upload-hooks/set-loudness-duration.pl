@@ -4,7 +4,7 @@ use warnings;
 use IPC::Open3;
 use Symbol 'gensym';
 
-die "Usage: $0 <audio-file>\n" unless $ARGV[0];
+die "Usage: $0 <input.m4a>\n" unless $ARGV[0];
 
 my $filename = $ARGV[0];
 

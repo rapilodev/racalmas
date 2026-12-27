@@ -64,3 +64,38 @@ msgstr "gemastert"
 msgid "modified_at"
 msgstr "letzte Änderung"
 
+
+
+
+msgid "label_file_deleted"
+msgstr "Datei gelöscht"
+
+msgid "error_upload_not_allowed"
+msgstr "Audio hochladen dürfen nur die Redaktion der Sendereihe und die Programmplanung."
+
+msgid "button_show_event"
+msgstr "Zur Sendung"
+
+msgid "error_file_too_small"
+msgstr "Die Datei ist zu klein (mindestens {0} MB)."
+
+msgid "error_file_too_large"
+msgstr "Die Datei ist zu groß (höchstens {0} MB)."
+
+msgid "label_upload_finished"
+msgstr "Hochladen abgeschlossen"
+
+msgid "label_time_left"
+msgstr "noch {0}"
+
+msgid "name"
+msgstr "Datei"
+
+msgid "label_yes"
+msgstr "ja"
+
+msgid "label_no"
+msgstr "nein"
+
+msgid "tab_title"
+msgstr "Audio"

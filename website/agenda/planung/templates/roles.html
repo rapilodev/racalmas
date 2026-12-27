@@ -1,56 +1,29 @@
-<TMPL_INCLUDE default.html>
+<link href="css/roles.css" rel="preload" as="style" onload="this.rel='stylesheet'">
+<script src="js/roles.js" type="text/javascript" defer></script>
 
-<style type="text/css">
-/*
-    input.disabled{
-        filter: contrast(1.0);
-    }
-*/
-div#edit_roles{
-    overflow: auto;
-}
+<main id="content"
+    data-js-init="calcms.init_roles"
+    title="<TMPL_VAR .loc.title>"
+    data-tab-studio
+>
 
-div#edit_roles td:nth-child(1){
-    max-width:14em;
-}
+<div class="sidebar action">
+    <TMPL_IF allow.manage_roles>
+    <button data-shortcut="n" id="add_role">
+        <sprite-icon name="create"></sprite-icon>
+        <TMPL_VAR .loc.button_add_role>
+    </button>
+    </TMPL_IF>
+    <search-input id="search" placeholder="<TMPL_VAR .loc.button_search>"></search-input>
+    <div class="filters">
+        <label class="filter"><input type="checkbox" id="only_diff"><span><TMPL_VAR .loc.label_only_diff></span></label>
+    </div>
+</div>
 
-div#edit_roles .comment{
-    display:block;
-    color:#999;
-}
+<div class="container scrollable">
+    <div id="role_list"></div>
+</div>
 
-</style>
-<script type="text/javascript">
-$(document).ready(
-    function() {
-        $("input.disabled").attr('disabled', 'disabled');
-        var width=960/($("input.role").length);
-        $("input.role").css('width', width+'px');
-
-        //$("#edit_roles").height($('#content').height());
-
-        $('input[type="checkbox"]').click(
-            function(){
-                if ($(this).attr('value')=='1'){
-                    $(this).attr('value','0');
-                }else{
-                    $(this).attr('value','1');
-                }
-            }
-        );
-    }
-);
-
-function add_user_role(){
-    if ($('#new_user_role').css('display')=='none'){
-        $('.editor').show();
-        $('#add_user_role_button').html('cancel add user role');
-    }else{
-        $('.editor').hide();
-        $('#add_user_role_button').html('add user role');
-    }
-}
-
-</script>
-
-<h2>Edit Roles</h2>
+</main>
+</body>
+</html>

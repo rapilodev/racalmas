@@ -25,9 +25,6 @@ msgstr "archiviert"
 msgid "label_rerun"
 msgstr "Wiederholung"
 
-msgid "label_no_sync"
-msgstr "kein Google Import"
-
 msgid "label_deleted"
 msgstr "gelöscht"
 
@@ -43,3 +40,44 @@ msgstr "Unterschiede"
 msgid "button_show_diff"
 msgstr "Unterschiede zeigen"
 
+msgid "error_select_two"
+msgstr "Bitte genau zwei Fassungen zum Vergleichen ankreuzen."
+
+msgid "label_no_differences"
+msgstr "Die beiden Fassungen haben den gleichen Text."
+
+msgid "label_status"
+msgstr "Status"
+
+msgid "label_draft"
+msgstr "Entwurf"
+
+msgid "hint_diff"
+msgstr "Zwei Fassungen ankreuzen, um ihre Texte zu vergleichen."
+
+msgid "error_same_event"
+msgstr "Bitte zwei Fassungen derselben Sendung ankreuzen."
+
+msgid "label_no_changes"
+msgstr "Es gibt noch keine Änderungen."
+
+msgid "label_title"
+msgstr "Titel"
+
+msgid "label_excerpt"
+msgstr "Auszug"
+
+msgid "label_excerpt_extension"
+msgstr "Auszug (Redaktion)"
+
+msgid "label_topics"
+msgstr "aktuelle Themen"
+
+msgid "label_content"
+msgstr "Beschreibung"
+
+msgid "label_old_version"
+msgstr "ältere Fassung"
+
+msgid "label_new_version"
+msgstr "neuere Fassung"

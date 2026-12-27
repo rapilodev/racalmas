@@ -6,9 +6,11 @@ no warnings 'redefine';
 use utf8;
 
 use Data::Dumper;
+use Scalar::Util qw(blessed);
 use Image::Magick();
 use Image::Magick::Square;
 use Try::Tiny;
+use Digest::MD5();
 
 use config();
 use params();
@@ -18,90 +20,49 @@ use uac();
 use template();
 use images();
 use localization();
-
-local $SIG{__DIE__} = sub  {
-#    my $error_message = shift;
-    print "200 OK\n";
-    #Content-type:text/html\n\n";
-#    uac::print_error($error_message);
-#    warn "Caught fatal error: $error_message\n";
-#    exit 0;
-};
-
 binmode STDOUT, ":utf8";
 
-my $r   = shift;
+my $r = shift;
 my $config = config::get('../config/config.cgi');
-my $upload_limit = try {
-    config::parse_size($config->{permissions}->{audio_upload_limit});
-} catch {
-    exit;
-};
+my $upload_limit = config::parse_size($config->{permissions}->{image_upload_limit});
+print uac::init($r, \&check_params, \&main, {upload => {limit => $upload_limit}, post => [ 'upload', 'delete' ]});
 
-my ($cgi, $params, $error, $fh) = params::get($r,
-    {upload => { limit => $upload_limit } }
-);
-die $error if $error;
-my ($user, $expires) = auth::get_user($config, $params, $cgi);
-exit if (!defined $user) || ($user eq '');
+sub main {
+    my ($config, $session, $params, $user_presets, $request, $fh) = @_;
+    $params = $request->{params}->{checked};
 
-my $user_presets = uac::get_user_presets(
-    $config, {
-        user       => $user,
-        project_id => $params->{project_id},
-        studio_id  => $params->{studio_id}
+    if ($params->{action} eq 'upload') {
+        uac::require_permission($request, 'create_image');
+        # Titel ist Pflicht (gleiche Regel wie im Browser), vor der Verarbeitung der Datei prüfen
+        uac::fail(localization::for_request($config, $request, 'image.po'), 'error_title_missing')
+            unless ($params->{name} // '') =~ /\S/;
+        my $file_info= upload_file($config, $request, $session->{user}, $fh);
+        my $result = update_database($config, $params, $file_info, $session->{user});
+        return uac::json {
+            status   => 'uploaded',
+            filename => $result->{filename},
+            image_id => $result->{image_id},
+            existing => $result->{existing} ? 1 : 0,   # gleiche Datei war schon vorhanden (Name = MD5 des Inhalts)
+        };
     }
-);
-
-$params->{default_studio_id} = $user_presets->{studio_id};
-$params = uac::setDefaultStudio($params, $user_presets);
-$params = uac::setDefaultProject($params, $user_presets);
-
-my $request = {
-    url => $ENV{QUERY_STRING} || '',
-    params => {
-        original => $params,
-        checked  => check_params($config, $params),
-    },
-};
-
-$request = uac::prepare_request($request, $user_presets);
-$params = $request->{params}->{checked};
-my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-$headerParams->{loc} = localization::get($config, { user => $user, file => 'menu' });
-template::process($config, 'print', template::check($config, 'header.html'), $headerParams);
-
-exit unless uac::check($config, $params, $user_presets) == 1;
-
-my $permissions = $request->{permissions};
-$params->{action} //= '';
-if ($permissions->{create_image} ne '1') {
-    uac::permissions_denied("create image");
-    return 0;
+    ActionError->throw(error => "invalid action");
 }
-if ($params->{action} eq 'upload') {
-    try {
-        my $file_info = upload_file($config, $params, $fh, $user);
-        $params = update_database($config, $params, $file_info, $user);
-    } catch {
-        $params->{error} = $_;
-        print STDERR "upload error: $params->{error}\n";
-    };
-}
-
-$params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'image' });
-template::process($config, 'print', $params->{template}, $params);
 
 sub upload_file {
-    my ($config, $params, $fh, $user) = @_;
+    my ($config, $request, $user, $fh) = @_;
 
-    my $filename = $params->{upload} // die "missing file\n";
+    my $params = $request->{params}->{checked};
+    my $filename = $params->{upload} // die "missing filename in param 'upload'\n";
     my $extension = get_extension($filename);
+
     binmode $fh;
     my $content = '';
-    while (read $fh, my $data, 1024) {
-        $content .= $data;
+    while (defined(my $n = read($fh, my $buf, 65536))) {
+        last if $n == 0;
+        $content .= $buf;
     }
+    die "empty upload\n" unless length $content;
+
     my $md5_filename = Digest::MD5::md5_base64($content);
     $md5_filename =~ s/[\/\+]/_/gi;
     return process_image($config, $filename, $extension, $md5_filename, $content);
@@ -118,8 +79,7 @@ sub update_database {
     $params->{icon_path}       = $file_info->{icon_path};
     $params->{local_media_url} = $config->{locations}->{local_media_url};
 
-    my $name = $params->{name} || '';
-    $name = 'neu' unless $params->{name} =~ /\S/;
+    my $name = $params->{name} // '';
 
     my $image = {
         filename    => $params->{filename},
@@ -131,18 +91,11 @@ sub update_database {
         licence     => $params->{licence}
     };
 
-    my $entries = images::get(
-        $config,
-        {
-            filename   => $image->{filename},
-            project_id => $image->{project_id},
-            studio_id  => $image->{studio_id}
-        }
-    );
-    if ((defined $entries) && (scalar(@$entries) > 0)) {
-        images::update($config, $image);
-        my $entry = $entries->[0];
-        $params->{image_id} = $entry->{id};
+    # filename = md5 of the content: one row per file, origin and owner are never overwritten
+    my $entries = images::get($config, { filename => $image->{filename} });
+    if (@$entries) {
+        $params->{image_id} = $entries->[0]->{id};
+        $params->{existing} = 1;
     } else {
         $image->{created_by} = $user;
         $params->{image_id} = images::insert($config, $image);
@@ -176,7 +129,11 @@ sub process_image {
     die $result->{error} if defined $result->{error};
 
     my $image = new Image::Magick;
-    $image->Read($upload_path);
+    # read first image only (animations)
+    my $err = $image->Read("$upload_path\[0]");
+    $image->AutoOrient();
+
+    die "Could not read image: $err\n" if $err && $err =~ /(\d+)/ && $1 >= 400;
     my $x = $image->Get('width')  || 0;
     my $y = $image->Get('height') || 0;
     if (($x == 0) || ($y == 0)) {
@@ -216,16 +173,11 @@ sub process_image {
 
 sub check_params {
     my ($config, $params) = @_;
-
     my $checked = {};
-    $checked->{template} = template::check($config, $params->{template}, 'image-upload');
-    entry::set_numbers($checked, $params, ['project_id', 'studio_id', 'default_studio_id']);
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
-    entry::set_strings($checked, $params, [ 'action', 'name', 'description', 'licence', 'upload' ]);
-    entry::set_bools($checked, $params, [ 'public' ]);
+
+    entry::set_numbers($checked, $params, ['project_id', 'studio_id']);
+    entry::set_strings($checked, $params, [ 'name', 'description', 'licence', 'upload' ]);
+    $checked->{action} = entry::element_of($params->{action}, ['upload', 'delete', 'show'])
+        or ActionError->throw(error => "invalid or missing action");
     return $checked;
 }

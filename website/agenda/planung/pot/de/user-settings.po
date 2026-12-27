@@ -1,89 +1,126 @@
 msgid "region"
 msgstr "de"
 
-msgid  "title"
+msgid "title"
 msgstr "Einstellungen"
 
-msgid  "label_language"
+msgid "label_account"
+msgstr "Konto"
+
+msgid "label_user"
+msgstr "Benutzername"
+
+msgid "label_full_name"
+msgstr "Anzeigename"
+
+msgid "label_email"
+msgstr "E-Mail"
+
+
+msgid "label_language"
 msgstr "Sprache"
 
-msgid "label_studio"
-msgstr "Studio"
+msgid "hint_language"
+msgstr "Gilt für Menüs, Texte und Hilfetexte. Die Seite wird nach dem Speichern neu geladen."
 
-msgid "label_project"
-msgstr "Projekt"
-
-msgid  "label_color"
-msgstr "Farbe"
-
-msgid  "button_colors_save"
-msgstr "speichern"
-
-msgid  "button_colors_reset"
-msgstr "Farben zurücksetzen"
-
-msgid  "color_event"
-msgstr "Sendung"
-
-msgid  "color_schedule"
-msgstr "Planung"
-
-msgid  "color_draft"
-msgstr "Entwurf"
-
-msgid  "color_no_series"
-msgstr "Sendung gehört zu keiner Sendereihe"
-
-msgid  "color_published"
-msgstr "veröffentlichte Sendung"
-
-msgid  "color_marked"
-msgstr "markierte Sendung"
-
-msgid  "color_event_error"
-msgstr "Fehler in Sendung"
-
-msgid  "color_schedule_error"
-msgstr "Fehler in Planung"
-
-msgid  "color_work"
-msgstr "Dienstzeiten"
-
-msgid  "color_playout"
-msgstr "Playout"
-
-msgid "label_period"
-msgstr "Zeitraum"
-
-msgid "label_period_7"
-msgstr "Woche"
-
-msgid "label_period_14"
-msgstr "2 Wochen"
-
-msgid "label_period_28"
-msgstr "4 Wochen"
-
-msgid "label_period_month"
-msgstr "Monat"
+msgid "button_save_language"
+msgstr "Sprache speichern"
 
 msgid "label_change_password"
 msgstr "Passwort ändern"
 
+msgid "label_current_password"
+msgstr "Aktuelles Passwort"
+
+msgid "label_password"
+msgstr "Neues Passwort"
+
+msgid "label_password2"
+msgstr "Neues Passwort (Wiederholung)"
+
+msgid "password_hint"
+msgstr "Mindestens 8 Zeichen mit Klein- und Großbuchstaben und einer Ziffer."
+
 msgid "button_change_password"
 msgstr "Passwort ändern"
 
-msgid "label_password"
-msgstr "Passwort"
+msgid "label_show_password"
+msgstr "Passwörter anzeigen"
 
-msgid "label_password2"
-msgstr "Passwort (Wiederholung)"
+msgid "label_password_changed"
+msgstr "Das Passwort wurde geändert."
 
-msgid "password_hint"
-msgstr "mindestens 8 Zeichen und (kleine und große Buchstaben, Zahlen und Sonderzeichen)"
+msgid "label_language_saved"
+msgstr "Sprache gespeichert"
 
-msgid "setDefaultProjectStudio"
-msgstr "Projekt und Studio als Default setzen"
+msgid "error_current_password"
+msgstr "Das aktuelle Passwort ist nicht korrekt."
 
-msgid "label_project_studio"
-msgstr "Projekt und Studio"
+msgid "error_password_same"
+msgstr "Das neue Passwort muss sich vom aktuellen unterscheiden."
+
+msgid "error_password_mismatch"
+msgstr "Die neuen Passwörter stimmen nicht überein."
+
+msgid "error_language"
+msgstr "Diese Sprache wird nicht unterstützt."
+
+msgid "hint_browser"
+msgstr "Darstellung, Kalenderzeitraum, Filter sowie das zuletzt gewählte Projekt und Studio merkt sich dieser Browser."
+
+msgid "button_save_name"
+msgstr "Anzeigename speichern"
+
+msgid "label_name_saved"
+msgstr "Anzeigename gespeichert"
+
+msgid "hint_email"
+msgstr "Die neue Adresse gilt erst, wenn du den Link in der Mail an diese Adresse bestätigst. Die bisherige Adresse wird danach informiert."
+
+msgid "button_change_email"
+msgstr "E-Mail ändern"
+
+msgid "label_email_sent"
+msgstr "Bestätigungslink an die neue Adresse gesendet."
+
+msgid "label_email_pending"
+msgstr "Wartet auf Bestätigung: {0}"
+
+msgid "button_email_cancel"
+msgstr "zurückziehen"
+
+msgid "label_email_confirmed"
+msgstr "Die neue E-Mail-Adresse ist bestätigt und gespeichert."
+
+msgid "error_email_token"
+msgstr "Der Bestätigungslink ist ungültig oder abgelaufen."
+
+msgid "error_email_invalid"
+msgstr "Bitte eine gültige E-Mail-Adresse eingeben."
+
+msgid "error_email_same"
+msgstr "Das ist bereits deine E-Mail-Adresse."
+
+msgid "error_email_exists"
+msgstr "Diese E-Mail-Adresse gehört zu einem anderen Konto."
+
+msgid "error_email_too_soon"
+msgstr "Bitte eine Minute warten, bevor du einen neuen Link anforderst."
+
+msgid "error_full_name"
+msgstr "Der Anzeigename darf höchstens 30 Zeichen haben."
+
+msgid "label_theme"
+msgstr "Darstellung"
+
+msgid "label_theme_system"
+msgstr "wie das System"
+
+msgid "label_theme_light"
+msgstr "hell"
+
+msgid "label_theme_dark"
+msgstr "dunkel"
+
+msgid "hint_theme"
+msgstr "Gilt für diesen Browser und wirkt sofort."

@@ -1,28 +1,158 @@
-var region='<TMPL_VAR loc.region escape=js>';
+if (window.namespace_studios_js) throw "stop"; window.namespace_studios_js = true;
+"use strict";
 
-function add_studio(){
-    $('.editor').hide();
-    $('#edit_new').show();
-    return false;
-}
+/*
+ * Studios
+ * - Studios und Rechte kommen als JSON von studios.cgi?action=list
+ * - Karten und Formulare werden hier erzeugt; Dialoge, Felder und Logo-Auswahl kommen aus js/forms.js,
+ *   das Aussehen aus default.css.
+ * - Was ein Button darf, steht pro Studio im JSON (can_update, can_delete). Der Server prüft jede Aktion erneut.
+ */
 
-function edit_studio(elem, name){
-    if ($('#edit_'+name).css('display')=='none'){
-        $('#view_'+name).hide();
-        $('#edit_'+name).show();
-        elem.text(elem.data("cancel"));
-        elem.addClass("text");
-    }else{
-        cancel_edit_studio(elem, name);
+window.calcms ??= {};
+(() => {
+    const S = { data: null, query: '', token: 0 };
+    const esc = escapeHtml;
+    const ids = contextIds;
+    // Kontext für show-image.cgi ("alle Studios" ist dort nicht erlaubt)
+    const imgCtx = s => ({ project_id: getProjectId(), studio_id: s.image_studio_id ?? getStudioId() });
+
+    // ------------------------------------------------------------ Daten
+    async function load() {
+        const token = ++S.token;
+        const data = await getJson('studios.cgi', { action: 'list', ...ids() });
+        if (token !== S.token || !data) return;
+        S.data = data;
+        render();
     }
-    return false;
-}
 
-function cancel_edit_studio(elem, name){
-    $('#edit_'+name).hide();
-    $('#view_'+name).show();
-    elem.text(elem.data("action"));
-    elem.removeClass("text");
-    return false;
-}
+    async function send(action, params) {
+        const res = await postJson('studios.cgi', { action, ...ids(), ...params });
+        if (res) await load();
+        return res;
+    }
 
+    // ------------------------------------------------------------ Karten
+    function visibleStudios() {
+        const q = S.query;
+        return S.data.studios.filter(s => !q
+            || `${s.name} ${s.description} ${s.location} ${s.stream}`.toLowerCase().includes(q));
+    }
+
+    // Karte = zentrales .panel mit .panel-header; Chips und .thumb aus default.css
+    function cardHtml(s) {
+        const badges = [
+            s.location ? `<span class="badge" title="${esc(tr('label_location'))}">${esc(s.location)}</span>` : '',
+            s.current ? `<span class="badge badge-accent">${esc(tr('label_current_studio'))}</span>` : '',
+            s.other_projects ? `<span class="badge badge-warn">${esc(tr('label_other_projects', s.other_projects))}</span>` : '',
+        ].join('');
+        const stream = s.stream
+            ? `<a class="stream" href="${esc(s.stream)}" target="_blank" rel="noopener" title="${esc(tr('label_stream'))}">`
+              + `<sprite-icon name="antenna"></sprite-icon><span>${esc(s.stream.replace(/^https?:\/\//, ''))}</span></a>` : '';
+        return `<article class="panel clickable studio${s.current ? ' selected' : ''}" data-id="${s.id}" tabindex="0">`
+            + `<div class="panel-header">${esc(s.name)}</div>`
+            + `<div class="panel-body">${thumbHtml(imgCtx(s), S.data.can.read_image ? s.image : '', s.name)}<div class="info">`
+            + (s.description ? `<p class="description">${esc(s.description)}</p>` : `<p class="description muted">${esc(tr('label_no_description'))}</p>`)
+            + `<div class="badges">${badges}</div>${stream}</div></div>`
+            + `</article>`;
+    }
+
+    function render() {
+        const el = document.getElementById('studio_list');
+        if (!el || !S.data) return;
+        const list = visibleStudios();
+        el.innerHTML = (list.length
+            ? `<div class="panel-grid">${list.map(cardHtml).join('')}</div>`
+            : `<div class="empty">${esc(tr(S.data.studios.length ? 'label_no_match' : 'label_no_studios'))}</div>`)
+            + `<div class="summary">${esc(tr('label_studios_count', list.length))}</div>`;
+    }
+
+    // ------------------------------------------------------------ Dialoge
+    const fields = s => (S.data.can.read_image ? imageFieldHtml(imgCtx(s), 'image', tr('label_image'), s.image, s.name, !s.can_update) : '')
+        + formField('name', tr('label_name'), s.name, `required maxlength="32"`)
+        + formArea('description', tr('label_description'), s.description)
+        + formField('location', tr('label_location'), s.location,
+            `required maxlength="100" pattern=".*[^\\s,;'].*" data-pattern-text="${esc(tr('error_location_missing'))}"`)
+        + formField('stream', tr('label_stream'), s.stream, `type="url" maxlength="100" pattern="https?://.+"`);
+
+    // ID je Projekt eindeutig (prüft auch der Server, dort auch für andere Projekte des Studios)
+    const checkLocation = id => form => {
+        const location = form.elements.location.value.trim().toLowerCase();
+        const other = S.data.studios.find(x => idKey(x.id) !== idKey(id ?? '') && (x.location ?? '').toLowerCase() === location);
+        return { location: location && other ? tr('error_location_exists', form.elements.location.value.trim(), other.name) : '' };
+    };
+
+    function openStudio(id) {
+        const s = S.data.studios.find(x => idKey(x.id) === idKey(id));
+        if (!s) return;
+        const ro = !s.can_update;
+
+        const buttons = {};
+        if (!ro) buttons[tr('button_save')] = () => ui.submit();
+        if (s.can_delete) buttons[tr('button_delete')] = () => askDeleteStudio(s);
+        buttons[tr(ro ? 'button_close' : 'button_cancel')] = closeDialog;
+
+        const ui = showFormDialog({
+            title: esc(tr(ro ? 'title_view_studio' : 'title_edit_studio', s.name)), limits: 'calcms_studios',
+            width: 'min(34rem, 94vw)', buttons, danger: [tr('button_delete')],
+            content: fields(s), validate: checkLocation(s.id),
+        }, async form => {
+            let res;
+            if (await saveFromDialog(async () => res = await send('save', { ...formValues(form), sid: s.id })))
+                showInfo(res.moved_events ? tr('label_saved_events_moved', res.moved_events) : tr('label_saved'));
+        });
+        if (ro) disableForm(ui.form);
+        else bindImageField(ui, imgCtx(s), { target: 'studio' });
+    }
+
+    function askDeleteStudio(s) {
+        const what = s.other_projects
+            ? tr('ask_unassign_studio', s.name, s.other_projects)
+            : tr('ask_delete_studio', s.name);
+        // aus anderen Projekten nur entfernen, sonst löschen
+        confirmDelete(what, async () => {
+            const res = await send('delete', { sid: s.id });
+            if (res) showInfo(tr(res.status === 'deleted' ? 'label_studio_deleted' : 'label_studio_unassigned'));
+        }, s.other_projects ? tr('button_unassign') : undefined);
+    }
+
+    function addStudio() {
+        if (!S.data?.can.create_studio) return;
+        const s = { name: '', description: '', location: '', stream: '', image: '', can_update: 1 };
+        const ui = showFormDialog({
+            title: esc(tr('title_new_studio')), width: 'min(34rem, 94vw)', limits: 'calcms_studios',
+            content: fields(s), validate: checkLocation(),
+            buttons: { [tr('button_create')]: () => ui.submit(), [tr('button_cancel')]: closeDialog },
+        }, async form => {
+            if (await saveFromDialog(() => send('save', formValues(form)))) showInfo(tr('label_studio_created'));
+        });
+        bindImageField(ui, imgCtx(s), { target: 'studio' });
+    }
+
+    // ------------------------------------------------------------ Init
+    window.calcms.init_studios = async function() {
+        await loadLocalization();     // studios.po + all.po
+        if (typeof set_breadcrumb === 'function') set_breadcrumb(tr('title'));
+
+        const search = document.getElementById('search');
+        if (search) {
+            search.onInput = q => { S.query = q.trim().toLowerCase(); render(); };
+            search.onClear = () => { S.query = ''; render(); };
+        }
+        document.getElementById('add_studio')?.addEventListener('click', addStudio);
+
+        // Karte anklicken (oder Enter) öffnet den Dialog; der Stream-Link öffnet nur den Stream
+        const list = document.getElementById('studio_list');
+        list.addEventListener('click', e => {
+            if (e.target.closest('a.stream')) return;
+            const card = e.target.closest('.panel.studio[data-id]');
+            if (card) openStudio(card.dataset.id);
+        });
+        list.addEventListener('keydown', e => {
+            if (e.key !== 'Enter' || !e.target.matches('.panel.studio[data-id]')) return;
+            e.preventDefault();        // sonst löst dieselbe Taste den Knopf aus, den der Dialog fokussiert
+            openStudio(e.target.dataset.id);
+        });
+        await load();
+    };
+})();

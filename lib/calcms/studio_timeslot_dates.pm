@@ -4,9 +4,7 @@ use strict;
 use warnings;
 no warnings 'redefine';
 
-use Date::Calc();
 use time();
-use studio_timeslot_schedule();
 
 # schedule dates for calcms_studio_schedule
 # table:   calcms_studio_timeslot_dates
@@ -112,8 +110,8 @@ sub get ($$){
 sub update {
     my ($config, $entry) = @_;
     for ('project_id', 'studio_id', 'schedule_id') {
-        return undef unless defined $entry->{$_};
-    }
+        ParamError->throw(error => "studio_timeslots:update: missing $_") unless defined $entry->{$_}
+    };
 
     my $dbh = db::connect($config);
 
@@ -152,8 +150,21 @@ sub update {
         }
     }
 
-    for my $date (sort keys %$dates) {
+    # Termine, die ein anderer Plan desselben Studios schon belegt (überlappende Pläne), nicht doppelt anlegen:
+    # der Primärschlüssel (project_id, studio_id, start, end) erlaubt jeden Termin nur einmal
+    my @keys = sort keys %$dates;
+    my %taken;
+    if (@keys) {
+        my ($first, $last) = ($dates->{ $keys[0] }, $dates->{ $keys[-1] });
+        $taken{"$_->{studio_id} $_->{start} $_->{end}"} = 1 for @{ db::get($dbh, q{
+            select studio_id, start, end from calcms_studio_timeslot_dates
+            where project_id=? and studio_id=? and start between ? and ?
+        }, [ $first->{project_id}, $first->{studio_id}, $first->{start}, $last->{start} ]) };
+    }
+
+    for my $date (@keys) {
         my $timeslot_date = $dates->{$date};
+        next if $taken{"$timeslot_date->{studio_id} $timeslot_date->{start} $timeslot_date->{end}"};
         my $entry = {
             project_id  => $timeslot_date->{project_id},
             studio_id   => $timeslot_date->{studio_id},
@@ -175,80 +186,45 @@ sub get_dates {
     my ($start_datetime, $end_datetime, $stop_date, $frequency) = @_;
                                                     #days
 
-    my @start = @{ time::datetime_to_array($start_datetime) };
-    return unless @start >= 6;
-    my @start_date = ($start[0], $start[1], $start[2]);
-    my $start_date = sprintf("%04d-%02d-%02d", @start_date);
-    my $start_time = sprintf('%02d:%02d:%02d', $start[3], $start[4], $start[5]);
-
-    my @end = @{ time::datetime_to_array($end_datetime) };
-    return unless @end >= 6;
-    my @end_date = ($end[0], $end[1], $end[2]);
-    my $end_date = sprintf("%04d-%02d-%02d", @end_date);
-    my $end_time = sprintf('%02d:%02d:%02d', $end[3], $end[4], $end[5]);
-
-    my @stop = @{ time::date_to_array($stop_date) };
-    return unless @stop >= 3;
-    my @stop_date = ($stop[0], $stop[1], $stop[2]);
-    $stop_date = sprintf("%04d-%02d-%02d", @stop_date);
-
-    my $date = {};
-    $date->{start} = $start_date . ' ' . $start_time;
-    $date->{end}   = $end_date . ' ' . $end_time;
+    my $start = time::normalize_datetime($start_datetime);
+    my $end   = time::normalize_datetime($end_datetime);
+    my ($start_date, $start_time) = time::split_datetime($start);
+    my ($end_date,   $end_time)   = time::split_datetime($end);
+    $stop_date = time::normalize_date($stop_date);
 
     my $dates = [];
-    return $dates if ($date->{end} le $date->{start});
-    return $dates if ($stop_date lt $end_date);
+    return $dates if $end le $start;
+    return $dates if $stop_date lt $end_date;
 
-    my $j = Date::Calc::Delta_Days(@start_date, @stop_date);
+    my $j = time::days_between($start_date, $stop_date);
     return $dates if $j < 0;
 
     # split full time events into single days
     if ($frequency < 1) {
 
         #start day
-        my @next_date = Date::Calc::Add_Delta_Days($start[0], $start[1], $start[2], 1);
-        my $next_date = sprintf("%04d-%02d-%02d", @next_date);
-        push @$dates,
-          {
-            start => $start_date . ' ' . $start_time,
-            end   => $next_date . ' 00:00:00',
-          };
+        push @$dates, { start => $start, end => time::add_days_to_date($start_date, 1) . ' 00:00:00' };
         my $c = 0;
         for (my $i = 1 ; $i < $j ; $i++) {
-            my @start_date = Date::Calc::Add_Delta_Days($start[0], $start[1], $start[2], $i);
-            my $start_date = sprintf("%04d-%02d-%02d", @start_date);
-            my @next_date = Date::Calc::Add_Delta_Days($start[0], $start[1], $start[2], $i + 1);
-            my $next_date = sprintf("%04d-%02d-%02d", @next_date);
             push @$dates, {
-                start => $start_date . ' 00:00:00',
-                end   => $next_date . ' 00:00:00',
+                start => time::add_days_to_date($start_date, $i) . ' 00:00:00',
+                end   => time::add_days_to_date($start_date, $i + 1) . ' 00:00:00',
             };
             last if $c > 10000;
             $c++;
         }
 
         #end day
-        push @$dates, {
-            start => $end_date . ' 00:00:00',
-            end   => $end_date . ' ' . $end_time,
-        } if $end_time ne '00:00:00';
+        push @$dates, { start => $end_date . ' 00:00:00', end => $end } if $end_time ne '00:00:00';
         return $dates;
     }
 
-    # multiple time events
+    # multiple time events: add frequency to start and end date
     my $c = 0;
     for (my $i = 0 ; $i <= $j ; $i += $frequency) {
-
-        #add frequency to start and end date
-        my @start_date = Date::Calc::Add_Delta_Days($start[0], $start[1], $start[2], $i);
-        my @end_date   = Date::Calc::Add_Delta_Days($end[0],   $end[1],   $end[2],   $i);
-
-        my $start_date = sprintf("%04d-%02d-%02d", @start_date);
-        my $end_date   = sprintf("%04d-%02d-%02d", @end_date);
         push @$dates, {
-            start => $start_date . ' ' . $start_time,
-            end   => $end_date . ' ' . $end_time,
+            start => time::add_days_to_date($start_date, $i) . ' ' . $start_time,
+            end   => time::add_days_to_date($end_date,   $i) . ' ' . $end_time,
         };
         last if $c > 10000;
         $c++;
@@ -270,34 +246,8 @@ sub get_week_of_month_dates ($$$$$$$$) {
     return undef if $frequency eq '';
     return undef if $frequency == 0;
 
-    my $start_dates = time::get_nth_weekday_in_month($start, $end_date, $week, $weekday);
-
-    if (defined $nextDay && $nextDay > 0) {
-        for (my $i = 0; $i < @$start_dates; $i++) {
-            $start_dates->[$i] = time::add_hours_to_datetime($start_dates->[$i], 24);
-        }
-    }
-
-    my $results = [];
-    my $duration = time::get_duration_sec($start, $end, $timezone);
-    my $c = -1;
-    for my $start_datetime (@$start_dates) {
-        $c++;
-        my @start = @{ time::datetime_to_array($start_datetime) };
-        next unless @start >= 6;
-        next if ($c % $frequency) != 0;
-        my @end_datetime = Date::Calc::Add_Delta_DHMS(
-            $start[0], $start[1], $start[2],    # start date
-            $start[3], $start[4], $start[5],    # start time
-            0, 0, 0, $duration,                 # delta days, hours, minutes, seconds
-        );
-        my $end_datetime = time::array_to_datetime(\@end_datetime);
-        push @$results, {
-            start => $start_datetime,
-            end   => $end_datetime
-        };
-    }
-    return $results;
+    return time::nth_weekday_dates($start, $end_date, $week, $weekday, $frequency, $nextDay,
+        time::get_duration_sec($start, $end, $timezone));
 }
 
 #remove all studio_timeslot_dates for studio_id and schedule_id
@@ -305,7 +255,7 @@ sub delete {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id', 'schedule_id') {
-        return unless defined $entry->{$_}
+        ParamError->throw(error => "studio_timeslots:delete: missing $_") unless defined $entry->{$_}
     };
 
     my $dbh = db::connect($config);
@@ -317,7 +267,59 @@ sub delete {
     };
     my $bind_values = [ $entry->{schedule_id} ];
 
-    db::put($dbh, $query, $bind_values);
+    return db::put($dbh, $query, $bind_values);
+}
+
+# Studiozeiten eines Studios als Pruefer fuer viele Zeitraeume (einmal gelesen statt eine Abfrage je Termin).
+# $condition: studio_id, optional project_id, from und till (nur Studiozeiten, die diesen Zeitraum beruehren)
+# -> { end => spaetestes Ende (undef ohne Studiozeiten), check => sub ($start, $end) }
+# check liefert '' innerhalb der Studiozeiten, sonst 'end' (nach der letzten Studiozeit bzw. ohne Studiozeiten)
+# oder 'time' (Uhrzeit ausserhalb). Innerhalb heisst: eine Studiozeit deckt den Zeitraum ab, oder zwei, die
+# um Mitternacht aneinander anschliessen.
+sub coverage {
+    my ($config, $condition) = @_;
+    ParamError->throw(error => "studio_timeslots:coverage: missing studio_id") unless defined $condition->{studio_id};
+
+    my @conditions  = ('studio_id=?');
+    my @bind_values = ($condition->{studio_id});
+    for (['project_id', 'project_id=?'], ['till', 'start<=?'], ['from', 'end>=?']) {
+        my ($key, $sql) = @$_;
+        next unless ($condition->{$key} // '') ne '';
+        push @conditions,  $sql;
+        push @bind_values, $condition->{$key};
+    }
+    my $slots = db::get(db::connect($config),
+        'select start, end from calcms_studio_timeslot_dates where ' . join(' and ', @conditions) . ' order by start',
+        \@bind_values);
+
+    # je Studiozeit das spaeteste Ende aller bis dahin begonnenen; Studiozeiten, die um Mitternacht enden bzw. beginnen
+    my (@starts, @max_end, %ending, %starting);
+    for my $slot (@$slots) {
+        my ($start, $end) = @{$slot}{qw(start end)};
+        push @starts, $start;
+        push @max_end, @max_end && $max_end[-1] gt $end ? $max_end[-1] : $end;
+        $ending{$end}     = $start if !defined $ending{$end}     || $start lt $ending{$end};
+        $starting{$start} = $end   if !defined $starting{$start} || $end gt $starting{$start};
+    }
+
+    return {
+        end   => $max_end[-1],
+        check => sub {
+            my ($start, $end) = @_;
+            # letzte Studiozeit, die spaetestens mit dem Termin beginnt (binaere Suche)
+            my ($low, $high) = (0, scalar @starts);
+            while ($low < $high) {
+                my $middle = int(($low + $high) / 2);
+                if ($starts[$middle] le $start) { $low = $middle + 1 } else { $high = $middle }
+            }
+            return '' if $low > 0 && $max_end[$low - 1] ge $end;
+            my $midnight = time::date_part($end) . ' 00:00:00';
+            return '' if $start lt $midnight
+                && defined $ending{$midnight}   && $ending{$midnight}   le $start
+                && defined $starting{$midnight} && $starting{$midnight} ge $end;
+            return !@max_end || $start ge $max_end[-1] ? 'end' : 'time';
+        },
+    };
 }
 
 # time based filter to check if studio is assigned to an studio at a given time range
@@ -325,131 +327,14 @@ sub delete {
 sub can_studio_edit_events {
     my ($config, $condition) = @_;
 
-    my @conditions  = ();
-    my @bind_values = ();
-
     for ('studio_id', 'start', 'end') {
-       return 0 unless defined $condition->{$_}
+        ParamError->throw(error => "studio_timeslots:can_studio_edit_events: missing $_") unless defined $condition->{$_}
     };
-
-    if ((defined $condition->{project_id}) && ($condition->{project_id} ne '')) {
-        push @conditions,  'project_id=?';
-        push @bind_values, $condition->{project_id};
-    }
-
-    if ((defined $condition->{studio_id}) && ($condition->{studio_id} ne '')) {
-        push @conditions,  'studio_id=?';
-        push @bind_values, $condition->{studio_id};
-    }
-
-    if ((defined $condition->{start}) && ($condition->{start} ne '')) {
-        push @conditions,  'start<=?';
-        push @bind_values, $condition->{start};
-    }
-
-    if ((defined $condition->{end}) && ($condition->{end} ne '')) {
-        push @conditions,  'end>=?';
-        push @bind_values, $condition->{end};
-    }
-
-    my $conditions = '';
-    $conditions = " where " . join(" and ", @conditions) if (@conditions > 0);
-
-    my $dbh   = db::connect($config);
-    my $query = qq{
-        select    count(*) permission
-        from     calcms_studio_timeslot_dates
-        $conditions
-    };
-
-    my $entries = db::get($dbh, $query, \@bind_values);
-
-    return 0 if scalar(@$entries) == 0;
-    return 1 if $entries->[0]->{permission} > 0;
-
-    if ($entries->[0]->{permission} == 0) {
-        my $timeslot = getMergedDays($config, $condition);
-        return 0 unless defined $timeslot;
-        if (($condition->{start} ge $timeslot->{start})
-            && ($condition->{end} le $timeslot->{end}))
-        {
-            return 1;
-        }
-    }
-    return 0;
-}
-
-# merge two subsequent days if first day ends at same time as next day starts
-# returns hashref with start and end of merged slot
-# returns undef if not slot could be found
-sub getMergedDays {
-    my ($config, $condition) = @_;
-
-    my @conditions  = ();
-    my @bind_values = ();
-
-    for ('studio_id', 'start', 'end') {
-        return 0 unless defined $condition->{$_}
-    };
-
-    if ((defined $condition->{project_id}) && ($condition->{project_id} ne '')) {
-        push @conditions,  'project_id=?';
-        push @bind_values, $condition->{project_id};
-    }
-
-    if ((defined $condition->{studio_id}) && ($condition->{studio_id} ne '')) {
-        push @conditions,  'studio_id=?';
-        push @bind_values, $condition->{studio_id};
-    }
-
-    # set start to next day at 00:00
-    my $start = undef;
-    if ($condition->{start} =~ /(\d\d\d\d\-\d\d\-\d\d)/) {
-        $start = $1 . ' 00:00';
-        $start = time::add_days_to_datetime($start, 1);
-        push @bind_values, $start;
-    }
-
-    # set end to end days at 00:00
-    my $end = undef;
-    if ($condition->{end} =~ /(\d\d\d\d\-\d\d\-\d\d)/) {
-        $end = $1 . ' 00:00';
-        push @bind_values, $end;
-    }
-    return undef unless defined $start;
-    return undef unless defined $end;
-
-    push @conditions, '(start=? or end=?)';
-
-    my $conditions = '';
-    $conditions = 'where ' . join(" and ", @conditions) if (@conditions > 0);
-
-    # get all days starting on first day or ending at next day
-    my $dbh   = db::connect($config);
-    my $query = qq{
-        select    start, end
-        from     calcms_studio_timeslot_dates
-        $conditions
-        order by start
-    };
-
-    my $entries = db::get($dbh, $query, \@bind_values);
-    if (scalar(@$entries) == 2) {
-        if ($entries->[0]->{end} eq $entries->[1]->{start}) {
-            $entries = {
-                start => $entries->[0]->{start},
-                end   => $entries->[1]->{end}
-            };
-            return $entries;
-        }
-    }
-
-    return undef;
-}
-
-sub error {
-    my $msg = shift;
-    print "ERROR: $msg<br/>\n";
+    my ($start, $end) = map { time::normalize_datetime($condition->{$_}) } qw(start end);
+    my $coverage = coverage($config, {
+        project_id => $condition->{project_id}, studio_id => $condition->{studio_id}, from => $start, till => $end
+    });
+    return $coverage->{check}->($start, $end) eq '' ? 1 : 0;
 }
 
 #do not delete last line!

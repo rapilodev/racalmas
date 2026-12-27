@@ -24,7 +24,7 @@ sub get ($$) {
     my @bind_values = ();
 
     for ('user', 'project_id', 'studio_id', 'series_id') {
-        return unless defined $condition->{$_}
+        ParamError->throw(error => "user_selected_event:get: missing $_") unless defined $condition->{$_}
     };
 
     for my $field ('user', 'project_id', 'studio_id', 'series_id',
@@ -54,12 +54,11 @@ sub insert ($$) {
     my ($config, $entry) = @_;
 
     for ('user', 'project_id', 'studio_id', 'series_id', 'selected_event') {
-        return unless defined $entry->{$_}
+        ParamError->throw(error => "user_selected_event:insert; missing $_") unless defined $entry->{$_}
     };
 
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
-    print STDERR "insert".Dumper($entry);
     return db::insert($dbh, 'calcms_user_selected_events', $entry);
 }
 
@@ -71,7 +70,7 @@ sub update($$) {
         'filter_project_studio', 'filter_series'
     ];
     for (@$fields) {
-        return unless defined $entry->{$_}
+        ParamError->throw(error => "user_selected_event:update: missing $_") unless defined $entry->{$_}
     };
 
     my @keys        = sort keys %$entry;
@@ -85,7 +84,6 @@ sub update($$) {
         where  $conditions
     };
 
-    print STDERR "update".Dumper($query).Dumper(\@bind_values);
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
     return db::put($dbh, $query, \@bind_values);
@@ -95,7 +93,7 @@ sub delete ($$) {
     my ($config, $entry) = @_;
 
     for ('user', 'project_id', 'studio_id', 'series_id') {
-        return unless defined $entry->{$_}
+        ParamError->throw(error => "user_selected_event:delete: $_") unless defined $entry->{$_}
     };
 
     my $query = qq{
@@ -108,11 +106,6 @@ sub delete ($$) {
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
     return db::put($dbh, $query, $bind_values);
-}
-
-sub error ($) {
-    my $msg = shift;
-    print "ERROR: $msg<br/>\n";
 }
 
 #do not delete last line!

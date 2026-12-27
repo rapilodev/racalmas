@@ -4,129 +4,72 @@ use strict;
 use warnings;
 no warnings 'redefine';
 
-use Data::Dumper;
-use series_dates();
+use JSON();
+use db();
 
+
+# Persoenliche Einstellungen eines Nutzers, eine Zeile je Nutzer.
 # table:   calcms_user_settings
-# columns: user, colors
-our @EXPORT_OK = qw(getColors getColorCss get insert update delete get_columns defaultColors);
+# columns: id, user, language, prefs
+#   prefs: Ansichtseinstellungen als JSON-Objekt { name => {...} }, gelten in jedem Browser
+#          (erlaubte Namen: %PREFS, z. B. Spalten und Filter der Sendungsliste)
+# Farben gelten global (css/default.css), Kalenderzeitraum und Projekt/Studio merkt sich der Browser.
+our @EXPORT_OK = qw(get insert update delete get_columns get_language set_language get_pref set_pref);
 
-our $defaultColors = [
-    {
-        name  => 'color_event',
-        css   => '#content .event',
-        color => '#c5e1a5'
-    },
-    {
-        name  => 'color_draft',
-        css   => '#content .draft',
-        color => '#eeeeee',
-    },
-    {
-        name  => 'color_schedule',
-        css   => '#content .schedule',
-        color => '#dde4e6',
-    },
-    {
-        name  => 'color_published',
-        css   => '#content .event.published',
-        color => '#a5d6a7',
-    },
-    {
-        name  => 'color_no_series',
-        css   => '#content .event.no_series',
-        color => '#fff59d',
-    },
-    {
-        name  => 'color_marked',
-        css   => '#content .event.marked',
-        color => '#81d4fa',
-    },
-    {
-        name  => 'color_event_error',
-        css   => '#content.conflicts .event.error',
-        color => '#ffab91',
-    },
-    {
-        name  => 'color_schedule_error',
-        css   => '#content.conflicts .schedule.error',
-        color => '#ffcc80'
-    },
-    {
-        name  => 'color_work',
-        css   => '#content .work',
-        color => '#b39ddb'
-    },
-    {
-        name  => 'color_playout',
-        css   => '#content .play',
-        color => '#90caf9'
-    }
-];
+our @LANGUAGES = ('de', 'en', 'es', 'fr');
 
-sub getColors($$) {
-    my ($config, $conditions) = @_;
+# Ansichtseinstellungen: Name => wofür
+our %PREFS = (
+    event_list => 'Sendungsliste: Spalten und Filter (js/list-events.js); Spalte "Tag im Jahr" auch im Kalender',
+);
+our $MAX_PREFS_LENGTH = 8000;    # Zeichen für alle Ansichtseinstellungen eines Nutzers zusammen
 
-    return unless defined $conditions->{user};
-    my $user = $conditions->{user};
-
-    #get defaultColors
-    my $colors   = [];
-    my $colorMap = {};
-    for my $defaultColor (@$defaultColors) {
-        my $color = {
-            name  => $defaultColor->{name},
-            css   => $defaultColor->{css},
-            color => $defaultColor->{color},
-        };
-        push @$colors, $color;
-        $colorMap->{ $color->{css} } = $color;
-    }
-
-    my $settings = user_settings::get($config, { user => $user });
-    $settings->{colors} ||= '';
-
-    #overwrite colors from user settings
-    for my $line (split(/\n+/, $settings->{colors})) {
-        my ($key, $value) = split(/\=/, $line);
-        $key =~ s/^\s+//;
-        $key =~ s/\s+$//;
-        $value =~ s/^\s+//;
-        $value =~ s/\s+$//;
-        $colorMap->{$key}->{color} = $value if ($key ne '') && ($value ne '') && (defined $colorMap->{$key});
-    }
-    return $colors;
+sub _all_prefs($$) {
+    my ($config, $user) = @_;
+    my $settings = get($config, { user => $user }) // {};
+    my $prefs = eval { JSON->new->decode($settings->{prefs} // '{}') };
+    return ref $prefs eq 'HASH' ? $prefs : {};
 }
 
-sub getColorCss ($$) {
-    my ($config, $conditions) = @_;
+# eine Ansichtseinstellung als Hash, ohne Eintrag {}
+sub get_pref($$$) {
+    my ($config, $user, $name) = @_;
+    return {} unless $user && $PREFS{ $name // '' };
+    my $value = _all_prefs($config, $user)->{$name};
+    return ref $value eq 'HASH' ? $value : {};
+}
 
-    return unless defined $conditions->{user};
+# eine Ansichtseinstellung ersetzen (die übrigen bleiben)
+sub set_pref($$$$) {
+    my ($config, $user, $name, $value) = @_;
+    ParamError->throw(error => 'user_settings: unknown pref') unless $PREFS{ $name // '' };
+    ParamError->throw(error => 'user_settings: pref must be an object') unless ref $value eq 'HASH';
+    my $prefs = _all_prefs($config, $user);
+    $prefs->{$name} = $value;
+    my $json = JSON->new->canonical->encode($prefs);
+    ParamError->throw(error => 'user_settings: prefs too long') if length $json > $MAX_PREFS_LENGTH;
 
-    my $shift = 20;
-    my $limit = 220;
+    local $config->{access}->{write} = 1;
+    my $entry = { user => $user, prefs => $json };
+    return $value if defined get($config, { user => $user }) && update($config, $entry);
+    # noch keine Zeile: Sprache wie bisher angezeigt übernehmen (sonst griffe der Spaltenstandard)
+    insert($config, { %$entry, language => get_language($config, $user) });
+    return $value;
+}
 
-    my $colors = getColors($config, $conditions);
-    my $style = "<style>\n";
-    for my $color (@$colors) {
-        $style .= $color->{css} . "{\n\tbackground-color:" . $color->{color} . ";\n}\n";
-        my $c = $color->{color};
-        if ($c =~ /#([a-fA-F0-9][a-fA-F0-9])([a-fA-F0-9][a-fA-F0-9])([a-fA-F0-9][a-fA-F0-9])/) {
-            my $r = hex($1);
-            my $g = hex($2);
-            my $b = hex($3);
-            if ($r > $limit) { $r -= $shift; }
-            else               { $r += $shift; }
-            if ($g > $limit) { $g -= $shift; }
-            else               { $g += $shift; }
-            if ($b > $limit) { $b -= $shift; }
-            else               { $b += $shift; }
-            my $c = sprintf("#%02x%02x%02x", $r, $g, $b);
-            $style .= $color->{css} . ":hover{\n\tbackground-color:" . $c . ";\n}\n";
-        }
-    }
-    $style .= "</style>\n";
-    return $style;
+# Sprache des Nutzers, sonst Englisch
+sub get_language($$) {
+    my ($config, $user) = @_;
+    my $settings = get($config, { user => $user }) // {};
+    my $lang = $settings->{language} // '';
+    return (grep { $_ eq $lang } @LANGUAGES) ? $lang : 'en';
+}
+
+sub set_language($$$) {
+    my ($config, $user, $language) = @_;
+    ParamError->throw(error => "user_settings: invalid language") unless grep { $_ eq ($language // '') } @LANGUAGES;
+    my $entry = { user => $user, language => $language };
+    return defined get($config, { user => $user }) ? update($config, $entry) : insert($config, $entry);
 }
 
 sub get_columns($) {
@@ -166,7 +109,7 @@ sub insert ($$) {
     my ($config, $entry) = @_;
 
     for ('user') {
-        return unless defined $entry->{$_};
+        ParamError->throw(error=>"user_settings:insert: missing $_") unless defined $entry->{$_};
     }
 
     my $dbh = db::connect($config);
@@ -177,7 +120,7 @@ sub update($$) {
     my ($config, $entry) = @_;
 
     for ('user') {
-        return unless defined $entry->{$_};
+        ParamError->throw(error=>"user_settings:update: missing $_") unless defined $entry->{$_};
     }
 
     my $dbh         = db::connect($config);
@@ -192,15 +135,14 @@ sub update($$) {
         where  user=?
     };
 
-    db::put($dbh, $query, \@bind_values);
-    print "done\n";
+    return db::put($dbh, $query, \@bind_values);
 }
 
 sub delete ($$) {
     my ($config, $entry) = @_;
 
     for ('user') {
-        return unless defined $entry->{$_};
+        ParamError->throw(error=>"user_settings:delete: missing $_") unless defined $entry->{$_};
     }
 
     my $dbh = db::connect($config);
@@ -212,12 +154,7 @@ sub delete ($$) {
     };
     my $bind_values = [ $entry->{user} ];
 
-    db::put($dbh, $query, $bind_values);
-}
-
-sub error ($) {
-    my $msg = shift;
-    print "ERROR: $msg<br/>\n";
+    return db::put($dbh, $query, $bind_values);
 }
 
 #do not delete last line!

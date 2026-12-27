@@ -7,6 +7,9 @@ use feature 'state';
 
 use DBD::mysql();
 use Digest::MD5 qw();
+use Try::Tiny;
+use Scalar::Util qw(blessed);
+use Exception::Class ('LengthError' => { fields => [ 'table', 'column', 'max' ] });
 
 our @EXPORT_OK = qw(
   connect
@@ -14,6 +17,7 @@ our @EXPORT_OK = qw(
   next_id get_max_id
   shift_date_by_hours shift_datetime_by_minutes
   get_columns get_columns_hash
+  text_limits check_lengths
   $write
   $read
 );
@@ -28,10 +32,10 @@ state $connection = {};
 
 sub connect($;$) {
     my ($options, $request) = @_;
-    my $access_options = $options->{access} or die "missing database access options";
+    my $access_options = $options->{access} or DatabaseError->throw(error => "missing database access options");
     my $key = Digest::MD5::md5_hex(sort values %$access_options);
     my $cache = $connection->{$key};
-    return $cache->{dbh} if defined $cache && ($cache->{expires}//0>time);# && $cache->{dbh}->ping;
+    return $cache->{dbh} if defined $cache && (($cache->{expires}//0)>time) && $cache->{dbh}->ping;
     $database = $access_options->{database};
     my $dsn = "DBI:mysql:database=$access_options->{database};host=$access_options->{hostname};port=$access_options->{port};"
             . "mysql_enable_utf8=1;mysql_init_command=SET time_zone='$options->{date}->{time_zone}'";
@@ -40,12 +44,13 @@ sub connect($;$) {
     my $dbh = DBI->connect($dsn, $username, $password, {
         RaiseError => 1,
         mysql_enable_utf8 => 1,
-	    mysql_enable_utf8mb4 => 1,
+        mysql_enable_utf8mb4 => 1,
         mysql_auto_reconnect => 1,
         mysql_use_result=> 1
     }) or die "could not connect to database: $DBI::errstr";
     $dbh->{HandleError} = sub {
         print STDERR join(",",(caller($_))[0..3])."\n" for (1..2);
+        DatabaseError->throw(error => "could not connect to database: $DBI::errstr");
         return 0;
     };
     $connection->{$key} = {dbh => $dbh, expires => time + 60};
@@ -53,15 +58,17 @@ sub connect($;$) {
 }
 
 # get all database entries of an sql query (as list of hashs)
-state $sths = {};
 sub get($$;$) {
     my ($dbh, $sql, $bind_values) = @_;
 
-    my $sth = $sths->{$sql} // ($sths->{$sql}=$dbh->prepare($sql));
+    # nicht je SQL-Text zwischenspeichern: ein Handle gehoert zu seiner Verbindung und haelt sie offen; nach einem
+    # neuen connect() liefe die Abfrage (auch last_insert_id()) sonst weiter auf der alten Verbindung
+    my $sth = $dbh->prepare($sql);
     if (ref($bind_values) eq 'ARRAY') {
-        $sth->execute(@$bind_values) or die "db: $DBI::errstr $sql";
+        $sth->execute(@$bind_values)
+            or DatabaseError->throw(error => "db: $DBI::errstr $sql");
     } else {
-        $sth->execute() or die "db: $DBI::errstr $sql";
+        $sth->execute() or DatabaseError->throw(error => "db: $DBI::errstr $sql");
     }
     return $sth->fetchall_arrayref({});
 }
@@ -86,6 +93,55 @@ sub get_columns_hash($$) {
     my ($dbh, $table) = @_;
     my $columns = get_columns($dbh, $table);
     return { map { $_ => 1 } @$columns };
+}
+
+# Höchstlänge (Zeichen) der Textspalten einer Tabelle aus der Datenbank: { spalte => zeichen }.
+# char/varchar: Zeichenzahl der Spalte; tinytext/text: Bytes geteilt durch die Bytes je Zeichen des Zeichensatzes.
+# mediumtext/longtext sind praktisch unbegrenzt und fehlen. Je Prozess und Tabelle nur einmal gelesen.
+state $text_limits = {};
+sub text_limits($$) {
+    my ($dbh, $table) = @_;
+    return $text_limits->{"$database.$table"} //= do {
+        my $rows = db::get($dbh, q{
+            select c.column_name name, c.data_type type, c.character_maximum_length chars,
+                   c.character_octet_length octets, cs.maxlen maxlen
+            from information_schema.columns c
+            left join information_schema.character_sets cs on cs.character_set_name = c.character_set_name
+            where c.table_schema = ? and c.table_name = ?
+              and c.data_type in ('char', 'varchar', 'tinytext', 'text')
+        }, [ $database, $table ]);
+        my %limits;
+        for my $row (@$rows) {
+            my %r = map { lc($_) => $row->{$_} } keys %$row;     # Spaltennamen je nach Server groß oder klein
+            $limits{ $r{name} } = $r{type} =~ /char/ ? $r{chars} : int(($r{octets} // 0) / ($r{maxlen} || 1));
+        }
+        \%limits;
+    };
+}
+
+# Zeichenzahl eines Werts (Parameter kommen als UTF-8-Bytes oder als Zeichen)
+sub _char_length($) {
+    my ($value) = @_;
+    return length $value if utf8::is_utf8($value);
+    my $chars = $value;
+    utf8::decode($chars);
+    return length $chars;
+}
+
+# Werte eines Eintrags gegen die Spaltenlängen prüfen; zu lang -> LengthError (uac::init macht daraus
+# die Meldung error_field_too_long in der Sprache des Nutzers). Dieselbe Grenze setzt der Browser als maxlength.
+# Nur für Eingaben aus Formularen aufrufen (nicht für kopierte Werte); optional nur die genannten Spalten.
+sub check_lengths($$$;@) {
+    my ($dbh, $table, $entry, @columns) = @_;
+    my $limits = text_limits($dbh, $table);
+    for my $column (@columns ? @columns : sort keys %$entry) {
+        my $max = $limits->{$column} or next;
+        my $value = $entry->{$column};
+        next if !defined $value || ref $value;
+        LengthError->throw(error => "$table.$column: more than $max characters", table => $table, column => $column, max => $max)
+            if _char_length($value) > $max;
+    }
+    return 1;
 }
 
 #returns last inserted id

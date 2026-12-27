@@ -1,59 +1,52 @@
-function updateProjectStudioId(){
-    var elem=$('#selectSeries #selectProjectStudio');
-    if (elem.length==0)return;
+if (window.namespace_select_series_js) throw "stop"; window.namespace_select_series_js = true;
+"use strict";
 
-    var fields=elem.val().split("_");
-    if (fields.length !=2) return;
-
-    var projectId = fields[0];
-    var studioId  = fields[1];
-    $('#selectSeries #projectId').attr('value', projectId);
-    $('#selectSeries #studioId').attr('value', studioId);
+function parseUrl(url) {
+    return url.toString();
 }
 
-function updateSeriesSelection(resultElemId){
-    updateProjectStudioId();
+// updateProjectStudioId(root): default.js
+
+function updateSeriesSelection(resultElemId) {
+    updateProjectStudioId('#selectSeries');
 
     var projectId = $('#selectSeries #projectId').val();
-    var studioId  = $('#selectSeries #studioId').val();
-    var seriesId  = $('#selectSeries #selectSeriesId').val();
+    var studioId = $('#selectSeries #studioId').val();
+    var seriesId = $('#selectSeries #selectSeriesId').val();
 
     if (projectId == null) return;
-    if (studioId  == null) return;
-    if (seriesId  == null) return;
+    if (studioId == null) return;
+    if (seriesId == null) return;
 
-    var url="select-series.cgi";
-    url+="?project_id="   + getProjectId();
-    url+="&studio_id="    + getStudioId();
-    url+="&p_id="         + projectId;
-    url+="&s_id="         + studioId;
-    url+="&series_id="    + seriesId;
-    url+="&resultElemId=" + encodeURIComponent(resultElemId);
-    url+="&selectSeries=1";
-
-    var elem=$('#selectSeries #selectProjectStudio');
-    if (elem.length!=0){
-        url+="&selectProjectStudio=1";
+    const params = new URLSearchParams({
+        project_id: getProjectId(),
+        studio_id: getStudioId(),
+        pid: projectId,
+        sid: studioId,
+        series_id: seriesId,
+        result_elem_id: resultElemId,
+        select_series: 1
+    });
+    const $elem = $('#selectSeries #selectProjectStudio');
+    if ($elem.length) {
+        params.append('select_project_studio', '1');
     }
-
-    url = parseUrl(url);
-    var elem=$("#selectSeries").parent();
+    let url = `select-series.cgi?${params.toString()}`;
     console.log(url);
+
+    var elem = $("#selectSeries").parent();
     $(elem).load(url);
 }
 
-function selectSeriesAction(resultElemId){
-    var seriesId=$('#selectSeries #selectSeriesId').val();
-    if (seriesId<=0) return;
-    // set the result value
-    $('#'+resultElemId).val( seriesId );
-    // trigger the change event for invisble form elements
-    $('#'+resultElemId).trigger('change');
+function selectSeriesAction(resultElemId) {
+    var seriesId = $('#selectSeries #selectSeriesId').val();
+    $('#' + resultElemId).val(seriesId);
+    $('#' + resultElemId).trigger('change');
 }
 
-$(document).ready(
-    function(){
-        updateProjectStudioId();
-    }
-);
-
+// init function
+window.calcms ??= {};
+window.calcms.init_select_series = function(el) {
+    updateProjectStudioId('#selectSeries');
+    console.log("yes")
+};

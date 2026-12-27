@@ -1,0 +1,83 @@
+msgid "region"
+msgstr "fr"
+
+msgid "title"
+msgstr "Modifications"
+
+msgid "label_event"
+msgstr "Émission"
+
+msgid "label_start"
+msgstr "Début"
+
+msgid "label_live"
+msgstr "Émission en direct"
+
+msgid "label_published"
+msgstr "publié"
+
+msgid "label_playout"
+msgstr "en diffusion (playout)"
+
+msgid "label_archived"
+msgstr "archivé"
+
+msgid "label_rerun"
+msgstr "rediffusion"
+
+msgid "label_deleted"
+msgstr "supprimé"
+
+msgid "label_modified_at"
+msgstr "modifié le"
+
+msgid "label_modified_by"
+msgstr "par"
+
+msgid "label_diff"
+msgstr "Différences"
+
+msgid "button_show_diff"
+msgstr "Afficher les différences"
+
+msgid "error_select_two"
+msgstr "Veuillez cocher exactement deux versions à comparer."
+
+msgid "label_no_differences"
+msgstr "Les deux versions ont le même texte."
+
+msgid "label_status"
+msgstr "Statut"
+
+msgid "label_draft"
+msgstr "brouillon"
+
+msgid "hint_diff"
+msgstr "Coche deux versions pour comparer leurs textes."
+
+msgid "error_same_event"
+msgstr "Veuillez cocher deux versions de la même émission."
+
+msgid "label_no_changes"
+msgstr "Il n’y a pas encore de modifications."
+
+msgid "label_title"
+msgstr "Titre"
+
+msgid "label_excerpt"
+msgstr "Extrait"
+
+msgid "label_excerpt_extension"
+msgstr "Extrait (rédaction)"
+
+msgid "label_topics"
+msgstr "Sujets actuels"
+
+msgid "label_content"
+msgstr "Description"
+
+msgid "label_old_version"
+msgstr "version antérieure"
+
+msgid "label_new_version"
+msgstr "version plus récente"

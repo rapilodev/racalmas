@@ -3,93 +3,50 @@
 use strict;
 use warnings;
 no warnings 'redefine';
+no warnings 'prototype';
 use utf8;
-use Data::Dumper;
+
+use Scalar::Util qw(blessed);
+use Try::Tiny;
 
 use params();
 use config();
 use entry();
-use log();
-use template();
 use auth();
 use uac();
 use images();
-use localization();
 
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-(my $cgi, my $params, my $error) = params::get($r);
+print uac::init($r, \&check_params, \&main, {context => 'strict'});
 
-my $config = config::get('../config/config.cgi');
-my ($user, $expires) = auth::get_user($config, $params, $cgi);
-return if ((!defined $user) || ($user eq ''));
-
-my $user_presets = uac::get_user_presets(
-    $config,
-    {
-        project_id => $params->{project_id},
-        studio_id  => $params->{studio_id},
-        user       => $user
-    }
-);
-$params->{default_studio_id} = $user_presets->{studio_id};
-$params = uac::setDefaultStudio($params, $user_presets);
-$params = uac::setDefaultProject($params, $user_presets);
-
-my $request = {
-    url => $ENV{QUERY_STRING} || '',
-    params => {
-        original => $params,
-        checked  => check_params($config, $params),
-    },
-};
-$request = uac::prepare_request($request, $user_presets);
-$params = $request->{params}->{checked};
-
-#process header
-
-return unless uac::check($config, $params, $user_presets) == 1;
-showImage($config, $request);
+sub main {
+    my ($config, $session, $params, $user_presets, $request) = @_;
+    $params = $request->{params}->{checked};
+    return showImage($config, $request);
+}
 
 #TODO: filter by published, draft
 sub showImage {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
 
-    unless ($permissions->{read_image} == 1) {
-        uac::permissions_denied('read_image');
-        return;
-    }
+    uac::require_permission($request, 'read_image');
+    PermissionError->throw(error=>'Missing permission to missing filename') unless defined $params->{filename};
 
-    unless (defined $params->{filename}) {
-        uac::permissions_denied('missing filename');
-        return;
-    }
+    my $path = images::getInternalPath($config, $params);
+    PermissionError->throw(error=>"Missing permission to could not find path") unless defined $path;
+    PermissionError->throw(error=>"Missing permission to read $path") unless -e $path;
 
-    my $filename = images::getInternalPath($config, $params);
-    unless (defined $filename) {
-        uac::permissions_denied("could not find path");
-        return;
-    }
-
-    unless (-e $filename) {
-        uac::permissions_denied("read $filename");
-        return;
-    }
-
-    my $image = images::readFile($filename);
-    if (defined $image->{error}) {
-        uac::permissions_denied("read $filename, $image->{error}");
-        return;
-    }
+    my $image = images::readFile($path);
+    PermissionError->throw(error=>"Missing permission to read $path, $image->{error}") if defined $image->{error};
 
     binmode STDOUT;
-    print "Content-type:image/jpeg; charset=UTF-8;\n\n";
-    print $image->{content};
-    return;
+    # Der Dateiname ist die Pruefsumme des Inhalts (image-upload.cgi): Unter einer Adresse aendert sich ein Bild nie, der
+    # Browser darf es behalten und fragt nicht mehr nach. private: nicht in gemeinsamen Zwischenspeichern (Rechte).
+    return "Content-Type: image/jpeg\nCache-Control: private, max-age=31536000, immutable\n\n" . $image->{content};
 }
 
 sub check_params {
@@ -103,23 +60,12 @@ sub check_params {
         }
     }
 
-    $checked->{type} = 'thumbs';
-    for my $param ('type') {
-        if ((defined $params->{$param}) && ($params->{$param} =~ /^(thumbs|images|icons)$/)) {
-            $checked->{$param} = $params->{$param};
-        }
-    }
+    # Groesse: icons 25x25, thumbs 100x100 (Standard), images 600x600; Einzahl wird auch angenommen
+    my $type = $params->{type} // '';
+    $type .= 's' if $type =~ /^(icon|thumb|image)$/;
+    $checked->{type} = ($type =~ /^(thumbs|images|icons)$/) ? $type : 'thumbs';
 
-    entry::set_numbers($checked, $params, [
-        'project_id', 'studio_id', 'series_id', 'event_id'
-    ]);
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id' ]);
 
     return $checked;
 }
-

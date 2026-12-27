@@ -1,57 +1,66 @@
-h2{
-    display:inline;
+/* Sendereihen-Übersicht (series.cgi?action=list_series) */
+
+#content .series-group { margin-bottom: var(--space-lg); }
+#content .series-group[hidden] { display: none; }
+#content .series-group h3 {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-sm);
+    margin: 0 0 var(--space-sm);
+}
+#content .series-group summary { cursor: pointer; margin-bottom: var(--space-sm); }
+#content .series-group summary h3 { margin: 0; }
+#content .series-group > .hint { margin: 0 0 var(--space-sm); }
+
+#content .series-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: var(--space-sm);
 }
 
-#content{
-    height:1000px;
-}
-
-div#oldSeries{
-    clear:both;
-}
-
-div#newSeries,
-div#oldSeries{
+#content a.series-card {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    min-width: 0;
+    margin: 0;
+    padding: var(--space-sm);
+    color: var(--c-text);
+    text-decoration: none;
+    background: var(--c-surface);
+    transition: box-shadow .15s ease;
 }
+#content a.series-card[hidden] { display: none; }
+/* Markierung als dünner Rahmen um die ganze Karte (kein Strich links) */
+#content a.series-card:hover { text-decoration: none; box-shadow: inset 0 0 0 2px var(--c-accent), var(--shadow-hover); }
+#content a.series-card:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+#content a.series-card.single { box-shadow: inset 0 0 0 2px var(--c-focus); }
+#content a.series-card.single:hover { box-shadow: inset 0 0 0 2px var(--c-focus), var(--shadow-hover); }
 
-div#newSeries a,
-div#oldSeries a{
-    color:#fff;
-    background:#1abc9c;
-    padding:0.5rem;
-    margin:0.5rem;
-    cursor:pointer;
-    text-align:center;
-    display:table-cell;
-    vertical-align:middle;
-    width:10rem;
-    height:4rem;
-    line-height:1.4rem;
-}
+#content .series-card .thumb { width: 3.5rem; height: 3.5rem; }
+#content .series-card .thumb-fallback { font-size: 1.1rem; }
 
-div#newSeries a:hover,
-div#oldSeries a:hover{
-    background:#1dd2af;
-    text-decoration:none;
+#content .series-body { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+#content .series-name {
+    overflow: hidden;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
+#content .series-title {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: .85rem;
+    opacity: .75;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+#content .series-meta { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-xs); }
+#content .series-meta .badge { font-size: .75rem; }
 
-div#search {
-    float:right;
-    background: white;
-    padding-left:0.5rem;
-    padding-right:0.5rem;
-    margin: 0.5rem;
-}
+/* Archiv abgeschwächt, beim Überfahren normal */
+#content [data-group="archive"] a.series-card { opacity: .7; }
+#content [data-group="archive"] a.series-card:hover { opacity: 1; }
 
-div#search::before {
-    content: "🔍";
-    padding-right: 0.5rem;
-}
-
-div#search input{
-    border-bottom: none;
-}
+/* Seitenleiste */
+.sidebar .sort-series { display: flex; flex-direction: column; gap: var(--space-xs); margin: var(--space-sm) 0; }

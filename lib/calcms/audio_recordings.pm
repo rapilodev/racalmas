@@ -94,9 +94,9 @@ sub get($$) {
 sub update_active($$) {
     my ($config, $entry) = @_;
 
-    return undef unless defined $entry->{project_id};
-    return undef unless defined $entry->{studio_id};
-    return undef unless defined $entry->{event_id};
+    for ('project_id', 'studio_id', 'event_id') {
+        ParamError->throw(error => "audio-recordings: missing $_") unless defined $entry->{$_}
+    };
 
     local $config->{access}->{write} = 1;
     my $dbh = db::connect($config);
@@ -166,7 +166,7 @@ sub insert ($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id', 'event_id', 'path') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error => "audio-recordings: missing $_") unless defined $entry->{$_}
     };
 
     local $config->{access}->{write} = 1;
@@ -196,7 +196,7 @@ sub delete ($$) {
     my ($config, $entry) = @_;
 
     for ('project_id', 'studio_id', 'event_id', 'path') {
-        return undef unless defined $entry->{$_}
+        ParamError->throw(error => "audio-recordings: missing $_") unless defined $entry->{$_}
     };
 
     local $config->{access}->{write} = 1;

@@ -6,6 +6,8 @@ no warnings 'redefine';
 
 use Data::Dumper;
 use URI::Escape();
+use Scalar::Util qw(blessed);
+use Try::Tiny;
 
 use db();
 use localization();
@@ -29,66 +31,25 @@ use playout();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-(my $cgi, my $params, my $error) = params::get($r);
+print uac::init($r, \&check_params, \&main, {context => 'strict', post => ['delete']});
 
-my $config = config::get('../config/config.cgi');
-my ($user, $expires) = auth::get_user($config, $params, $cgi);
-return if ((!defined $user) || ($user eq ''));
+sub main {
+    my ($config, $session, $params, $user_presets, $request) = @_;
+    $params = $request->{params}->{checked};
 
-print "Content-type:text/html; charset=UTF-8;\n\n";
-
-my $user_presets = uac::get_user_presets(
-    $config,
-    {
-        project_id => $params->{project_id},
-        studio_id  => $params->{studio_id},
-        user       => $user
-    }
-);
-
-$params->{default_studio_id} = $user_presets->{studio_id};
-$params = uac::setDefaultStudio($params, $user_presets);
-$params = uac::setDefaultProject($params, $user_presets);
-
-my $request = {
-    url => $ENV{QUERY_STRING} || '',
-    params => {
-        original => $params,
-        checked  => check_params($config, $params),
-    },
-};
-$request = uac::prepare_request($request, $user_presets);
-
-$params = $request->{params}->{checked};
-
-#process header
-my $headerParams = uac::set_template_permissions($request->{permissions}, $params);
-$headerParams->{loc} = localization::get($config, { user => $user, file => 'menu' });
-
-#template::process($config, 'print', template::check($config, 'default.html'), $headerParams);
-return unless uac::check($config, $params, $user_presets) == 1;
-
-if (defined $params->{action}) {
-    deleteFromPlayout($config, $request) if ($params->{action} eq 'delete');
-} else {
-    print "missing action\n";
+    return deleteFromPlayout($config, $request) if ($params->{action} // '') eq 'delete';
+    ActionError->throw(error => 'invalid or missing action');
 }
-return;
 
 sub deleteFromPlayout {
     my ($config, $request) = @_;
 
     my $params      = $request->{params}->{checked};
-    my $permissions = $request->{permissions};
-    unless ($permissions->{update_event_status_playout} == 1) {
-        uac::permissions_denied('update_event_status_playout');
-        return;
-    }
+    uac::require_permission($request, 'update_event_status_playout');
 
-    for my $attr ('project_id', 'studio_id', 'start_date') {
+    for my $attr ('project_id', 'studio_id', 'start') {
         unless (defined $params->{$attr}) {
-            uac::print_error("missing " . $attr . " to show event");
-            return;
+            ParamError->throw(error=>"missing $attr");
         }
     }
 
@@ -100,45 +61,23 @@ sub deleteFromPlayout {
         {
             project_id => $params->{project_id},
             studio_id  => $params->{studio_id},
-            start      => $params->{start_date}
+            start      => $params->{start}
         }
     );
-
-    print "result:$result\n";
+    # wie beim Abgleich (playout::sync): die Sendung gilt nicht mehr als "im Playout"
+    series_events::set_playout_status($config, { uac::set($params, 'project_id', 'studio_id', 'start'), playout => 0 });
+    return uac::json({status => 'deleted'});
 }
 
+# POST playout.cgi action=delete, project_id, studio_id, start (YYYY-MM-DD HH:MM oder mit T)
 sub check_params {
     my ($config, $params) = @_;
-
+    entry::alias($params, start_date => 'start');
     my $checked = {};
-
-    $checked->{action} = '';
-    if (defined $params->{action}) {
-        if ($params->{action} =~ /^(delete)$/) {
-            $checked->{action} = $params->{action};
-        }
+    $checked->{action} = entry::element_of($params->{action}, ['delete']);
+    entry::set_numbers($checked, $params, [ 'project_id', 'studio_id' ]);
+    if (my ($date, $time) = time::datetime_hm_prefix($params->{start})) {
+        $checked->{start} = "$date $time:00";
     }
-
-    #numeric values
-    $checked->{exclude} = 0;
-    entry::set_numbers($checked, $params, [
-        'project_id', 'studio_id']);
-
-    #dates
-    for my $param ('start_date') {
-        if ((defined $params->{$param}) && ($params->{$param} =~ /(\d\d\d\d\-\d\d\-\d\d \d\d\:\d\d)/)) {
-            $checked->{$param} = $1 . ':00';
-        }
-    }
-
-    if (defined $checked->{studio_id}) {
-        $checked->{default_studio_id} = $checked->{studio_id};
-    } else {
-        $checked->{studio_id} = -1;
-    }
-
-    #$checked->{template}=template::check($config, $params->{template},'playout');
-
     return $checked;
 }
-
