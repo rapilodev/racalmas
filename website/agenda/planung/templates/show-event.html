@@ -6,6 +6,7 @@
 
 <script src="js/comment.js" type="text/javascript" defer></script>
 <script src="js/playout.js" type="text/javascript" defer></script>
+<script src="js/event-heading.js" type="text/javascript" defer></script>
 <script src="js/show-event.js" type="text/javascript" defer></script>
 
 <main id="content"
@@ -100,7 +101,14 @@
     </dl>
 
     <!-- Rohtexte fuer "In Zwischenablage kopieren" -->
-    <template id="event-texts"><TMPL_VAR excerpt>
+    <template id="event-texts"
+        data-start="<TMPL_VAR start>"
+        data-series="<TMPL_UNLESS has_single_events><TMPL_VAR series_name></TMPL_UNLESS>"
+        data-title="<TMPL_VAR title>"
+        data-user-title="<TMPL_VAR user_title>"
+        data-episode="<TMPL_UNLESS has_single_events><TMPL_VAR episode></TMPL_UNLESS>"
+        data-recurrence="<TMPL_VAR recurrence_count_alpha>"
+    ><TMPL_VAR excerpt>
 <TMPL_VAR user_excerpt>
 <TMPL_VAR topic>
 

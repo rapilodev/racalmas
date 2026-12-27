@@ -303,8 +303,18 @@ function updateEventTabTitle() {
 
 async function copyEventToClipboard() {
     const val = name => document.querySelector(`#edit_event textarea[name="${name}"]`)?.value || '';
-    const text = [val('excerpt'), val('user_excerpt'), val('topic'), '', val('content')]
-        .filter((v, i) => v || i === 3).join("\n").trim() + "\n";
+    const body = [val('excerpt'), val('user_excerpt'), val('topic'), '', val('content')]
+        .filter((v, i) => v || i === 3).join("\n").trim();
+    const field = name => document.querySelector(`#edit_event [name="${name}"]`)?.value || '';
+    const heading = eventHeading({
+        start: field('start'),
+        series: document.getElementById('series_name')?.dataset.name,
+        title: field('title'),
+        userTitle: field('user_title'),
+        episode: field('episode'),
+        recurrence: document.getElementById('event_recurrence')?.dataset.count,
+    });
+    const text = [heading, body].filter(Boolean).join("\n\n") + "\n";
     // Text nicht mehr als HTML einfügen (Inhalte mit </textarea> konnten Markup/Skripte einschleusen)
     try {
         await navigator.clipboard.writeText(text);

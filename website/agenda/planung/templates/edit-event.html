@@ -5,6 +5,7 @@
 
 <script src="js/select-series.js" type="text/javascript" defer></script>
 <script src="js/playout.js" type="text/javascript" defer></script>
+<script src="js/event-heading.js" type="text/javascript" defer></script>
 <script src="js/edit-event.js" type="text/javascript" defer></script>
 <script src="js/select-event.js" type="text/javascript" defer></script>
 <script src="js/comment.js" type="text/javascript" defer></script>
@@ -113,7 +114,7 @@ document.addEventListener("DOMContentLoaded",
         <div id="title" class="row editor">
             <div>
                 <label><TMPL_VAR .loc.label_series></label>
-                <span id="series_name">
+                <span id="series_name" data-name="<TMPL_UNLESS has_single_events><TMPL_VAR series_name></TMPL_UNLESS>">
                 <TMPL_IF has_single_events><TMPL_VAR .loc.single_event><TMPL_ELSE><TMPL_VAR series_name></TMPL_IF></span>
             </div>
 
