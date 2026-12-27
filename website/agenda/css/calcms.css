@@ -1049,3 +1049,135 @@ audio{
   border: 1px solid rgba(255,255,255,0.2);
   box-shadow: 0 8px 25px rgba(0,0,0,0.3);
 }
+
+/* Seite einer Sendung */
+#calcms_list .vevent {
+    max-width: 60rem;
+    margin: 0 auto;
+    line-height: 1.5;
+    overflow-wrap: break-word;
+}
+
+#calcms_list .vevent .series-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1.1rem;
+    font-weight: bold;
+}
+
+#calcms_list .vevent .series-nav .nav {
+    min-width: 2.5rem;
+    line-height: 2.5rem;
+    text-align: center;
+    font-size: 1.5rem;
+    border-radius: 2rem;
+}
+
+#calcms_list .vevent .series-nav a.nav {
+    background: rgba(128, 128, 128, 0.15);
+}
+
+#calcms_list .vevent .series-nav span.nav {
+    opacity: 0.25;
+}
+
+#calcms_list .vevent h1.title {
+    display: block;
+    margin: 0.25rem 0 0.5rem 0;
+    line-height: 1.2;
+}
+
+#calcms_list .vevent .date .start {
+    font-size: 1.5rem;
+}
+
+#calcms_list .vevent .excerpt {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.4);
+    display: block;
+    width: auto;    /* die Liste blendet .excerpt in schmalen Fenstern aus, die Sendungsseite nicht */
+}
+
+#calcms_list #calcms_comments {
+    clear: both;
+    max-width: 60rem;
+    margin: 1.5rem auto;
+    padding-bottom: 0.5rem;
+}
+
+#calcms_list .vevent figure {
+    float: right;
+    width: 40%;
+    margin: 0 0 1rem 1.5rem;
+}
+
+#calcms_list .vevent figure img {
+    width: 100%;
+    height: auto;
+}
+
+#calcms_list .vevent figcaption {
+    font-size: 0.8rem;
+    opacity: 0.7;
+}
+
+#calcms_list .vevent audio {
+    display: block;
+    width: 100%;
+    margin: 1rem 0;
+}
+
+#calcms_list .not-found {
+    text-align: center;
+}
+
+/* Programmliste: ruhige Zeilen mit fester Zeitspalte, auf allen Programmseiten gleich */
+#calcms_list .events-base {
+    max-width: 60rem;
+    margin: 0 auto;
+}
+
+#calcms_list .events-base .date {
+    margin-top: 1.5rem;
+}
+
+#calcms_list .events-base .event {
+    box-sizing: border-box;
+    margin: 0.5rem 0;
+    background: rgba(128, 128, 128, 0.08);
+}
+
+#calcms_list .events-base .event:hover {
+    background: rgba(128, 128, 128, 0.18);
+}
+
+#calcms_list .events-base .summary {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+}
+
+#calcms_list .events-base .location:empty,
+#calcms_list .events-base .icon:empty {
+    display: none;
+}
+
+@media all and (max-width: 800px) {
+    /* Bild, Zeit und Titel linksbündig nebeneinander */
+    #calcms_list .events-base .event { justify-content: flex-start; gap: 0.75rem; }
+    #calcms_list .events-base .icon { flex: none; width: 4rem; margin: 0; }
+    #calcms_list .events-base .time { flex: none; }
+}
+
+@media all and (max-width: 600px) {
+    #calcms_list .events-base .subtitle {
+        display: inline;
+        width: auto;
+    }
+    #calcms_list .vevent figure {
+        float: none;
+        width: 100%;
+        margin: 1rem 0;
+    }
+}

@@ -168,7 +168,7 @@ sub check_params($$) {
                 exclude_projects  => 1,
                 exclude_locations => 1,
             }
-        );
+        ) // $1;
     }
 
     my $next_series = $params->{next_series} || '';
@@ -180,7 +180,7 @@ sub check_params($$) {
                 exclude_projects  => 1,
                 exclude_locations => 1,
             }
-        );
+        ) // $1;
     }
 
     my $event_id = $params->{event_id} || '';

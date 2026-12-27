@@ -9,7 +9,10 @@ Access-Control-Allow-Origin: *
 <title><TMPL_VAR full_title></title>
 <style>
 body { font-family: sans-serif; }
-.vevent a.nav { text-decoration:none; }
+.vevent .series-nav { display:flex; gap:0.75rem; align-items:center; }
+.vevent .series-nav .nav { text-decoration:none; font-size:1.5rem; min-width:2rem; text-align:center; }
+.vevent .series-nav span.nav { opacity:0.25; }
+.vevent .date .start { font-size:1.5rem; }
 .vevent .dtstart, .vevent .dtend { display:none; }
 .vevent .date {margin: 1rem 0 1rem 0;}
 .vevent .excerpt { padding-bottom:1rem; border-bottom:1px solid black;}
@@ -32,23 +35,25 @@ body { font-family: sans-serif; }
 </div>
 </TMPL_IF>
 
+<TMPL_IF no_result><p class="not-found">Diese Sendung ist nicht verf&uuml;gbar.</p></TMPL_IF>
+
 <TMPL_LOOP events>
 <div id="calcms_details" class="event-base" data-prev-event="<TMPL_VAR prev_event_id>" data-next-event="<TMPL_VAR next_event_id>">
 <div class="vevent">
-    <h1 class="title">
-        <TMPL_IF series_name>
-        <a class="nav" href="#" onclick="calcms.showPrevSeriesEvent(<TMPL_VAR event_id>)" title="vorherige Sendung">&laquo;</a>
-        <TMPL_VAR series_name>
-        <a class="nav" href="#" onclick="calcms.showNextSeriesEvent(<TMPL_VAR event_id>)" title="nächste Sendung">&raquo;</a>
-        </TMPL_IF>
-        <TMPL_VAR full_title_no_series>
-    </h1>
+    <TMPL_IF series_name>
+    <div class="series-nav">
+        <TMPL_IF prev_series_event_id><a class="nav" href="/programm/sendung/<TMPL_VAR prev_series_event_id>.html" title="vorherige Sendung der Reihe">&laquo;</a><TMPL_ELSE><span class="nav">&laquo;</span></TMPL_IF>
+        <span class="series"><TMPL_VAR series_name></span>
+        <TMPL_IF next_series_event_id><a class="nav" href="/programm/sendung/<TMPL_VAR next_series_event_id>.html" title="n&auml;chste Sendung der Reihe">&raquo;</a><TMPL_ELSE><span class="nav">&raquo;</span></TMPL_IF>
+    </div>
+    </TMPL_IF>
+    <h1 class="title"><TMPL_VAR full_title_no_series></h1>
     <TMPL_IF is_running>
         <div class="running">... Diese Sendung l&auml;uft gerade ...</div>
     </TMPL_IF>
     <div class="date">
         <TMPL_VAR weekday_name>, <TMPL_VAR start_date_name>,
-        <span style="font-size:1.5rem"><TMPL_VAR start_time_name></span> bis <TMPL_VAR end_time_name> Uhr
+        <span class="start"><TMPL_VAR start_time_name></span> bis <TMPL_VAR end_time_name> Uhr
     </div>
     <div class="meta">
         <span class="dtstart"><TMPL_VAR start></span>
@@ -86,7 +91,7 @@ body { font-family: sans-serif; }
         title="Sendung nachh&ouml;ren"
         ></audio>
     </TMPL_IF>
-    <TMPL_IF recurrence_date><a class="recurrence" href="<TMPL_VAR recurrence>.html">
+    <TMPL_IF recurrence_date><a class="recurrence" href="/programm/sendung/<TMPL_VAR recurrence>.html">
         Wiederholung vom <TMPL_VAR recurrence_weekday_name>, <TMPL_VAR recurrence_date_name>, <TMPL_VAR recurrence_time_name> Uhr</a>
     </TMPL_IF>
 </div>

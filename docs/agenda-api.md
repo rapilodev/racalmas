@@ -111,8 +111,8 @@ The German routes are rewritten to the routes above: `sendungen/heute/`, `sendun
 | `sendungen/{YYYY-MM}.html` | programme of a month (`month`) |
 | `sendungen/monat.html`, `sendungen/month.html` | programme of the current month (`month=this`) |
 | `sendung/{event_id}.html`, `{event_id}` | one event (`event_id`) |
-| `sendung/serie_plus/{event_id}.html` | next event of the same series (`next_series`) |
-| `sendung/serie_minus/{event_id}.html` | previous event of the same series (`previous_series`) |
+| `event/next_episode/{event_id}.html` | next public event of the same series (`next_series`); the event itself if there is none |
+| `event/previous_episode/{event_id}.html` | previous public event of the same series (`previous_series`); the event itself if there is none |
 | `events/{from_date}_{till_date}.html` | event list of a date range (`events.cgi`) |
 
 `aggregate.cgi` also accepts `today=1` (today's date) and `time`.

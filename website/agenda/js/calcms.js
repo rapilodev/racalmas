@@ -8,7 +8,11 @@ var calcms = (function($) {
         var elem = document.querySelector('#' + id);
         if (elem == null) return;
         fetch( url )
-            .then( response => response.text())
+            .then( response => {
+                // Fehlerseiten des Servers nicht in die Seite einsetzen
+                if (!response.ok) throw new Error(response.status + ' ' + url);
+                return response.text();
+            })
             .then( text => {
                 elem.innerHTML = text;
                 if (callback != null) callback();
@@ -646,4 +650,3 @@ class CalcmsAudioPlayer extends HTMLElement {
   }
 }
 customElements.define('calcms-audio-player', CalcmsAudioPlayer);
-

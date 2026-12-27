@@ -58,6 +58,14 @@ sub get_next_event_id($$$) {
     return get_neighbour_id($dbh, $config, 'start >= ?', $event->{end}, 'start');
 }
 
+# IDs der vorherigen und naechsten oeffentlichen Sendung derselben Sendereihe
+sub add_series_neighbours($$$) {
+    my ($dbh, $config, $event) = @_;
+    my $options = { event_id => $event->{event_id}, exclude_projects => 1, exclude_locations => 1 };
+    $event->{prev_series_event_id} = get_previous_event_of_series($dbh, $config, $options);
+    $event->{next_series_event_id} = get_next_event_of_series($dbh, $config, $options);
+}
+
 sub get_neighbour_id($$$$$) {
     my ($dbh, $config, $condition, $datetime, $order) = @_;
 
@@ -94,6 +102,7 @@ sub get($$) {
         my $event = $results->[0];
         $event->{prev_event_id} = get_prev_event_id($dbh, $config, $event);
         $event->{next_event_id} = get_next_event_id($dbh, $config, $event);
+        add_series_neighbours($dbh, $config, $event) if $event->{series_name};
     }
 
     return $results;
@@ -1081,6 +1090,7 @@ sub get_next_event_of_series ($$$) {
     push @$conditions,  "series_name=?";
     push @$bind_values, $event->{series_name};
 
+    push @$conditions, 'published = 1', 'draft = 0';
     setDefaultEventConditions($config, $conditions, $bind_values, $options);
     $conditions = join(' and ', @$conditions);
 
@@ -1118,6 +1128,7 @@ sub get_previous_event_of_series($$$) {
     push @$conditions,  "series_name=?";
     push @$bind_values, $event->{series_name};
 
+    push @$conditions, 'published = 1', 'draft = 0';
     setDefaultEventConditions($config, $conditions, $bind_values, $options);
     $conditions = join(' and ', @$conditions);
 
