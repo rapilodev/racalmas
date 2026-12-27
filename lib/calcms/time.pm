@@ -129,25 +129,21 @@ our @EXPORT_OK = qw(
 my $NAMES = {
     'de' => {
         months_abbr => [ 'Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez' ],
-        months        => [ 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember' ],
         weekdays      => [ 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag' ],
         weekdays_abbr => [ 'Mo',     'Di',       'Mi',       'Do',         'Fr',      'Sa',      'So' ],
     },
     'en' => {
         months_abbr   => [ 'Jan',    'Feb',     'Mar',       'Apr',      'May',    'Jun',      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec' ],
-        months        => [ 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December' ],
         weekdays      => [ 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' ],
         weekdays_abbr => [ 'Mo',     'Tu',      'We',        'Th',       'Fr',     'Sa',       'Su' ],
     },
     'es' => {
         months_abbr   => [ 'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic' ],
-        months        => [ 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre' ],
         weekdays      => [ 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo' ],
         weekdays_abbr => [ 'lu',    'ma',     'mi',        'ju',     'vi',      'sá',     'do' ],
     },
     'fr' => {
         months_abbr   => [ 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.' ],
-        months        => [ 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre' ],
         weekdays      => [ 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche' ],
         weekdays_abbr => [ 'lu',    'ma',    'me',       'je',    've',       'sa',     'di' ],
     },
@@ -482,20 +478,6 @@ sub date_format($$;$) {
         return "$day. $month $year";
     }
     return $datetime;
-}
-
-# Datum zum Lesen: "31. Dezember", mit Jahr nur, wenn es nicht das laufende ist
-sub date_long($;$) {
-    my ($datetime, $language) = @_;
-    return '' unless defined $datetime && $datetime =~ /^(\d{4})-(\d\d?)-(\d\d?)/;
-    my ($year, $month, $day) = ($1, $2 + 0, $3 + 0);
-    $language = 'en' unless $language && $NAMES->{$language};
-    my $name = $NAMES->{$language}->{months}->[ $month - 1 ] // return '';
-    my $other = $year ne substr(time_to_date(), 0, 4);
-    return "$day. $name" . ($other ? " $year" : '') if $language eq 'de';
-    return "$day de $name" . ($other ? " de $year" : '') if $language eq 'es';
-    $day = '1er' if $language eq 'fr' && $day == 1;
-    return "$day $name" . ($other ? " $year" : '');
 }
 
 #format datetime to time string
@@ -870,3 +852,5 @@ sub nth_weekday_dates {
 
 #do not delete last line!
 1;
+
+

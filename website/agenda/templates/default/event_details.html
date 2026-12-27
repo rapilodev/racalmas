@@ -52,7 +52,7 @@ body { font-family: sans-serif; }
         <div class="running">... Diese Sendung l&auml;uft gerade ...</div>
     </TMPL_IF>
     <div class="date">
-        <TMPL_VAR weekday_name>, <TMPL_VAR start_date_long>,
+        <TMPL_VAR weekday_name>, <TMPL_VAR start_date_name>,
         <span class="start"><TMPL_VAR start_time_name></span> bis <TMPL_VAR end_time_name> Uhr
     </div>
     <div class="meta">
@@ -92,7 +92,7 @@ body { font-family: sans-serif; }
         ></audio>
     </TMPL_IF>
     <TMPL_IF recurrence_date><a class="recurrence" href="/programm/sendung/<TMPL_VAR recurrence>.html">
-        Wiederholung vom <TMPL_VAR recurrence_weekday_name>, <TMPL_VAR recurrence_date_long>, <TMPL_VAR recurrence_time_name> Uhr</a>
+        Wiederholung vom <TMPL_VAR recurrence_weekday_name>, <TMPL_VAR recurrence_date_name>, <TMPL_VAR recurrence_time_name> Uhr</a>
     </TMPL_IF>
 </div>
 <div id="calcms_comments">

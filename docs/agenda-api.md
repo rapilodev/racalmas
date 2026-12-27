@@ -117,12 +117,6 @@ The German routes are rewritten to the routes above: `sendungen/heute/`, `sendun
 
 `aggregate.cgi` also accepts `today=1` (today's date) and `time`.
 
-The pages need no JavaScript library. `calcms.cust.js` puts `<calcms-header>` (running event,
-"today", search) in front of `#calcms_list`; a page can place the element itself:
-`<calcms-header stream="https://example.org/stream.mp3" label="Radio">` (no `stream`: no play
-button). `?suche={term}` on a programme page shows the search results. Templates get
-`start_date_long` and `recurrence_date_long` ("31. Dezember", with the year if not the current one).
-
 #### Playout status (`upload_playout.cgi`)
 
 The playout system posts its status as JSON body; `project_id` and `studio_id` come from the

@@ -383,7 +383,6 @@ sub add_recurrence_dates {
             my $dt = time::format_datetime_parts($rdate, $time_zone, $locale);
             $result->{recurrence_date} = $dt->{datetime};
             $result->{recurrence_date_name} = $dt->{date_name};
-            $result->{recurrence_date_long} = time::date_long($rdate, $config->{date}->{language});
             $result->{recurrence_time_name} = $dt->{time_hm};
             $result->{recurrence_weekday_name} = $dt->{weekday_long};
             $result->{recurrence_weekday_short_name} = $dt->{weekday_short};
@@ -421,7 +420,6 @@ sub calc_dates {
 
     $result->{start_date} = $start->{date};
     $result->{start_date_name} = $start->{date_name};
-    $result->{start_date_long} = time::date_long($result->{start}, $config->{date}->{language});
     $result->{start_time} = $start->{'time'};
     $result->{start_time_name} = $start->{'time_hm'};
 

@@ -1,11 +1,11 @@
-var calcms = (function() {
+var calcms = (function($) {
     // define this
     var my = {};
 
     // calcms base functions
     my.updateContainer = function updateContainer(id, url, callback) {
         if (id == null) return;
-        var elem = document.getElementById(id);
+        var elem = document.querySelector('#' + id);
         if (elem == null) return;
         fetch( url )
             .then( response => {
@@ -60,8 +60,7 @@ var calcms = (function() {
     }
 
     my.selectFirstOption = function selectFirstOption(id) {
-        const select = document.querySelector(id);
-        if (select) select.selectedIndex = 0;
+        if ($(id) && $(id).length > 0) $(id)[0].selectedIndex = 0;
     }
 
     my.contains = function contains(s, t) {
@@ -77,17 +76,15 @@ var calcms = (function() {
     }
 
     my.isArchive = function isArchive() {
-        const box = document.getElementById('calcms_archive');
-        return (box && box.value == 0) ? 0 : 1;
+        return ($('#calcms_archive').val() == 0) ? 0 : 1;
     }
 
     my.getSearchElement = function getSearchElement() {
-        return document.querySelector("#calcms_search input[name='search']");
+        return $("#calcms_search input[name='search']");
     }
 
     my.resetSearch = function resetSearch() {
-        const field = document.getElementById('calcms_search_field');
-        if (field) field.value = '';
+        $("#calcms_search_field").val('');
     }
 
     // return URL from calcms_settings
@@ -213,34 +210,45 @@ var calcms = (function() {
 
     // show current series
     my.showProjectSeriesNames = function showProjectSeriesNames(project) {
-        const current = 'calcms_series_name_' + calcms.getJsName(project);
-        document.querySelectorAll('#calcmsSeriesNamesForm select').forEach(select => {
-            select.style.display = select.id === current ? '' : 'none';
+        var projectJsName = calcms.getJsName(project);
+        $('#calcmsSeriesNamesForm select').each(function() {
+            var id = $(this).attr('id');
+            if (id == "calcms_series_name_" + projectJsName) {
+                if ($(this).css('display') == 'none') $(this).show();
+            } else {
+                if ($(this).css('display') != 'none') $(this).hide();
+            }
         });
     }
 
     // get current project
     my.getProject = function getProject() {
-        const project = document.getElementById('calcms_project');
-        return project ? project.value : 'all';
+        var project = $('#calcms_project');
+        if (project.length == 0) return 'all';
+        return project.val();
     }
 
     // remove projects from form without series_names
     my.removeEmptyProjects = function removeEmptyProjects() {
-        document.querySelectorAll('#calcms_project option').forEach(option => {
-            if (!document.getElementById('calcms_series_name_' + calcms.getJsName(option.value))) option.remove();
-        });
+        $('#calcms_project option').each(
+                function() {
+                    var project = $(this).val();
+                    var hasSeries = $('#calcms_series_name_'
+                            + calcms.getJsName(project)).length;
+                    if (hasSeries == 0) {
+                        $(this).remove();
+                    }
+                });
     }
 
     my.clearOnChangeArchive = function clearOnChangeArchive() {
-        const box = document.getElementById('calcms_archive');
-        if (box) box.onclick = null;
+        $('#calcms_archive').off();
     }
 
     // register action on changing archive
     my.registerOnChangeArchive = function registerOnChangeArchive(action) {
-        const box = document.getElementById('calcms_archive');
-        if (box) box.onclick = action;
+        my.clearOnChangeArchive();
+        $('#calcms_archive').on('click', action);
     }
 
     function escapeString(s){
@@ -537,7 +545,7 @@ my.loadPlayer = async function loadPlayer(sender) {
 
     // return instance
     return my;
-}());
+}(jQuery));
 
 class CalcmsAudioPlayer extends HTMLElement {
   static get observedAttributes() { return ['src', 'label']; }
@@ -642,50 +650,3 @@ class CalcmsAudioPlayer extends HTMLElement {
   }
 }
 customElements.define('calcms-audio-player', CalcmsAudioPlayer);
-
-// Kopfzeile der Programmseiten: was gerade laeuft, Livestream (wenn konfiguriert), Heute, Suche.
-// Ohne WordPress oder andere Umgebung nutzbar: <calcms-header stream="https://..." label="Radio"></calcms-header>
-class CalcmsHeader extends HTMLElement {
-  connectedCallback() {
-    if (this.firstChild) return;
-    this.innerHTML = `<div class="now"><span>Jetzt:</span> <a hidden></a><em>&ndash;</em></div>
-      <a class="today">Heute</a>
-      <form class="search" method="get" role="search">
-        <input type="search" name="suche" placeholder="Sendung suchen" aria-label="Sendung suchen" required>
-        <button type="submit">Suchen</button>
-      </form>`;
-    const stream = this.getAttribute('stream');
-    if (stream) {
-      const player = document.createElement('calcms-audio-player');
-      player.setAttribute('src', stream);
-      player.setAttribute('label', this.getAttribute('label') || 'Livestream');
-      this.prepend(player);
-    }
-    const day = new Date(), pad = n => String(n).padStart(2, '0');
-    this.querySelector('.today').href = `/programm/sendungen/${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}.html`;
-    const form = this.querySelector('form');
-    form.action = location.pathname;
-    form.elements.suche.value = new URLSearchParams(location.search).get('suche') || '';
-    this.showRunning();
-    this.timer = setInterval(() => this.showRunning(), 60000);
-  }
-
-  disconnectedCallback() { clearInterval(this.timer); }
-
-  async showRunning() {
-    try {
-      const response = await fetch('/agenda/event/running/');
-      if (!response.ok) return;
-      const running = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('h1.title a');
-      const link = this.querySelector('.now a');
-      link.hidden = !running;
-      this.querySelector('.now em').hidden = !!running;
-      if (!running) return;
-      link.href = running.getAttribute('href');
-      link.textContent = running.textContent.trim();
-    } catch (error) {
-      console.error('Error:', error);
-    }
-  }
-}
-customElements.define('calcms-header', CalcmsHeader);
