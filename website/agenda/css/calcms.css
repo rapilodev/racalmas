@@ -1,7 +1,3 @@
-* {
-  transition: all 0.5s ease-out;
-}
-
 audio, img {
     border-radius: 1rem !important;
 }
@@ -66,52 +62,8 @@ audio, img {
     transform: scale(0.99);
 }
 
-.custom-logo {
-  transition: all 1s ease;
-}
-
-.custom-logo:hover {
-    transform: scale(0.99);
-}
-
-.custom-logo {
-  transition: all 1s ease;
-}
-
-.custom-logo:hover {
-    transform: scale(0.99);
-}
-
-.custom-logo {
-  transition: all 1s ease;
-}
-
-.custom-logo:hover {
-    transform: scale(0.99);
-}
-
 #page * {
     font-family: Roboto, serif !important;
-}
-
-.custom-logo:hover {
-    transform: scale(0.99);
-}
-
-.custom-logo {
-  transition: all 1s ease;
-}
-
-.custom-logo:hover {
-    transform: scale(0.99);
-}
-
-.custom-logo {
-  transition: all 1s ease;
-}
-
-.custom-logo:hover {
-    transform: scale(0.99);
 }
 
 #page * {
@@ -1181,3 +1133,38 @@ audio{
         margin: 1rem 0;
     }
 }
+
+/* Kopfzeile der Programmseiten */
+calcms-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: 60rem;
+    margin: 0 auto 1rem auto;
+}
+
+/* in der Kopfzeile steht der Player in der Zeile, nicht fest am Fensterrand */
+calcms-header calcms-audio-player { position: static; width: auto; margin: 0; }
+calcms-header .now { flex: 1; min-width: 12rem; }
+calcms-header .now [hidden] { display: none; }
+calcms-header form { display: flex; gap: 0.25rem; margin: 0; }
+calcms-header input { min-width: 0; }
+
+calcms-header .today,
+calcms-header input,
+calcms-header button {
+    font: inherit;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid rgba(128, 128, 128, 0.4);
+    border-radius: 2rem;
+    background: transparent;
+    color: inherit;
+}
+
+/* der Titel ist der Link, seine Fläche die ganze Karte */
+#calcms_list .events-base .event { position: relative; }
+#calcms_list .events-base .card-link::after { content: ""; position: absolute; inset: 0; }
+#calcms_list .events-base .summary a:not(.card-link) { position: relative; z-index: 1; }
+
+a.load-prev, a.load-next { display: block; }

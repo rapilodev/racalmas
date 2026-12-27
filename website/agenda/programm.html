@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="/css/style.css"> <!--calcms start-->
 <link rel="alternate" type="application/atom+xml" title="Sendeplan Atom" href="/agenda/feed/atom/" /> <link rel="alternate" type="application/rss+xml" title="Sendeplan RSS" href="/agenda/rss/" />
 <link rel="alternate" type="application/atom+xml" title="Sendekommentare" href="/agenda/comments/feed/" /> <link rel="stylesheet" type="text/css" media="screen" href="/agenda/css/calcms.css" />
-<script type="text/javascript" src="/agenda/js/jquery.min.js " defer></script> <script type="text/javascript" src="/agenda/js/calcms.js " defer></script>
+<script type="text/javascript" src="/agenda/js/calcms.js " defer></script>
 <script type="text/javascript" src="/agenda/js/calcms.cust.js " defer></script> <!--calcms end--></head> <body>
 <div id="container"> <header id="header">
 <h1><a href="/">calcms</a></h1> </header>
@@ -28,13 +28,13 @@
     <script defer>
     document.addEventListener("DOMContentLoaded", function() {
         //load next shows into current playlist
-        if(jQuery('#coming_shows').length!=0) jQuery('#coming_shows').load('/agenda/playlistLong/');
-
-        //hide next shows
-        if(jQuery('#calcms_playlist').length!=0) jQuery('#calcms_playlist').parent().parent().hide();
-
-        //hide programm menu
-        if(jQuery('#calcms_menu').length!=0) jQuery('#calcms_menu').parent().parent().hide();
+        const coming = document.getElementById('coming_shows');
+        if (coming) fetch('/agenda/playlistLong/').then(r => r.ok ? r.text() : '').then(t => coming.innerHTML = t);
+        //hide next shows and programm menu
+        for (const id of ['calcms_playlist', 'calcms_menu']) {
+            const box = document.getElementById(id)?.parentElement?.parentElement;
+            if (box) box.style.display = 'none';
+        }
     });
     </script>
 
@@ -187,4 +187,3 @@
 </div>
 </div> </div>
 <h2>Suche</h2> <div class="content"><!-- calcms search start --><div id="calcms_search"><input id="calcms_search_field" name="search" value="" /><input value="suchen" onclick="calcms.selectSearchEventListener();return false;" type="button" /><a id="calcms_search_show_details" href="#" onclick="calcms.showAdvancedSearch('calcms_enhanced_search');return false;">erweitert</a><br /> <div id="calcms_enhanced_search" style="display: none;">Archiv <input type="checkbox" name="calcms_archive" id="calcms_archive" /><span id="calcms_categories"></span><span id="calcms_series_names"></span><span id="calcms_programs"></span></div> </div><!-- calcms search end --> </div></center> </aside></div> <footer>calcms 2010 - 2017 by <a href="http://radiopiloten.de">http://radiopiloten.de</a></footer> </div></body> </html>
-
