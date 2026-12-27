@@ -113,3 +113,6 @@ msgstr "Veuillez choisir un projet."
 
 msgid "error_template_incomplete"
 msgstr "Le modèle est incomplet. Remplis : {0}."
+
+msgid "error_upload_type"
+msgstr "Seuls les fichiers audio peuvent être téléversés ({0})."

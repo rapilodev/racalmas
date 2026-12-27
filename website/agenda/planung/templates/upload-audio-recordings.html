@@ -68,7 +68,11 @@
     </div>
 
     <TMPL_IF .can_upload>
-    <TMPL_UNLESS isOver>
+    <TMPL_IF .upload_over>
+        <div class="block"><TMPL_VAR .loc.hint_upload_over></div>
+    <TMPL_ELSE><TMPL_IF .upload_early>
+        <div class="block"><TMPL_VAR .loc.hint_upload_early></div>
+    <TMPL_ELSE>
     <div id="progress">
         <div><TMPL_VAR loc.upload_start></div>
         <div><TMPL_VAR loc.upload_message></div>
@@ -91,7 +95,7 @@
     <div id="upload">
         <div><TMPL_VAR loc.file></div>
 
-        <div><input type="file" id="file" name="upload" size="20" /></div>
+        <div><input type="file" id="file" name="upload" size="20" accept="<TMPL_VAR .audio_accept>" /></div>
         <div class="align-right" id="uploadSize"></div>
 
         <div class="align-right">
@@ -109,7 +113,7 @@
     </div>
 
     </form>
-    </TMPL_UNLESS>
+    </TMPL_IF></TMPL_IF>
     </TMPL_IF>
 </div>
 </TMPL_IF>

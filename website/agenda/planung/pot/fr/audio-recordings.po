@@ -99,3 +99,12 @@ msgstr "non"
 
 msgid "tab_title"
 msgstr "Audio"
+
+msgid "hint_upload_over"
+msgstr "L’émission est terminée, le téléversement n’est plus possible."
+
+msgid "hint_upload_early"
+msgstr "Le téléversement est possible au plus tôt une semaine avant l’émission."
+
+msgid "error_file_type"
+msgstr "Seuls les fichiers audio peuvent être téléversés ({0})."

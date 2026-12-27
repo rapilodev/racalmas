@@ -98,3 +98,12 @@ msgstr "no"
 
 msgid "tab_title"
 msgstr "Audio"
+
+msgid "hint_upload_over"
+msgstr "The event is over, uploading is no longer possible."
+
+msgid "hint_upload_early"
+msgstr "Uploading is possible one week before the event at the earliest."
+
+msgid "error_file_type"
+msgstr "Only audio files can be uploaded ({0})."

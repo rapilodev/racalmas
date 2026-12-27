@@ -29,6 +29,9 @@ use takeovers();
 
 binmode STDOUT, ":utf8";
 
+# erlaubte Dateiendungen beim Hochladen (auch Vorgabe fuer das Dateifeld im Browser)
+our @AUDIO_EXTENSIONS = qw(mp3 mp2 m4a aac ogg oga opus flac wav aif aiff);
+
 my $r = shift;
 print uac::init($r, \&check_params, \&main, {
     context => 'strict',
@@ -89,44 +92,69 @@ sub upload_recording {
     print STDERR "start upload\n";
 
     my ($event, $start, $end) = get_event($config, $request);
-    my $now      = time();
-    if ($now > $end) {
-        uac::raise('AppError', 'error_upload_over');
-    }
-    my $days = 24 * 60 * 60;
-    uac::raise('AppError', 'error_upload_early') if ($now + 7 * $days) < $start;
+    my $window = upload_window($start, $end);
+    uac::raise('AppError', "error_upload_$window") if $window ne '';
+    uac::raise('ParamError', 'error_upload_type', join(', ', @AUDIO_EXTENSIONS))
+        unless defined audio_extension($params->{upload});
 
+    my $previous_status = $event->{upload_status} // '';
     events::set_upload_status($config, {
         event_id => $params->{event_id},
         upload_status => 'uploading'
     });
 
-    my $fileInfo = upload_file($config, $fh, $params->{event_id}, $user, $params->{upload});
-    $params->{error} .= $fileInfo->{error} if defined $fileInfo->{error};
-    $params->{path} = $fileInfo->{path};
-    $params->{size} = $fileInfo->{size};
+    eval {
+        my $fileInfo = upload_file($config, $fh, $params, $user, $params->{upload});
+        $params->{size} = $fileInfo->{size};
+        update_database($config, $params, $user);
+        1;
+    } or do {
+        my $error = $@;
+        # nichts Halbes zuruecklassen: Datei und Eintrag entfernen, Status wie vorher
+        eval { discard_upload($config, $params, $previous_status); 1 }
+            or print STDERR "upload cleanup failed: $@\n";
+        die $error;
+    };
 
-    if ($params->{error} eq '') {
-        $params = update_database($config, $params, $user);
-        events::set_upload_status($config, {
-            event_id => $params->{event_id},
-            upload_status => 'uploaded'
-        });
-        # Übernahmen dieser Sendung bekommen die Datei gleich mit (Rechte des Nutzers im Ziel-Studio);
-        # ein Fehler darf den Upload nicht scheitern lassen
-        eval { takeovers::sync_audio_from_source($config, $user, $params->{event_id}); 1 }
-            or print STDERR "takeover audio sync failed: $@\n";
-    }
-
-    if ($params->{error} ne '') {
-        events::set_upload_status($config, {
-            event_id => $params->{event_id},
-            upload_status => 'upload failed'
-        });
-        uac::raise('AppError', 'error_upload_too_large', $config->{permissions}->{audio_upload_limit})
-            if $params->{error} =~ /limit/;
-    }
+    events::set_upload_status($config, {
+        event_id => $params->{event_id},
+        upload_status => 'uploaded'
+    });
+    # Übernahmen dieser Sendung bekommen die Datei gleich mit (Rechte des Nutzers im Ziel-Studio);
+    # ein Fehler darf den Upload nicht scheitern lassen
+    eval { takeovers::sync_audio_from_source($config, $user, $params->{event_id}); 1 }
+        or print STDERR "takeover audio sync failed: $@\n";
     return uac::json{status=>"uploaded"};
+}
+
+# Hochladen geht ab einer Woche vor Beginn bis zum Ende der Sendung: '', 'early' oder 'over'
+sub upload_window {
+    my ($start, $end) = @_;
+    my $now = time();
+    return 'over'  if $now > $end;
+    return 'early' if $now + 7 * 24 * 60 * 60 < $start;
+    return '';
+}
+
+# Dateiendung in Kleinbuchstaben, wenn sie eine erlaubte Audio-Endung ist, sonst undef
+sub audio_extension {
+    my ($filename) = @_;
+    my ($extension) = ($filename // '') =~ /\.([A-Za-z0-9]+)$/ or return undef;
+    $extension = lc $extension;
+    return (grep { $_ eq $extension } @AUDIO_EXTENSIONS) ? $extension : undef;
+}
+
+# abgebrochenen Upload rueckgaengig machen
+sub discard_upload {
+    my ($config, $params, $previous_status) = @_;
+    if (($params->{path} // '') ne '') {
+        delete_file($config->{locations}->{local_audio_recordings_dir} . '/' . $params->{path});
+        audio_recordings::delete($config, { uac::set($params, 'project_id', 'studio_id', 'event_id', 'path') });
+    }
+    events::set_upload_status($config, {
+        event_id => $params->{event_id},
+        upload_status => $previous_status
+    });
 }
 
 # "Sendung einfügen": aktive Aufnahme der Quellsendung der Zielsendung zuordnen (gleicher Pfad, ohne Playout-Status)
@@ -152,8 +180,8 @@ sub copy_recording {
     AssignError->throw(error => 'event is not assigned to the given series')
         unless series_events::is_event_assigned($config, $source);
 
-    my (undef, undef, $end) = get_event($config, $request);
-    uac::raise('AppError', 'error_upload_over') if time() > $end;
+    my (undef, $start, $end) = get_event($config, $request);
+    uac::raise('AppError', 'error_upload_over') if upload_window($start, $end) eq 'over';
 
     my $recording = takeovers::active_recording($config, $source->{event_id});
     return uac::json({ status => 'none' }) unless $recording;
@@ -269,13 +297,11 @@ sub show_audio_recording {
         unless series_events::is_event_assigned($config, { uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id') });
 
     my ($event, $start, $end) = get_event($config, $request);
-    my $now      = time();
-    if ($now > $end) {
-        #AppError->throw("upload is expired due to the show is over");
-        $params->{isOver} = 1;
-    }
-    my $days = 24 * 60 * 60;
-    $params->{error} = "show is more than a week ahead" if ($now + 7 * $days) < $start;
+    # ausserhalb des Zeitfensters zeigt die Seite statt des Formulars eine Erklaerung
+    my $window = upload_window($start, $end);
+    $params->{upload_over}  = $window eq 'over'  ? 1 : 0;
+    $params->{upload_early} = $window eq 'early' ? 1 : 0;
+    $params->{audio_accept} = join(',', map { ".$_" } @AUDIO_EXTENSIONS);
 
     my $audioRecordings = audio_recordings::get($config, {
         project_id => $params->{project_id},
@@ -339,7 +365,8 @@ sub get_duration_hmsm {
 sub upload_file {
     my $config   = $_[0];
     my $fh       = $_[1];
-    my $eventId  = $_[2];
+    my $params   = $_[2];
+    my $eventId  = $params->{event_id};
     my $user     = $_[3] || '';
     my $filename = $_[4] || '';
 
@@ -360,15 +387,15 @@ sub upload_file {
     $time =~ s/\s/\_/g;
     $time =~ s/[^a-zA-Z0-9\.\-\_]//g;
 
-    my $extension = (split(/\./, $filename))[-1];
-    $filename     =~ s/\.$extension$//;
-    $extension    =~ s/[^a-zA-Z0-9\.\-\_]//g;
+    my $extension = audio_extension($filename);    # vorher in upload_recording geprueft
+    $filename     =~ s/\.[^.]*$//;
 
     $filename = join('-', ($time, 'id' . $eventId, $userName, $filename));
     $filename =~ s/[^a-zA-Z0-9\.\-\_]//g;
     $filename .= '.' . $extension;
 
     my $tempFile = "$targetDir/$filename";
+    $params->{path} = $filename;    # schon vor dem Schreiben: discard_upload entfernt auch halbe Dateien
     print STDERR "tempFile=$tempFile\n";
 
     my $start = time();
@@ -489,6 +516,7 @@ sub get_event_duration {
         config => $config
     };
     $request->{params}->{checked}->{published} = 'all';
+    $request->{params}->{checked}->{draft}     = 'all';
     my $events = events::get($config, $request);
     AppError->throw(error =>
             "events::get: no event found with event_id=$eventId\n")

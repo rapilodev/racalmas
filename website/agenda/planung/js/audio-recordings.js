@@ -20,7 +20,11 @@ function changeFile(fileInput){
     var file = fileInput.files[0];
     var size = file.size / (1000*1000);
     $('#uploadSize').html(size + " MB");
-    if (size < 1){
+    const allowed = fileInput.accept.split(',');
+    if (!allowed.some(extension => file.name.toLowerCase().endsWith(extension))){
+        $('#uploadButton').hide();
+        showError(tr('error_file_type', allowed.join(', ')));
+    } else if (size < 1){
         $('#uploadButton').hide();
         showError(tr('error_file_too_small', 1));
     } else if (size > 700){
