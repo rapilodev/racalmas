@@ -20,7 +20,7 @@ function selectAudioFile(file) {
     audioUpload.file = problem === '' ? file : null;
     document.getElementById('upload_selection').hidden = !audioUpload.file;
     if (!audioUpload.file) return;
-    document.getElementById('upload_name').textContent = `${file.name} (${formatMegabytes(file.size)} MB)`;
+    document.getElementById('upload_name').textContent = `${file.name} (${formatMegabytes(Math.round(file.size / 1e6) * 1e6)} MB)`;
     document.getElementById('uploadButton').focus();
 }
 
@@ -32,18 +32,32 @@ function showUploading(uploading) {
     document.getElementById('cancelUpload').hidden = false;
 }
 
-function showUploadProgress(event, start) {
+// Anzeige ruhig halten: Balken laeuft mit, Zahlen ganz und hoechstens zweimal je Sekunde, Restzeit geglaettet
+function showUploadProgress(event, state) {
     if (!event.lengthComputable) return;
-    const bar = document.getElementById('progress_bar'), label = document.getElementById('progress_label');
     if (event.loaded >= event.total) return showProcessing();
+    document.getElementById('progress_bar').value = 100 * event.loaded / event.total;
+    const now = Date.now();
+    if (now - state.time < 500) return;
+    const rate = (event.loaded - state.loaded) / (now - state.time);    // Bytes je Millisekunde
+    state.rate = state.rate ? 0.85 * state.rate + 0.15 * rate : event.loaded / (now - state.start);
+    Object.assign(state, { time: now, loaded: event.loaded });
     const percent = Math.floor(100 * event.loaded / event.total);
-    const seconds = (Date.now() - start) / 1000;
-    const remaining = Math.max(1, Math.round(seconds * (event.total - event.loaded) / event.loaded));
-    bar.value = percent;
-    label.textContent = [`${percent} %`, tr('label_progress', formatMegabytes(event.loaded), formatMegabytes(event.total)),
-        tr('label_time_left', formatDuration(remaining))].join(' \u00b7 ');
+    const wholeMB = bytes => formatMegabytes(Math.floor(bytes / 1e6) * 1e6);
+    const parts = [`${percent} %`, tr('label_progress', wholeMB(event.loaded), wholeMB(event.total))];
+    if (now - state.start >= 3000) parts.push(tr('label_time_left', formatDuration(timeLeft(state, event.total, now))));
+    document.getElementById('progress_label').textContent = parts.join(' \u00b7 ');
     updateTabTitle();
     document.title = `${percent}% \u00b7 ${document.title}`;
+}
+
+// Restzeit in Sekunden: zaehlt herunter und springt erst, wenn die Schaetzung deutlich abweicht
+function timeLeft(state, total, now) {
+    const estimate = (total - state.loaded) / state.rate / 1000;
+    const shown = state.end ? (state.end - now) / 1000 : 0;
+    if (shown <= 0 || Math.abs(estimate - shown) > Math.max(5, 0.2 * shown)) state.end = now + estimate * 1000;
+    const seconds = Math.max(1, (state.end - now) / 1000);
+    return seconds > 60 ? seconds : 10 * Math.ceil(seconds / 10);    // Sekunden in Zehnerschritten
 }
 
 // Datei ist uebertragen, der Server analysiert sie noch: abbrechen geht nicht mehr
@@ -59,12 +73,13 @@ function uploadFile() {
     data.set('upload', audioUpload.file);    // auch eine abgelegte Datei
     const request = audioUpload.request = new XMLHttpRequest();
     const start = Date.now();
+    const state = { start, time: 0, loaded: 0, rate: 0, end: 0 };
     const finish = () => {
         audioUpload.request = null;
         updateTabTitle();    // Fortschritt aus dem Browser-Tab nehmen
         showUploading(false);
     };
-    request.upload.addEventListener('progress', e => showUploadProgress(e, start));
+    request.upload.addEventListener('progress', e => showUploadProgress(e, state));
     request.upload.addEventListener('load', showProcessing);
     request.addEventListener('load', () => {
         let json = null;

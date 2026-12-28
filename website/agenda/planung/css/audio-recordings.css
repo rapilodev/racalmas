@@ -10,7 +10,22 @@
 #drop_zone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 
 #upload_selection, #progress { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-md); }
-#progress_bar { width: 100%; height: 1rem; accent-color: var(--c-accent); }
+/* Fortschritt: Text links mit gleich breiten Ziffern, Abbrechen rechts - nichts verschiebt sich beim Zaehlen */
+#progress_label { flex: 1; text-align: left; font-variant-numeric: tabular-nums; }
+#progress_bar { width: 100%; height: 0.5rem; appearance: none; border: 0; background: var(--c-border); color: var(--c-accent); }
+#progress_bar::-webkit-progress-bar { background: var(--c-border); }
+#progress_bar::-webkit-progress-value { background: var(--c-accent); transition: width 0.5s linear; }
+#progress_bar::-moz-progress-bar { background: var(--c-accent); }
+/* Verarbeitung ohne Prozentwert: ein Streifen wandert */
+#progress_bar:indeterminate { background: linear-gradient(var(--c-accent), var(--c-accent)) no-repeat var(--c-border);
+    background-size: 30% 100%; animation: progress-wait 1.6s ease-in-out infinite alternate; }
+#progress_bar:indeterminate::-webkit-progress-bar { background: transparent; }
+#progress_bar:indeterminate::-moz-progress-bar { background: transparent; }
+@keyframes progress-wait { from { background-position: 0 0; } to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+    #progress_bar::-webkit-progress-value { transition: none; }
+    #progress_bar:indeterminate { animation: none; background-position: 50% 0; }
+}
 
 #audio_recordings th { text-align: left; }
 #audio_recordings td { vertical-align: top; }

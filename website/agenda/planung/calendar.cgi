@@ -67,7 +67,7 @@ sub main {
     my $hour_height = 60;
     my $yzoom       = 1.5;
 
-    my $out = $session->{header} if $session->{header};
+    my $out = $session->{header} // '';
     $out .=
       template::process($config,
         template::check($config, 'calendar-header.html'),
@@ -158,3 +158,5 @@ sub check_params {
 
     return $checked;
 }
+
+
