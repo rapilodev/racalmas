@@ -31,7 +31,7 @@ use audio_recordings();
 our @SOURCE_PERMISSIONS = qw(read_series read_event);
 our @TARGET_PERMISSIONS = qw(read_series create_event update_event_of_others update_event_status_rerun upload_audio_recordings);
 
-# Inhalt, der von der Quelle uebernommen wird (episode nur innerhalb derselben Sendereihe, siehe copy_content);
+# Inhalt, der von der Quelle uebernommen wird (dazu immer die Folge und die ID der Erstsendung, copy_content);
 # nie Angaben externer Prozesse (archive_url, Playout-Status)
 our @CONTENT = qw(
   title user_title excerpt user_excerpt content topic image image_label
@@ -262,16 +262,11 @@ sub plan($$) {
     return \@items;
 }
 
-# Inhalt der Quelle in die Uebernahme; Folge nur in derselben Sendereihe (sonst stimmt die Zaehlung der
-# Ziel-Sendereihe nicht und series::update_recurring_events wuerde die Wiederholung zuruecksetzen)
-sub copy_content($$$) {
-    my ($source_event, $event, $same_series) = @_;
+# Inhalt der Quelle in die Uebernahme. Eine Wiederholung ist keine neue Folge: sie behaelt die Nummer der Quelle
+sub copy_content($$) {
+    my ($source_event, $event) = @_;
     $event->{$_} = $source_event->{$_} for grep { exists $source_event->{$_} } @CONTENT;
-    if ($same_series) {
-        $event->{episode} = $source_event->{episode};
-    } else {
-        $event->{episode} = undef;
-    }
+    $event->{episode}    = $source_event->{episode} || 0;
     $event->{rerun}      = 1;
     $event->{live}       = 0;
     $event->{draft}      = 0;
@@ -341,7 +336,7 @@ sub apply($$$) {
             die 'missing permissions: ' . join(', ', @{ $checked{$ck} }) . "\n" if @{ $checked{$ck} };
 
             my $source_event = get_full_event($config, $source->{event_id}) or die "source event not found\n";
-            my $same_series = $date->{source_series_id} == $c->{series_id};
+            $source_event->{episode} = eventOps::getEpisode($config, $source->{event_id});
             my $takeover = $item->{target_event_id} ? get($config, { event_id => $item->{target_event_id} })->[0] : undef;
             my $event_id = $item->{target_event_id};
 
@@ -350,24 +345,20 @@ sub apply($$$) {
                     (map { $_ => $c->{$_} } qw(project_id studio_id series_id)),
                     start_date => $item->{start},
                 }, 'show_new_event_from_schedule');
-                copy_content($source_event, $event, $same_series);
+                copy_content($source_event, $event);
                 $event->{start_date} = $event->{start};
                 $event_id = eventOps::createEvent($request, $event, 'create_event_from_schedule');
                 # Felder, die series_events::insert_event nicht schreibt
                 my %rest = map { $_ => $event->{$_} } grep { defined $event->{$_} } qw(image_label series_image series_image_label);
                 series_events::save_content($config, { id => $event_id, %rest }) if %rest;
-                # Wiederholung festhalten (createEvent berechnet Wiederholungen nur innerhalb der Sendereihe)
-                series::update_recurring_event($config, { event_id => $event_id, id => $event_id,
-                    recurrence => $event->{recurrence}, recurrence_count => 1, rerun => 1 }) unless $same_series;
                 $result{created}++;
             } elsif ($action eq 'update') {
-                my $event = copy_content($source_event, { id => $event_id }, $same_series);
+                my $event = copy_content($source_event, { id => $event_id });
                 $event->{modified_by} = $user;
-                delete $event->{recurrence};
+                my %target = map { $_ => $c->{$_} } qw(project_id studio_id series_id);
+                delete $event->{episode} if (series::get($config, \%target)->[0] // {})->{has_single_events};
                 series_events::save_content($config, $event);
-                my $recurrence = eventOps::getRecurrenceBaseId($source_event);
-                series::update_recurring_event($config, { event_id => $event_id, id => $event_id,
-                    recurrence => $recurrence, recurrence_count => 1, rerun => 1 });
+                series::update_recurring_events($config, { %target, event_id => $event_id });
                 $result{updated}++;
             }
             # Bilder aus einem anderen Projekt als eigene Einträge ins Zielprojekt übernehmen (images::copy_to_project)

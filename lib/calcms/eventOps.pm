@@ -133,6 +133,25 @@ sub setAttributesForCurrentTime ($$;$){
     return $event;
 }
 
+# gespeicherte Folge einer Sendung (Feld episode oder "#n" im Titel), auch wenn das Studio das Feld ausblendet
+sub getEpisode($$) {
+    my ($config, $event_id) = @_;
+    my $row = db::get(db::connect($config), 'select title, episode from calcms_events where id=?', [$event_id])->[0] // {};
+    return $row->{episode} || (($row->{title} // '') =~ /\#(\d+)/)[0] || 0;
+}
+
+# Wiederholung von $source_id: Erstsendung merken und die Folge der Quelle uebernehmen (0 = keine Folge)
+sub setSource($$$$) {
+    my ($config, $user, $event, $source_id) = @_;
+    uac::assert_event_access($config, $user, $source_id);
+    my $source = series::get_event($config, { allow_any => 1, event_id => $source_id }) or return;
+    my $base = getRecurrenceBaseId($source);
+    return if $base == ($event->{id} // 0);    # nicht Wiederholung ihrer selbst
+    $event->{recurrence} = $base;
+    $event->{rerun}      = 1;
+    $event->{episode}    = getEpisode($config, $source_id);
+}
+
 # get recurrence base id
 sub getRecurrenceBaseId ($){
     my ($event) = @_;
@@ -252,6 +271,8 @@ sub createEvent($$$) {
         ExistError->throw(error=>"studio not found");
     }
     my $studio = $studios->[0];
+
+    setSource($config, $user, $event, $event->{source_event_id}) if $event->{source_event_id};
 
     local $config->{access}->{write} = 1;
 

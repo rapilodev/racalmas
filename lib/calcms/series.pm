@@ -697,7 +697,9 @@ sub is_event_older_than_days ($$) {
     return 0;
 }
 
-# nächste Folgennummer einer Sendereihe: höchste Nummer (Feld episode oder "#n" im Titel) + 1.
+# nächste freie Folgennummer einer Sendereihe: höchste eigene Nummer (Feld episode oder "#n" im Titel) + 1.
+# Wiederholungen aus anderen Sendereihen sind keine eigenen Folgen: sie zählen nicht hoch, ihre Nummer wird aber
+# nicht noch einmal vergeben.
 # Ohne "Folgen zählen" (count_episodes) 0, außer mit always => 1 (Vorschlag im Editor, broadcast.cgi).
 # exclude_event_id: diese Sendung nicht mitzählen (ihr eigenes Feld wird gerade bearbeitet)
 sub get_next_episode($$) {
@@ -721,26 +723,25 @@ sub get_next_episode($$) {
 
     #get all
     $query = q{
-        select title,episode from calcms_events e, calcms_series_events se
+        select e.id, title, episode, recurrence from calcms_events e, calcms_series_events se
         where se.project_id=? and se.studio_id=? and se.series_id=? and se.event_id=e.id
     };
     $bind_values = [ $options->{project_id}, $options->{studio_id}, $options->{series_id} ];
-    if ($options->{exclude_event_id}) {
-        $query .= ' and e.id <> ?';
-        push @$bind_values, $options->{exclude_event_id};
-    }
     $results = db::get($dbh, $query, $bind_values);
 
+    my %own = map { $_->{id} => 1 } @$results;
+    my %used;
     my $max = 0;
     for my $result (@$results) {
-        if ($result->{title} =~ /\#(\d+)/) {
-            my $value = $1;
-            $max = $value if $value > $max;
-        }
-        next unless defined $result->{episode};
-        $max = $result->{episode} if $result->{episode} > $max;
+        next if $options->{exclude_event_id} && $result->{id} == $options->{exclude_event_id};
+        my @numbers = grep { $_ } ($result->{title} // '') =~ /\#(\d+)/, $result->{episode};
+        $used{$_} = 1 for @numbers;
+        next if $result->{recurrence} && !$own{ $result->{recurrence} };    # aus anderer Sendereihe
+        $_ > $max and $max = $_ for @numbers;
     }
-    return $max + 1;
+    my $next = $max + 1;
+    $next++ while $used{$next};
+    return $next;
 }
 
 sub get_images ($$) {
@@ -1061,7 +1062,10 @@ sub get_rebuild_episodes ($$) {
             draft      => 0
         }
     );
-    @$events = sort { $a->{start} cmp $b->{start} } @$events;
+    # Wiederholungen aus anderen Sendereihen behalten die Nummer ihrer Quelle
+    my %own = map { $_->{event_id} => 1 } @$events;
+    @$events = sort { $a->{start} cmp $b->{start} } grep { !$_->{recurrence} || $own{ $_->{recurrence} } } @$events;
+    return $events unless @$events;
 
     my $events_by_episode = {};
     for my $event (@$events) {
@@ -1133,54 +1137,34 @@ sub update_recurring_events ($$) {
     );
     @$events = sort { $a->{start} cmp $b->{start} } @$events;
 
-    # store events with recurrences by key (series_name, title, user_title, episode)
-    my $events_by_key = {};
+    # recurrence (ID der Erstsendung) bleibt erhalten, wenn die Quelle in einer anderen Sendereihe liegt oder
+    # dieselbe Folge hat. Sonst gelten Sendungen mit gleichem Schlüssel (Reihe, Titel, Folge) als Wiederholung.
+    # Gezählt wird je Erstsendung innerhalb der Sendereihe: 0 = erste Ausstrahlung hier (a), 1 = b ...
+    my %by_id = map { $_->{event_id} => $_ } @$events;
+    my (%root_of_key, %count);
     for my $event (@$events) {
+        my $id     = $event->{event_id};
+        my $source = $event->{recurrence} || 0;
+        my $linked = $source && $source != $id
+            && (!$by_id{$source} || ($by_id{$source}->{episode} // '') eq ($event->{episode} // ''));
         my $key = get_event_key($event);
-        next unless $key =~ /\#\d+$/;
-        $event->{key} = $key;
-        push @{ $events_by_key->{$key} }, $event;
-    }
+        $key = undef unless $key =~ /\#\d+$/;
+        next unless $linked || defined $key;
 
-    # handle all events with the same key
-    for my $key (sort keys %$events_by_key) {
-        my $events = $events_by_key->{$key};
-        next unless scalar @$events > 0;
+        my $root = $linked ? $source : $root_of_key{$key} // $id;
+        $root_of_key{$key} //= $root if defined $key;
+        my $count = $count{$root}++ // 0;
 
-        if (scalar @$events == 1) {
-
-            # one event found -> check if recurrence is to be removed
-            my $event = $events->[0];
-            next if $event->{recurrence} == 0;
-            next if $event->{recurrence_count} == 0;
-            $event->{recurrence}       = 0;
-            $event->{recurrence_count} = 0;
-            $event->{rerun}            = 0;
-            series::update_recurring_event($config, $event);
-
-        } elsif (scalar @$events > 1) {
-
-            # multiple events found with same key
-            # first event is the original
-            my $event      = $events->[0];
-            my $originalId = $event->{event_id};
-
-            # succeeding events are reruns
-            for (my $c = 1 ; $c < scalar(@$events) ; $c++) {
-                my $event = $events->[$c];
-
-                my $update = 0;
-                $update = 1 if $event->{recurrence} ne $originalId;
-                $update = 1 if $event->{rerun} ne '1';
-                $update = 1 if $event->{recurrence_count} ne $c;
-                next if $update == 0;
-
-                $event->{recurrence}       = $originalId;
-                $event->{recurrence_count} = $c;
-                $event->{rerun}            = 1;
-                series::update_recurring_event($config, $event);
-            }
+        my ($recurrence, $rerun) = ($root, 1);
+        if ($root == $id) {
+            # Erstsendung: nur eine frühere Zählung zurücknehmen
+            next unless $event->{recurrence} && $event->{recurrence_count};
+            ($recurrence, $rerun) = (0, 0);
         }
+        next if ($event->{recurrence} // 0) == $recurrence && ($event->{rerun} // '') eq $rerun
+            && ($event->{recurrence_count} || 0) == $count;
+        @$event{qw(recurrence recurrence_count rerun)} = ($recurrence, $count, $rerun);
+        series::update_recurring_event($config, $event);
     }
 }
 

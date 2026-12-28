@@ -250,7 +250,7 @@ msgid "label_recurrence"
 msgstr "Wdh."
 
 msgid "hint_recurrence"
-msgstr "Zählung der Ausstrahlungen: b ist die zweite, c die dritte. Wird automatisch vergeben."
+msgstr "Zählung der Ausstrahlungen in dieser Sendereihe: a ist die erste, b die zweite. Wird automatisch vergeben."
 
 msgid "hint_recurrence_open"
 msgstr "Die Zählung steht nach dem Speichern fest."

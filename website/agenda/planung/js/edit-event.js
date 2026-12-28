@@ -267,7 +267,7 @@ function syncEventStatus() {
     setEventStatus(isNewEvent() ? '' : now);           // Kopfzeile (js/page-head.js); eine neue Sendung hat noch keinen Status
 }
 
-// Zählung einer Wiederholung neben der Folge, wie in der Sendungsliste (list-events.js recurrence): b = zweite Ausstrahlung.
+// Zählung einer Wiederholung neben der Folge, wie in der Sendungsliste (list-events.js recurrence): a = erste Ausstrahlung in der Reihe, b = zweite.
 // Der Server zählt beim Speichern (series::update_recurring_events); bis dahin steht dort "?"
 function syncRecurrence(isRerun) {
     const field = document.getElementById('event_recurrence_field'), out = document.getElementById('event_recurrence');
@@ -275,7 +275,7 @@ function syncRecurrence(isRerun) {
     const open = !out.dataset.count && (isNewEvent() || out.dataset.pending === '1');
     field.hidden = !isRerun && !out.dataset.count;
     out.dataset.title ??= out.title;
-    out.textContent = out.dataset.count || (open ? '?' : 'b');
+    out.textContent = out.dataset.count || (open ? '?' : 'a');
     out.title = open ? out.dataset.open : out.dataset.title;
 }
 function setRecurrence(count, pending) {
@@ -399,8 +399,8 @@ function deleteFromSchedule(project_id, studio_id, series_id, start) {
 
 // Sendung in den Editor laden. mode 'template' (einfügen als Vorlage): nur Inhalte, Bild und live, die übrigen
 // Angaben der Sendung bleiben. asRerun (Standard true bzw. mode 'rerun', "von Sendung übernehmen"): als
-// Wiederholung - der Server setzt dann alle Status auf 0 und rerun auf 1. Beginn und Dauer bleiben (Sendeplatz), die Folge kommt nur aus derselben
-// Sendereihe mit. Nach dem Speichern die eigene Sendung mit asRerun=false neu laden,
+// Wiederholung - der Server setzt dann alle Status auf 0 und rerun auf 1. Beginn und Dauer bleiben (Sendeplatz), die Folge kommt immer von der
+// Quelle. Nach dem Speichern die eigene Sendung mit asRerun=false neu laden,
 // sonst zeigt der Editor die Status falsch an und das nächste Speichern schriebe sie so in die Datenbank.
 async function loadEvent(projectId,studioId,seriesId,eventId, callback, mode = true) {
     const template = mode === 'template';
@@ -424,13 +424,14 @@ async function loadEvent(projectId,studioId,seriesId,eventId, callback, mode = t
     let json = await response.json();
     if (json.error) return showError(json.error);
     var event = json;
+    // Quelle der Wiederholung: der Server merkt sich beim Speichern Erstsendung und Folge
+    $("#edit_event input[name='source_event_id']").val(asRerun ? eventId : '');
     // .val() statt .attr('value'): sonst bleibt ein bereits bearbeitetes Feld unverändert
     $("#edit_event input[name='title']").val(event.title ?? '');
     $("#edit_event input[name='user_title']").val(event.user_title ?? '');
     updateCheckBox( "#edit_event input[name='live']", event.live);
     if (!template) {
-        if (!asRerun || String(seriesId) === String(getUrlParameter('series_id')))
-            $("#edit_event input[name='episode']").val(event.episode ?? '');
+        $("#edit_event input[name='episode']").val(event.episode ?? '');
         setRecurrence(asRerun ? '' : event.recurrence_count_alpha, asRerun);
         updateCheckBox( "#edit_event input[name='published']", event.published);
         updateCheckBox( "#edit_event input[name='archived']", event.archived);

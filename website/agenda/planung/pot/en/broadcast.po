@@ -253,7 +253,7 @@ msgid "label_recurrence"
 msgstr "Rerun"
 
 msgid "hint_recurrence"
-msgstr "Counts the broadcasts: b is the second, c the third. Assigned automatically."
+msgstr "Counts the broadcasts within this series: a is the first, b the second. Assigned automatically."
 
 msgid "hint_recurrence_open"
 msgstr "The count is assigned when saving."

@@ -30,7 +30,8 @@ sub get_content_columns($) {
     'html_topic',   'episode',            'image',              'image_label',
     'series_image', 'series_image_label', 'podcast_url',        'archive_url',
     'live',         'published',          'playout',            'archived',
-    'rerun',        'draft',              'modified_by',        'content_format'
+    'rerun',        'draft',              'modified_by',        'content_format',
+    'recurrence'
     );
 }
 
@@ -439,6 +440,9 @@ sub insert_event ($$) {
     for my $attr ('live', 'published', 'playout', 'archived', 'rerun', 'draft') {
         $event->{$attr} = $params->{$attr} || 0;
     }
+
+    $event->{recurrence} = $params->{recurrence} if $params->{recurrence};    # Wiederholung: ID der Erstsendung
+    delete $event->{episode} unless $event->{episode};
 
     if ($serie->{has_single_events} eq '1') {
         delete $event->{series_name};

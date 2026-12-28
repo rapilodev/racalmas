@@ -413,6 +413,10 @@ sub get_json {
         $event->{rerun} = 1;
     }
     event_fields::strip($event, event_fields::get_hidden($config, $src->{project_id}, $src->{studio_id}));
+    # "Wiederholung von": die Folge gehoert zur Wiederholung, auch wenn das Studio der Quelle das Feld ausblendet
+    if ($params->{get_rerun} == 1 && !event_fields::get_hidden($config, $params->{project_id}, $params->{studio_id})->{episode}) {
+        $event->{episode} = eventOps::getEpisode($config, $event->{event_id}) || '';
+    }
     return uac::json($event);
 }
 
@@ -583,6 +587,13 @@ sub save_event {
             $entry->{$key} = $params->{$key} || 0;
             $found++;
         }
+    }
+
+    # "Wiederholung von": Quelle und deren Folge festhalten
+    # unabhaengig von Feldrechten und ausgeblendeten Feldern: eine Wiederholung behaelt immer Quelle und Folge
+    if ($params->{source_event_id}) {
+        eventOps::setSource($config, $request->{user}, $entry, $params->{source_event_id});
+        $found++;
     }
 
     $entry->{modified_by} = $params->{presets}->{user};
@@ -815,7 +826,7 @@ sub check_params {
         'episode', 'source_project_id', 'source_studio_id', 'source_series_id'
     ]);
 
-    entry::set_numbers($checked, $params, [ 'duration', 'recurrence' ]);
+    entry::set_numbers($checked, $params, [ 'duration' ]);
     # leeres Folgenfeld im Editor: Folge löschen (0 speichert series_events::save_content als NULL)
     $checked->{episode} = 0 if defined $params->{episode} && $params->{episode} =~ /^\s*$/;
 

@@ -253,7 +253,7 @@ msgid "label_recurrence"
 msgstr "Rep."
 
 msgid "hint_recurrence"
-msgstr "Cuenta las emisiones: b es la segunda, c la tercera. Se asigna automáticamente."
+msgstr "Cuenta las emisiones dentro de esta serie: a es la primera, b la segunda. Se asigna automáticamente."
 
 msgid "hint_recurrence_open"
 msgstr "La numeración se asigna al guardar."

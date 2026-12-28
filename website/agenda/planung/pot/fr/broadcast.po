@@ -253,7 +253,7 @@ msgid "label_recurrence"
 msgstr "Redif."
 
 msgid "hint_recurrence"
-msgstr "Compte les diffusions : b est la deuxième, c la troisième. Attribué automatiquement."
+msgstr "Compte les diffusions au sein de cette série : a est la première, b la deuxième. Attribué automatiquement."
 
 msgid "hint_recurrence_open"
 msgstr "Le numéro est attribué à l’enregistrement."

@@ -58,12 +58,12 @@ function base26(n) {
     return s;
 }
 
-// Kennung der Wiederholung: leer für die Erstsendung, sonst base26(Anzahl + 1); eine Wiederholung ohne Zählung
-// (recurrence_count 0, z. B. aus einer anderen Sendereihe) ist mindestens die zweite Ausstrahlung: b
+// Kennung der Wiederholung, je Sendereihe gezählt: leer für die Erstsendung, sonst base26(Anzahl + 1); die erste
+// Ausstrahlung einer Übernahme aus einer anderen Sendereihe ist a
 const recurrence = e => {
     const n = +e.recurrence_count || 0;
     if (n > 0) return base26(n + 1);
-    return +e.rerun ? base26(2) : '';
+    return +e.rerun ? base26(1) : '';
 };
 
 const badge = (text, cls = '', title = '') =>
