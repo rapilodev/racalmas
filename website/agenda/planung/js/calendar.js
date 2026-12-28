@@ -225,7 +225,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     }
 
     function renderGrid(m, sc) {
-        const ds = S.dayStart * 60, hh = innerWidth < 960 ? 72 : 90, tn = todayNo(), d0 = m.days[0];
+        const ds = S.dayStart * 60, hh = hourHeight(), tn = todayNo(), d0 = m.days[0];
         let cols = m.days.map(d => ({ d, cs: d * 1440 + ds, segs: [] }));
         for (const it of m.all) {                       // jeden Eintrag auf die Tagesspalten aufteilen
             if (it.hidden) continue;
@@ -325,6 +325,12 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const full = a === b ? dayFmt(a, { weekday: 'short', day: 'numeric', month: 'short' })
             : `${dayFmt(a, { day: 'numeric', month: 'numeric' })} – ${dayFmt(b, { day: 'numeric', month: 'numeric' })}`;
         return `<b>${esc(full)}</b><small>${esc(dayFmt(b, { year: 'numeric' }))}${r ? ' · ' + esc(r) : ''}</small>`;
+    }
+    // Hoehe einer Stunde im Raster: waechst mit Schriftgroesse und Abstaenden (Einstellungen, js/theme.js)
+    function hourHeight() {
+        const root = document.documentElement;
+        const scale = (parseFloat(getComputedStyle(root).fontSize) / 16 || 1) * ({ kompakt: .75, luftig: 1.25 }[root.dataset.density] ?? 1);
+        return Math.round((innerWidth < 960 ? 72 : 90) * scale);
     }
     function render() {
         const root = document.getElementById('calendar'), sc = root.firstElementChild, st = sc.scrollTop, m = model();
@@ -525,6 +531,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         if (!S.bound) {
             S.bound = 1;
             setInterval(tickNow, 60000);
+            addEventListener('calcms:appearance', () => { if (document.getElementById('calendar') && S.view) render(); });
             addEventListener('popstate', () => { if (!document.getElementById('calendar')) return; readUrl(); syncControls(); S.first = true; show(); });
             addEventListener('pageshow', e => { if (e.persisted && document.getElementById('calendar')) window.calcms.reload_calendar(); });   // Zurück aus dem Editor: frische Daten
         }

@@ -4,7 +4,7 @@ if (window.namespace_user_settings_js) throw "stop"; window.namespace_user_setti
 /*
  * Persönliche Einstellungen: Konto (Anzeigename, E-Mail), Darstellung, Sprache, Passwort.
  * - Eine neue E-Mail-Adresse gilt erst nach Klick auf den Link, der an sie geschickt wird.
- * - Darstellung (hell/dunkel/System und Farbprofil) gilt für diesen Browser (js/theme.js).
+ * - Darstellung (hell/dunkel/System, Farbprofil, Schriftgröße, Abstände) gilt für diesen Browser (js/theme.js).
  * Daten von user-settings.cgi?action=get; der Server prüft alles erneut.
  */
 
@@ -56,10 +56,25 @@ window.calcms ??= {};
         return (window.calcmsTheme?.palettes ?? [])
             .map(p => tile('palette', p, cur === p, preview(p, effectiveTheme()), 'label_palette_' + p, 'hint_palette_' + p)).join('');
     }
+    // Schriftgroesse und Abstaende: die Vorschau zeigt das Verhaeltnis zur normalen Darstellung
+    const SCALE = { klein: .875, normal: 1, gross: 1.125, 'sehr-gross': 1.25 };
+    const ROWS = { kompakt: 5, normal: 4, luftig: 3 };
+    function sizeTiles() {
+        const cur = window.calcmsTheme?.getSize() ?? 'normal';
+        return (window.calcmsTheme?.sizes ?? []).map(v => tile('size', v, cur === v,
+            `<span class="pv-size" style="font-size:${SCALE[v] * 1.25}rem" aria-hidden="true">Aa</span>`, 'label_size_' + v)).join('');
+    }
+    function densityTiles() {
+        const cur = window.calcmsTheme?.getDensity() ?? 'normal';
+        return (window.calcmsTheme?.densities ?? []).map(v => tile('density', v, cur === v,
+            `<span class="pv-density" aria-hidden="true">${'<i></i>'.repeat(ROWS[v])}</span>`, 'label_density_' + v, 'hint_density_' + v)).join('');
+    }
     function themeHtml() {
         return `<section class="card"><h2>${esc(T('label_theme'))}</h2>`
             + `<fieldset><legend>${esc(T('label_theme_mode'))}</legend><div class="tiles modes">${modeTiles()}</div></fieldset>`
             + `<fieldset><legend>${esc(T('label_palette'))}</legend><div class="tiles palettes">${paletteTiles()}</div></fieldset>`
+            + `<fieldset><legend>${esc(T('label_size'))}</legend><div class="tiles sizes">${sizeTiles()}</div></fieldset>`
+            + `<fieldset><legend>${esc(T('label_density'))}</legend><div class="tiles densities">${densityTiles()}</div></fieldset>`
             + `<div class="hint">${esc(T('hint_theme'))}</div></section>`;
     }
     // nach einer Wahl nur die Vorschaubilder neu zeichnen (die Auswahlfelder behalten den Fokus)
@@ -153,6 +168,8 @@ window.calcms ??= {};
         box.addEventListener('change', e => {
             if (e.target.name === 'theme') { window.calcmsTheme?.set(e.target.value); refreshPreviews(); return; }
             if (e.target.name === 'palette') { window.calcmsTheme?.setPalette(e.target.value); refreshPreviews(); return; }
+            if (e.target.name === 'size') { window.calcmsTheme?.setSize(e.target.value); return; }
+            if (e.target.name === 'density') { window.calcmsTheme?.setDensity(e.target.value); return; }
             if (e.target.id !== 'show_password') return;
             box.querySelectorAll('#password_form input[name$="password"], #password_form input[name="user_password2"]')
                 .forEach(i => { i.type = e.target.checked ? 'text' : 'password'; });

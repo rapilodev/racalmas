@@ -166,3 +166,39 @@ msgstr "Klassisch"
 
 msgid "hint_palette_klassisch"
 msgstr "Die bisherigen Farben"
+
+msgid "label_size"
+msgstr "Schriftgröße"
+
+msgid "label_size_klein"
+msgstr "Klein"
+
+msgid "label_size_normal"
+msgstr "Normal"
+
+msgid "label_size_gross"
+msgstr "Groß"
+
+msgid "label_size_sehr-gross"
+msgstr "Sehr groß"
+
+msgid "label_density"
+msgstr "Abstände"
+
+msgid "label_density_kompakt"
+msgstr "Kompakt"
+
+msgid "hint_density_kompakt"
+msgstr "Mehr auf einen Blick"
+
+msgid "label_density_normal"
+msgstr "Normal"
+
+msgid "hint_density_normal"
+msgstr "Ausgewogen"
+
+msgid "label_density_luftig"
+msgstr "Luftig"
+
+msgid "hint_density_luftig"
+msgstr "Mehr Abstand, leichter zu treffen"

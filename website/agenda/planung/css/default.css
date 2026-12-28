@@ -84,13 +84,14 @@
     --cal-grid-b: #f4f4f4;
     --cal-hover: brightness(.94);
 
+    --density: 1;                   /* Abstaende: data-density am <html> (js/theme.js) */
     /* Abstände */
-    --space-xs: 0.25rem;
-    --space-sm: 0.5rem;
-    --space-md: 1rem;
-    --space-lg: 1.5rem;
-    --space-xl: 2rem;
-    --space-xxl: 3rem;
+    --space-xs: calc(0.25rem * var(--density));
+    --space-sm: calc(0.5rem * var(--density));
+    --space-md: calc(1rem * var(--density));
+    --space-lg: calc(1.5rem * var(--density));
+    --space-xl: calc(2rem * var(--density));
+    --space-xxl: calc(3rem * var(--density));
     --gap: var(--space-md);
 
     /* Ecken */
@@ -107,8 +108,9 @@
     --fs-xl: 1.5rem;
 
     /* Bedienelemente */
-    --control-h: 2.3rem;
-    --control-h-sm: 1.8rem;
+    --control-h: calc(1.5rem + .8rem * var(--density));
+    --control-h-sm: calc(1.35rem + .45rem * var(--density));
+    --row-h: calc(1.7rem + .9rem * var(--density));         /* Menuezeilen */
     --control-px: var(--space-md);
     --control-px-sm: var(--space-sm);
 
@@ -126,7 +128,7 @@
     --transition-hover: 0.5s cubic-bezier(.64, .09, .08, 1);
 
     /* Layout: --nav-width setzt nav.js (Nutzerwahl, localStorage) */
-    --nav-width: 256px;
+    --nav-width: 16rem;
     --nav-collapsed-width: 56px;
     --nav-w: var(--nav-width);
     --actions-width: 250px;
@@ -157,6 +159,13 @@
     --muted-opacity: .6;
 }
 html.nav-collapsed { --nav-w: var(--nav-collapsed-width); }
+/* Schriftgroesse und Abstaende nach Wahl in den Einstellungen. Die Schriftgroesse skaliert alle rem-Masse mit,
+   Prozent statt px achtet die Einstellung des Browsers. Deshalb Groessen in rem bzw. --space-*, nicht in px */
+:root[data-size="klein"] { font-size: 87.5%; }
+:root[data-size="gross"] { font-size: 112.5%; }
+:root[data-size="sehr-gross"] { font-size: 125%; }
+:root[data-density="kompakt"] { --density: .65; }
+:root[data-density="luftig"] { --density: 1.35; }
 :root[data-theme="dark"], .theme-preview[data-theme="dark"] {
     color-scheme: dark;
     --c-text: #f2f2f2;
@@ -616,7 +625,7 @@ html.nav-dragging { cursor: col-resize; user-select: none; }
     display: flex;
     align-items: center;
     gap: var(--space-sm);
-    min-height: 2.6rem;
+    min-height: var(--row-h);
     padding: var(--space-xs) var(--space-md);
     color: var(--c-warn-text);
     font-size: .875rem;
@@ -664,7 +673,7 @@ body.impersonating::after {
 #calcms_nav .nav-title, #calcms_nav summary {
     display: flex;
     align-items: center;
-    padding: .9rem var(--space-md) .4rem;
+    padding: calc(.9rem * var(--density)) var(--space-md) calc(.4rem * var(--density));
     font-size: .75rem;
     letter-spacing: .06em;
     text-transform: uppercase;
@@ -689,7 +698,7 @@ body.impersonating::after {
 /* project / studio switcher */
 #nav-context { border-bottom: 1px solid var(--nav-border); }
 #calcms_nav #nav-context > summary {
-    min-height: 2.6rem;
+    min-height: var(--row-h);
     padding: 0 var(--space-md);
     gap: var(--space-sm);
     font-size: .9375rem;
@@ -710,7 +719,7 @@ body.impersonating::after {
 #nav-context .sep { flex: none; }
 #nav-context-list { padding-bottom: var(--space-sm); background: var(--nav-sunken); }
 #calcms_nav .ctx-project > summary {
-    padding: .45rem var(--space-md);
+    padding: calc(.45rem * var(--density)) var(--space-md);
     font-size: .875rem;
     letter-spacing: 0;
     text-transform: none;
@@ -719,7 +728,7 @@ body.impersonating::after {
 #calcms_nav a.ctx-studio {
     display: flex;
     align-items: center;
-    min-height: 2.2rem;
+    min-height: calc(1.5rem + .7rem * var(--density));
     padding: 0 var(--space-md) 0 1.75rem;
     color: var(--nav-text);
     font-size: .875rem;
@@ -741,7 +750,7 @@ body.impersonating::after {
     display: flex;
     align-items: center;
     gap: var(--space-sm);
-    min-height: 2.6rem;
+    min-height: var(--row-h);
     padding: 0 var(--space-md);
     color: var(--nav-text);
     font-size: .9375rem;
@@ -1382,7 +1391,7 @@ div.editor {
     --label-color-focus: var(--c-accent);
     --label-font-size: 1rem;
     --label-font-size-float: 1rem;
-    --input-padding-v: 0.8em;
+    --input-padding-v: calc(0.8em * var(--density));
     --input-padding-h: 0.5em;
     --input-border-color: var(--c-surface-sunken);
     --input-bg-color: var(--c-surface-sunken);
@@ -1530,7 +1539,7 @@ div.editor div:has(> label ~ *:not(input[type="hidden"])) > label ~ search-selec
 }
 @media (max-width: 960px) {
     body #content, main#content { min-width: 0; }    /* Handy/Tablet: Inhalt so breit wie der Bildschirm */
-    :root { --control-h: 2.75rem; --control-h-sm: 2.25rem; }   /* größere Tippflächen */
+    :root { --control-h: calc(2.25rem + .5rem * var(--density)); --control-h-sm: calc(1.85rem + .4rem * var(--density)); }   /* größere Tippflächen, auch kompakt */
     div.scrollable { overflow: auto; }
 
     /* top bar with hamburger */

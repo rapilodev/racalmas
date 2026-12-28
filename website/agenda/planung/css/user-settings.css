@@ -1,4 +1,4 @@
-#settings { display: flex; flex-direction: column; gap: var(--space-md); max-width: 36rem; }
+#settings { display: flex; flex-direction: column; gap: var(--space-md); max-width: 40rem; }
 #settings .card { padding: var(--space-md); background: var(--c-surface); border: 1px solid var(--c-border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-light); }
 #settings h2 { margin: 0 0 var(--space-sm); font-size: 1.1rem; }
 #settings .row { display: grid; grid-template-columns: 10rem 1fr; gap: var(--space-sm); padding: .2rem 0; }
@@ -23,7 +23,11 @@
 #settings .tile-name { font-weight: 600; }
 #settings label.tile:has(input:checked) .tile-name::before { content: "\2713\00a0"; }
 #settings .tile-note { font-size: var(--fs-sm); color: var(--c-text-muted); line-height: 1.3; }
+#settings .tiles.sizes { grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); }
 #settings .pictures { display: flex; gap: 2px; }
+.pv-size { display: flex; align-items: flex-end; height: 2.2rem; line-height: 1.1; }
+.pv-density { display: flex; flex: 1; flex-direction: column; justify-content: space-between; height: 2.5rem; }
+.pv-density i { display: block; height: .25rem; background: var(--c-text-muted); }
 .theme-preview { display: flex; flex: 1 1 0; min-width: 0; height: 4.5rem; overflow: hidden; background: var(--c-bg); border: 1px solid var(--c-border); border-radius: var(--radius-sm); }
 .theme-preview span, .theme-preview i { display: block; border-radius: 0; }
 .theme-preview .pv-nav { flex: 0 0 18%; padding: .35rem .2rem; background: var(--nav-bg); }

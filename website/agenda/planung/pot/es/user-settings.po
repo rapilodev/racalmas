@@ -166,3 +166,39 @@ msgstr "Clásico"
 
 msgid "hint_palette_klassisch"
 msgstr "Los colores anteriores"
+
+msgid "label_size"
+msgstr "Tamaño de letra"
+
+msgid "label_size_klein"
+msgstr "Pequeño"
+
+msgid "label_size_normal"
+msgstr "Normal"
+
+msgid "label_size_gross"
+msgstr "Grande"
+
+msgid "label_size_sehr-gross"
+msgstr "Muy grande"
+
+msgid "label_density"
+msgstr "Espaciado"
+
+msgid "label_density_kompakt"
+msgstr "Compacto"
+
+msgid "hint_density_kompakt"
+msgstr "Más a la vista"
+
+msgid "label_density_normal"
+msgstr "Normal"
+
+msgid "hint_density_normal"
+msgstr "Equilibrado"
+
+msgid "label_density_luftig"
+msgstr "Amplio"
+
+msgid "hint_density_luftig"
+msgstr "Más espacio, más fácil de pulsar"
