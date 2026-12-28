@@ -91,8 +91,8 @@ sub upload_recording {
     uac::raise('ParamError', 'error_upload_failed') unless defined $fh;
     print STDERR "start upload\n";
 
-    my ($event, $start, $end) = get_event($config, $request);
-    my $window = upload_window($start, $end);
+    my ($event, undef, $end) = get_event($config, $request);
+    my $window = upload_window($end);
     uac::raise('AppError', "error_upload_$window") if $window ne '';
     uac::raise('ParamError', 'error_upload_type', join(', ', @AUDIO_EXTENSIONS))
         unless defined audio_extension($params->{upload});
@@ -127,13 +127,10 @@ sub upload_recording {
     return uac::json{status=>"uploaded"};
 }
 
-# Hochladen geht ab einer Woche vor Beginn bis zum Ende der Sendung: '', 'early' oder 'over'
+# Hochladen geht beliebig frueh, aber nur bis zum Ende der Sendung: '' oder 'over'
 sub upload_window {
-    my ($start, $end) = @_;
-    my $now = time();
-    return 'over'  if $now > $end;
-    return 'early' if $now + 7 * 24 * 60 * 60 < $start;
-    return '';
+    my ($end) = @_;
+    return time() > $end ? 'over' : '';
 }
 
 # Dateiendung in Kleinbuchstaben, wenn sie eine erlaubte Audio-Endung ist, sonst undef
@@ -180,8 +177,8 @@ sub copy_recording {
     AssignError->throw(error => 'event is not assigned to the given series')
         unless series_events::is_event_assigned($config, $source);
 
-    my (undef, $start, $end) = get_event($config, $request);
-    uac::raise('AppError', 'error_upload_over') if upload_window($start, $end) eq 'over';
+    my (undef, undef, $end) = get_event($config, $request);
+    uac::raise('AppError', 'error_upload_over') if upload_window($end) eq 'over';
 
     my $recording = takeovers::active_recording($config, $source->{event_id});
     return uac::json({ status => 'none' }) unless $recording;
@@ -296,11 +293,10 @@ sub show_audio_recording {
     uac::deny($loc, 'error_event_not_in_series')
         unless series_events::is_event_assigned($config, { uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id') });
 
-    my ($event, $start, $end) = get_event($config, $request);
+    my ($event, undef, $end) = get_event($config, $request);
     # ausserhalb des Zeitfensters zeigt die Seite statt des Formulars eine Erklaerung
-    my $window = upload_window($start, $end);
+    my $window = upload_window($end);
     $params->{upload_over}  = $window eq 'over'  ? 1 : 0;
-    $params->{upload_early} = $window eq 'early' ? 1 : 0;
     $params->{audio_accept} = join(',', map { ".$_" } @AUDIO_EXTENSIONS);
 
     my $audioRecordings = audio_recordings::get($config, {

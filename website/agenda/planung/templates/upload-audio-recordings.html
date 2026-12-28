@@ -15,8 +15,6 @@
     <TMPL_IF .can_upload>
     <TMPL_IF .upload_over>
         <div class="panel upload-hint"><TMPL_VAR .loc.hint_upload_over></div>
-    <TMPL_ELSE><TMPL_IF .upload_early>
-        <div class="panel upload-hint"><TMPL_VAR .loc.hint_upload_early></div>
     <TMPL_ELSE>
     <!-- Felder vor der Datei: so kennt der Server den Kontext, bevor die Datei ankommt -->
     <form name="audio_recordings_upload" id="audio_recordings_upload" class="panel" method="post" enctype="multipart/form-data">
@@ -44,7 +42,7 @@
             <button type="button" id="cancelUpload"><sprite-icon name="cancel"></sprite-icon><TMPL_VAR .loc.button_cancel_upload></button>
         </div>
     </form>
-    </TMPL_IF></TMPL_IF>
+    </TMPL_IF>
     </TMPL_IF>
 
 <table id="audio_recordings" class="list">

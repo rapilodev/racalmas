@@ -96,9 +96,6 @@ msgstr "Bitte mindestens einen Termin auswählen."
 msgid "error_upload_over"
 msgstr "Die Sendung ist vorbei, Hochladen ist nicht mehr möglich."
 
-msgid "error_upload_early"
-msgstr "Hochladen ist frühestens eine Woche vor der Sendung möglich."
-
 msgid "error_upload_too_large"
 msgstr "Die Datei ist zu groß, erlaubt sind höchstens {0}."
 

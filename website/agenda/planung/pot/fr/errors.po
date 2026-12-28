@@ -96,9 +96,6 @@ msgstr "Veuillez sélectionner au moins une date."
 msgid "error_upload_over"
 msgstr "L’émission est terminée, l’envoi n’est plus possible."
 
-msgid "error_upload_early"
-msgstr "L’envoi est possible au plus tôt une semaine avant l’émission."
-
 msgid "error_upload_too_large"
 msgstr "Le fichier est trop volumineux, la limite est de {0}."
 

@@ -103,9 +103,6 @@ msgstr "Audio"
 msgid "hint_upload_over"
 msgstr "La emisión ya ha terminado, no es posible subir archivos."
 
-msgid "hint_upload_early"
-msgstr "Solo se puede subir a partir de una semana antes de la emisión."
-
 msgid "error_file_type"
 msgstr "Solo se pueden subir archivos de audio ({0})."
 
