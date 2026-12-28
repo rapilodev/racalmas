@@ -16,8 +16,9 @@ window.Nav = (function () {
   const KEY = 'calcms.nav.';
   const WIDTH = { def: 256, min: 180, max: 480, snap: 120 };
   const MIN_CONTENT = 700;   // px the page content needs
-  const ACTIONS = { def: 250, min: 180, max: 480 };   // px of the right action column (--actions-width)
-  const EDITOR = { min: 360 };                        // px; Editoren: der Griff stellt die Breite des Editors ein (--editor-width)
+  const ACTIONS = { def: 250, min: 180 };             // px of the right action column (--actions-width); nach oben frei
+  const CONTENT_MIN = 360;                            // px; schmaler zieht der Griff den Inhalt nicht (default.css min-width)
+  const EDITOR_COLUMN_MAX = 480;                      // px; so breit wird die Spalte, wenn der Editor schmaler gezogen wird
   const root = document.documentElement;
   const mobile = window.matchMedia('(max-width: 960px)');
   const store = {
@@ -30,17 +31,17 @@ window.Nav = (function () {
   const storedWidth = parseInt(store.get('width'), 10);
   if (storedWidth >= WIDTH.min && storedWidth <= WIDTH.max) root.style.setProperty('--nav-width', storedWidth + 'px');
   if (store.get('collapsed') === '1') root.classList.add('nav-collapsed');
-  const storedActions = parseInt(store.get('actions_width'), 10);
-  if (storedActions >= ACTIONS.min && storedActions <= ACTIONS.max) root.style.setProperty('--actions-width', storedActions + 'px');
   const actionsWidth = () => parseInt(getComputedStyle(root).getPropertyValue('--actions-width'), 10) || ACTIONS.def;
   // ohne eigene Breite gilt die normale aus event.css bzw. series.css
   function applyEditorWidth(w) {
-    root.classList.toggle('editor-sized', w >= EDITOR.min);
-    if (w >= EDITOR.min) root.style.setProperty('--editor-width', w + 'px');
+    root.classList.toggle('editor-sized', w >= CONTENT_MIN);
+    if (w >= CONTENT_MIN) root.style.setProperty('--editor-width', w + 'px');
     else root.style.removeProperty('--editor-width');
   }
   applyEditorWidth(parseInt(store.get('editor_width'), 10));
   const isEditorPage = () => !!main.querySelector('.event-editor, #series-template');
+  // Spaltenbreite getrennt gemerkt: Ziehen im Editor verstellt die anderen Seiten nicht und umgekehrt
+  const actionsKey = () => isEditorPage() ? 'editor_actions_width' : 'actions_width';
 
   const isCollapsed = () => root.classList.contains('nav-collapsed') && !mobile.matches;
   const isNavBar = el => el.classList.contains('nav');     // .sidebar.nav = navigation, everything else = actions
@@ -120,22 +121,21 @@ window.Nav = (function () {
 
   // ---- right action column: same handle as the menu (drag, double click = default, arrow keys) ----
   function setActionsWidth(w, persist) {
-    w = Math.round(Math.min(ACTIONS.max, Math.max(ACTIONS.min, w)));
+    w = Math.round(Math.max(ACTIONS.min, w));
     root.style.setProperty('--actions-width', w + 'px');
-    if (persist) store.set('actions_width', w);
+    if (persist) store.set(actionsKey(), w);
     queuePlace();                                   // less room for the content: maybe move actions into the menu
   }
 
   // Editorseiten: Der Griff folgt der Maus und stellt die Breite des Editors ein, von schmal bis zum Fensterrand.
-  // Die Spalte nimmt in ihren Grenzen auf, was der Editor abgibt, und umgekehrt; was übrig ist, bleibt rechts frei.
+  // Die Spalte nimmt bis EDITOR_COLUMN_MAX auf, was der Editor abgibt, und umgekehrt; was übrig ist, bleibt rechts frei.
   function editorDrag() {
     const left = main.getBoundingClientRect().left;
     const start = main.offsetWidth, column = actions.offsetWidth;
     const max = window.innerWidth - left - actionsBar.offsetWidth - ACTIONS.min;
-    // nicht breiter, als dass die Spalte rechts stehen bleibt (place)
-    const columnMax = Math.max(ACTIONS.min, window.innerWidth - nav.offsetWidth - MIN_CONTENT);
+    const columnMax = Math.max(column, EDITOR_COLUMN_MAX);
     return d => {
-      const w = Math.round(Math.max(EDITOR.min, Math.min(max, start + d)));
+      const w = Math.round(Math.max(CONTENT_MIN, Math.min(max, start + d)));
       applyEditorWidth(w);
       setActionsWidth(Math.min(columnMax, column - (w - start)), false);
     };
@@ -143,7 +143,7 @@ window.Nav = (function () {
 
   function saveEditorWidth() {
     store.set('editor_width', main.offsetWidth);
-    store.set('actions_width', actionsWidth());
+    store.set(actionsKey(), actionsWidth());
   }
 
   function initActionsResizer() {
@@ -155,12 +155,13 @@ window.Nav = (function () {
       root.classList.add('nav-dragging');
       const x = e.clientX, right = actions.getBoundingClientRect().right;
       const drag = isEditorPage() ? editorDrag() : null;
+      const max = right - main.getBoundingClientRect().left - bar.offsetWidth - CONTENT_MIN;
       let moved = false;
       const move = ev => {
         if (ev.clientX !== x) moved = true;
         if (!moved) return;                           // ein Klick allein legt keine Breite fest
         if (drag) drag(ev.clientX - x);
-        else setActionsWidth(right - ev.clientX, false);
+        else setActionsWidth(Math.min(max, right - ev.clientX), false);
       };
       const up = () => {
         bar.removeEventListener('pointermove', move);
@@ -169,7 +170,7 @@ window.Nav = (function () {
         root.classList.remove('nav-dragging');
         if (!moved) return;
         if (drag) saveEditorWidth();
-        else store.set('actions_width', actionsWidth());
+        else store.set(actionsKey(), actionsWidth());
       };
       bar.addEventListener('pointermove', move);
       bar.addEventListener('pointerup', up);
@@ -184,7 +185,7 @@ window.Nav = (function () {
       if (!d) return;
       e.preventDefault();
       if (isEditorPage()) { editorDrag()(-d); saveEditorWidth(); }   // Editor: rechts = breiter, wie der Griff wandert
-      else setActionsWidth(actions.offsetWidth + d, true);
+      else setActionsWidth(Math.min(actions.offsetWidth + main.offsetWidth - CONTENT_MIN, actions.offsetWidth + d), true);
     });
   }
 
@@ -205,7 +206,7 @@ window.Nav = (function () {
     const acts = all.filter(e => !isNavBar(e));
 
     const room = !mobile.matches
-      && (isCollapsed() || window.innerWidth - nav.offsetWidth >= MIN_CONTENT + actionsWidth());
+      && (isCollapsed() || window.innerWidth - nav.offsetWidth >= MIN_CONTENT + Math.min(actionsWidth(), ACTIONS.def));
     const menuVisible = !isCollapsed();                  // icon-only menu cannot show sections
 
     const right = room ? (menuVisible ? acts : [...navs, ...acts]) : [];
@@ -248,6 +249,9 @@ window.Nav = (function () {
     sub  = document.getElementById('nav-sub');
     toggle = document.getElementById('bars');
     if (!nav || !main || !sub) return;
+
+    const storedActions = parseInt(store.get(actionsKey()), 10);
+    if (storedActions >= ACTIONS.min) root.style.setProperty('--actions-width', storedActions + 'px');
 
     actions = document.createElement('aside');
     actions.id = 'page-actions';

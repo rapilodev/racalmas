@@ -282,7 +282,7 @@ html, body {
 body #content, main#content {
     position: relative !important;
     flex: 1 1 0;
-    min-width: 640px;          /* schmaler wird der Inhalt nicht; Handy: siehe @media (max-width: 960px) */
+    min-width: 360px;          /* schmaler wird der Inhalt nicht (js/nav.js CONTENT_MIN); Handy: siehe @media (max-width: 960px) */
     max-width: none;
     height: 100vh;
     height: 100dvh;
@@ -588,7 +588,7 @@ body.impersonating::after {
 }
 /* 6. AKTIONSLEISTE (rechts, wenn Platz ist) ------------------------------ */
 #page-actions {
-    flex: 0 0 var(--actions-width);
+    flex: 0 1 var(--actions-width);     /* gibt nach, wenn das Fenster schmaler ist als beim Ziehen */
     width: var(--actions-width);
     min-width: min-content;         /* nie schmaler als das längste Wort eines Knopfs, auch wenn die Leiste kleiner gezogen ist */
     height: 100dvh;

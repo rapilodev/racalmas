@@ -19,7 +19,6 @@
 /* Vorlage der Sendereihe: normale Breite bzw. die am Griff neben dem Editor gezogene (--editor-width, js/nav.js) */
 html:has(#page-actions > .sidebar > *) main#content:has(#series-template) {
     flex: 1 1 0;
-    min-width: min(640px, var(--editor-width, 640px));
     max-width: var(--editor-width, 60rem);
 }
 

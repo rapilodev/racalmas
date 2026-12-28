@@ -10,7 +10,6 @@
    Editor (js/nav.js); ohne eigene Breite gilt die normale. */
 html:has(#page-actions > .sidebar > *) main#content:has(.event-editor) {
     flex: 1 1 0;
-    min-width: min(640px, var(--editor-width, 640px));
     max-width: var(--editor-width, 64rem);
 }
 #content .event-editor textarea { max-width: none; }
