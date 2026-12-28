@@ -13,3 +13,17 @@
 }
 #studio_list a.stream { display: inline-flex; align-items: center; gap: var(--space-xs); min-width: 0; font-size: .9rem; }
 #studio_list a.stream span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+
+
+/* Dialog "Felder": je Feld die Sendungen, die es nutzen (aufklappbar). Die Breite folgt den Listen (bis 94vw, default.css);
+   der Erklärungstext bricht um, statt den Dialog breit zu ziehen */
+.fields-hint { width: 0; min-width: 100%; }
+.field-row { border-bottom: 1px solid var(--c-border-subtle); padding-bottom: var(--space-xs); }
+.field-events { display: block; font-size: var(--fs-sm); text-align: left; }
+.field-events > summary { cursor: pointer; color: var(--c-accent); }
+span.field-events { color: var(--c-text-muted); }
+.field-events ul { max-height: 14rem; overflow: auto; margin: var(--space-xs) 0; padding: 0 .75rem 0 1.5rem; }
+.field-events .value { color: var(--c-text-muted); overflow-wrap: anywhere; }
+/* schmale Fenster: nicht breiter als der Dialog (die allgemeine Mindestbreite ragte um den Innenabstand hinaus) */
+#dialog form .editor:has(.fields-hint) { min-width: min(30rem, 100%); }

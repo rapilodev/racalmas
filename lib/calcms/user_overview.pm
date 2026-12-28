@@ -5,6 +5,7 @@ use warnings;
 no warnings 'redefine';
 
 use db();
+use event_fields();
 use time();
 use uac();
 use event_status();
@@ -105,6 +106,8 @@ sub events($$$) {
         order  by e.start, e.id
     }, [ $ctx->{project_id}, $ctx->{studio_id}, $ctx->{now}, _till($ctx, $ctx->{days}) ]);
 
+    my $hidden = event_fields::get_hidden($ctx->{config}, $ctx->{project_id}, $ctx->{studio_id});
+
     return [ map {
         my $is_mine    = $mine->{ $_->{series_id} } ? 1 : 0;
         my $can_upload = $upload_scope eq 'all' || ($upload_scope eq 'own' && $is_mine);
@@ -116,8 +119,8 @@ sub events($$$) {
             start       => $_->{start},
             end         => $_->{end},
             series_name => $_->{series_name} // '',
-            title       => join(': ', grep { defined $_ && $_ ne '' } @$_{qw(title user_title)}),
-            episode     => $_->{episode} // '',
+            title       => join(': ', grep { defined $_ && $_ ne '' } $_->{title}, $hidden->{user_title} ? '' : $_->{user_title}),
+            episode     => $hidden->{episode} ? '' : $_->{episode} // '',
             single      => $_->{has_single_events} ? 1 : 0,
             live        => ($_->{live}  // '') eq '1' ? 1 : 0,
             rerun       => ($_->{rerun} // '') eq '1' ? 1 : 0,

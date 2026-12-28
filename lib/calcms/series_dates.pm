@@ -8,6 +8,7 @@ use Data::Dumper;
 
 use time();
 use db();
+use event_fields();
 use log();
 use studio_timeslot_dates();
 use series_schedule();
@@ -367,6 +368,7 @@ sub overview($$;$) {
         order  by e.start
     };
     my @studio = @{$scope}{qw(project_id studio_id)};
+    my $hidden = event_fields::get_hidden($config, @studio);
     my $till = (sort map { $_->{end} } @$dates)[-1];
     _match_events($dates, 'event', db::get($dbh, sprintf($sql, 'se.series_id = ?'), [ @studio, $scope->{series_id} ]));
     _match_events($dates, 'busy',  db::get($dbh, sprintf($sql, 'se.series_id <> ? and e.end > ? and e.start < ?'),
@@ -388,6 +390,7 @@ sub overview($$;$) {
         next unless $event;
         $date->{event_id}        = $event->{id};
         $date->{event_series_id} = $event->{series_id};
+        event_fields::strip($event, $hidden);
         $date->{event_title}     = join ' - ', grep { ($_ // '') ne '' } @{$event}{qw(series_name title user_title)};
     }
     return $plan;

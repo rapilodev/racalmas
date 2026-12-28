@@ -69,14 +69,18 @@
             </div>
         </div>
     </div>
+<TMPL_UNLESS hide_excerpt>
     <div id="excerpt">
         <label><TMPL_VAR .loc.template_excerpt></label>
         <textarea name="excerpt" maxlength="250" placeholder=" "<TMPL_UNLESS has_single_events> required</TMPL_UNLESS>><TMPL_VAR excerpt></textarea>
     </div>
+</TMPL_UNLESS>
     <div>
         <input type="hidden" name="content_format" value="markdown">
+<TMPL_UNLESS hide_topic>
         <label><TMPL_VAR .loc.template_topic></label>
         <textarea name="topic" placeholder=" "><TMPL_VAR topic></textarea>
+</TMPL_UNLESS>
     </div>
     <div>
         <label><TMPL_VAR .loc.template_content></label>
@@ -87,22 +91,28 @@
             <label><TMPL_VAR .loc.template_live></label>
             <input name="live" type="checkbox" value="1"<TMPL_IF live> checked</TMPL_IF>>
         </div>
+<TMPL_UNLESS hide_episode>
         <div>
             <label><TMPL_VAR .loc.template_count_episodes></label>
             <TMPL_UNLESS has_single_events>
             <input name="count_episodes" type="checkbox" value="1"<TMPL_IF count_episodes> checked</TMPL_IF>>
             </TMPL_UNLESS>
         </div>
+</TMPL_UNLESS>
     </div>
     <div class="row">
+<TMPL_UNLESS hide_podcast_url>
         <div>
             <label><TMPL_VAR .loc.template_podcast_url></label>
             <input name="podcast_url" type="url" value="<TMPL_VAR podcast_url>" placeholder=" ">
         </div>
+</TMPL_UNLESS>
+<TMPL_UNLESS hide_archive_url>
         <div>
             <label><TMPL_VAR .loc.template_archive_url></label>
             <input name="archive_url" type="url" value="<TMPL_VAR archive_url>" placeholder=" ">
         </div>
+</TMPL_UNLESS>
     </div>
 
     <div>
@@ -150,7 +160,7 @@
         </a>
     </TMPL_IF>
 
-    <TMPL_IF .allow.update_series>
+    <TMPL_UNLESS hide_episode><TMPL_IF .allow.update_series>
         <button
             onclick="previewRebuildEpisodes('<TMPL_VAR .project_id>','<TMPL_VAR .studio_id>','<TMPL_VAR .series_id>');return false;"
             class="text"
@@ -158,7 +168,7 @@
             <sprite-icon name="build"></sprite-icon>
             <TMPL_VAR .loc.button_rebuild_episodes>
         </button>
-    </TMPL_IF>
+    </TMPL_IF></TMPL_UNLESS>
 
     <TMPL_IF .allow.edit_help_texts>
     <a class="button text" href="help-texts.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&table=calcms_series">

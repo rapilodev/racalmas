@@ -6,6 +6,7 @@ no warnings 'redefine';
 
 use Data::Dumper;
 use events();
+use event_fields();
 use images();
 
 our @EXPORT_OK = qw(
@@ -509,9 +510,12 @@ sub get_events ($$) {
 
     my $dbh = db::connect($config);
     my $results = db::get($dbh, $query, \@bind_values);
+    # nur fuer Anzeigen: vom Studio ausgeblendete Felder entfernen (nie vor dem Speichern verwenden)
+    my $hidden = $options->{visible_only} ? event_fields::strip_events($dbh, $results) : {};
     $results = events::modify_results(
         $dbh, $config,
         {
+            hidden_by_event => $hidden,
             base_url => '',
             params   => {
                 checked => {

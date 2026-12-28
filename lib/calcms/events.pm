@@ -19,6 +19,7 @@ use markup();
 use log();
 use project();
 use studios();
+use event_fields();
 
 our @EXPORT_OK = qw(
   init
@@ -92,6 +93,8 @@ sub get($$) {
     (my $query, my $bind_values) = events::get_query($dbh, $config, $request);
     my $results = db::get($dbh, $$query, $bind_values);
     $results = events::add_recordings($dbh, $config, $request, $results) if $request->{params}->{checked}->{all_recordings};
+    # Felder, die das Studio ausgeblendet hat, erscheinen nicht im Programm
+    local $request->{hidden_by_event} = event_fields::strip_events($dbh, $results);
     $results = events::modify_results($dbh, $config, $request, $results);
 
     # get prev and next event
@@ -133,6 +136,7 @@ sub modify_results ($$$$) {
     }
 
     my $previous_result = { start_date => '' };
+    my $hidden_by_event = $request->{hidden_by_event} // {};
     my $counter = 1;
     my $is_ics = $params->{template} =~ /\.ics$/;
     my $is_atom = $params->{template} =~ /\.atom\.xml/;
@@ -175,6 +179,8 @@ sub modify_results ($$$$) {
             $result->{title} =~ s/\#\d+[a-z]?\s*$//;
             $result->{title} =~ s/\s+$//;
         }
+        $result->{episode} = undef
+            if ($hidden_by_event->{ $result->{event_id} // $result->{id} // '' } // {})->{episode};
         $result->{rerun} = '' if ($result->{rerun} eq '0');
 
         if (defined $result->{recurrence_count} && $result->{recurrence_count} > 0) {
@@ -764,7 +770,10 @@ sub get_query($$$) {
         $search =~ s/^[\%\s]+|[\%\s]+$//g;
         $search = "%$search%";
         my @attributes = qw(title series_name excerpt content topic);
-        $search_cond = '(' . join(' OR ', map { "lower($_) LIKE ?" } @attributes) . ')';
+        my %optional = map { $_ => 1 } @event_fields::FIELDS;
+        $search_cond = '(' . join(' OR ', map {
+            $optional{$_} ? "(lower($_) LIKE ? and " . event_fields::sql_visible($_) . ')' : "lower($_) LIKE ?"
+        } @attributes) . ')';
         push @$bind_values, ($search) x @attributes;
     }
 

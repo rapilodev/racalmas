@@ -104,3 +104,51 @@ msgstr "Remove"
 
 msgid "label_saved_events_moved"
 msgstr "Saved. The new ID also applies to {0} events of the studio."
+
+msgid "button_fields"
+msgstr "Fields"
+
+msgid "title_fields"
+msgstr "Visible fields: {0}"
+
+msgid "label_fields_hint"
+msgstr "Visible event fields ({0} events in this studio). Hidden fields stay stored, but are shown neither in the user interface nor in the program, and are not required."
+
+msgid "field_title"
+msgstr "Title"
+
+msgid "field_user_title"
+msgstr "Title extension"
+
+msgid "field_episode"
+msgstr "Episode"
+
+msgid "field_excerpt"
+msgstr "Excerpt"
+
+msgid "field_user_excerpt"
+msgstr "Excerpt extension"
+
+msgid "field_topic"
+msgstr "Topics"
+
+msgid "field_content"
+msgstr "Description"
+
+msgid "field_image"
+msgstr "Image"
+
+msgid "field_podcast_url"
+msgstr "Podcast URL"
+
+msgid "field_archive_url"
+msgstr "Archive URL"
+
+msgid "label_field_events"
+msgstr "{0} events"
+
+msgid "hint_field_hidden"
+msgstr "This field is hidden. To correct values, show it and save first."
+
+msgid "hint_field_events_limit"
+msgstr "Only the latest {0} events are shown."

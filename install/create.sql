@@ -447,6 +447,7 @@ DROP TABLE IF EXISTS `calcms_project_studios`;
 CREATE TABLE `calcms_project_studios` (
   `project_id` int unsigned NOT NULL,
   `studio_id` int unsigned NOT NULL,
+  `hidden_fields` varchar(200) NOT NULL DEFAULT 'user_title,episode,user_excerpt,topic,podcast_url,archive_url',
   PRIMARY KEY (`project_id`,`studio_id`),
   KEY `studio_id` (`studio_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

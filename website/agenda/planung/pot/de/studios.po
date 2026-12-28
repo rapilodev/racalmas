@@ -104,3 +104,51 @@ msgstr "Entfernen"
 
 msgid "label_saved_events_moved"
 msgstr "Gespeichert. Die neue ID gilt auch für {0} Sendungen des Studios."
+
+msgid "button_fields"
+msgstr "Felder"
+
+msgid "title_fields"
+msgstr "Sichtbare Felder: {0}"
+
+msgid "label_fields_hint"
+msgstr "Sichtbare Felder der Sendungen ({0} Sendungen im Studio). Ausgeblendete Felder bleiben gespeichert, erscheinen aber weder in der Oberfläche noch im Programm und sind keine Pflichtfelder."
+
+msgid "field_title"
+msgstr "Titel"
+
+msgid "field_user_title"
+msgstr "Titelerweiterung"
+
+msgid "field_episode"
+msgstr "Folge"
+
+msgid "field_excerpt"
+msgstr "Auszug"
+
+msgid "field_user_excerpt"
+msgstr "Auszugserweiterung"
+
+msgid "field_topic"
+msgstr "Themen"
+
+msgid "field_content"
+msgstr "Beschreibung"
+
+msgid "field_image"
+msgstr "Bild"
+
+msgid "field_podcast_url"
+msgstr "Podcast-URL"
+
+msgid "field_archive_url"
+msgstr "Archiv-URL"
+
+msgid "label_field_events"
+msgstr "{0} Sendungen"
+
+msgid "hint_field_hidden"
+msgstr "Das Feld ist ausgeblendet. Zum Korrigieren erst einblenden und speichern."
+
+msgid "hint_field_events_limit"
+msgstr "Nur die neuesten {0} Sendungen werden angezeigt."

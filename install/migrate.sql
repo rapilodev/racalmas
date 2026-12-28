@@ -830,3 +830,32 @@ SET @calcms_sql = IF(EXISTS (SELECT 1 FROM information_schema.columns WHERE tabl
         AND table_name = 'calcms_roles' AND column_name = 'update_event_field_content_format'),
     'ALTER TABLE calcms_roles DROP COLUMN update_event_field_content_format', 'DO 0');
 PREPARE calcms_stmt FROM @calcms_sql; EXECUTE calcms_stmt; DEALLOCATE PREPARE calcms_stmt;
+
+-- 2026-12-28 Sichtbarkeit der Sendungsfelder je Projekt und Studio, unabhaengig von den Rechten. Vorbelegung einmalig
+-- beim Anlegen der Spalte: sichtbar ist, was in Sendungen des Studios gefuellt ist. Studios ohne Sendungen behalten
+-- den Standardwert fuer neue Studios. Wiederholbar (ein zweiter Lauf aendert nichts).
+SET @calcms_new = (SELECT COUNT(*) = 0 FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND table_name = 'calcms_project_studios' AND column_name = 'hidden_fields');
+SET @calcms_sql = IF(@calcms_new,
+    'ALTER TABLE calcms_project_studios ADD COLUMN hidden_fields varchar(200) NOT NULL DEFAULT ''user_title,episode,user_excerpt,topic,podcast_url,archive_url''',
+    'DO 0');
+PREPARE calcms_stmt FROM @calcms_sql; EXECUTE calcms_stmt; DEALLOCATE PREPARE calcms_stmt;
+UPDATE calcms_project_studios ps SET hidden_fields = CONCAT_WS(',',
+    IF(EXISTS (SELECT 1 FROM calcms_series_events se, calcms_events e WHERE e.id = se.event_id
+        AND se.project_id = ps.project_id AND se.studio_id = ps.studio_id AND e.user_title <> ''), NULL, 'user_title'),
+    IF(EXISTS (SELECT 1 FROM calcms_series_events se, calcms_events e WHERE e.id = se.event_id
+        AND se.project_id = ps.project_id AND se.studio_id = ps.studio_id AND e.episode > 0), NULL, 'episode'),
+    IF(EXISTS (SELECT 1 FROM calcms_series_events se, calcms_events e WHERE e.id = se.event_id
+        AND se.project_id = ps.project_id AND se.studio_id = ps.studio_id AND e.excerpt <> ''), NULL, 'excerpt'),
+    IF(EXISTS (SELECT 1 FROM calcms_series_events se, calcms_events e WHERE e.id = se.event_id
+        AND se.project_id = ps.project_id AND se.studio_id = ps.studio_id AND e.user_excerpt <> ''), NULL, 'user_excerpt'),
+    IF(EXISTS (SELECT 1 FROM calcms_series_events se, calcms_events e WHERE e.id = se.event_id
+        AND se.project_id = ps.project_id AND se.studio_id = ps.studio_id AND e.topic <> ''), NULL, 'topic'),
+    IF(EXISTS (SELECT 1 FROM calcms_series_events se, calcms_events e WHERE e.id = se.event_id
+        AND se.project_id = ps.project_id AND se.studio_id = ps.studio_id AND e.image <> ''), NULL, 'image'),
+    IF(EXISTS (SELECT 1 FROM calcms_series_events se, calcms_events e WHERE e.id = se.event_id
+        AND se.project_id = ps.project_id AND se.studio_id = ps.studio_id AND e.podcast_url <> ''), NULL, 'podcast_url'),
+    IF(EXISTS (SELECT 1 FROM calcms_series_events se, calcms_events e WHERE e.id = se.event_id
+        AND se.project_id = ps.project_id AND se.studio_id = ps.studio_id AND e.archive_url <> ''), NULL, 'archive_url'))
+WHERE @calcms_new AND EXISTS (SELECT 1 FROM calcms_series_events se, calcms_events e WHERE e.id = se.event_id
+        AND se.project_id = ps.project_id AND se.studio_id = ps.studio_id);

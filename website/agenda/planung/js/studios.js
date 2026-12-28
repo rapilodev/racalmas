@@ -6,7 +6,7 @@ if (window.namespace_studios_js) throw "stop"; window.namespace_studios_js = tru
  * - Studios und Rechte kommen als JSON von studios.cgi?action=list
  * - Karten und Formulare werden hier erzeugt; Dialoge, Felder und Logo-Auswahl kommen aus js/forms.js,
  *   das Aussehen aus default.css.
- * - Was ein Button darf, steht pro Studio im JSON (can_update, can_delete). Der Server prüft jede Aktion erneut.
+ * - Was ein Button darf, steht pro Studio im JSON (can_update, can_delete, can_fields). Der Server prüft jede Aktion erneut.
  */
 
 window.calcms ??= {};
@@ -89,6 +89,7 @@ window.calcms ??= {};
 
         const buttons = {};
         if (!ro) buttons[tr('button_save')] = () => ui.submit();
+        if (s.can_fields) buttons[tr('button_fields')] = () => openFields(s);
         if (s.can_delete) buttons[tr('button_delete')] = () => askDeleteStudio(s);
         buttons[tr(ro ? 'button_close' : 'button_cancel')] = closeDialog;
 
@@ -103,6 +104,48 @@ window.calcms ??= {};
         });
         if (ro) disableForm(ui.form);
         else bindImageField(ui, imgCtx(s), { target: 'studio' });
+    }
+
+    // Sichtbarkeit der Sendungsfelder, je Feld mit der Zahl der Sendungen, die es nutzen
+    async function openFields(s) {
+        const data = await getJson('studios.cgi', { action: 'fields', ...ids(), sid: s.id });
+        if (!data) return;
+        const count = n => tr('label_field_events', n);
+        const rows = data.fields.map(f => `<div class="field-row">`
+            + formCheck(f.name, tr(`field_${f.name}`), f.visible, f.fixed ? ' disabled' : '')
+            + (f.events
+                ? `<details class="field-events" data-field="${f.name}"><summary>${esc(count(f.events))}</summary><div></div></details>`
+                : `<span class="field-events">${esc(count(0))}</span>`)
+            + `</div>`).join('');
+        const ui = showFormDialog({
+            title: esc(tr('title_fields', s.name)),
+            content: `<p class="fields-hint">${esc(tr('label_fields_hint', data.total))}</p>${rows}`,
+            buttons: { [tr('button_save')]: () => ui.submit(), [tr('button_cancel')]: closeDialog },
+        }, async form => {
+            const hidden = data.fields.filter(f => !f.fixed && !form.elements[f.name].checked).map(f => f.name).join(',');
+            if (await saveFromDialog(() => send('save_fields', { sid: s.id, hidden }))) showInfo(tr('label_saved'));
+        });
+        // Breite nach dem Inhalt (aufgeklappte Sendungslisten) statt nach der Knopfzeile wie bei anderen Formularen
+        ui.dlg.removeClass('fit-buttons');
+        // Liste bei jedem Aufklappen neu laden: nach dem Korrigieren stimmen Zahl und Liste wieder
+        document.querySelectorAll('details.field-events').forEach(d => d.addEventListener('toggle', async () => {
+            if (!d.open) return;
+            const field = data.fields.find(f => f.name === d.dataset.field);
+            const res = await getJson('studios.cgi', { action: 'field_events', ...ids(), sid: s.id, field: field.name });
+            if (res) d.querySelector('div').innerHTML = fieldEventsHtml(s, field, res.events);
+            if (res && res.events.length < 200) d.querySelector('summary').textContent = count(res.events.length);
+        }));
+    }
+
+    // Sendungen mit gefülltem Feld; der Link öffnet den Editor in einem neuen Tab, der Dialog bleibt offen
+    function fieldEventsHtml(s, field, events) {
+        const href = e => 'broadcast.cgi?' + new URLSearchParams({
+            action: 'edit', project_id: ids().project_id, studio_id: s.id, series_id: e.series_id, event_id: e.event_id });
+        const items = events.map(e => `<li><a href="${esc(href(e))}" target="_blank" rel="noopener">`
+            + `${esc(String(e.start).slice(0, 16))} ${esc([e.series_name, e.title].filter(Boolean).join(' - '))}</a>`
+            + (field.name === 'title' ? '' : ` <span class="value">${esc(e.value)}</span>`) + `</li>`).join('');
+        return (field.visible ? '' : `<p>${esc(tr('hint_field_hidden'))}</p>`) + `<ul>${items}</ul>`
+            + (events.length < field.events && events.length >= 200 ? `<p>${esc(tr('hint_field_events_limit', events.length))}</p>` : '');
     }
 
     function askDeleteStudio(s) {

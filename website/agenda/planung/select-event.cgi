@@ -95,6 +95,7 @@ sub show_events {
     $options->{set_no_listen_keys} = 1;
     # no drafts from foreign studios
     $options->{draft} = 0 unless $eff_p == $request->{project_id} && $eff_s == $request->{studio_id};
+    $options->{visible_only} = 1;
     my $events = series::get_events($config, $options);
     # die Sendung, die gerade bearbeitet wird, ist keine Vorlage fuer sich selbst
     @$events = grep { $_->{id} != $params->{exclude_event_id} } @$events if $params->{exclude_event_id};

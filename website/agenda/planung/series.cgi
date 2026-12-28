@@ -26,6 +26,7 @@ use markup();
 use creole_markdown();
 use localization();
 use series_events();
+use event_fields();
 use user_stats();
 use event_history();
 use takeovers();
@@ -118,8 +119,8 @@ sub series_label { return join ' - ', grep { ($_ // '') ne '' } @{ $_[0] }{qw(se
 # Pflichtangaben der Vorlage: sie werden in jede neue Sendung kopiert (Browser: required in edit-series.html).
 # Gilt nicht fuer Einzelsendungen, die keine gemeinsamen Texte haben
 sub check_template {
-    my ($config, $request, $entry) = @_;
-    my @missing = grep { ($entry->{$_} // '') !~ /\S/ } qw(series_name title excerpt content) or return;
+    my ($config, $request, $entry, $hidden) = @_;
+    my @missing = grep { !$hidden->{$_} && ($entry->{$_} // '') !~ /\S/ } qw(series_name title excerpt content) or return;
     my $loc = localization::for_request($config, $request, 'series.po');
     my %label = (series_name => 'template_series', map { $_ => "template_$_" } qw(title excerpt content));
     uac::raise('ParamError', 'error_template_incomplete', join(', ', map { $loc->{ $label{$_} } } @missing));
@@ -156,13 +157,31 @@ sub save_series {
                                              series_id => $entry->{predecessor_id} }) };
     }
 
+    # Vom Studio ausgeblendete Felder stehen nicht im Formular: nicht ueberschreiben. Das Bild der Reihe ist
+    # kein Sendungsfeld und bleibt immer bearbeitbar
+    my $hidden = event_fields::get_hidden($config, $entry->{project_id}, $entry->{studio_id});
+    delete $entry->{$_} for grep { $hidden->{$_} } qw(excerpt topic podcast_url archive_url);
+    if ($hidden->{episode}) {
+        my ($current) = $entry->{series_id}
+            ? @{ series::get($config, { uac::set($entry, 'project_id', 'studio_id', 'series_id') }) } : ();
+        $entry->{count_episodes} = $current ? $current->{count_episodes} // 0 : 0;
+    }
+    # noch nicht umgewandelte Themen mit umwandeln, sonst passt das Format der Reihe nicht mehr dazu
+    if ($hidden->{topic} && $entry->{series_id}) {
+        my ($current) = @{ series::get($config, { uac::set($entry, 'project_id', 'studio_id', 'series_id') }) };
+        if ($current && ($current->{content_format} // '') ne 'markdown') {
+            $entry->{topic} = creole_markdown::convert_entry(
+                { topic => $current->{topic} }, $current->{content_format})->{topic};
+        }
+    }
+
     # Neue Reihen sind Markdown; Creole-Texte bestehender werden beim Speichern umgewandelt (wie broadcast.cgi).
     # Das Formular sendet immer markdown; ohne Angabe (Schnittstelle) gilt das gespeicherte Format der Reihe
     my $content_format = $entry->{content_format} || 'markdown';
     if (!$entry->{content_format} && $entry->{series_id}) {
         my ($current) = @{ series::get($config, { uac::set($entry, 'project_id', 'studio_id', 'series_id') }) };
         $content_format = $current->{content_format} if $current;
-        $entry->{topic} //= $current->{topic} if $current;
+        $entry->{topic} //= $current->{topic} if $current && !$hidden->{topic};
     }
     creole_markdown::convert_entry($entry, $content_format);
     $entry->{html_content} = markup::markdown_to_html($entry->{content});
@@ -210,7 +229,7 @@ sub save_series {
             && ($series_ids->[0]->{series_id} ne $params->{series_id});
 
         my ($stored) = @{ series::get($config, { uac::set($entry, 'project_id', 'studio_id', 'series_id') }) };
-        check_template($config, $request, $entry) unless $stored->{has_single_events};
+        check_template($config, $request, $entry, $hidden) unless $stored->{has_single_events};
         local $config->{access}->{write} = 1;
         series::update($config, $entry);
 
@@ -572,6 +591,12 @@ sub show_series {
         $serie->{own_image}      = $params->{set_image};
         $params->{forced_change} = 1;
     }
+
+    # vom Studio ausgeblendete Felder: nicht anzeigen (das Bild der Reihe bleibt)
+    my $hidden = event_fields::get_hidden($config, $params->{project_id}, $params->{studio_id});
+    delete $hidden->{image};
+    event_fields::strip($serie, $hidden);
+    $params->{"hide_$_"} = 1 for keys %$hidden;
 
     #copy series to params
     for my $key (keys %$serie) {

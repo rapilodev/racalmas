@@ -21,6 +21,7 @@ use time();
 use markup();
 use studios();
 use event_history();
+use event_fields();
 use events();
 use series();
 use series_events();
@@ -63,6 +64,9 @@ sub show_history {
     $options->{event_id}  = $params->{event_id}  if defined $params->{event_id};
 
     my $events = event_history::get($config, $options);
+    # vom Studio ausgeblendete Felder nicht anzeigen
+    my $hidden = event_fields::get_hidden($config, $params->{project_id}, $params->{studio_id});
+    event_fields::strip($_, $hidden) for @$events;
     $_->{full_title} = events::get_keys($_)->{full_title} for @$events;
     $params->{events} = $events if @$events;        # leere Liste gilt im Template als wahr
 
@@ -110,6 +114,9 @@ sub compare {
     $events = event_history::get($config, $options);
     uac::raise('ExistError', 'error_event_not_found') unless @$events == 1;
     my $v2 = $events->[0];
+
+    my $hidden = event_fields::get_hidden($config, $params->{project_id}, $params->{studio_id});
+    event_fields::strip($_, $hidden) for ($v1, $v2);
 
     # Texte, die sich unterscheiden, je Feld mit Markierung (event-history.po: Beschriftungen)
     my @fields = (

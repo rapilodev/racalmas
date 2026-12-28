@@ -141,6 +141,9 @@ change data.
 | `studios.cgi` | `list` | – |
 | | **POST** `save` | `sid` (empty = new), `name` (required), `description`, `location` (required, unique within the project), `stream`, `image` → `moved_events`: events that took over a changed `location` |
 | | **POST** `delete` | `sid` |
+| | `fields` | `sid` (studio admin or higher) → `{ total, fields: [{ name, fixed, visible, events }] }`; `events` = events of the studio with the field filled |
+| | `field_events` | `sid`, `field` (studio admin or higher) → `{ events: [{ event_id, series_id, start, series_name, title, value }] }`, newest 200 |
+| | **POST** `save_fields` | `sid`, `hidden` (comma separated; `title` and `content` cannot be hidden). Hidden fields stay stored but appear neither in the UI (editors, lists, history) nor in events output by `events::get`, and are not required (`save_series` keeps their stored values) |
 | `studio-timeslots.cgi` | `show` | `year` |
 | | `get_dates` | `year` → `{ dates: [{ studio_id, studio_name, start, end }] }` |
 | | **POST** `save_schedule` | `schedule_id` (empty = new), `sid`, `start`, `end_time`, `end`, `period_type`, `frequency`, `weekday`, `week_of_month`, `month` → `series_dates: { added, removed, outside, series_count }` (series dates of the studio are recalculated) |

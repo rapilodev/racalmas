@@ -885,7 +885,28 @@ button.text:hover, button.delete:hover, button.icon:hover, a.button.text:hover, 
 button.delete, a.button.delete, #content a.button.delete { color: var(--c-danger); }
 button.icon, a.button.icon { min-width: var(--control-h); padding: 0; border-radius: 50%; }
 button.sm, a.button.sm { min-height: var(--control-h-sm); margin: 0; padding: var(--space-xs) var(--control-px-sm); font-size: var(--fs-sm); }
-button[disabled], input[disabled], a.button[aria-disabled="true"] { opacity: .5; cursor: not-allowed; pointer-events: none; }
+button[disabled], input:is([type="button"], [type="submit"], [type="reset"])[disabled], a.button[aria-disabled="true"] { opacity: .5; cursor: not-allowed; pointer-events: none; }
+/* Gesperrte Felder bleiben gut lesbar und sind an Grau und gestricheltem Rahmen als nicht aenderbar erkennbar */
+input:disabled:not([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"]), select:disabled, textarea:disabled {
+    opacity: 1; color: var(--c-text); -webkit-text-fill-color: var(--c-text);
+    background-color: var(--c-border-subtle); border-style: dashed; cursor: not-allowed;
+}
+/* Haekchen: ausgewaehlt = dunkelgrau gefuellt (statt blass), nicht ausgewaehlt = graues leeres Kaestchen */
+/* !important: die Feldregeln von div.editor (Innenabstand, Rahmen, Hintergrund) machten die Kaestchen sonst unsichtbar */
+input[type="checkbox"]:disabled, input[type="radio"]:disabled {
+    appearance: none; flex: none; width: 1.1rem !important; min-width: 1.1rem; height: 1.1rem !important; padding: 0 !important; opacity: 1; cursor: not-allowed;
+    border: 2px solid var(--c-text-muted) !important; border-radius: 3px !important;
+    background: var(--c-border-subtle) center / 100% no-repeat !important;
+}
+input[type="radio"]:disabled { border-radius: 50% !important; }
+input[type="checkbox"]:disabled:checked {
+    background-color: var(--c-text-muted) !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5' fill='none' stroke='white' stroke-width='2.6'/%3E%3C/svg%3E") !important;
+}
+:root[data-theme="dark"] input[type="checkbox"]:disabled:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5' fill='none' stroke='%23111' stroke-width='2.6'/%3E%3C/svg%3E") !important;
+}
+input[type="radio"]:disabled:checked { background-color: var(--c-text-muted) !important; box-shadow: inset 0 0 0 3px var(--c-surface); }
 button.selectImage { float: left; min-width: 32px; padding: 0 !important; }
 div.buttons button { padding: var(--space-md); }
 input { color: var(--c-text); background: var(--c-surface); border-bottom: 1px solid var(--c-border); }
@@ -1005,7 +1026,7 @@ tab-group > [role="tabpanel"][hidden] { display: none; }
 
 /* Zuordnungsliste (forms.js: checkListHtml) fuer Rollen, Studios, Mitglieder; .locked = nicht aenderbar */
 .check-list { display: flex; flex-direction: column; gap: .4rem; min-width: min(26rem, 86vw); }
-.check-list .locked { opacity: .5; }
+.check-list .locked { cursor: not-allowed; }
 .check-list label { pointer-events: auto; cursor: pointer; }
 .check-list .locked label { cursor: not-allowed; }
 .check-list small { color: var(--c-text-muted); }

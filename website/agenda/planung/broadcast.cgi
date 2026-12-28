@@ -34,6 +34,7 @@ use playout();
 use audio_recordings();
 use series_dates();
 use series_events();
+use event_fields();
 use user_stats();
 use localization();
 use eventOps();
@@ -192,6 +193,11 @@ sub show_event {
         $params->{$key} = $event->{$key};
     }
     $params->{user} = $params->{presets}->{user};
+
+    # vom Studio ausgeblendete Felder: weder anzeigen noch ins Formular (Speichern laesst sie unveraendert)
+    my $hidden = event_fields::get_hidden($config, $params->{project_id}, $params->{studio_id});
+    event_fields::strip($params, $hidden);
+    $params->{"hide_$_"} = 1 for keys %$hidden;
 
     # nur lesen (kein Recht zum Bearbeiten oder Sendung zu alt, update_event_after_day/_week):
     # Ansicht statt Editor, alle Schreibrechte im Template entfernen
@@ -406,6 +412,7 @@ sub get_json {
         }
         $event->{rerun} = 1;
     }
+    event_fields::strip($event, event_fields::get_hidden($config, $src->{project_id}, $src->{studio_id}));
     return uac::json($event);
 }
 
@@ -434,6 +441,11 @@ sub show_new_event {
     for my $key (keys %$event) {
         $params->{$key} = $event->{$key};
     }
+
+    # vom Studio ausgeblendete Felder nicht anzeigen (gespeichert bleiben die Vorgaben der Sendereihe)
+    my $hidden = event_fields::get_hidden($config, $params->{project_id}, $params->{studio_id});
+    event_fields::strip($params, $hidden);
+    $params->{"hide_$_"} = 1 for keys %$hidden;
 
     #add duration selectbox
     #TODO: move to javascript
@@ -538,6 +550,8 @@ sub save_event {
 
     my $found = 0;
 
+    my $hidden = event_fields::get_hidden($config, $params->{project_id}, $params->{studio_id});
+
     #content fields
     for my $key (
         'content',            'topic',       'title',        'excerpt',
@@ -545,6 +559,7 @@ sub save_event {
         'series_image_label', 'podcast_url', 'archive_url'
     ) {
         if (uac::allowed($request, 'update_event_field_' . $key)) {
+            next if $hidden->{$key};
             next unless defined $params->{$key};
             $entry->{$key} = $params->{$key};
             $found++;
@@ -554,6 +569,7 @@ sub save_event {
     #user extension fields
     for my $key ('title', 'excerpt') {
         if (uac::allowed($request, 'update_event_field_' . $key . '_extension')) {
+            next if $hidden->{ 'user_' . $key };
             next unless defined $params->{ 'user_' . $key };
             $entry->{ 'user_' . $key } = $params->{ 'user_' . $key };
             $found++;
@@ -597,7 +613,7 @@ sub save_event {
         return;
     }
     $entry->{image} = $serie->{series_image}
-        if !$serie->{image} && $serie->{series_image};
+        if !$hidden->{image} && !$serie->{image} && $serie->{series_image};
     $entry->{image}        = images::normalizeName($entry->{image});
     $entry->{series_image} = images::normalizeName($serie->{series_image});
 

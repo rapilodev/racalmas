@@ -151,6 +151,7 @@ sub list_events {
     my $days = $p->{next_days} // 7;
 
     my $events = series::get_events($config, {
+        visible_only => 1,
         project_id => $p->{project_id},
         studio_id  => $p->{studio_id},
         from_date  => time::time_to_date(),
@@ -200,6 +201,7 @@ sub send_mail {
     }
     # Sendung muss zum aktuellen Projekt/Studio gehoeren
     my $events = series::get_events($config, {
+        visible_only => 1,
         project_id => $p->{project_id},
         studio_id  => $p->{studio_id},
         series_id  => $p->{series_id},

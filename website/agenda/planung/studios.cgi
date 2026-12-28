@@ -21,12 +21,13 @@ use uac();
 use db();
 use project();
 use studios();
+use event_fields();
 use series();
 use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'project', post => [ 'save', 'delete' ]});
+print uac::init($r, \&check_params, \&main, {context => 'project', post => [ 'save', 'delete', 'save_fields' ]});
 
 # GET  studios.cgi                          Seite (Geruest), Studios kommen per JSON
 # GET  studios.cgi?action=list       Studios des aktuellen Projekts mit Rechten je Studio
@@ -34,6 +35,11 @@ print uac::init($r, \&check_params, \&main, {context => 'project', post => [ 'sa
 #                                           fuer die Sendungen des Studios (moved_events: Anzahl)
 # POST studios.cgi action=delete     Studio aus dem Projekt entfernen; geloescht wird es erst,
 #                                           wenn es keinem anderen Projekt mehr zugeordnet ist
+#
+# GET  studios.cgi?action=fields     Sichtbarkeit der Sendungsfelder eines Studios (sid) mit Nutzung je Feld
+# GET  studios.cgi?action=field_events  Sendungen eines Studios (sid), in denen field gefuellt ist
+# POST studios.cgi action=save_fields ausgeblendete Felder speichern (hidden: kommagetrennt)
+#                                           beides ab Studio-Admin fuer (Projekt, sid)
 #
 # Alle Entscheidungen fallen hier im Server; das JSON enthaelt nur, was der Browser anzeigen darf.
 sub main {
@@ -46,6 +52,9 @@ sub main {
             list   => \&list_studios,
             save   => \&save_studio,
             delete => \&delete_studio,
+            fields      => \&show_fields,
+            save_fields => \&save_fields,
+            field_events => \&show_field_events,
         }, $config));
     }
 
@@ -64,6 +73,15 @@ sub can_edit_studio {
     return 0 unless ($sid // '') =~ /^\d+$/;
     return 0 unless project::is_studio_assigned($config, { project_id => $p->{project_id}, studio_id => $sid });
     return uac::is_global_admin_request($request);
+}
+
+# Sichtbarkeit der Felder: Studio-Admin oder hoeher im Projekt, fuer das Studio
+sub can_edit_fields {
+    my ($config, $request, $sid) = @_;
+    my $pid = $request->{params}->{checked}->{project_id};
+    return 0 unless ($sid // '') =~ /^\d+$/;
+    return 0 unless project::is_studio_assigned($config, { project_id => $pid, studio_id => $sid });
+    return uac::admin_rank(uac::get_admin_scope($config, $request->{user}), $pid, $sid) > 0 ? 1 : 0;
 }
 
 # Bilder liegen global; show-image.cgi braucht aber ein gueltiges Studio im Kontext
@@ -108,6 +126,7 @@ sub list_studios {
             other_projects  => $shared{$sid} // 0,
             can_update      => can_edit_studio($config, $request, $sid),
             can_delete      => $can_delete,
+            can_fields      => can_edit_fields($config, $request, $sid),
         };
     }
 
@@ -221,6 +240,50 @@ sub delete_studio {
     return { status => 'deleted', id => $id };
 }
 
+# ---------------------------------------------------------------- fields
+
+sub assert_edit_fields {
+    my ($config, $request) = @_;
+    my $p = $request->{params}->{checked};
+    uac::deny(get_loc($config, $request), 'error_not_allowed')
+        unless can_edit_fields($config, $request, $p->{sid});
+    return ($p->{project_id}, $p->{sid});
+}
+
+sub show_fields {
+    my ($config, $request) = @_;
+    my ($pid, $sid) = assert_edit_fields($config, $request);
+    my $hidden = event_fields::get_hidden($config, $pid, $sid);
+    my $usage  = event_fields::usage($config, $pid, $sid);
+    my %fixed  = map { $_ => 1 } @event_fields::FIXED;
+    return {
+        total  => 0 + $usage->{total},
+        fields => [ map { {
+            name    => $_,
+            fixed   => $fixed{$_}  ? 1 : 0,
+            visible => $hidden->{$_} ? 0 : 1,
+            events  => 0 + $usage->{$_},
+        } } qw(title user_title episode excerpt user_excerpt topic content image podcast_url archive_url) ],
+    };
+}
+
+sub show_field_events {
+    my ($config, $request) = @_;
+    my ($pid, $sid) = assert_edit_fields($config, $request);
+    my $field = $request->{params}->{checked}->{field} // '';
+    ParamError->throw(error => 'unknown field')
+        unless grep { $_ eq $field } (@event_fields::FIXED, @event_fields::FIELDS);
+    return { events => event_fields::events_with($config, $pid, $sid, $field) };
+}
+
+sub save_fields {
+    my ($config, $request) = @_;
+    my ($pid, $sid) = assert_edit_fields($config, $request);
+    my $hidden = event_fields::parse($request->{params}->{checked}->{hidden});
+    event_fields::save_hidden($config, $pid, $sid, $hidden);
+    return { status => 'updated', id => $sid };
+}
+
 # ---------------------------------------------------------------- html
 
 # nur das Geruest: Menue, Texte; Karten und Dialoge baut js/studios.js
@@ -242,10 +305,10 @@ sub check_params {
     my $checked = {};
 
     $checked->{template} = template::check($config, $params->{template}, 'studios');
-    $checked->{action}   = entry::element_of($params->{action}, ['list', 'save', 'delete']);
+    $checked->{action}   = entry::element_of($params->{action}, ['list', 'save', 'delete', 'fields', 'save_fields', 'field_events']);
 
     entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'sid' ]);
-    entry::set_strings($checked, $params, [ 'name', 'description', 'location', 'stream', 'image' ]);
+    entry::set_strings($checked, $params, [ 'name', 'description', 'location', 'stream', 'image', 'hidden', 'field' ]);
     return $checked;
 }
 

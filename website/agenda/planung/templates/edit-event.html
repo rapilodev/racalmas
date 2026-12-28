@@ -87,7 +87,7 @@ document.addEventListener("DOMContentLoaded",
     <div id="edit_time_<TMPL_VAR event_id>" class="edit_event row">
         <TMPL_IF .allow.read_image>
         <div class="col image-col">
-            <TMPL_IF .allow.update_event_field_image>
+            <TMPL_UNLESS hide_image><TMPL_IF .allow.update_event_field_image>
             <div>
                 <label><TMPL_VAR .loc.label_image></label>
                 <button type="button" class="select-image"
@@ -107,7 +107,7 @@ document.addEventListener("DOMContentLoaded",
                 <input type="hidden" id="image_<TMPL_VAR event_id>" name="image" value="<TMPL_VAR image>" class="image" placeholder=" " />
             </div>
             <input type="hidden" name="series_image" value="<TMPL_VAR series_image>" />
-            </TMPL_IF>
+            </TMPL_IF></TMPL_UNLESS>
         </div>
         </TMPL_IF>
 
@@ -127,6 +127,7 @@ document.addEventListener("DOMContentLoaded",
                 </TMPL_IF>
             </div>
 
+            <TMPL_UNLESS hide_user_title>
             <div>
                 <label><TMPL_VAR .loc.label_title_extension></label>
                 <TMPL_IF .allow.update_event_field_title_extension>
@@ -135,7 +136,9 @@ document.addEventListener("DOMContentLoaded",
                     <TMPL_VAR user_title>
                 </TMPL_IF>
             </div>
+            </TMPL_UNLESS>
 
+            <TMPL_UNLESS hide_episode>
             <div>
                 <TMPL_UNLESS has_single_events>
                 <label><TMPL_VAR .loc.label_episode></label>
@@ -149,6 +152,7 @@ document.addEventListener("DOMContentLoaded",
                 </TMPL_IF>
                 </TMPL_UNLESS>
             </div>
+            </TMPL_UNLESS>
             <!-- Zaehlung der Wiederholung (b = zweite Ausstrahlung), nur Anzeige: der Server vergibt sie (js/edit-event.js syncRecurrence) -->
             <div id="event_recurrence_field" hidden>
                 <label><TMPL_VAR .loc.label_recurrence></label>
@@ -229,6 +233,7 @@ document.addEventListener("DOMContentLoaded",
 
     <!-- edit event content -->
     <div id="edit_content_<TMPL_VAR event_id>" class="edit_event form-group">
+        <TMPL_UNLESS hide_excerpt>
         <div id="excerpt">
             <label><TMPL_VAR .loc.label_excerpt></label>
             <TMPL_IF .allow.update_event_field_excerpt>
@@ -238,7 +243,9 @@ document.addEventListener("DOMContentLoaded",
             </TMPL_IF>
             <div id="excerpt_too_long" class="error" style="display:none"><TMPL_VAR .loc.label_excerpt_too_long></div>
         </div>
+        </TMPL_UNLESS>
 
+        <TMPL_UNLESS hide_user_excerpt>
         <div id="user_excerpt">
             <label>
                 <TMPL_IF .allow.update_event_field_excerpt_extension><TMPL_VAR .loc.label_excerpt_extension>
@@ -253,7 +260,9 @@ document.addEventListener("DOMContentLoaded",
             </TMPL_IF>
             <div id="excerpt_extension_too_long" class="error" style="display:none"><TMPL_VAR .loc.label_excerpt_extension_too_long></div>
         </div>
+        </TMPL_UNLESS>
 
+        <TMPL_UNLESS hide_topic>
         <div id="topic_<TMPL_VAR event_id>">
             <div class="edit_topic">
                 <TMPL_IF .allow.update_event_field_topic>
@@ -265,6 +274,7 @@ document.addEventListener("DOMContentLoaded",
                 </TMPL_IF>
             </div>
         </div>
+        </TMPL_UNLESS>
 
         <div>
             <label><TMPL_VAR .loc.label_description></label>
@@ -276,6 +286,7 @@ document.addEventListener("DOMContentLoaded",
         </div>
 
 
+        <TMPL_UNLESS hide_podcast_url>
         <div>
             <label><TMPL_VAR .loc.label_podcast_url></label>
             <TMPL_IF .allow.update_event_field_podcast_url>
@@ -284,7 +295,9 @@ document.addEventListener("DOMContentLoaded",
                 <TMPL_VAR podcast_url>
             </TMPL_IF>
         </div>
+        </TMPL_UNLESS>
 
+        <TMPL_UNLESS hide_archive_url>
         <div>
             <label><TMPL_VAR .loc.label_archive_url></label>
             <TMPL_IF .allow.update_event_field_archive_url>
@@ -293,6 +306,7 @@ document.addEventListener("DOMContentLoaded",
                 <TMPL_VAR archive_url>
             </TMPL_IF>
         </div>
+        </TMPL_UNLESS>
 
     </div><!-- edit_content -->
 </div><!-- edit_event -->

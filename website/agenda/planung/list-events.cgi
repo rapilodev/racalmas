@@ -33,6 +33,7 @@ use user_settings();
 use user_day_start();
 use events();
 use series();
+use event_fields();
 use series_dates();
 use user_settings();
 use project();
@@ -160,6 +161,8 @@ sub list_events {
         }
     }
     # Spalten und Filter des Nutzers (gelten in jedem Browser, user_settings.pm)
+    # Spalte Folge nur, wenn das Studio das Feld nutzt
+    $params->{hide_episode} = event_fields::get_hidden($config, $params->{project_id}, $params->{studio_id})->{episode};
     $params->{event_list_prefs} = JSON->new->canonical->encode(user_settings::get_pref($config, $request->{user}, 'event_list'));
 
     # Seite; die Tabelle baut js/list-events.js aus dem JSON (list-events.cgi?json=1)

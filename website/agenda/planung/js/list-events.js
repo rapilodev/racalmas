@@ -377,6 +377,9 @@ window.calcms.init_list_events = async function(el) {
     await loadLocalization('calendar,series,playout');
     await Context.permissions();
     try { LE.prefs = JSON.parse(document.getElementById('content')?.dataset.prefs || '{}') || {}; } catch { LE.prefs = {}; }
+    // vom Studio ausgeblendetes Feld: die Spalte entfällt, auch in der Spaltenauswahl
+    const hidden = document.getElementById('content')?.dataset.hideEpisode ? COLUMNS.findIndex(c => c.key === 'episode') : -1;
+    if (hidden >= 0) COLUMNS.splice(hidden, 1);
     LE.base = getUrlParameter('search') ? null : window.location.href;
     update_url();
     initSearch();

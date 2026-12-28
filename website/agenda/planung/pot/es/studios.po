@@ -104,3 +104,51 @@ msgstr "Quitar"
 
 msgid "label_saved_events_moved"
 msgstr "Guardado. El nuevo ID también se aplica a {0} programas del estudio."
+
+msgid "button_fields"
+msgstr "Campos"
+
+msgid "title_fields"
+msgstr "Campos visibles: {0}"
+
+msgid "label_fields_hint"
+msgstr "Campos visibles de las emisiones ({0} emisiones en el estudio). Los campos ocultos se conservan, pero no aparecen ni en la interfaz ni en el programa y no son obligatorios."
+
+msgid "field_title"
+msgstr "Título"
+
+msgid "field_user_title"
+msgstr "Extensión del título"
+
+msgid "field_episode"
+msgstr "Episodio"
+
+msgid "field_excerpt"
+msgstr "Resumen"
+
+msgid "field_user_excerpt"
+msgstr "Extensión del resumen"
+
+msgid "field_topic"
+msgstr "Temas"
+
+msgid "field_content"
+msgstr "Descripción"
+
+msgid "field_image"
+msgstr "Imagen"
+
+msgid "field_podcast_url"
+msgstr "URL del podcast"
+
+msgid "field_archive_url"
+msgstr "URL del archivo"
+
+msgid "label_field_events"
+msgstr "{0} emisiones"
+
+msgid "hint_field_hidden"
+msgstr "El campo está oculto. Para corregirlo, muéstrelo y guarde primero."
+
+msgid "hint_field_events_limit"
+msgstr "Solo se muestran las {0} emisiones más recientes."

@@ -104,3 +104,51 @@ msgstr "Retirer"
 
 msgid "label_saved_events_moved"
 msgstr "Enregistré. Le nouvel ID s’applique aussi à {0} émissions du studio."
+
+msgid "button_fields"
+msgstr "Champs"
+
+msgid "title_fields"
+msgstr "Champs visibles : {0}"
+
+msgid "label_fields_hint"
+msgstr "Champs visibles des émissions ({0} émissions dans le studio). Les champs masqués restent enregistrés, mais n’apparaissent ni dans l’interface ni dans le programme et ne sont pas obligatoires."
+
+msgid "field_title"
+msgstr "Titre"
+
+msgid "field_user_title"
+msgstr "Complément du titre"
+
+msgid "field_episode"
+msgstr "Épisode"
+
+msgid "field_excerpt"
+msgstr "Extrait"
+
+msgid "field_user_excerpt"
+msgstr "Complément de l’extrait"
+
+msgid "field_topic"
+msgstr "Thèmes"
+
+msgid "field_content"
+msgstr "Description"
+
+msgid "field_image"
+msgstr "Image"
+
+msgid "field_podcast_url"
+msgstr "URL du podcast"
+
+msgid "field_archive_url"
+msgstr "URL de l’archive"
+
+msgid "label_field_events"
+msgstr "{0} émissions"
+
+msgid "hint_field_hidden"
+msgstr "Le champ est masqué. Pour le corriger, affichez-le et enregistrez d’abord."
+
+msgid "hint_field_events_limit"
+msgstr "Seules les {0} émissions les plus récentes sont affichées."
