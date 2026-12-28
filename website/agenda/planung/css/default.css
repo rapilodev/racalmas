@@ -513,6 +513,8 @@ body.impersonating::after {
 #nav-context > summary:hover { background: var(--nav-hover-bg); }
 #nav-context > summary::after { margin-left: auto; }
 #nav-context .sep { margin: 0 .4em; opacity: .5; }
+/* langer Projekttitel wird gekürzt, damit das Studio sichtbar bleibt */
+#ctx-project { display: inline-block; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 #nav-context-list { padding-bottom: var(--space-sm); background: var(--nav-sunken); }
 #calcms_nav .ctx-project > summary {
     padding: .45rem var(--space-md);

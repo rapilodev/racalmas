@@ -14,7 +14,7 @@
       <button id="nav-collapse" class="nav-tool" type="button" title="<TMPL_VAR .loc.nav_back>" aria-label="<TMPL_VAR .loc.nav_back>"><sprite-icon name="navigate-before"></sprite-icon><span class="label"><TMPL_VAR .loc.nav_back></span></button>
     </div>
     <details id="nav-context">
-      <summary title="<TMPL_VAR .loc.nav_context>"><sprite-icon name="antenna"></sprite-icon><span class="label"><span id="ctx-project"><TMPL_VAR .presets.project.name></span><span class="sep">&rsaquo;</span><span id="ctx-studio"><TMPL_VAR .presets.studio.name></span></span></summary>
+      <summary title="<TMPL_VAR .loc.nav_context>"><sprite-icon name="antenna"></sprite-icon><span class="label"><span id="ctx-project"><TMPL_IF .presets.project.title><TMPL_VAR .presets.project.title><TMPL_ELSE><TMPL_VAR .presets.project.name></TMPL_IF></span><span class="sep">&rsaquo;</span><span id="ctx-studio"><TMPL_VAR .presets.studio.name></span></span></summary>
       <div id="nav-context-list"></div>
     </details>
   </div>

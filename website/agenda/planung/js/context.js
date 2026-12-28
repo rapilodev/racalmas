@@ -152,7 +152,7 @@ if (window.Context) throw "stop";
                         href: 'projects.cgi?project_id=' + encodeURIComponent(p.project_id) + '&studio_id=0',
                     }, [this.logo(ctx, ''), text('+')])];
                 const d = el('details', { className: 'ctx-project', open: str(p.project_id) === str(open) },
-                    [el('summary', {}, [this.logo(ctx, p.image), text(p.name || p.title)]), ...studios]);
+                    [el('summary', {}, [this.logo(ctx, p.image), text(p.title || p.name)]), ...studios]);
                 d.dataset.search = `${p.name || ''} ${p.title || ''} ${p.studios.map(s => s.name).join(' ')}`.toLowerCase();
                 d.setAttribute('name', 'ctx-project');          // native Akkordeon-Logik (neuere Browser)
                 d.addEventListener('toggle', () => {            // Fallback für alle anderen
@@ -171,7 +171,7 @@ if (window.Context) throw "stop";
             const cur = ctx.projects.find(p => str(p.project_id) === this.projectId);
             const curStudio = cur?.studios.find(s => str(s.id) === this.studioId);
             const label = (id, text) => { const e = document.getElementById(id); if (e && text) e.textContent = text; };
-            label('ctx-project', cur && (cur.name || cur.title));
+            label('ctx-project', cur && (cur.title || cur.name));
             label('ctx-studio', curStudio ? curStudio.name : '-');
             // Logo des aktuellen Studios (sonst des Projekts) statt des allgemeinen Symbols
             const image = curStudio?.image || cur?.image;
