@@ -1,4 +1,4 @@
-/* Kalender nutzt immer die volle Breite (default.css lässt Inhalte sonst nur so breit wie nötig, wenn rechts eine Aktionsleiste sitzt) */
+/* Kalender nutzt immer die volle Breite */
 main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !important; }
 #content #calendarTable { flex: 1 1 0; min-width: 0; height: 100%; }
 
@@ -47,7 +47,7 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
     & .it .icons { display: flex; align-items: center; gap: 4px; font-size: 1rem; }
     & .it .icons > :first-child { flex-grow: 1; }
     & .it .icons svg, & .it .icons img { margin: 0; font-size: 16px; }
-    & .it .icon { width: 1.2em; height: 1.2em; border-radius: var(--radius-sm); filter: grayscale(40%); }
+    & .it .icon { flex: none; width: 24px; height: 24px; object-fit: cover; border-radius: var(--radius-sm); filter: grayscale(40%); }
     /* Badges (chips): unter dem Titel mit Text. In schmalen Spalten und kurzen Sendungen über dem Titel, nur als Symbol:
        So bleibt der Zustand des Audios sichtbar; beim Überfahren stehen die Texte wieder da */
     & .it.event { container-type: inline-size; }
