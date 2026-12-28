@@ -53,7 +53,7 @@ msgid "label_draft"
 msgstr "borrador"
 
 msgid "hint_diff"
-msgstr "Marca dos versiones para comparar sus textos."
+msgstr "Haz clic en una fila para ver qué cambió esa versión. Para comparar dos versiones cualesquiera, márcalas."
 
 msgid "error_same_event"
 msgstr "Marca dos versiones del mismo programa."
@@ -81,3 +81,42 @@ msgstr "versión anterior"
 
 msgid "label_new_version"
 msgstr "versión más reciente"
+
+msgid "label_end"
+msgstr "Fin"
+
+msgid "label_image"
+msgstr "Imagen"
+
+msgid "label_podcast_url"
+msgstr "URL del podcast"
+
+msgid "label_archive_url"
+msgstr "URL del archivo"
+
+msgid "label_yes"
+msgstr "sí"
+
+msgid "label_no"
+msgstr "no"
+
+msgid "label_first_version"
+msgstr "primera versión"
+
+msgid "label_no_field_change"
+msgstr "solo otros datos"
+
+msgid "label_position"
+msgstr "cambio {0} de {1}"
+
+msgid "button_older"
+msgstr "cambio anterior"
+
+msgid "button_newer"
+msgstr "cambio posterior"
+
+msgid "button_all_changes"
+msgstr "todos los cambios"
+
+msgid "label_changed"
+msgstr "modificado"

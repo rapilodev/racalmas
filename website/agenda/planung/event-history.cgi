@@ -68,6 +68,21 @@ sub show_history {
     my $hidden = event_fields::get_hidden($config, $params->{project_id}, $params->{studio_id});
     event_fields::strip($_, $hidden) for @$events;
     $_->{full_title} = events::get_keys($_)->{full_title} for @$events;
+
+    # je Fassung: was hat sich gegenueber der vorigen Fassung derselben Sendung geaendert (Liste ist neueste zuerst)
+    my $loc = localization::for_request($config, $request, 'series.po', 'event-history.po');
+    my %newer;
+    for my $event (@$events) {
+        my $next = $newer{ $event->{event_id} };
+        if ($next) {
+            $next->{changed}     = changed_labels($event, $next, $loc);
+            $next->{previous_id} = $event->{change_id};
+        }
+        $newer{ $event->{event_id} } = $event;
+    }
+    if (@$events < $options->{limit}) {      # sonst kann die vorige Fassung ausserhalb der Liste liegen
+        $_->{changed} = $loc->{label_first_version} for values %newer;
+    }
     $params->{events} = $events if @$events;        # leere Liste gilt im Template als wahr
 
     # Browser-Tab: Sendung oder, ohne event_id, Sendereihe
@@ -97,42 +112,49 @@ sub compare {
         $params->{v2} = $t;
     }
 
-    my $options = {
+    # alle Fassungen der Sendung, neueste zuerst
+    my $versions = event_history::get($config, {
         project_id => $params->{project_id},
         studio_id  => $params->{studio_id},
-        series_id  => $params->{series_id},
         event_id   => $params->{event_id},
-        change_id  => $params->{v1},
-        limit      => 2
-    };
-
-    my $events = event_history::get($config, $options);
-    uac::raise('ExistError', 'error_event_not_found') unless @$events == 1;
-    my $v1 = $events->[0];
-
-    $options->{change_id} = $params->{v2};
-    $events = event_history::get($config, $options);
-    uac::raise('ExistError', 'error_event_not_found') unless @$events == 1;
-    my $v2 = $events->[0];
+        limit      => 500,
+    });
+    my %index = map { $versions->[$_]->{change_id} => $_ } 0 .. $#$versions;
+    uac::raise('ExistError', 'error_event_not_found') unless defined $index{ $params->{v1} } && defined $index{ $params->{v2} };
 
     my $hidden = event_fields::get_hidden($config, $params->{project_id}, $params->{studio_id});
-    event_fields::strip($_, $hidden) for ($v1, $v2);
+    event_fields::strip($_, $hidden) for @$versions;
+    my ($v1, $v2) = map { $versions->[ $index{ $params->{$_} } ] } qw(v1 v2);
 
-    # Texte, die sich unterscheiden, je Feld mit Markierung (event-history.po: Beschriftungen)
-    my @fields = (
-        [ 'label_title',             sub { events::get_keys($_[0])->{full_title} } ],
-        [ 'label_excerpt',           sub { $_[0]->{excerpt} } ],
-        [ 'label_excerpt_extension', sub { $_[0]->{user_excerpt} } ],
-        [ 'label_topics',            sub { $_[0]->{topic} } ],
-        [ 'label_content',           sub { $_[0]->{content} } ],
-    );
     my $loc = localization::for_request($config, $request, 'series.po', 'event-history.po');
     my @changes;
-    for my $field (@fields) {
+    for my $field (version_fields($loc)) {
         my ($label, $get) = @$field;
-        my ($old, $new) = map { my $t = $get->($_) // ''; $t =~ s/\r\n?/\n/g; $t =~ s/\s+\z//; $t } ($v1, $v2);
-        push @changes, { label => $loc->{$label} // $label, parts => word_diff($old, $new) } if $old ne $new;
+        my ($old, $new) = map { field_text($get, $_) } ($v1, $v2);
+        push @changes, { label => $label, parts => word_diff($old, $new) } if $old ne $new;
     }
+
+    # Navigation: jede Aenderung ist der Vergleich einer Fassung mit der vorigen
+    my $base = 'event-history.cgi?action=diff&' . join('&',
+        map { "$_=$params->{$_}" } grep { $params->{$_} } qw(project_id studio_id series_id event_id));
+    my @list;
+    for my $i (0 .. $#$versions) {
+        my ($version, $previous) = ($versions->[$i], $versions->[ $i + 1 ]);
+        push @list, {
+            modified_at => $version->{modified_at},
+            modified_by => $version->{modified_by},
+            current     => $version->{change_id} == $v2->{change_id} ? 1 : 0,
+            changed     => $previous ? changed_labels($previous, $version, $loc) : $loc->{label_first_version},
+            url         => $previous ? "$base&v1=$previous->{change_id}&v2=$version->{change_id}" : '',
+        };
+    }
+    my $at    = $index{ $v2->{change_id} };
+    my $older = $at < $#list ? $list[ $at + 1 ]->{url} : '';
+    my $newer = $at > 0      ? $list[ $at - 1 ]->{url} : '';
+    my $position = $loc->{label_position} // '{0} / {1}';
+    my ($number, $total) = (@list - 1 - $at, @list - 1);
+    $position =~ s/\{0\}/$number/;
+    $position =~ s/\{1\}/$total/;
 
     uac::set_template_permissions($request->{permissions}, $params);
     events::set_page_head($params, $v2);
@@ -143,6 +165,10 @@ sub compare {
         tab_title => events::get_tab_title($v2),
         old     => $v1,
         new     => $v2,
+        versions => \@list,
+        older_url => $older,
+        newer_url => $newer,
+        position => $position,
         @changes ? (changes => \@changes) : (),
     });
 }
@@ -156,6 +182,42 @@ sub set_series_navigation {
     $params->{tab_title}    ||= $series->[0]->{series_name} if @$series && !$series->[0]->{has_single_events};
     $params->{crumb_series} ||= $series->[0]->{series_name} if @$series;
     $params->{series_page_events} = 1;
+}
+
+# verglichene Felder: [ Beschriftung, Wert ]
+sub version_fields {
+    my ($loc) = @_;
+    my @fields = (
+        [ 'label_title',             sub { events::get_keys($_[0])->{full_title} } ],
+        [ 'label_excerpt',           sub { $_[0]->{excerpt} } ],
+        [ 'label_excerpt_extension', sub { $_[0]->{user_excerpt} } ],
+        [ 'label_topics',            sub { $_[0]->{topic} } ],
+        [ 'label_content',           sub { $_[0]->{content} } ],
+        [ 'label_start',             sub { substr($_[0]->{start} // '', 0, 16) } ],
+        [ 'label_end',               sub { substr($_[0]->{end} // '', 0, 16) } ],
+        [ 'label_image',             sub { $_[0]->{image} } ],
+        [ 'label_podcast_url',       sub { $_[0]->{podcast_url} } ],
+        [ 'label_archive_url',       sub { $_[0]->{archive_url} } ],
+    );
+    for my $flag (qw(draft live rerun published playout archived deleted)) {
+        push @fields, [ "label_$flag", sub { $_[0]->{$flag} ? $loc->{label_yes} : $loc->{label_no} } ];
+    }
+    return map { [ $loc->{ $_->[0] } // $_->[0], $_->[1] ] } @fields;
+}
+
+sub field_text {
+    my ($get, $event) = @_;
+    my $text = $get->($event) // '';
+    $text =~ s/\r\n?/\n/g;
+    $text =~ s/\s+\z//;
+    return $text;
+}
+
+# Beschriftungen der geaenderten Felder, z. B. "Titel, Beschreibung"
+sub changed_labels {
+    my ($old, $new, $loc) = @_;
+    my @labels = map { $_->[0] } grep { field_text($_->[1], $old) ne field_text($_->[1], $new) } version_fields($loc);
+    return @labels ? join(', ', @labels) : $loc->{label_no_field_change};
 }
 
 # Wortweiser Vergleich zweier Texte mit git: Liste aus { text, is_old | is_new }, gleiche Teile ohne Kennzeichen

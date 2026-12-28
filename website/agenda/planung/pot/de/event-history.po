@@ -53,7 +53,7 @@ msgid "label_draft"
 msgstr "Entwurf"
 
 msgid "hint_diff"
-msgstr "Zwei Fassungen ankreuzen, um ihre Texte zu vergleichen."
+msgstr "Zeile anklicken zeigt, was diese Fassung geändert hat. Zum Vergleich beliebiger Fassungen zwei ankreuzen."
 
 msgid "error_same_event"
 msgstr "Bitte zwei Fassungen derselben Sendung ankreuzen."
@@ -81,3 +81,42 @@ msgstr "ältere Fassung"
 
 msgid "label_new_version"
 msgstr "neuere Fassung"
+
+msgid "label_end"
+msgstr "Ende"
+
+msgid "label_image"
+msgstr "Bild"
+
+msgid "label_podcast_url"
+msgstr "Podcast-URL"
+
+msgid "label_archive_url"
+msgstr "Archiv-URL"
+
+msgid "label_yes"
+msgstr "ja"
+
+msgid "label_no"
+msgstr "nein"
+
+msgid "label_first_version"
+msgstr "erste Fassung"
+
+msgid "label_no_field_change"
+msgstr "nur andere Angaben"
+
+msgid "label_position"
+msgstr "Änderung {0} von {1}"
+
+msgid "button_older"
+msgstr "ältere Änderung"
+
+msgid "button_newer"
+msgstr "neuere Änderung"
+
+msgid "button_all_changes"
+msgstr "alle Änderungen"
+
+msgid "label_changed"
+msgstr "geändert"

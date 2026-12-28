@@ -52,9 +52,6 @@ msgstr "modifié le"
 msgid "label_modified_by"
 msgstr "par"
 
-msgid "label_link"
-msgstr "Lien éditeur"
-
 msgid "label_search_hits"
 msgstr "Résultats"
 

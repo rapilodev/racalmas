@@ -14,7 +14,24 @@
 </div>
 </TMPL_IF>
 
+<div class="sidebar action">
+    <div class="version-steps">
+        <a class="button" id="version-older" data-version data-shortcut="ArrowLeft"<TMPL_IF older_url> href="<TMPL_VAR older_url escape=html>"<TMPL_ELSE> aria-disabled="true"</TMPL_IF>><sprite-icon name="navigate-before"></sprite-icon><TMPL_VAR .loc.button_older></a>
+        <a class="button" id="version-newer" data-version data-shortcut="ArrowRight"<TMPL_IF newer_url> href="<TMPL_VAR newer_url escape=html>"<TMPL_ELSE> aria-disabled="true"</TMPL_IF>><TMPL_VAR .loc.button_newer><sprite-icon name="navigate-next"></sprite-icon></a>
+    </div>
+    <a class="button text" href="event-history.cgi?action=show&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url><TMPL_IF .series_id>&series_id=<TMPL_VAR .series_id escape=url></TMPL_IF>&event_id=<TMPL_VAR .event_id escape=url>"><sprite-icon name="history"></sprite-icon><TMPL_VAR .loc.button_all_changes></a>
+    <ol id="history-versions" reversed>
+    <TMPL_LOOP versions>
+        <li><a<TMPL_IF url> data-version href="<TMPL_VAR url escape=html>"</TMPL_IF><TMPL_IF current> aria-current="true"</TMPL_IF>>
+            <b class="fmt-datetime"><TMPL_VAR modified_at></b> <span><TMPL_VAR modified_by></span>
+            <small><TMPL_VAR changed></small>
+        </a></li>
+    </TMPL_LOOP>
+    </ol>
+</div>
+
 <div class="panel container scrollable" id="history-diff">
+    <p class="diff-position" role="status"><TMPL_VAR position></p>
     <p class="diff-legend">
         <del><TMPL_VAR .loc.label_old_version></del>
         <span class="fmt-datetime"><TMPL_VAR .old.modified_at></span> <TMPL_VAR .loc.label_modified_by> <TMPL_VAR .old.modified_by>

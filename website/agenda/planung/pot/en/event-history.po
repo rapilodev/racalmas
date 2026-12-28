@@ -53,7 +53,7 @@ msgid "label_draft"
 msgstr "draft"
 
 msgid "hint_diff"
-msgstr "Tick two versions to compare their texts."
+msgstr "Click a row to see what this version changed. To compare any two versions, tick both."
 
 msgid "error_same_event"
 msgstr "Please tick two versions of the same event."
@@ -81,3 +81,42 @@ msgstr "older version"
 
 msgid "label_new_version"
 msgstr "newer version"
+
+msgid "label_end"
+msgstr "end"
+
+msgid "label_image"
+msgstr "image"
+
+msgid "label_podcast_url"
+msgstr "podcast URL"
+
+msgid "label_archive_url"
+msgstr "archive URL"
+
+msgid "label_yes"
+msgstr "yes"
+
+msgid "label_no"
+msgstr "no"
+
+msgid "label_first_version"
+msgstr "first version"
+
+msgid "label_no_field_change"
+msgstr "other details only"
+
+msgid "label_position"
+msgstr "change {0} of {1}"
+
+msgid "button_older"
+msgstr "older change"
+
+msgid "button_newer"
+msgstr "newer change"
+
+msgid "button_all_changes"
+msgstr "all changes"
+
+msgid "label_changed"
+msgstr "changed"

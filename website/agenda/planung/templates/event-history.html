@@ -33,10 +33,11 @@
             <th><TMPL_VAR .loc.label_event></th>
             <th><TMPL_VAR .loc.label_start></th>
             <th><TMPL_VAR .loc.label_status></th>
+            <th><TMPL_VAR .loc.label_changed></th>
         </tr></thead>
         <tbody>
     <TMPL_LOOP events>
-        <tr class="clickable" data-event-id="<TMPL_VAR event_id>">
+        <tr class="clickable" data-event-id="<TMPL_VAR event_id>"<TMPL_IF previous_id> data-href="event-history.cgi?action=diff&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url><TMPL_IF .series_id>&series_id=<TMPL_VAR .series_id escape=url></TMPL_IF>&event_id=<TMPL_VAR event_id>&v1=<TMPL_VAR previous_id>&v2=<TMPL_VAR change_id>"</TMPL_IF>>
             <td class="check"><input type="checkbox" value="<TMPL_VAR change_id>" aria-label="<TMPL_VAR .loc.label_diff>"></td>
             <td data-sort="<TMPL_VAR modified_at>"><span class="fmt-datetime"><TMPL_VAR modified_at></span></td>
             <td><TMPL_VAR modified_by></td>
@@ -51,6 +52,7 @@
                 <TMPL_IF playout><span class="badge"><TMPL_VAR .loc.label_playout></span></TMPL_IF>
                 <TMPL_IF archived><span class="badge"><TMPL_VAR .loc.label_archived></span></TMPL_IF>
             </span></td>
+            <td><TMPL_VAR changed></td>
         </tr>
     </TMPL_LOOP>
         </tbody>

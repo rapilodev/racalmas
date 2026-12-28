@@ -53,7 +53,7 @@ msgid "label_draft"
 msgstr "brouillon"
 
 msgid "hint_diff"
-msgstr "Coche deux versions pour comparer leurs textes."
+msgstr "Cliquez sur une ligne pour voir ce que cette version a changé. Pour comparer deux versions quelconques, cochez-les."
 
 msgid "error_same_event"
 msgstr "Veuillez cocher deux versions de la même émission."
@@ -81,3 +81,42 @@ msgstr "version antérieure"
 
 msgid "label_new_version"
 msgstr "version plus récente"
+
+msgid "label_end"
+msgstr "Fin"
+
+msgid "label_image"
+msgstr "Image"
+
+msgid "label_podcast_url"
+msgstr "URL du podcast"
+
+msgid "label_archive_url"
+msgstr "URL de l’archive"
+
+msgid "label_yes"
+msgstr "oui"
+
+msgid "label_no"
+msgstr "non"
+
+msgid "label_first_version"
+msgstr "première version"
+
+msgid "label_no_field_change"
+msgstr "autres données seulement"
+
+msgid "label_position"
+msgstr "modification {0} sur {1}"
+
+msgid "button_older"
+msgstr "modification précédente"
+
+msgid "button_newer"
+msgstr "modification suivante"
+
+msgid "button_all_changes"
+msgstr "toutes les modifications"
+
+msgid "label_changed"
+msgstr "modifié"

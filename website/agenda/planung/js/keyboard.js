@@ -229,6 +229,8 @@ function _onKey(e) {
     }
 
     const arrow = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[key];
+    // Pfeiltaste als Kuerzel eines Knopfs (Blaettern im Fassungsvergleich)
+    if (arrow && !e.shiftKey && _shortcutElement(key)) { done(); return _shortcutElement(key).click(); }
     // Griffe, Reiter und Menüs behalten ihre eigenen Pfeiltasten
     if (arrow && !e.shiftKey && (pass || !e.target.closest?.('[role=separator], [role=tab], [role=listbox], input'))) {
         if (document.querySelector(LIST_ITEMS) || document.getElementById('calendar')) { done(); moveSelection(arrow); }
@@ -264,7 +266,7 @@ function initKeyboard() {
     document.getElementById('show-shortcuts')?.addEventListener('click', showShortcuts);
     document.querySelectorAll('[data-shortcut]').forEach(el => {
         el.setAttribute('aria-keyshortcuts', el.dataset.shortcut.replace('mod+', 'Control+'));
-        const keys = el.dataset.shortcut.replace('mod', uiText('key_ctrl')).replace(/(^|\+)(\w)$/, (m, a, b) => a + b.toUpperCase());
+        const keys = el.dataset.shortcut.replace('mod', uiText('key_ctrl')).replace('ArrowLeft', '←').replace('ArrowRight', '→').replace(/(^|\+)(\w)$/, (m, a, b) => a + b.toUpperCase());
         el.title = `${el.title || el.textContent.replace(/\s+/g, ' ').trim()} (${keys})`;
     });
     initSearchFocus();

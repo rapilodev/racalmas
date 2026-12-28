@@ -248,8 +248,7 @@ class ImageManager {
         props.innerHTML = `${escapeHtml(tr("label_created_at"))} <span class="fmt-datetime">${escapeHtml(image.created_at ?? "")}</span> `
             + `${escapeHtml(tr("label_created_by"))} ${escapeHtml(image.created_by ?? "")}<br>`
             + `${escapeHtml(tr("label_modified_at"))} <span class="fmt-datetime">${escapeHtml(image.modified_at ?? "")}</span> `
-            + `${escapeHtml(tr("label_modified_by"))} ${escapeHtml(image.modified_by ?? "")}<br>`
-            + `${escapeHtml(tr("label_link"))} <copyable-id>{{${escapeHtml(image.filename)}|${escapeHtml(image.name ?? "")}}}</copyable-id>`;
+            + `${escapeHtml(tr("label_modified_by"))} ${escapeHtml(image.modified_by ?? "")}`;
         if (typeof formatDates === "function") formatDates(props);
 
         const form = this.$("#image-form");

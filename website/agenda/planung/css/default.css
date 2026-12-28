@@ -1683,3 +1683,11 @@ button.dirty:not([aria-busy="true"])::after, form.schedule-form.dirty :is(.save-
 #history-diff del { text-decoration: line-through; background: var(--c-danger-soft); }
 #history-diff ins { text-decoration: none; background: var(--c-ok-soft); }
 #history-diff .diff-legend del { text-decoration: none; }
+#history-diff .diff-position { margin: 0 0 var(--space-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+.version-steps { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.version-steps > a.button { flex: 1 1 8rem; justify-content: center; margin: 0; }
+#history-versions { margin: var(--space-sm) 0 0; padding: 0; list-style: none; text-align: left; }
+#history-versions a { display: block; padding: var(--space-xs) var(--space-sm); color: inherit; text-decoration: none; border-bottom: 1px solid var(--c-border-subtle); font-variant-numeric: tabular-nums; }
+#history-versions a[href]:hover { background: var(--c-hover); text-decoration: none; }
+#history-versions a[aria-current] { outline: 2px solid var(--c-accent); outline-offset: -2px; background: var(--c-accent-soft); }
+#history-versions small { display: block; font-size: var(--fs-xs); color: var(--c-text-muted); }
