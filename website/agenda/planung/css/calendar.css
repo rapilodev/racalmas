@@ -37,12 +37,10 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
     & .it {
         position: absolute; left: 0; width: 100%; box-sizing: border-box; overflow: hidden;
         margin: 0; padding: .2rem .35rem; font-size: .8rem; font-weight: normal; line-height: 1.2; text-align: left;
-        border-radius: var(--radius-md); border-top: 1px solid var(--c-surface); pointer-events: auto;
+        border-radius: 0; border-top: 1px solid var(--c-surface); pointer-events: auto;
         transition: box-shadow .15s;
     }
     & .it:not(.grid) { color: var(--cal-text); }
-    & .it.cu { border-top-left-radius: 0; border-top-right-radius: 0; }
-    & .it.cd { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
     & .it .header { font-size: .8rem; word-break: break-word; }
     & .it .icons { display: flex; align-items: center; gap: 4px; font-size: 1rem; }
     & .it .icons > :first-child { flex-grow: 1; }
@@ -53,14 +51,16 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
     & .it.event { container-type: inline-size; }
     & .event-body { display: flex; flex-direction: column; }
     & .chips { display: flex; flex-wrap: wrap; gap: .15rem .25rem; margin-top: .15rem; }
+    /* .badge schneidet ueber den Rand Stehendes ab; bei runden Enden und wenig Innenabstand traefe das die Symbole */
+    & .badge.chip { overflow: visible; }
     & .audio-status { display: inline-flex; max-width: 100%; cursor: help; }
-    & .it .badge.chip { margin: 0; max-width: 100%; padding: 0 .4rem; font-size: var(--fs-xs); white-space: normal; }
+    & .it .badge.chip { margin: 0; max-width: 100%; padding: .1rem .4rem; font-size: var(--fs-xs); white-space: normal; }
     & .it:not(:hover) .short .chips { order: -1; margin: 0 0 .1rem; }
     & .it:not(:hover) .short .chip .chip-text { display: none; }
     @container (max-width: 6.5rem) {
         & .chips { order: -1; margin: 0 0 .1rem; }
         & .chip .chip-text { display: none; }
-        & .it .badge.chip { padding: .1rem .2rem; }
+        & .it .badge.chip { padding: .15rem .3rem; }
     }
     & .it:hover:not(.grid):not(.work) { z-index: 20; height: auto !important; min-height: max(var(--h, 0px), 2.5rem); box-shadow: var(--shadow-hover); }
 
@@ -84,7 +84,7 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
     & .ag-head h2 { margin: 0; font-size: 1.3rem; }
     & .ag-slots { display: flex; flex-wrap: wrap; gap: .5rem; }
     & .ag-slots .grid { position: static; width: auto; color: var(--c-text); padding: .3rem .8rem; }
-    & .ag-card { display: flex; gap: 1rem; margin: 0 0 .6rem; padding: .8rem 1rem; border-radius: var(--radius-lg); color: var(--cal-text); }
+    & .ag-card { display: flex; gap: 1rem; margin: 0 0 .6rem; padding: .8rem 1rem; border-radius: 0; color: var(--cal-text); }
     & .ag-card.schedule { border: 2px dashed color-mix(in srgb, currentColor 25%, transparent); }
     & .ag-card.error { box-shadow: inset 0 0 0 3px var(--c-danger); }
     & .ag-card:hover { box-shadow: var(--shadow-hover); }
