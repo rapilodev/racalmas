@@ -509,8 +509,13 @@ body.impersonating::after {
 #nav-context > summary:hover { background: var(--nav-hover-bg); }
 #nav-context > summary::after { margin-left: auto; }
 #nav-context .sep { margin: 0 .4em; opacity: .5; }
-/* langer Projekttitel wird gekürzt, damit das Studio sichtbar bleibt */
-#ctx-project { display: inline-block; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+/* Projekt und Studio nutzen die Breite des Menues. Reicht sie nicht, wird zuerst der Projekttitel gekuerzt; ein
+   langes Studio behaelt hoechstens 45%. */
+#nav-context > summary > .label { display: flex; flex: 1 1 0; align-items: baseline; }
+#ctx-project, #ctx-studio { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ctx-project { min-width: 0; }
+#ctx-studio { flex: none; max-width: 45%; }
+#nav-context .sep { flex: none; }
 #nav-context-list { padding-bottom: var(--space-sm); background: var(--nav-sunken); }
 #calcms_nav .ctx-project > summary {
     padding: .45rem var(--space-md);
