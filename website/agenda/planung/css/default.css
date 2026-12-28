@@ -12,9 +12,7 @@
    --control-*  Höhe/Innenabstand von Bedienelementen    --z-*  Ebenen
    Ältere Namen (--button-bg, --chip-bg, --color-body …) sind Verweise auf die neuen. */
 :root, .theme-preview {
-    --font-roboto: 'Roboto', sans-serif;
-    --font-roboto-condensed: 'Roboto Condensed', Roboto, sans-serif;
-    --font-open-sans: 'Open Sans', sans-serif;
+    --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-mono: ui-monospace, 'Courier New', monospace;
 
     color-scheme: light;
@@ -105,7 +103,9 @@
     --fs-sm: 0.875rem;
     --fs-md: 1rem;
     --fs-lg: 1.125rem;
-    --fs-cal: 0.9375rem;                /* Kalendereintraege */
+    --fs-cal: 0.875rem;                 /* Kalender: Sendereihe (14px bei normaler Schrift) */
+    --fs-cal-sub: 0.8125rem;            /* Kalender: Titel der Sendung (13px) */
+    --fs-badge: 0.71875rem;             /* Zustands-Badges (11.5px) */
     --lh: 1.45;                         /* Zeilenhoehe in Inhalten, haengt an den Abstaenden */
     --fs-xl: 1.5rem;
 
@@ -440,17 +440,38 @@ html.nav-collapsed { --nav-w: var(--nav-collapsed-width); }
 #content.cal-colors.can-free-slot .grid { cursor: copy; }
 #content.cal-colors.can-worktime .work { cursor: pointer; }
 /* 2. FONTS -------------------------------------------------------------- */
+/* Inter liegt lokal in fonts/ (kein Abruf bei Dritten, DSGVO); Lizenz: fonts/inter-LICENSE.txt */
 @font-face {
-    font-family: 'Roboto';
+    font-family: 'Inter';
     font-style: normal;
     font-weight: 100 900;
-    src: local('Roboto'), local('Roboto-Regular'), url('/agenda/planung/fonts/roboto.woff2') format('woff2');
+    font-display: swap;
+    src: url('/agenda/planung/fonts/inter-latin-normal.woff2') format('woff2');
+    unicode-range: U+0, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1DE-1DF, U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+327, U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF;
 }
 @font-face {
-    font-family: 'Open Sans';
+    font-family: 'Inter';
+    font-style: italic;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('/agenda/planung/fonts/inter-latin-italic.woff2') format('woff2');
+    unicode-range: U+0, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1DE-1DF, U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+327, U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF;
+}
+@font-face {
+    font-family: 'Inter';
     font-style: normal;
     font-weight: 100 900;
-    src: local('Open Sans'), local('OpenSans-Regular'), url('/agenda/planung/fonts/open-sans.woff2') format('woff2');
+    font-display: swap;
+    src: url('/agenda/planung/fonts/inter-latin-ext-normal.woff2') format('woff2');
+    unicode-range: U+0, U+20, U+A0, U+100-130, U+132-148, U+14A-151, U+154-1C3, U+1C5-254, U+256-27B, U+27E-284, U+286-290, U+292-2A4, U+2A6-2BA, U+2BC-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-301, U+303-304, U+308-309, U+323, U+1D00, U+1D0D, U+1D1B, U+1D43, U+1D47-1D49, U+1D4D, U+1D4F-1D50, U+1D52, U+1D56-1D58, U+1D5B, U+1D62-1D65, U+1D9C, U+1DA0, U+1DBB, U+1DBF, U+1E00-1E9B, U+1E9D-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20AF, U+20B1-20B5, U+20B8-20BA, U+20BC-20BF, U+2113, U+2C7C, U+2C7F, U+A7FF;
+}
+@font-face {
+    font-family: 'Inter';
+    font-style: italic;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('/agenda/planung/fonts/inter-latin-ext-italic.woff2') format('woff2');
+    unicode-range: U+0, U+20, U+A0, U+100-130, U+132-148, U+14A-151, U+154-1C3, U+1C5-254, U+256-27B, U+27E-284, U+286-290, U+292-2A4, U+2A6-2BA, U+2BC-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-301, U+303-304, U+308-309, U+323, U+1D00, U+1D0D, U+1D1B, U+1D43, U+1D47-1D49, U+1D4D, U+1D4F-1D50, U+1D52, U+1D56-1D58, U+1D5B, U+1D62-1D65, U+1D9C, U+1DA0, U+1DBB, U+1DBF, U+1E00-1E9B, U+1E9D-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20AF, U+20B1-20B5, U+20B8-20BA, U+20BC-20BF, U+2113, U+2C7C, U+2C7F, U+A7FF;
 }
 /* 3. RESET -------------------------------------------------------------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -506,7 +527,7 @@ body, #content input, #content textarea, #content td, #content div,
 #content select, #content option, #content li,
 #content input[type="submit"], #content input[type="file"], #content .label,
 #calcms_nav, #page-actions {
-    font-family: var(--font-roboto);
+    font-family: var(--font-ui);
     font-size: var(--fs-md);
 }
 /* Kopfzeile über Inhalt und Aktionsleiste (js/page-head.js): feste Höhe, lange Namen werden gekürzt - nichts verrutscht */
@@ -836,7 +857,7 @@ body.impersonating::after {
     overflow-x: hidden;
     overflow-y: auto;
     border-radius: 0;
-    font-family: sans-serif;
+    font-family: var(--font-ui);
 }
 .sidebar > * { width: 100%; text-align: left; }
 .sidebar .formField input { min-width: 100%; }
@@ -881,10 +902,13 @@ a { color: var(--c-text); text-decoration: none; }
 #content a:not(.button) { color: var(--c-text); font-weight: normal; }
 #content a:not(.button):hover { text-decoration: underline; }
 #content .page-title { padding: var(--space-md); font-size: var(--fs-xl); }
-#content div.panel-header, #content .label, label, ::placeholder { font-family: var(--font-roboto-condensed); }
+#content div.panel-header, #content .label, label, ::placeholder { font-family: var(--font-ui); }
 label, div.formField div.label { padding-left: var(--space-md); color: var(--c-text); }
 #content pre, .pre { padding: var(--space-md) 0; color: var(--c-text); white-space: pre-wrap; }
-.format-date, .format-datetime, .format-time { width: fit-content; font-family: var(--font-mono); }
+.format-date, .format-datetime, .format-time { width: fit-content; }
+/* Schrift glaetten; Uhrzeiten, Daten und Folgennummern stehen untereinander */
+body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+#calendar, .cal-nav, table, .ag-card, .format-date, .format-datetime, .format-time { font-variant-numeric: tabular-nums; }
 .code { padding: .1rem var(--space-xs); color: var(--c-text); font-family: var(--font-mono); font-size: .9em; background: var(--c-hover); border: 1px solid var(--c-border-subtle); border-radius: var(--radius-sm); }
 /* Tabellen: table.list ist die Standardtabelle; .table/.data/.tablesorter (ältere Seiten) sehen gleich aus */
 #content table, table.list { width: 100%; border-collapse: collapse; }
@@ -996,7 +1020,7 @@ table.list tr.group-row:hover { background: none; }
     border-radius: var(--radius-pill);
 }
 .badge[hidden] { display: none; }
-.badge.chip { display: inline-flex; align-items: center; gap: .25em; max-width: none; }     /* Symbol und Text, js/playout.js */
+.badge.chip { display: inline-flex; align-items: center; gap: .25em; max-width: none; padding: 2px 7px; font-size: var(--fs-badge); font-weight: 500; line-height: 1.2; letter-spacing: .01em; border-radius: 9999px; }     /* Symbol und Text, js/playout.js */
 .badge.chip :is(sprite-icon, svg) { display: block; flex: none; width: 1em; height: 1em; margin: 0; font-size: inherit; }
 a.badge, #content a.badge { text-decoration: none; background: var(--c-accent-soft); cursor: pointer; }
 a.badge:hover, #content a.badge:hover { text-decoration: none; background: var(--c-accent-soft-hover); }
@@ -1012,7 +1036,7 @@ a.badge:hover, #content a.badge:hover { text-decoration: none; background: var(-
 .muted { color: var(--c-text-muted); font-style: italic; }
 .hint { color: var(--c-text-muted); font-size: var(--fs-sm); }
 .hint-warn { padding: var(--space-sm) var(--space-md); color: var(--c-text); font-size: var(--fs-md); background: var(--c-warn-soft); border-radius: var(--radius-md); }
-.field-label { color: var(--c-text-muted); font-family: var(--font-roboto-condensed); font-size: var(--fs-sm); }
+.field-label { color: var(--c-text-muted); font-family: var(--font-ui); font-size: var(--fs-sm); }
 .summary { padding: var(--space-sm); color: var(--c-text-muted); font-size: var(--fs-sm); }
 
 /* Anzahl neben Überschriften/Gruppen: "Pläne 3" */
