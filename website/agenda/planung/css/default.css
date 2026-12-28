@@ -569,11 +569,16 @@ body.impersonating::after {
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
-    margin: 0 var(--space-sm) var(--space-sm);
-    padding: var(--space-sm);
+    margin: 0 0 var(--space-sm) var(--space-sm);     /* links eingerueckt, rechts bis zum Rand */
+    padding: var(--space-sm) 0 var(--space-sm) var(--space-sm);
     color: var(--c-text);
     background: var(--c-surface);
-    border-radius: var(--radius-md);
+    /* ohne Rundungen, auch bei allem darin (die Variablen wirken auch in Komponenten mit Shadow DOM) */
+    border-radius: 0;
+    --radius-sm: 0;
+    --radius-md: 0;
+    --radius-lg: 0;
+    --radius-pill: 0;
 }
 #nav-sub:empty { display: none; }
 #nav-sub .nav-section { all: unset; display: flex; flex-direction: column; gap: .35rem; box-sizing: border-box; width: 100%; }
