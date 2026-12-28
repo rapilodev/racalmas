@@ -2,6 +2,14 @@
 main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !important; }
 #content #calendarTable { flex: 1 1 0; min-width: 0; height: 100%; }
 
+/* Kalender ohne Rundungen: default.css rundet jedes div. Gilt fuer alles darin und die Detailanzeige am Eintrag
+   (die Variablen wirken auch in Komponenten mit Shadow DOM) */
+main#content:has(> #calendarTable),
+#content #calendarTable, #content #calendarTable *,
+body:has(#calendarTable) #event-info, body:has(#calendarTable) #event-info * {
+    border-radius: 0; --radius-sm: 0; --radius-md: 0; --radius-lg: 0; --radius-pill: 0;
+}
+
 #content #calendar {
     height: 100%; --lane-l: 0px; transition: opacity .2s;
     &.loading { opacity: .55; }
