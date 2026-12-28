@@ -131,6 +131,9 @@ const Tooltip = {
     show(el) {
         const text = this.take(el), b = this.element();
         if (!text || !el.isConnected) return;
+        // steht derselbe Text schon vollstaendig da (Menuepunkt), verdeckt der Hinweis nur den Nachbarn
+        const label = el.querySelector('.label') ?? el;
+        if (el.textContent.trim() === text.trim() && label.getClientRects().length && label.scrollWidth <= label.clientWidth) return;
         this.anchor = el;
         b.textContent = text;
         b.hidden = false;

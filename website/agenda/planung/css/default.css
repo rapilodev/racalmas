@@ -1691,3 +1691,6 @@ button.dirty:not([aria-busy="true"])::after, form.schedule-form.dirty :is(.save-
 #history-versions a[href]:hover { background: var(--c-hover); text-decoration: none; }
 #history-versions a[aria-current] { outline: 2px solid var(--c-accent); outline-offset: -2px; background: var(--c-accent-soft); }
 #history-versions small { display: block; font-size: var(--fs-xs); color: var(--c-text-muted); }
+/* Fokus beim Bedienen von Menü und Aktionsspalte mit der Tastatur (js/keyboard.js) */
+#calcms_nav :is(a, button, summary):focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+#page-actions :is(a, button, summary, input, select):focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
