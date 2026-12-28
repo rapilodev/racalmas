@@ -29,7 +29,7 @@ msgid "weekday_Su"
 msgstr "Su"
 
 msgid "label_search"
-msgstr "🔍 Search"
+msgstr "Search"
 
 msgid "label_error"
 msgstr "Action failed"

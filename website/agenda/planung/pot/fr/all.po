@@ -29,7 +29,7 @@ msgid "weekday_Su"
 msgstr "Di"
 
 msgid "label_search"
-msgstr "🔍 Rechercher"
+msgstr "Rechercher"
 
 msgid "label_saved"
 msgstr "Modifications enregistrées"

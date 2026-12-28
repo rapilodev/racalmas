@@ -103,9 +103,9 @@
     --fs-sm: 0.875rem;
     --fs-md: 1rem;
     --fs-lg: 1.125rem;
-    --fs-cal: 0.875rem;                 /* Kalender: Sendereihe (14px bei normaler Schrift) */
-    --fs-cal-sub: 0.8125rem;            /* Kalender: Titel der Sendung (13px) */
-    --fs-badge: 0.71875rem;             /* Zustands-Badges (11.5px) */
+    --fs-cal: 0.9375rem;                /* Kalender: Sendereihe (15px bei normaler Schrift) */
+    --fs-cal-sub: 0.875rem;             /* Kalender: Titel der Sendung (14px) */
+    --fs-badge: 0.75rem;                /* Zustands-Badges (12px) */
     --lh: 1.45;                         /* Zeilenhoehe in Inhalten, haengt an den Abstaenden */
     --fs-xl: 1.5rem;
 
