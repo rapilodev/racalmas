@@ -3,11 +3,11 @@ main#content:has(> #calendarTable) { flex: 1 1 0 !important; max-width: none !im
 #content #calendarTable { flex: 1 1 0; min-width: 0; height: 100%; }
 
 /* Kalender ohne Rundungen: default.css rundet jedes div. Gilt fuer alles darin und die Detailanzeige am Eintrag
-   (die Variablen wirken auch in Komponenten mit Shadow DOM) */
+   (die Variablen wirken auch in Komponenten mit Shadow DOM). Badges bleiben rund (--radius-pill) */
 main#content:has(> #calendarTable),
-#content #calendarTable, #content #calendarTable *,
-body:has(#calendarTable) #event-info, body:has(#calendarTable) #event-info * {
-    border-radius: 0; --radius-sm: 0; --radius-md: 0; --radius-lg: 0; --radius-pill: 0;
+#content #calendarTable, #content #calendarTable *:not(.badge),
+body:has(#calendarTable) #event-info, body:has(#calendarTable) #event-info *:not(.badge) {
+    border-radius: 0; --radius-sm: 0; --radius-md: 0; --radius-lg: 0;
 }
 
 #content #calendar {
