@@ -108,6 +108,18 @@ sub get($$) {
     return $results;
 }
 
+# Adressen des Sendereihen-Bilds (series_thumb_url, series_icon_url, series_image_url) zu series_image
+sub add_series_image_urls($$) {
+    my ($config, $entry) = @_;
+    my $image = $entry->{series_image};
+    return unless defined $image;
+    my $conf      = $config->{locations};
+    my $basic_url = ($conf->{local_media_url} // '') . '/images/';
+    $entry->{series_thumb_url} = ($conf->{thumbs_url} // $basic_url) . $image;
+    $entry->{series_icon_url}  = ($conf->{icons_url}  // $basic_url) . $image;
+    $entry->{series_image_url} = ($conf->{images_url} // $basic_url) . $image;
+}
+
 sub modify_results ($$$$) {
     my ($dbh, $config, $request, $results) = @_;
     my $params = $request->{params}->{checked};
@@ -221,12 +233,7 @@ sub modify_results ($$$$) {
                 $result->{image_url} = ($conf->{images_url} // $basic_url) . $image;
             }
 
-            if (defined $result->{series_image}) {
-                my $image = $result->{series_image};
-                $result->{series_thumb_url} = ($conf->{thumbs_url} // $basic_url) . $image;
-                $result->{series_icon_url}  = ($conf->{icons_url}  // $basic_url) . $image;
-                $result->{series_image_url} = ($conf->{images_url} // $basic_url) . $image;
-            }
+            add_series_image_urls($config, $result);
         }
 
         $result->{location_css} = $result->{location} || '';

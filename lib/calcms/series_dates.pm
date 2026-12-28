@@ -228,6 +228,7 @@ sub get_series($;$) {
                 ,s.series_name
                 ,s.title
                 ,s.has_single_events
+                ,s.image              series_image
                 ,ss.period_type        -- Rhythmus des Sendeplans (Kalender: scheduleRhythm in js/datetime.js)
                 ,ss.frequency
                 ,ss.week_of_month

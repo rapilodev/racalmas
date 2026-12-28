@@ -9,6 +9,7 @@ use URI::Escape();
 use entry();
 use uac();
 use series_dates();
+use events();
 use studio_timeslot_dates();
 use work_dates();
 use playout();
@@ -41,6 +42,7 @@ sub main {
         $item->{project_id} //= $params->{project_id};
         $item->{studio_id}  //= $params->{studio_id};
         $item->{rms_image} = URI::Escape::uri_unescape($item->{rms_image}) if defined $item->{rms_image};
+        events::add_series_image_urls($config, $item) if ($item->{series_image} // '') ne '';
         delete @$item{qw(start_weekday end_weekday weekday day start_date end_date)};
     }
     return uac::json({ part => $params->{part}, items => $items });

@@ -81,7 +81,7 @@ change data.
 | | **POST** `create_event`, `create_event_from_schedule` | as `save`, plus `source_event_id` (copy) |
 | | **POST** `delete` | `series_id`, `event_id` |
 | `calendar.cgi` | – | page; `date`, `from_date`, `till_date`, `range` (days or `month`) |
-| `calendar-content.cgi` | – | `part` (`schedule`, `grid`, `work`, `playout`), `from_date`, `till_date` |
+| `calendar-content.cgi` | – | `part` (`schedule`, `grid`, `work`, `playout`), `from_date`, `till_date`; `schedule` entries of series with an image have `series_image` and `series_thumb_url`, `series_icon_url`, `series_image_url` |
 | `comment.cgi` | `show` | `event_id`, `comment_id`, `last_hours`, `search`, `fragment` |
 | | **POST** `set_lock` | `event_id`, `comment_id`, `lock_status` (`blocked`, `show`) |
 | | **POST** `set_read` | `event_id`, `comment_id`, `read_status` (`received`, `unread`) |

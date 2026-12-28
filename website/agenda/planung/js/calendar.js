@@ -197,7 +197,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const r = it.r;
         if (it.kind === 'event') return `<div class="event-body${it.e - it.s < 45 ? ' short' : ''}"><div class="icons"><span class="header">${esc(r.series_name)}</span>${iconImg(r, 'icon')}</div>`
             + `<div class="header">${esc(title(it))}</div>${chips(it)}</div>`;
-        if (it.kind === 'schedule') { const f = freq(r); return `<div class="text"><div class="header">${esc(title(it))}</div>${f ? `(${f})` : ''}</div>`; }
+        if (it.kind === 'schedule') { const f = freq(r); return `<div class="text"><div class="icons"><span class="header">${esc(title(it))}</span>${iconImg(r, 'icon')}</div>${f ? `(${f})` : ''}</div>`; }
         if (it.kind === 'work') return `<div class="header">${esc(title(it))}</div>`;
         return '';
     }
@@ -304,7 +304,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         else main = `<div class="c-title">${esc(title(it))}</div><div class="c-series">${esc(r.type)}</div>`;
         return `<div class="${cls(it)} ag-card" id="${it.id}" data-iid="${it.id}" data-key="${esc(entryKey(it))}" tabindex="-1"${coveredBy(it)} start="${esc(r.start)}"${titleAttr(it)}>`
             + `<div class="c-time"><b>${hm(it.s)}</b><span>${hm(it.e)}</span><small>${dur} min</small></div>`
-            + (it.kind === 'event' ? iconImg(r, 'c-icon') : '') + `<div class="c-main">${main}</div></div>`;
+            + iconImg(r, 'c-icon') + `<div class="c-main">${main}</div></div>`;
     }
     function renderDay(m) {
         S.view = null; S.shown = null;
