@@ -206,7 +206,7 @@ function initScheduleForm(f, options = {}) {
         f.querySelectorAll('.field-error').forEach(el => el.remove());
         if (saveButton) f.classList.add('dirty');
         updateScheduleFields(f);
-        if (saveButton) { saveButton.disabled = false; options.onDirty?.(key, true); }
+        if (saveButton) { saveButton.disabled = false; saveButton.setAttribute('aria-description', uiText('unsaved')); options.onDirty?.(key, true); }
         if (addLabel) addLabel.textContent = tr(f.elements.exclude?.checked ? 'label_remove_schedule' : 'button_add_schedule');
     };
     f.addEventListener('input', changed);

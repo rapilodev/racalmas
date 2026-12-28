@@ -127,7 +127,7 @@ function queueSchedulePreview(form) {
    zweiter würde ihn mit den Eingaben schließen. */
 function confirmOutside(json, form, save) {
     if (json.status !== 'confirm_outside') return false;
-    document.getElementById('toast')?.remove();               // Meldung eines früheren Versuchs
+    clearToasts('danger', 'warn');               // Meldung eines früheren Versuchs
     form.querySelector('.schedule-confirm')?.remove();
     const reason = json.after_end === json.outside && json.timeslot_end
         ? ' ' + tr('dates_timeslots_end', DTF.datetime(json.timeslot_end.slice(0, 16))) : '';
@@ -194,7 +194,7 @@ async function editTakeover(form) {
     const here = () => {
         const max_days = days();
         closeDialog();
-        const title = document.getElementById('content')?.title ?? '';
+        const title = document.getElementById('content')?.dataset.pageTitle ?? '';
         setTakeoverSource(form, { project_id: el.project_id.value, studio_id: el.studio_id.value, series_id: el.series_id.value,
             max_days, label: tr('button_this_series') + (title ? ` (${title.replace(/^[^:]*:\s*/, '')})` : '') });
     };

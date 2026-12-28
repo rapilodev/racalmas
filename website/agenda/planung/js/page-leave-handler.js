@@ -12,7 +12,16 @@ var UNSAVED = { keys: new Set(), checks: [] };
 
 function setUnsaved(key, dirty = true) {
     if (dirty) UNSAVED.keys.add(key); else UNSAVED.keys.delete(key);
+    showUnsaved();
+}
+
+function showUnsaved() {
     renderPageStatus();        // js/page-head.js: "nicht gespeichert"
+    const dirty = UNSAVED.keys.size > 0;
+    document.querySelectorAll('[data-shortcut="mod+s"]').forEach(button => {
+        button.classList.toggle('dirty', dirty);
+        if (dirty) button.setAttribute('aria-description', uiText('unsaved')); else button.removeAttribute('aria-description');
+    });
 }
 
 function addUnsavedCheck(fn) {
@@ -26,7 +35,7 @@ function hasUnsaved() {
 function clearUnsaved() {
     UNSAVED.keys.clear();
     pageHasChangedCounter = 0;
-    renderPageStatus();
+    showUnsaved();
 }
 
 window.addEventListener('beforeunload', e => {

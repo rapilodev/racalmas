@@ -66,7 +66,7 @@ msgid "error_language"
 msgstr "Este idioma no está disponible."
 
 msgid "hint_browser"
-msgstr "Este navegador recuerda la apariencia, el periodo del calendario, los filtros y el último proyecto y estudio elegidos."
+msgstr "Tus ajustes valen en cualquier navegador en el que inicies sesión."
 
 msgid "button_save_name"
 msgstr "Guardar nombre visible"
@@ -123,7 +123,7 @@ msgid "label_theme_dark"
 msgstr "oscura"
 
 msgid "hint_theme"
-msgstr "Se aplica a este navegador y tiene efecto inmediato."
+msgstr "Se guarda en tu cuenta y se aplica de inmediato."
 
 msgid "label_theme_mode"
 msgstr "Brillo"

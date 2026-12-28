@@ -14,15 +14,16 @@ use db();
 #   prefs: Ansichtseinstellungen als JSON-Objekt { name => {...} }, gelten in jedem Browser
 #          (erlaubte Namen: %PREFS, z. B. Spalten und Filter der Sendungsliste)
 # Farben gelten global (css/default.css), Kalenderzeitraum und Projekt/Studio merkt sich der Browser.
-our @EXPORT_OK = qw(get insert update delete get_columns get_language set_language get_pref set_pref);
+our @EXPORT_OK = qw(get insert update delete get_columns get_language set_language get_pref set_pref merge_ui);
 
 our @LANGUAGES = ('de', 'en', 'es', 'fr');
 
 # Ansichtseinstellungen: Name => wofür
 our %PREFS = (
+    ui         => 'Einstellungen der Oberflaeche (js/user-prefs.js): Darstellung, Breiten, Filter, letzte Auswahl',
     event_list => 'Sendungsliste: Spalten und Filter (js/list-events.js); Spalte "Tag im Jahr" auch im Kalender',
 );
-our $MAX_PREFS_LENGTH = 8000;    # Zeichen für alle Ansichtseinstellungen eines Nutzers zusammen
+our $MAX_PREFS_LENGTH = 60000;    # Zeichen für alle Ansichtseinstellungen eines Nutzers zusammen
 
 sub _all_prefs($$) {
     my ($config, $user) = @_;
@@ -55,6 +56,24 @@ sub set_pref($$$$) {
     # noch keine Zeile: Sprache wie bisher angezeigt übernehmen (sonst griffe der Spaltenstandard)
     insert($config, { %$entry, language => get_language($config, $user) });
     return $value;
+}
+
+# Aenderungen an den Einstellungen der Oberflaeche einarbeiten: { Schluessel => Text, undef = entfernen }
+sub merge_ui($$$) {
+    my ($config, $user, $changes) = @_;
+    my $ui = get_pref($config, $user, 'ui');
+    for my $key (keys %$changes) {
+        # Unbrauchbares wird uebergangen, sonst bliebe die ganze Meldung des Browsers haengen
+        next unless $key =~ /^[\w\-]+\.[^\x00-\x1f]+$/ && length $key <= 200;
+        my $value = $changes->{$key};
+        if (!defined $value) {
+            delete $ui->{$key};
+            next;
+        }
+        next if ref $value || length $value > 4000;
+        $ui->{$key} = $value;
+    }
+    return set_pref($config, $user, 'ui', $ui);
 }
 
 # Sprache des Nutzers, sonst Englisch

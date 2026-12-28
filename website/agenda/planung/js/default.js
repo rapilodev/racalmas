@@ -9,16 +9,16 @@ if (window.namespace_default_js) throw "stop"; window.namespace_default_js = tru
 
 /* Texte der eigenen Elemente (search-input, search-select) in der Sprache der Oberfläche (html lang) */
 var UI_TEXTS = {
-    de: { copy: 'Kopieren', copied: 'Kopiert!', clear: 'Eingabe löschen', search: 'Suche', start_search: 'Suche starten', filter: 'Suchen…', filter_label: 'Einträge filtern', select: 'Auswählen…', no_match: 'Keine Treffer',
+    de: { copy: 'Kopieren', loading: 'Lädt …', unsaved: 'nicht gespeichert', assigned: 'Zugeordnet.', copied: 'Kopiert!', clear: 'Eingabe löschen', search: 'Suche', start_search: 'Suche starten', filter: 'Suchen…', filter_label: 'Einträge filtern', select: 'Auswählen…', no_match: 'Keine Treffer',
         field_required: '{0}: bitte ausfüllen.', field_required_plain: 'Bitte dieses Feld ausfüllen.', field_email: 'Bitte eine gültige E-Mail-Adresse eingeben.',
         field_too_short: 'Mindestens {0} Zeichen.', field_too_long: 'Höchstens {0} Zeichen.', field_range: 'Erlaubt: {0} bis {1}.', field_invalid: 'Bitte die Eingabe prüfen.', field_full: 'Feld ist voll: höchstens {0} Zeichen.' },
-    en: { copy: 'Copy', copied: 'Copied!', clear: 'Clear', search: 'Search', start_search: 'Search', filter: 'Search…', filter_label: 'Filter entries', select: 'Select…', no_match: 'No matches',
+    en: { copy: 'Copy', loading: 'Loading…', unsaved: 'not saved', assigned: 'Assigned.', copied: 'Copied!', clear: 'Clear', search: 'Search', start_search: 'Search', filter: 'Search…', filter_label: 'Filter entries', select: 'Select…', no_match: 'No matches',
         field_required: '{0}: please fill in.', field_required_plain: 'Please fill in this field.', field_email: 'Please enter a valid email address.',
         field_too_short: 'At least {0} characters.', field_too_long: 'At most {0} characters.', field_range: 'Allowed: {0} to {1}.', field_invalid: 'Please check the input.', field_full: 'Field is full: at most {0} characters.' },
-    es: { copy: 'Copiar', copied: '¡Copiado!', clear: 'Borrar', search: 'Búsqueda', start_search: 'Iniciar búsqueda', filter: 'Buscar…', filter_label: 'Filtrar entradas', select: 'Elegir…', no_match: 'Sin resultados',
+    es: { copy: 'Copiar', loading: 'Cargando…', unsaved: 'sin guardar', assigned: 'Asignado.', copied: '¡Copiado!', clear: 'Borrar', search: 'Búsqueda', start_search: 'Iniciar búsqueda', filter: 'Buscar…', filter_label: 'Filtrar entradas', select: 'Elegir…', no_match: 'Sin resultados',
         field_required: '{0}: rellena este campo.', field_required_plain: 'Rellena este campo.', field_email: 'Introduce una dirección de correo válida.',
         field_too_short: 'Al menos {0} caracteres.', field_too_long: 'Como máximo {0} caracteres.', field_range: 'Permitido: de {0} a {1}.', field_invalid: 'Revisa la entrada.', field_full: 'El campo está lleno: como máximo {0} caracteres.' },
-    fr: { copy: 'Copier', copied: 'Copié !', clear: 'Effacer', search: 'Recherche', start_search: 'Lancer la recherche', filter: 'Rechercher…', filter_label: 'Filtrer les entrées', select: 'Choisir…', no_match: 'Aucun résultat',
+    fr: { copy: 'Copier', loading: 'Chargement…', unsaved: 'non enregistré', assigned: 'Attribué.', copied: 'Copié !', clear: 'Effacer', search: 'Recherche', start_search: 'Lancer la recherche', filter: 'Rechercher…', filter_label: 'Filtrer les entrées', select: 'Choisir…', no_match: 'Aucun résultat',
         field_required: '{0} : merci de remplir ce champ.', field_required_plain: 'Merci de remplir ce champ.', field_email: 'Saisis une adresse e-mail valide.',
         field_too_short: 'Au moins {0} caractères.', field_too_long: 'Au plus {0} caractères.', field_range: 'Autorisé : de {0} à {1}.', field_invalid: 'Vérifie la saisie.', field_full: 'Champ plein : au plus {0} caractères.' },
 };
@@ -533,6 +533,10 @@ if (!customElements.get('sprite-icon')) {
             svg.setAttribute('focusable', 'false');
             const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
             use.setAttribute('href', `icons/sprite.svg#icon-${iconName}`);
+            // Die Symbole bringen eine eigene Groesse (1.3em) mit. Ohne diese Angaben ragen sie ueber ein kleineres <svg> hinaus
+            // und werden rechts und unten abgeschnitten (z.B. in den Badges, 1em).
+            use.setAttribute('width', '100%');
+            use.setAttribute('height', '100%');
             svg.appendChild(use);
             this.appendChild(svg);
         }
@@ -823,26 +827,59 @@ function createCopyButton(source, { label = uiText('copy'), copiedLabel = uiText
 }
 
 // options: type = ok|warn|danger|info, duration in ms (0 = bleibt bis zum Schließen)
+// Meldungen stapeln sich und verdraengen keine Fehler. Zeitlich begrenzte warten, solange Maus oder Fokus darauf sind.
+const TOAST_MAX = 4;
+function toastList() {
+    let list = document.getElementById('toasts');
+    if (!list) {
+        list = Object.assign(document.createElement('div'), { id: 'toasts' });
+        list.setAttribute('aria-live', 'polite');
+        document.body.appendChild(list);
+    }
+    return list;
+}
+
+function removeToast(toast) {
+    clearTimeout(toast.timer);
+    toast.remove();
+}
+
+// Meldungen dieser Art(en) entfernen, z. B. Fehler eines frueheren Versuchs
+function clearToasts(...types) {
+    document.querySelectorAll('#toasts .toast').forEach(t => { if (!types.length || types.some(type => t.classList.contains(type))) removeToast(t); });
+}
+
 function showToast(s, options = {}) {
     const text = String(s ?? '');
     const type = options.type || 'info';
-    document.getElementById('toast')?.remove();
-    clearTimeout(showToast.timer);
-
-    const toast = Object.assign(document.createElement('div'), { id: 'toast', className: type });
-    toast.setAttribute('role', type === 'danger' ? 'alert' : 'status');
-    toast.setAttribute('aria-live', type === 'danger' ? 'assertive' : 'polite');
+    const list = toastList();
+    [...list.children].filter(t => t.dataset.key === type + text).forEach(removeToast);     // gleiche Meldung nur einmal
+    const toast = Object.assign(document.createElement('div'), { className: `toast ${type}` });
+    toast.dataset.key = type + text;
+    if (type === 'danger') toast.setAttribute('role', 'alert');
     const msg = Object.assign(document.createElement('span'), { className: 'toast-text', textContent: text });
     const close = Object.assign(document.createElement('button'), { type: 'button', className: 'icon sm' });
     close.setAttribute('aria-label', window.loc?.button_close || 'Schließen');
     close.innerHTML = '<sprite-icon name="cancel"></sprite-icon>';
-    close.addEventListener('click', () => toast.remove());
-    toast.append(msg, createCopyButton(text).get(0), close);
-    document.body.appendChild(toast);
+    close.addEventListener('click', () => removeToast(toast));
+    toast.append(msg);
+    if (type === 'danger') toast.append(createCopyButton(text).get(0));     // Fehlertext zum Weitergeben
+    toast.append(close);
+    list.appendChild(toast);
+    while (list.children.length > TOAST_MAX) removeToast(list.querySelector('.toast:not(.danger)') ?? list.firstElementChild);
 
     // Lesedauer: mind. 3 s, ca. 60 ms je Zeichen
     const duration = options.duration ?? Math.max(3000, text.length * 60);
-    if (duration > 0) showToast.timer = setTimeout(() => toast.remove(), duration);
+    if (duration > 0) {
+        const wait = () => { clearTimeout(toast.timer); toast.timer = setTimeout(() => removeToast(toast), duration); };
+        const hold = () => clearTimeout(toast.timer);
+        toast.addEventListener('mouseenter', hold);
+        toast.addEventListener('focusin', hold);
+        toast.addEventListener('mouseleave', wait);
+        toast.addEventListener('focusout', wait);
+        wait();
+    }
+    return toast;
 }
 
 function loadCss(url) {
@@ -1325,7 +1362,7 @@ var Session = {
         if (!this.timeout || this.ended) return;
         // der Server verlängert höchstens einmal je Minute (user_sessions.pm keep_alive)
         this.deadline = Date.now() + this.timeout - Math.min(60000, this.timeout / 10);
-        if (this.warned) { this.warned = false; document.getElementById('toast')?.remove(); }
+        if (this.warned) { this.warned = false; this.hint?.remove(); }
     },
 
     check() {
@@ -1334,7 +1371,7 @@ var Session = {
         if (left <= 0) return this.expired();
         if (left < 120000 && !this.warned) {
             this.warned = true;
-            showToast(tr('label_session_expires_soon', Math.max(1, Math.round(left / 60000))), { type: 'warn', duration: 0 });
+            this.hint = showToast(tr('label_session_expires_soon', Math.max(1, Math.round(left / 60000))), { type: 'warn', duration: 0 });
         }
     },
 

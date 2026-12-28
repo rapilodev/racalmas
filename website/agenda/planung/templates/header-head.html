@@ -1,7 +1,8 @@
 <script type="text/javascript" defer>
 var event_manager=0;
 </script>
-<!-- Farbschema vor dem CSS setzen (kein Aufblitzen) -->
+<!-- Einstellungen des Nutzers holen und die Darstellung vor dem CSS setzen (kein Aufblitzen) -->
+<script src="js/user-prefs.js" data-user="<TMPL_VAR ui_user escape=html>" data-prefs="<TMPL_VAR ui_prefs escape=html>"></script>
 <script src="js/theme.js"></script>
 
 <link href="css/theme.default.css" rel="stylesheet">
@@ -23,6 +24,7 @@ var event_manager=0;
 <script src="js/nav.js" type="text/javascript" defer></script>
 <script src="js/context.js" type="text/javascript" defer></script>
 <script src="js/default.js" type="text/javascript" defer></script>
+<script src="js/interactions.js" type="text/javascript" defer></script>
 <script src="js/page-head.js" type="text/javascript" defer></script>
 <script src="js/keyboard.js" type="text/javascript" defer></script>
 

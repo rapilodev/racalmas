@@ -958,6 +958,12 @@ sub page_header($$$@) {
         user => $session->{user} // $request->{user},
         file => $options->{loc} // 'menu.po'
     });
+    # Einstellungen der Oberflaeche (js/user-prefs.js); beim Rollenwechsel nicht, sonst aenderte man die des anderen
+    my $user = $session->{user} // $request->{user};
+    if ($user && !defined $session->{real_user}) {
+        $header_params->{ui_user}  = $user;
+        $header_params->{ui_prefs} = JSON->new->canonical->encode(user_settings::get_pref($config, $user, 'ui'));
+    }
     return join '', map { template::process($config, template::check($config, $_), $header_params) } @templates;
 }
 

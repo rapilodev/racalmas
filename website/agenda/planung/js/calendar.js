@@ -88,7 +88,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     function prefetch() {
         (window.requestIdleCallback || setTimeout)(() => [1, -1].forEach(dir => {
             const [f, l] = span(shift(dir));
-            loadEvents(f, l); loadPart('schedule', f, l); loadPart('grid', f, l);
+            quietly(() => { loadEvents(f, l); loadPart('schedule', f, l); loadPart('grid', f, l); });
         }));
     }
 
@@ -195,7 +195,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
 
     function inner(it) {   // Inhalt in der Wochenansicht
         const r = it.r;
-        if (it.kind === 'event') return `<div class="event-body${it.e - it.s < 45 ? ' short' : ''}"><div class="icons"><span class="header">${esc(r.series_name)}</span>${iconImg(r, 'icon')}</div>`
+        if (it.kind === 'event') return `<div class="event-body${isShort(it) ? ' short' : ''}"><div class="icons"><span class="header">${esc(r.series_name)}</span>${iconImg(r, 'icon')}</div>`
             + `<div class="header">${esc(title(it))}</div>${chips(it)}</div>`;
         if (it.kind === 'schedule') { const f = freq(r); return `<div class="text"><div class="icons"><span class="header">${esc(title(it))}</span>${iconImg(r, 'icon')}</div>${f ? `(${f})` : ''}</div>`; }
         if (it.kind === 'work') return `<div class="header">${esc(title(it))}</div>`;
@@ -326,11 +326,17 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
             : `${dayFmt(a, { day: 'numeric', month: 'numeric' })} – ${dayFmt(b, { day: 'numeric', month: 'numeric' })}`;
         return `<b>${esc(full)}</b><small>${esc(dayFmt(b, { year: 'numeric' }))}${r ? ' · ' + esc(r) : ''}</small>`;
     }
-    // Hoehe einer Stunde im Raster: waechst mit Schriftgroesse und Abstaenden (Einstellungen, js/theme.js)
+    // Hoehe einer Stunde im Raster, in Zeilen der Grundschrift: waechst mit Schriftgroesse und Abstaenden (js/theme.js)
     function hourHeight() {
         const root = document.documentElement;
-        const scale = (parseFloat(getComputedStyle(root).fontSize) / 16 || 1) * ({ kompakt: .75, luftig: 1.25 }[root.dataset.density] ?? 1);
-        return Math.round((innerWidth < 960 ? 72 : 90) * scale);
+        const rem = parseFloat(getComputedStyle(root).fontSize) || 16;
+        const lines = { kompakt: 4.5, luftig: 7.5 }[root.dataset.density] ?? 6;
+        return Math.round(rem * lines * (innerWidth < 960 ? .85 : 1));
+    }
+    // zu niedrig fuer Titel und Zustand untereinander (weniger als fuenf Zeilen der Grundschrift)
+    function isShort(it) {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        return (it.e - it.s) * hourHeight() / 60 < 5 * rem;
     }
     function render() {
         const root = document.getElementById('calendar'), sc = root.firstElementChild, st = sc.scrollTop, m = model();
@@ -342,7 +348,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         $('#current_date').html(rangeLabel(m));
         setCrumb({ page: document.querySelector('#current_date b')?.textContent ?? '' });       // Kopfzeile: Kalender › Zeitraum
         // Browser-Tab: Zeitraum zuerst, z. B. "21.12. – 27.12. Kalender"
-        setTabTitle(`${document.querySelector('#current_date b')?.textContent ?? ''} ${document.getElementById('content')?.getAttribute('title') ?? ''}`);
+        setTabTitle(`${document.querySelector('#current_date b')?.textContent ?? ''} ${document.getElementById('content')?.dataset.pageTitle ?? ''}`);
         if (S.first) {      // nach Navigation: zur aktuellen Uhrzeit scrollen, sonst Position behalten
             S.first = false;
             const n = sc.querySelector('.cal-now');
@@ -370,6 +376,12 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const col = e.target.closest?.('.cal-col'); if (!col || !S.view) return null;
         const y = e.clientY - col.getBoundingClientRect().top;
         return dt(+col.dataset.cs + Math.floor((S.view.top * 60 + y * 60 / S.view.hh) / 15) * 15);
+    }
+    // Anzeige in der Ecke links oben: zwei kurze Zeilen wie im Tageskopf (Wochentag und Datum, darunter die Uhrzeit)
+    function pointerHtml(t) {
+        const d = new Date(dayNo(t.slice(0, 10)) * 864e5);
+        const day = `${fmt({ weekday: 'short' }).format(d).replace(/\.$/, '')} ${fmt({ day: '2-digit', month: '2-digit' }).format(d)}`;
+        return `<span><b>${esc(day)}</b><span>${esc(t.slice(11, 16))}</span></span>`;
     }
     window.getNearestDatetime = () => S.pointAt || dt(nowMin());     // wird von calendar-tools.js::handleGrid benutzt
     window.getGridSlot = iid => { const it = S.byId.get(iid); return it ? { start: dt(it.s), end: dt(it.e) } : null; };   // Studiozeit unter dem Klick (handleGrid)
@@ -404,10 +416,23 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
             const h = e.target.closest('.cal-dayhead'); if (h) return go({ date: h.dataset.date, range: '1' });
         });
         root.addEventListener('contextmenu', e => e.preventDefault());           // Rechtsklick = Ausnahme-Termin
+        // Eintrag aufklappen: unter der Maus erst nach kurzem Verweilen (kein Zucken beim Ueberstreichen), mit Tastatur sofort
+        let openTimer = 0;
+        const close = () => { clearTimeout(openTimer); root.querySelectorAll('.it.open').forEach(el => el.classList.remove('open')); };
+        root.addEventListener('mouseover', e => {
+            const it = e.target.closest('.it');
+            if (it?.contains(e.relatedTarget)) return;
+            close();
+            if (it) openTimer = setTimeout(() => it.classList.add('open'), 200);
+        });
+        root.addEventListener('mouseleave', close);
+        root.addEventListener('focusin', e => { if (e.target.matches('.it:focus-visible')) { close(); e.target.classList.add('open'); } });
+        root.addEventListener('focusout', close);
+        window.calcms.close_entry = () => { const open = root.querySelector('.it.open'); close(); return !!open; };     // Esc: js/keyboard.js
         let raf = 0;
         root.addEventListener('mousemove', e => {
             cancelAnimationFrame(raf);
-            raf = requestAnimationFrame(() => { const t = timeAt(e), el = document.getElementById('position'); if (el) el.textContent = t ? DTF.datetime(t) : ''; });
+            raf = requestAnimationFrame(() => { const t = timeAt(e), el = document.getElementById('position'); if (el) el.innerHTML = t ? pointerHtml(t) : ''; });
         });
     }
 
@@ -486,7 +511,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         registerShortcut('shift+ArrowLeft', L('label_cal_nav_prev'), () => go2(-1));
         registerShortcut('shift+ArrowRight', L('label_cal_nav_next'), () => go2(1));
         // Bild ↑/↓ rollt senkrecht durch den Tag, auch ohne Fokus im Kalender
-        const scrollPage = dir => { const sc = document.querySelector('#calendar .cal-scroll'); sc?.scrollBy({ top: dir * sc.clientHeight * .8, behavior: 'smooth' }); };
+        const scrollPage = dir => { const sc = document.querySelector('#calendar .cal-scroll'); sc?.scrollBy({ top: dir * sc.clientHeight * .8, behavior: motionBehavior() }); };
         registerShortcut('PageUp', uiText('key_scroll'), () => scrollPage(-1));
         registerShortcut('PageDown', uiText('key_scroll'), () => scrollPage(1));
         registerShortcut('t', L('button_today'), () => go({ date: ymd(todayNo()) }));

@@ -1,7 +1,7 @@
 /*
  * Darstellung: Modus ("light", "dark" oder wie das System = kein Eintrag), Farbprofil, Schriftgröße und Abstände.
  * Wird im <head> vor dem CSS geladen und setzt <html data-theme="light|dark" data-palette="..." data-size="..." data-density="...">, damit nichts aufblitzt.
- * Die Farben je Profil stehen in css/default.css. Die Wahl gilt für diesen Browser (localStorage) und alle offenen Tabs.
+ * Die Farben je Profil stehen in css/default.css. Die Wahl wird je Nutzer gespeichert (js/user-prefs.js) und gilt in allen offenen Tabs.
  */
 (function () {
     var KEY = 'calcms.theme', PALETTE_KEY = 'calcms.palette', SIZE_KEY = 'calcms.size', DENSITY_KEY = 'calcms.density';
@@ -13,6 +13,7 @@
     }
     function write(key, value) {
         try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch (e) { /* privater Modus */ }
+        if (window.calcmsPrefs) window.calcmsPrefs.changed(key);
     }
     function stored() { var t = read(KEY); return t === 'light' || t === 'dark' ? t : ''; }
     function palette() { var p = read(PALETTE_KEY); return PALETTES.indexOf(p) >= 0 ? p : PALETTES[0]; }

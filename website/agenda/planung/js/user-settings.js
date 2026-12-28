@@ -4,7 +4,7 @@ if (window.namespace_user_settings_js) throw "stop"; window.namespace_user_setti
 /*
  * Persönliche Einstellungen: Konto (Anzeigename, E-Mail), Darstellung, Sprache, Passwort.
  * - Eine neue E-Mail-Adresse gilt erst nach Klick auf den Link, der an sie geschickt wird.
- * - Darstellung (hell/dunkel/System, Farbprofil, Schriftgröße, Abstände) gilt für diesen Browser (js/theme.js).
+ * - Darstellung (hell/dunkel/System, Farbprofil, Schriftgröße, Abstände) wird je Nutzer gespeichert (js/theme.js, js/user-prefs.js).
  * Daten von user-settings.cgi?action=get; der Server prüft alles erneut.
  */
 

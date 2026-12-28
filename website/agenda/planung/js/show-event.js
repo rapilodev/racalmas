@@ -21,7 +21,7 @@ window.calcms.init_show_event = async function(el) {
         button.addEventListener('click', () => {
             if ($(box).is(':visible')) { $(box).slideUp(); return; }
             $(box).slideDown();
-            box.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+            box.scrollIntoView?.({ behavior: motionBehavior(), block: 'start' });
         });
     }
 

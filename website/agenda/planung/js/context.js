@@ -21,7 +21,7 @@ if (window.Context) throw "stop";
     // Gleiches Format wie prefStore('').json(key, obj): JSON unter dem Schlüssel.
     const memory = {
         get(key) { try { return JSON.parse(localStorage.getItem(key)) ?? {}; } catch { return {}; } },
-        set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* privater Modus */ } },
+        set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); window.calcmsPrefs?.changed(key); } catch { /* privater Modus */ } },
     };
 
     const Context = {

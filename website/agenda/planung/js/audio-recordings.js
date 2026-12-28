@@ -90,7 +90,7 @@ function initUploadForm() {
     const zone = document.getElementById('drop_zone');
     input.addEventListener('change', () => selectAudioFile(input.files[0]));
     zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
-    zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+    zone.addEventListener('dragleave', e => { if (!zone.contains(e.relatedTarget)) zone.classList.remove('drag'); });
     zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag'); selectAudioFile(e.dataTransfer?.files?.[0]); });
     // neben der Ablage fallen gelassene Dateien nicht im Browser oeffnen
     for (const type of ['dragover', 'drop']) document.addEventListener(type, e => e.preventDefault());

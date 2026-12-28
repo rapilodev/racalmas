@@ -14,7 +14,6 @@ function loadSeries(projectId, studioId, seriesId) {
 // ungespeicherte Änderungen der Vorlage: page-leave-handler.js warnt beim Verlassen
 function setDirty(key, dirty) {
     setUnsaved(key, dirty);
-    if (key === 'template') document.getElementById('save_series')?.classList.toggle('dirty', dirty);
 }
 
 async function saveSeries(selector, action) {

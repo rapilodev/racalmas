@@ -66,7 +66,7 @@ msgid "error_language"
 msgstr "Diese Sprache wird nicht unterstützt."
 
 msgid "hint_browser"
-msgstr "Darstellung, Kalenderzeitraum, Filter sowie das zuletzt gewählte Projekt und Studio merkt sich dieser Browser."
+msgstr "Deine Einstellungen gelten in jedem Browser, in dem du dich anmeldest."
 
 msgid "button_save_name"
 msgstr "Anzeigename speichern"
@@ -123,7 +123,7 @@ msgid "label_theme_dark"
 msgstr "dunkel"
 
 msgid "hint_theme"
-msgstr "Gilt für diesen Browser und wirkt sofort."
+msgstr "Wird in deinem Konto gespeichert und wirkt sofort."
 
 msgid "label_theme_mode"
 msgstr "Helligkeit"

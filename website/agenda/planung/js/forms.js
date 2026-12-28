@@ -38,7 +38,7 @@ function spriteIconHtml(name, title) {
     return `<sprite-icon name="${escapeHtml(name)}"${title ? ` title="${escapeHtml(title)}"` : ''}></sprite-icon>`;
 }
 
-/* Einstellungen je Browser (localStorage, Fehler werden ignoriert):
+/* Einstellungen je Nutzer (Kopie im localStorage, gespeichert von js/user-prefs.js; Fehler werden ignoriert):
    const store = prefStore('roles');  store('k') liest, store('k', 'v') schreibt,
    store.bool('k') / store.bool('k', true), store.json('k') / store.json('k', obj) */
 function prefStore(prefix) {
@@ -47,6 +47,7 @@ function prefStore(prefix) {
         try {
             if (v === undefined) return localStorage.getItem(key(k));
             localStorage.setItem(key(k), v);
+            window.calcmsPrefs?.changed(key(k));
         } catch { return null; }
     };
     store.bool = (k, v) => v === undefined ? store(k) === '1' : store(k, v ? '1' : '0');

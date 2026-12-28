@@ -66,7 +66,7 @@ msgid "error_language"
 msgstr "Cette langue n’est pas prise en charge."
 
 msgid "hint_browser"
-msgstr "L’apparence, la période du calendrier, les filtres ainsi que le dernier projet et studio choisis sont mémorisés par ce navigateur."
+msgstr "Tes réglages s’appliquent dans chaque navigateur où tu te connectes."
 
 msgid "button_save_name"
 msgstr "Enregistrer le nom affiché"
@@ -123,7 +123,7 @@ msgid "label_theme_dark"
 msgstr "sombre"
 
 msgid "hint_theme"
-msgstr "S’applique à ce navigateur et prend effet immédiatement."
+msgstr "Enregistré dans ton compte, effet immédiat."
 
 msgid "label_theme_mode"
 msgstr "Luminosité"

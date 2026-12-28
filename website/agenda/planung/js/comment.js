@@ -52,7 +52,7 @@ function showComments(elemId){
         element.css("display","table-row");
         return;
     }else{
-        element.slideDown();
+        element.slideDown('fast');
     }
 }
 
@@ -64,17 +64,14 @@ function hideComments(elemId){
         element.empty();
         return;
     }else{
-        element.slideUp("normal",function(){
+        element.slideUp("fast",function(){
             element.empty();
         });
     }
 }
 
 function scrollToComment(eventId){
-    $('html, body').animate({
-        scrollTop: $("#event_"+eventId+"_comments").offset().top - 100
-        }, 2000
-    );
+    document.getElementById('event_' + eventId + '_comments')?.scrollIntoView({ block: 'nearest', behavior: motionBehavior() });
 }
 
 // Status setzen (schreibend, daher POST), danach die Liste der Sendung neu laden

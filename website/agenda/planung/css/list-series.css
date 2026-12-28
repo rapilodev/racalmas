@@ -38,7 +38,7 @@
 #content a.series-card.single:hover { box-shadow: inset 0 0 0 2px var(--c-focus), var(--shadow-hover); }
 
 #content .series-card .thumb { width: 3.5rem; height: 3.5rem; }
-#content .series-card .thumb-fallback { font-size: 1.1rem; }
+#content .series-card .thumb-fallback { font-size: var(--fs-lg); }
 
 #content .series-body { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
 #content .series-name {
@@ -50,13 +50,13 @@
 #content .series-title {
     display: -webkit-box;
     overflow: hidden;
-    font-size: .85rem;
+    font-size: var(--fs-sm);
     opacity: .75;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
 }
 #content .series-meta { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-xs); }
-#content .series-meta .badge { font-size: .75rem; }
+#content .series-meta .badge { font-size: var(--fs-xs); }
 
 /* Archiv abgeschwächt, beim Überfahren normal */
 #content [data-group="archive"] a.series-card { opacity: .7; }

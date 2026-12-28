@@ -5,7 +5,7 @@
 #my_overview .overview-head .context { margin-bottom: var(--space-sm); color: var(--c-text-muted); }
 /* eine Spalte: die Teile stehen in der Reihenfolge der Hierarchie untereinander (Sendereihen, Pläne, Plantermine, Sendungen, Audio) */
 #my_overview .overview-grid { display: flex; flex-direction: column; gap: var(--gap); }
-#my_overview .panel h2 { flex-wrap: wrap; margin: 0 0 var(--space-sm); font-size: 1.1rem; }
+#my_overview .panel h2 { flex-wrap: wrap; margin: 0 0 var(--space-sm); font-size: var(--fs-lg); }
 #my_overview .panel > .hint { margin: 0 0 var(--space-sm); }
 #my_overview .empty { padding: var(--space-md); }
 
