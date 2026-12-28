@@ -415,11 +415,6 @@ document.addEventListener("DOMContentLoaded",
         ><sprite-icon name="assign"></sprite-icon><TMPL_VAR .loc.button_paste_event></button>
     </TMPL_IF>
 
-    <TMPL_IF .allow.edit_help_texts>
-    <a class="button text" href="help-texts.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&table=calcms_events"
-    ><sprite-icon name="help"></sprite-icon><TMPL_VAR .loc.button_edit_help_texts></a>
-    </TMPL_IF>
-
     <!-- Loeschen immer zuletzt -->
     <TMPL_IF new_event><TMPL_IF .allow.delete_schedule>
         <button class="text delete"

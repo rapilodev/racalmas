@@ -6,6 +6,7 @@ if (window.namespace_studios_js) throw "stop"; window.namespace_studios_js = tru
  * - Studios und Rechte kommen als JSON von studios.cgi?action=list
  * - Karten und Formulare werden hier erzeugt; Dialoge, Felder und Logo-Auswahl kommen aus js/forms.js,
  *   das Aussehen aus default.css.
+ * - „In dieses Studio wechseln“ auf der Karte wechselt den Studio-Kontext (js/context.js), die Seite bleibt.
  * - Was ein Button darf, steht pro Studio im JSON (can_update, can_delete, can_fields). Der Server prüft jede Aktion erneut.
  */
 
@@ -21,7 +22,11 @@ window.calcms ??= {};
     async function load() {
         const token = ++S.token;
         const data = await getJson('studios.cgi', { action: 'list', ...ids() });
+        // wechseln kann man nur in Studios, die das Konto betreten darf (dieselbe Liste wie im Menue)
+        const context = await Context.load().catch(() => null);
         if (token !== S.token || !data) return;
+        for (const s of data.studios)
+            s.can_enter = !s.current && !!context && Context.isValid(context, { project_id: data.project_id, studio_id: s.id });
         S.data = data;
         render();
     }
@@ -53,7 +58,9 @@ window.calcms ??= {};
             + `<div class="panel-header">${esc(s.name)}</div>`
             + `<div class="panel-body">${thumbHtml(imgCtx(s), S.data.can.read_image ? s.image : '', s.name)}<div class="info">`
             + (s.description ? `<p class="description">${esc(s.description)}</p>` : `<p class="description muted">${esc(tr('label_no_description'))}</p>`)
-            + `<div class="badges">${badges}</div>${stream}</div></div>`
+            + `<div class="badges">${badges}</div>${stream}`
+            + `</div></div>`
+            + (s.can_enter ? `<button type="button" class="enter-studio">${esc(tr('button_enter_studio'))}</button>` : '')
             + `</article>`;
     }
 
@@ -189,7 +196,9 @@ window.calcms ??= {};
         list.addEventListener('click', e => {
             if (e.target.closest('a.stream')) return;
             const card = e.target.closest('.panel.studio[data-id]');
-            if (card) openStudio(card.dataset.id);
+            if (!card) return;
+            if (e.target.closest('.enter-studio')) return Context.setStudio(card.dataset.id);
+            openStudio(card.dataset.id);
         });
         list.addEventListener('keydown', e => {
             if (e.key !== 'Enter' || !e.target.matches('.panel.studio[data-id]')) return;

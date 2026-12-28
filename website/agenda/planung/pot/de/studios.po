@@ -152,3 +152,6 @@ msgstr "Das Feld ist ausgeblendet. Zum Korrigieren erst einblenden und speichern
 
 msgid "hint_field_events_limit"
 msgstr "Nur die neuesten {0} Sendungen werden angezeigt."
+
+msgid "button_enter_studio"
+msgstr "In dieses Studio wechseln"

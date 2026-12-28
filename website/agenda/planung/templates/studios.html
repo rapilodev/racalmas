@@ -16,6 +16,10 @@
     </button>
     </TMPL_IF>
     <search-input id="search" placeholder="<TMPL_VAR .loc.button_search>"></search-input>
+    <TMPL_IF .allow.edit_help_texts>
+    <a class="button text" href="help-texts.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&table=calcms_events"
+    ><sprite-icon name="help"></sprite-icon><TMPL_VAR .loc.button_edit_help_texts></a>
+    </TMPL_IF>
 </div>
 
 <div class="container scrollable">

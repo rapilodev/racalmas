@@ -152,3 +152,6 @@ msgstr "El campo está oculto. Para corregirlo, muéstrelo y guarde primero."
 
 msgid "hint_field_events_limit"
 msgstr "Solo se muestran las {0} emisiones más recientes."
+
+msgid "button_enter_studio"
+msgstr "Cambiar a este estudio"

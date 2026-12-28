@@ -169,12 +169,6 @@
         </button>
     </TMPL_IF></TMPL_UNLESS>
 
-    <TMPL_IF .allow.edit_help_texts>
-    <a class="button text" href="help-texts.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&table=calcms_series">
-        <sprite-icon name="help"></sprite-icon><TMPL_VAR .loc.button_edit_help_texts>
-    </a>
-    </TMPL_IF>
-
     <!-- delete series -->
     <TMPL_IF .allow.delete_series>
         <button class="delete"

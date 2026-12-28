@@ -152,3 +152,6 @@ msgstr "This field is hidden. To correct values, show it and save first."
 
 msgid "hint_field_events_limit"
 msgstr "Only the latest {0} events are shown."
+
+msgid "button_enter_studio"
+msgstr "Switch to this studio"

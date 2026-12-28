@@ -27,3 +27,4 @@ span.field-events { color: var(--c-text-muted); }
 .field-events .value { color: var(--c-text-muted); overflow-wrap: anywhere; }
 /* schmale Fenster: nicht breiter als der Dialog (die allgemeine Mindestbreite ragte um den Innenabstand hinaus) */
 #dialog form .editor:has(.fields-hint) { min-width: min(30rem, 100%); }
+#studio_list .enter-studio { align-self: flex-end; margin: auto var(--space-sm) var(--space-sm); white-space: normal; }

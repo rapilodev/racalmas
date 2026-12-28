@@ -152,3 +152,6 @@ msgstr "Le champ est masqué. Pour le corriger, affichez-le et enregistrez d’a
 
 msgid "hint_field_events_limit"
 msgstr "Seules les {0} émissions les plus récentes sont affichées."
+
+msgid "button_enter_studio"
+msgstr "Passer à ce studio"
