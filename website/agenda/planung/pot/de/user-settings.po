@@ -124,3 +124,45 @@ msgstr "dunkel"
 
 msgid "hint_theme"
 msgstr "Gilt für diesen Browser und wirkt sofort."
+
+msgid "label_theme_mode"
+msgstr "Helligkeit"
+
+msgid "label_palette"
+msgstr "Farbprofil"
+
+msgid "label_palette_klar"
+msgstr "Klar"
+
+msgid "hint_palette_klar"
+msgstr "Kühl und ruhig, Standard"
+
+msgid "label_palette_sand"
+msgstr "Sand"
+
+msgid "hint_palette_sand"
+msgstr "Warm, blendet wenig"
+
+msgid "label_palette_wald"
+msgstr "Wald"
+
+msgid "hint_palette_wald"
+msgstr "Gedecktes Grün"
+
+msgid "label_palette_kontrast"
+msgstr "Hoher Kontrast"
+
+msgid "hint_palette_kontrast"
+msgstr "Maximale Lesbarkeit"
+
+msgid "label_palette_farbsicht"
+msgstr "Farbsehschwäche"
+
+msgid "hint_palette_farbsicht"
+msgstr "Ohne Rot-Grün-Unterscheidung"
+
+msgid "label_palette_klassisch"
+msgstr "Klassisch"
+
+msgid "hint_palette_klassisch"
+msgstr "Die bisherigen Farben"

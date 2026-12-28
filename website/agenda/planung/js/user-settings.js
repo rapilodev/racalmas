@@ -4,7 +4,7 @@ if (window.namespace_user_settings_js) throw "stop"; window.namespace_user_setti
 /*
  * Persönliche Einstellungen: Konto (Anzeigename, E-Mail), Darstellung, Sprache, Passwort.
  * - Eine neue E-Mail-Adresse gilt erst nach Klick auf den Link, der an sie geschickt wird.
- * - Darstellung (hell/dunkel/System) gilt für diesen Browser (js/theme.js).
+ * - Darstellung (hell/dunkel/System und Farbprofil) gilt für diesen Browser (js/theme.js).
  * Daten von user-settings.cgi?action=get; der Server prüft alles erneut.
  */
 
@@ -31,13 +31,42 @@ window.calcms ??= {};
             + `<button type="submit">${esc(T('button_change_email'))}</button></form></section>`;
     }
 
-    // Darstellung: gilt für diesen Browser, sofort wirksam
-    function themeHtml() {
+    // Darstellung: gilt für diesen Browser, sofort wirksam. Die Vorschauen nutzen die echten Farben des Profils (css/default.css)
+    const effectiveTheme = () => document.documentElement.getAttribute('data-theme');
+    function preview(palette, theme) {
+        return `<span class="theme-preview" data-palette="${palette}" data-theme="${theme}" aria-hidden="true">`
+            + '<span class="pv-nav"><i></i><i></i><i></i></span><span class="pv-main">'
+            + '<span class="pv-line"><b>Aa</b><span class="pv-muted">Aa</span><span class="pv-button"></span></span>'
+            + '<span class="pv-cal">' + ['event', 'published', 'no-series', 'marked', 'event-error', 'schedule'].map(c => `<i style="background:var(--cal-${c})"></i>`).join('')
+            + '</span></span></span>';
+    }
+    function tile(name, value, checked, pictures, label, note = '') {
+        return `<label class="tile"><input type="radio" name="${name}" value="${value}"${checked ? ' checked' : ''}>`
+            + `<span class="pictures">${pictures}</span><span class="tile-name">${esc(T(label))}</span>`
+            + (note ? `<span class="tile-note">${esc(T(note))}</span>` : '') + '</label>';
+    }
+    function modeTiles() {
         const cur = window.calcmsTheme?.get() ?? '';
-        const opt = (value, label) => `<label class="inline"><input type="radio" name="theme" value="${value}"${cur === value ? ' checked' : ''}> ${esc(T(label))}</label>`;
-        return `<section class="card"><h2>${esc(T('label_theme'))}</h2><div class="choices">`
-            + opt('', 'label_theme_system') + opt('light', 'label_theme_light') + opt('dark', 'label_theme_dark')
-            + `</div><div class="hint">${esc(T('hint_theme'))}</div></section>`;
+        const palette = window.calcmsTheme?.getPalette() ?? 'klar';
+        return [['', 'label_theme_system', ['light', 'dark']], ['light', 'label_theme_light', ['light']], ['dark', 'label_theme_dark', ['dark']]]
+            .map(([value, label, themes]) => tile('theme', value, cur === value, themes.map(t => preview(palette, t)).join(''), label)).join('');
+    }
+    function paletteTiles() {
+        const cur = window.calcmsTheme?.getPalette() ?? 'klar';
+        return (window.calcmsTheme?.palettes ?? [])
+            .map(p => tile('palette', p, cur === p, preview(p, effectiveTheme()), 'label_palette_' + p, 'hint_palette_' + p)).join('');
+    }
+    function themeHtml() {
+        return `<section class="card"><h2>${esc(T('label_theme'))}</h2>`
+            + `<fieldset><legend>${esc(T('label_theme_mode'))}</legend><div class="tiles modes">${modeTiles()}</div></fieldset>`
+            + `<fieldset><legend>${esc(T('label_palette'))}</legend><div class="tiles palettes">${paletteTiles()}</div></fieldset>`
+            + `<div class="hint">${esc(T('hint_theme'))}</div></section>`;
+    }
+    // nach einer Wahl nur die Vorschaubilder neu zeichnen (die Auswahlfelder behalten den Fokus)
+    function refreshPreviews() {
+        const palette = window.calcmsTheme.getPalette();
+        document.querySelectorAll('#settings .modes .theme-preview').forEach(e => e.dataset.palette = palette);
+        document.querySelectorAll('#settings .palettes .theme-preview').forEach(e => e.dataset.theme = effectiveTheme());
     }
 
     function languageHtml(d) {
@@ -122,7 +151,8 @@ window.calcms ??= {};
             if (await post('email_cancel', {})) await load();
         });
         box.addEventListener('change', e => {
-            if (e.target.name === 'theme') { window.calcmsTheme?.set(e.target.value); return; }
+            if (e.target.name === 'theme') { window.calcmsTheme?.set(e.target.value); refreshPreviews(); return; }
+            if (e.target.name === 'palette') { window.calcmsTheme?.setPalette(e.target.value); refreshPreviews(); return; }
             if (e.target.id !== 'show_password') return;
             box.querySelectorAll('#password_form input[name$="password"], #password_form input[name="user_password2"]')
                 .forEach(i => { i.type = e.target.checked ? 'text' : 'password'; });

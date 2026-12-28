@@ -124,3 +124,45 @@ msgstr "sombre"
 
 msgid "hint_theme"
 msgstr "S’applique à ce navigateur et prend effet immédiatement."
+
+msgid "label_theme_mode"
+msgstr "Luminosité"
+
+msgid "label_palette"
+msgstr "Profil de couleurs"
+
+msgid "label_palette_klar"
+msgstr "Net"
+
+msgid "hint_palette_klar"
+msgstr "Froid et calme, par défaut"
+
+msgid "label_palette_sand"
+msgstr "Sable"
+
+msgid "hint_palette_sand"
+msgstr "Chaud, peu éblouissant"
+
+msgid "label_palette_wald"
+msgstr "Forêt"
+
+msgid "hint_palette_wald"
+msgstr "Vert doux"
+
+msgid "label_palette_kontrast"
+msgstr "Contraste élevé"
+
+msgid "hint_palette_kontrast"
+msgstr "Lisibilité maximale"
+
+msgid "label_palette_farbsicht"
+msgstr "Daltonisme"
+
+msgid "hint_palette_farbsicht"
+msgstr "Sans distinction rouge-vert"
+
+msgid "label_palette_klassisch"
+msgstr "Classique"
+
+msgid "hint_palette_klassisch"
+msgstr "Les couleurs précédentes"

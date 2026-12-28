@@ -124,3 +124,45 @@ msgstr "oscura"
 
 msgid "hint_theme"
 msgstr "Se aplica a este navegador y tiene efecto inmediato."
+
+msgid "label_theme_mode"
+msgstr "Brillo"
+
+msgid "label_palette"
+msgstr "Perfil de color"
+
+msgid "label_palette_klar"
+msgstr "Claro y nítido"
+
+msgid "hint_palette_klar"
+msgstr "Frío y sereno, predeterminado"
+
+msgid "label_palette_sand"
+msgstr "Arena"
+
+msgid "hint_palette_sand"
+msgstr "Cálido, deslumbra poco"
+
+msgid "label_palette_wald"
+msgstr "Bosque"
+
+msgid "hint_palette_wald"
+msgstr "Verde apagado"
+
+msgid "label_palette_kontrast"
+msgstr "Alto contraste"
+
+msgid "hint_palette_kontrast"
+msgstr "Máxima legibilidad"
+
+msgid "label_palette_farbsicht"
+msgstr "Daltonismo"
+
+msgid "hint_palette_farbsicht"
+msgstr "Sin distinguir rojo y verde"
+
+msgid "label_palette_klassisch"
+msgstr "Clásico"
+
+msgid "hint_palette_klassisch"
+msgstr "Los colores anteriores"

@@ -124,3 +124,45 @@ msgstr "dark"
 
 msgid "hint_theme"
 msgstr "Applies to this browser and takes effect immediately."
+
+msgid "label_theme_mode"
+msgstr "Brightness"
+
+msgid "label_palette"
+msgstr "Colour profile"
+
+msgid "label_palette_klar"
+msgstr "Clear"
+
+msgid "hint_palette_klar"
+msgstr "Cool and calm, default"
+
+msgid "label_palette_sand"
+msgstr "Sand"
+
+msgid "hint_palette_sand"
+msgstr "Warm, little glare"
+
+msgid "label_palette_wald"
+msgstr "Forest"
+
+msgid "hint_palette_wald"
+msgstr "Muted green"
+
+msgid "label_palette_kontrast"
+msgstr "High contrast"
+
+msgid "hint_palette_kontrast"
+msgstr "Maximum readability"
+
+msgid "label_palette_farbsicht"
+msgstr "Colour vision"
+
+msgid "hint_palette_farbsicht"
+msgstr "No red-green distinction needed"
+
+msgid "label_palette_klassisch"
+msgstr "Classic"
+
+msgid "hint_palette_klassisch"
+msgstr "The previous colours"
