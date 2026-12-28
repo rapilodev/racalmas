@@ -149,7 +149,7 @@ if (!customElements.get('search-input')) {
         if (n === 'label')       this.#i.setAttribute('aria-label', v ?? '');
       }
 
-      focus() { this.#i?.focus() }
+      focus(options) { this.#i?.focus(options) }
       get value()  { return this.#i?.value ?? '' }
       set value(v) { if (this.#i) { this.#i.value = v; this.#syncClr() } }
 

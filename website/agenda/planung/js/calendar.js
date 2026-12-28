@@ -357,8 +357,9 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const back = byKey(S.remembered);
         const el = S.selectEdge ? selectEdge() : byKey(selected) ?? back;
         if (el) {
-            focusItem(el);
-            if (el === back) { el.scrollIntoView({ block: 'center', inline: 'nearest' }); S.remembered = null; }
+            // Rueckkehr aus dem Editor: Stelle zeigen, der Cursor bleibt im Suchfeld (Pfeiltasten beginnen beim Eintrag)
+            if (el === back) { resumeAt(el); el.scrollIntoView({ block: 'center', inline: 'nearest' }); S.remembered = null; if (!keepSearchFocus() && document.activeElement?.id !== 'search') focusItem(el); }
+            else focusItem(el);
         }
     }
 

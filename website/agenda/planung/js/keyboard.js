@@ -6,7 +6,7 @@ if (window.namespace_keyboard_js) throw "stop"; window.namespace_keyboard_js = t
      Knopf (kein Knopf, kein Kürzel). "mod+s" ist Strg+S bzw. ⌘S und gilt auch in Eingabefeldern.
    - ohne Knopf: registerShortcut('t', 'Heute', () => …)
    - Pfeiltasten wandern durch die Einträge von Listen, Karten und Kalender (LIST_ITEMS), Enter öffnet.
-   - Listen: Fokus beim Öffnen im Suchfeld (<search-input id="search">), Pfeil runter führt in die Treffer.
+   - Seiten mit Suchfeld: Fokus dort (keepSearchFocus), aus dem leeren Feld wirken die Pfeiltasten auf die Einträge.
    - Einzelne Buchstaben gelten nicht in Eingabefeldern, Dialogen und der Bildverwaltung; Esc verlässt ein Feld.
    "?" zeigt alle Kürzel der Seite (showShortcuts). */
 
@@ -95,7 +95,7 @@ function moveSelection(dir) {
     const cur = document.activeElement?.closest?.(LIST_ITEMS);
     const week = document.querySelector('#calendar[data-view=grid]');
     if (!cur || !items.includes(cur)) {
-        if (items.length) focusItem(_firstVisible(items));
+        if (items.length) focusItem(items.includes(_resume) ? _resume : _firstVisible(items));
         else if (week && (dir === 'left' || dir === 'right')) window.calcms.calendar_page?.(dir);
         return true;
     }
@@ -121,12 +121,46 @@ function activateItem(el, e) {
 
 function _searchField() {
     return document.querySelector('search-input#search')
+        ?? document.querySelector('#content input[name=search]')
         ?? [...document.querySelectorAll('#content .tablesorter-filter:not(.disabled)')].find(_shown);
 }
 function focusSearch() {
     const field = _searchField();
     field?.focus();
     return !!field;
+}
+
+/* Auf Seiten mit Suchfeld steht der Cursor dort, so dass man direkt suchen kann: beim Oeffnen, nach Mausklicks ins Leere,
+   auf Filter und Werkzeuge und beim Zurueckkehren ins Fenster. Nicht am Touchgeraet (Bildschirmtastatur), nicht neben
+   Dialogen. In Editoren zaehlen Spaltenfilter nicht als Suchfeld. Wer mit der Tastatur bedient, behaelt seinen Fokus. */
+var _resume = null;          // Eintrag, bei dem die Pfeiltasten aus dem Suchfeld beginnen (Rueckkehr aus dem Editor)
+function resumeAt(el) { _resume = el; }
+
+function keepSearchFocus(clicked = false) {
+    if (!matchMedia('(pointer: fine)').matches || _overlay() || String(getSelection())) return false;
+    const active = document.activeElement;
+    const idle = !active || active === document.body || active.matches('#content, .scrollable, .cal-scroll')
+        || (clicked && active.matches('.filters input[type=checkbox], #page-actions button'));
+    if (!idle) return false;
+    const field = document.querySelector('#content div.editor, #content form.schedule-form')
+        ? document.querySelector('search-input#search') : _searchField();
+    if (!field || !_shown(field)) return false;
+    field.focus({ preventScroll: true });
+    return document.activeElement === field;
+}
+
+function initSearchFocus() {
+    // Suchfeld und Spaltenfilter entstehen oft erst mit den Daten: bis dahin beobachten, aber nicht nach einer Eingabe
+    if (!keepSearchFocus()) {
+        const stop = () => { observer.disconnect(); ['pointerdown', 'keydown'].forEach(t => document.removeEventListener(t, stop, true)); };
+        const observer = new MutationObserver(() => { if (keepSearchFocus()) stop(); });
+        observer.observe(document.body, { childList: true, subtree: true });
+        ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, stop, true));
+        setTimeout(stop, 10000);
+    }
+    // detail > 0: echter Mausklick, nicht Enter oder Leertaste
+    document.addEventListener('click', e => { if (e.detail > 0) setTimeout(() => keepSearchFocus(true), 0); });
+    window.addEventListener('focus', () => keepSearchFocus());
 }
 
 /* ------------------------------------------------------------ Hilfe */
@@ -185,8 +219,10 @@ function _onKey(e) {
     if (_overlay()) return;
 
     const field = _isField(e.target);
-    if (field) {
-        const oneLine = e.target.closest('search-input') || e.target.matches('.tablesorter-filter');
+    const oneLine = field && e.target.matches('search-input, .tablesorter-filter, input[name=search]');
+    // im leeren Suchfeld haben Pfeil- und Bildtasten nichts zu tun: sie wirken wie ausserhalb (Eintraege, Kalender rollen)
+    const pass = oneLine && !e.composedPath()[0].value && /^(Arrow|Page)/.test(e.key);
+    if (field && !pass) {
         if (e.key === 'Escape') { e.target.blur(); document.activeElement?.blur?.(); return; }
         if (e.key === 'ArrowDown' && oneLine) { const items = _items(); if (items.length) { done(); focusItem(items[0]); } }
         return;
@@ -194,7 +230,7 @@ function _onKey(e) {
 
     const arrow = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[key];
     // Griffe, Reiter und Menüs behalten ihre eigenen Pfeiltasten
-    if (arrow && !e.shiftKey && !e.target.closest?.('[role=separator], [role=tab], [role=listbox], input')) {
+    if (arrow && !e.shiftKey && (pass || !e.target.closest?.('[role=separator], [role=tab], [role=listbox], input'))) {
         if (document.querySelector(LIST_ITEMS) || document.getElementById('calendar')) { done(); moveSelection(arrow); }
         return;
     }
@@ -231,8 +267,5 @@ function initKeyboard() {
         const keys = el.dataset.shortcut.replace('mod', uiText('key_ctrl')).replace(/(^|\+)(\w)$/, (m, a, b) => a + b.toUpperCase());
         el.title = `${el.title || el.textContent.replace(/\s+/g, ' ').trim()} (${keys})`;
     });
-    // Listen: sofort lostippen; nicht am Handy (Bildschirmtastatur) und nicht, wenn schon etwas den Fokus hat
-    const search = document.querySelector('search-input#search');
-    const free = !document.activeElement || document.activeElement === document.body || document.activeElement.matches('.scrollable');
-    if (search && free && !_overlay() && !document.getElementById('calendarTable') && matchMedia('(pointer: fine)').matches) search.focus();
+    initSearchFocus();
 }

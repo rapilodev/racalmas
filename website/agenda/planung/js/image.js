@@ -117,6 +117,7 @@ class ImageManager {
     // --- 1. finden ---
     bindSearch() {
         const field = this.$("#search-field");
+        if (matchMedia("(pointer: fine)").matches) field.focus({ preventScroll: true });
         let timer;
         field.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => this.search(), 300); });
         field.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(timer); this.search(); } });
