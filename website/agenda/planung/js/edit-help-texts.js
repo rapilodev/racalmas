@@ -5,8 +5,8 @@ if (window.namespace_edit_help_texts_js) throw "stop"; window.namespace_edit_hel
  * Hilfetexte zu den Feldern von Sendungen, Sendereihen und Sendeplänen,
  * global für alle Projekte und Studios (nur globale Admins).
  * - Die Seite zeigt einen Bereich (URL-Parameter table: calcms_events, calcms_series, calcms_series_schedule);
- *   die Navigation zeigt alle Bereiche, der angezeigte ist markiert. Aufruf von der Seite „Studios“
- *   (Aktion „Hilfetexte bearbeiten“). Eine Zeile je Feld: Bezeichnung wie im Editor, Feldname, Text.
+ *   die Navigation zeigt alle Bereiche, der angezeigte ist markiert. Aufruf aus dem Menü
+ *   (Verwaltung › Hilfetexte). Eine Zeile je Feld: Bezeichnung wie im Editor, Feldname, Text.
  * - Texte gelten für alle Studios in der eigenen Sprache; fehlt ein eigener Text,
  *   steht der Text einer anderen Sprache als Vorlage im leeren Feld.
  * - Änderungen werden markiert und gemeinsam gespeichert; ein leerer Text entfernt den Hilfetext.

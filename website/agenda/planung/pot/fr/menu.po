@@ -102,3 +102,6 @@ msgstr "Tu es ici"
 
 msgid "nav_shortcuts"
 msgstr "Raccourcis clavier"
+
+msgid "help_texts"
+msgstr "Textes d’aide"

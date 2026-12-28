@@ -11,7 +11,7 @@ window.Nav = (function () {
     'comment':'comment','create-events':'series','notify-events':'notify',
     'studio-timeslots':'timeslots','work-time':'worktime',
     'projects':'projects','studios':'studios','users':'users','roles':'roles',
-    'user-stats':'users','help-texts':'studios','user-settings':'settings','help':'help'
+    'user-stats':'users','help-texts':'help-texts','user-settings':'settings','help':'help'
   };
   const KEY = 'calcms.nav.';
   const WIDTH = { def: 256, min: 180, max: 480, snap: 120 };

@@ -43,6 +43,8 @@
         <TMPL_IF .allow.read_studio><a data-nav="studios" href="studios.cgi?" title="<TMPL_VAR .loc.studios>"><sprite-icon name="home"></sprite-icon><span class="label"><TMPL_VAR .loc.studios></span></a></TMPL_IF>
         <TMPL_IF .allow.menu_users><a data-nav="users" href="users.cgi?" title="<TMPL_VAR .loc.users>"><sprite-icon name="accounts"></sprite-icon><span class="label"><TMPL_VAR .loc.users></span></a></TMPL_IF>
         <TMPL_IF .allow.menu_roles><a data-nav="roles" href="roles.cgi?" title="<TMPL_VAR .loc.roles>"><sprite-icon name="rule"></sprite-icon><span class="label"><TMPL_VAR .loc.roles></span></a></TMPL_IF>
+        <!-- global, selten gebraucht: als Letztes -->
+        <TMPL_IF .allow.edit_help_texts><a data-nav="help-texts" href="help-texts.cgi?" title="<TMPL_VAR .loc.help_texts>"><sprite-icon name="edit"></sprite-icon><span class="label"><TMPL_VAR .loc.help_texts></span></a></TMPL_IF>
       </TMPL_IF>
     </details>
   </TMPL_IF>
