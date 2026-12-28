@@ -6,11 +6,12 @@
 #content .edit_event.row:has(> .image-col) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: var(--gap); }
 #content .edit_event.row:has(> .image-col) > * { grid-column: 1; }
 #content .edit_event.row > .image-col { grid-column: 2; grid-row: 1 / span 4; }
-/* Titel und Beschreibung sind das Wichtigste: Sie nutzen die freie Breite. Was die Aktionsspalte ueber ihre
-   Standardbreite (250px, js/nav.js ACTIONS.def) hinaus bekommt, gibt der Editor ab: So folgt der Griff der Maus. */
+/* Titel und Beschreibung sind das Wichtigste: Sie nutzen die freie Breite. --editor-width setzt der Griff neben dem
+   Editor (js/nav.js); ohne eigene Breite gilt die normale. */
 html:has(#page-actions > .sidebar > *) main#content:has(.event-editor) {
     flex: 1 1 0;
-    max-width: calc(64rem + 250px - var(--actions-width));
+    min-width: min(640px, var(--editor-width, 640px));
+    max-width: var(--editor-width, 64rem);
 }
 #content .event-editor textarea { max-width: none; }
 #content .event-editor #title { flex: 1 1 0; }

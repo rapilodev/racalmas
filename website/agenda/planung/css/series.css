@@ -16,15 +16,19 @@
     clear: both;
 }
 
-/* Vorlage der Sendereihe: Breite wie im Sendungs-Editor (event.css), damit der Griff der Aktionsspalte der Maus folgt */
+/* Vorlage der Sendereihe: normale Breite bzw. die am Griff neben dem Editor gezogene (--editor-width, js/nav.js) */
 html:has(#page-actions > .sidebar > *) main#content:has(#series-template) {
     flex: 1 1 0;
-    max-width: calc(60rem + 250px - var(--actions-width));
+    min-width: min(640px, var(--editor-width, 640px));
+    max-width: var(--editor-width, 60rem);
 }
 
 #content #series-template {
-    max-width:960px;
+    max-width: var(--editor-width, 960px);
 }
+
+/* selbst gezogene Breite: auch die Textfelder nutzen sie (sonst 80ch aus default.css) */
+html.editor-sized #content #series-template textarea { max-width: none; }
 
 
 /* hervorgehobene Zeile im Editor */

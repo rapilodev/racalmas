@@ -17,6 +17,7 @@ window.Nav = (function () {
   const WIDTH = { def: 256, min: 180, max: 480, snap: 120 };
   const MIN_CONTENT = 700;   // px the page content needs
   const ACTIONS = { def: 250, min: 180, max: 480 };   // px of the right action column (--actions-width)
+  const EDITOR = { min: 360 };                        // px; Editoren: der Griff stellt die Breite des Editors ein (--editor-width)
   const root = document.documentElement;
   const mobile = window.matchMedia('(max-width: 960px)');
   const store = {
@@ -32,6 +33,14 @@ window.Nav = (function () {
   const storedActions = parseInt(store.get('actions_width'), 10);
   if (storedActions >= ACTIONS.min && storedActions <= ACTIONS.max) root.style.setProperty('--actions-width', storedActions + 'px');
   const actionsWidth = () => parseInt(getComputedStyle(root).getPropertyValue('--actions-width'), 10) || ACTIONS.def;
+  // ohne eigene Breite gilt die normale aus event.css bzw. series.css
+  function applyEditorWidth(w) {
+    root.classList.toggle('editor-sized', w >= EDITOR.min);
+    if (w >= EDITOR.min) root.style.setProperty('--editor-width', w + 'px');
+    else root.style.removeProperty('--editor-width');
+  }
+  applyEditorWidth(parseInt(store.get('editor_width'), 10));
+  const isEditorPage = () => !!main.querySelector('.event-editor, #series-template');
 
   const isCollapsed = () => root.classList.contains('nav-collapsed') && !mobile.matches;
   const isNavBar = el => el.classList.contains('nav');     // .sidebar.nav = navigation, everything else = actions
@@ -117,6 +126,26 @@ window.Nav = (function () {
     queuePlace();                                   // less room for the content: maybe move actions into the menu
   }
 
+  // Editorseiten: Der Griff folgt der Maus und stellt die Breite des Editors ein, von schmal bis zum Fensterrand.
+  // Die Spalte nimmt in ihren Grenzen auf, was der Editor abgibt, und umgekehrt; was übrig ist, bleibt rechts frei.
+  function editorDrag() {
+    const left = main.getBoundingClientRect().left;
+    const start = main.offsetWidth, column = actions.offsetWidth;
+    const max = window.innerWidth - left - actionsBar.offsetWidth - ACTIONS.min;
+    // nicht breiter, als dass die Spalte rechts stehen bleibt (place)
+    const columnMax = Math.max(ACTIONS.min, window.innerWidth - nav.offsetWidth - MIN_CONTENT);
+    return d => {
+      const w = Math.round(Math.max(EDITOR.min, Math.min(max, start + d)));
+      applyEditorWidth(w);
+      setActionsWidth(Math.min(columnMax, column - (w - start)), false);
+    };
+  }
+
+  function saveEditorWidth() {
+    store.set('editor_width', main.offsetWidth);
+    store.set('actions_width', actionsWidth());
+  }
+
   function initActionsResizer() {
     const bar = actionsBar;
     bar.addEventListener('pointerdown', e => {
@@ -124,25 +153,38 @@ window.Nav = (function () {
       e.preventDefault();
       bar.setPointerCapture(e.pointerId);
       root.classList.add('nav-dragging');
-      const right = actions.getBoundingClientRect().right;
-      const move = ev => setActionsWidth(right - ev.clientX, false);
+      const x = e.clientX, right = actions.getBoundingClientRect().right;
+      const drag = isEditorPage() ? editorDrag() : null;
+      let moved = false;
+      const move = ev => {
+        if (ev.clientX !== x) moved = true;
+        if (!moved) return;                           // ein Klick allein legt keine Breite fest
+        if (drag) drag(ev.clientX - x);
+        else setActionsWidth(right - ev.clientX, false);
+      };
       const up = () => {
         bar.removeEventListener('pointermove', move);
         bar.removeEventListener('pointerup', up);
         bar.removeEventListener('pointercancel', up);
         root.classList.remove('nav-dragging');
-        store.set('actions_width', actionsWidth());
+        if (!moved) return;
+        if (drag) saveEditorWidth();
+        else store.set('actions_width', actionsWidth());
       };
       bar.addEventListener('pointermove', move);
       bar.addEventListener('pointerup', up);
       bar.addEventListener('pointercancel', up);
     });
-    bar.addEventListener('dblclick', () => setActionsWidth(ACTIONS.def, true));
+    bar.addEventListener('dblclick', () => {
+      if (isEditorPage()) { applyEditorWidth(); store.set('editor_width', ''); }
+      setActionsWidth(ACTIONS.def, true);
+    });
     bar.addEventListener('keydown', e => {
       const d = { ArrowLeft: 16, ArrowRight: -16 }[e.key];      // left = wider (handle is on the left side)
       if (!d) return;
       e.preventDefault();
-      setActionsWidth(actions.offsetWidth + d, true);
+      if (isEditorPage()) { editorDrag()(-d); saveEditorWidth(); }   // Editor: rechts = breiter, wie der Griff wandert
+      else setActionsWidth(actions.offsetWidth + d, true);
     });
   }
 
