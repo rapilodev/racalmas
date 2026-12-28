@@ -22,7 +22,7 @@ our @GROUPS = (
     { key => 'event_content',
       edit   => [qw(update_event_field_title update_event_field_title_extension update_event_field_episode
                     update_event_field_excerpt update_event_field_excerpt_extension update_event_field_description
-                    update_event_field_content update_event_field_content_format update_event_field_topic
+                    update_event_field_content update_event_field_topic
                     update_event_field_image update_event_field_podcast_url update_event_field_archive_url)] },
     { key => 'event_status',
       edit   => [qw(update_event_status_draft update_event_status_published update_event_status_live

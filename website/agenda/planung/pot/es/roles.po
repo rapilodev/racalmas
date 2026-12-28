@@ -70,9 +70,6 @@ msgstr "Editar la URL del podcast"
 msgid "label_update_event_field_archive_url"
 msgstr "Editar la URL del archivo"
 
-msgid "label_update_event_field_content_format"
-msgstr "Definir el formato wiki"
-
 msgid "label_create_event_from_schedule"
 msgstr "Crear programas a partir del plan"
 

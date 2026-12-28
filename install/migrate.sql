@@ -823,3 +823,10 @@ SET SESSION sql_mode = @calcms_sql_mode;
 -- das nicht, die wandelt tools/convert-to-markdown.pl --write um. Wiederholbar.
 ALTER TABLE calcms_events ALTER COLUMN content_format SET DEFAULT 'markdown';
 ALTER TABLE calcms_series ALTER COLUMN content_format SET DEFAULT 'markdown';
+
+-- 2026-12-28 Recht "Wiki-Format setzen" entfernt: Texte sind immer Markdown, das Recht wurde nirgends ausgewertet.
+-- Wiederholbar.
+SET @calcms_sql = IF(EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE()
+        AND table_name = 'calcms_roles' AND column_name = 'update_event_field_content_format'),
+    'ALTER TABLE calcms_roles DROP COLUMN update_event_field_content_format', 'DO 0');
+PREPARE calcms_stmt FROM @calcms_sql; EXECUTE calcms_stmt; DEALLOCATE PREPARE calcms_stmt;
