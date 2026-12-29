@@ -349,13 +349,6 @@ document.addEventListener("DOMContentLoaded",
     </TMPL_UNLESS>
 
     <TMPL_UNLESS new_event>
-        <TMPL_UNLESS is_over>
-        <TMPL_IF .allow.upload_audio_recordings>
-            <a data-shortcut="a" class="button text" href="audio-recordings.cgi?action=show&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>&event_id=<TMPL_VAR .event_id escape=url>"
-            ><sprite-icon name="upload"></sprite-icon><TMPL_VAR .loc.button_upload_audio></a>
-        </TMPL_IF>
-        </TMPL_UNLESS>
-
         <TMPL_IF is_over>
         <TMPL_IF .allow.create_download>
             <a class="button text" href="broadcast.cgi?action=download&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>&event_id=<TMPL_VAR .event_id escape=url>"
@@ -386,13 +379,6 @@ document.addEventListener("DOMContentLoaded",
         <button class="text show-comments"
             onclick="showEventComments('<TMPL_VAR id escape=js>')"
         ><sprite-icon name="comment"></sprite-icon><TMPL_VAR .loc.label_comments></button>
-    </TMPL_IF></TMPL_UNLESS></TMPL_UNLESS>
-
-    <TMPL_UNLESS new_event><TMPL_UNLESS show_new_event><TMPL_IF .allow.read_event>
-        <a data-shortcut="p" class="button text" href="/programm/sendung/<TMPL_VAR event_id escape=url>.html" target="_blank" rel="noopener"
-        ><sprite-icon name="open"></sprite-icon><TMPL_VAR .loc.button_show_event></a>
-        <a data-shortcut="v" class="button text" href="event-history.cgi?action=show&project_id=<TMPL_VAR project_id escape=url>&studio_id=<TMPL_VAR studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>&event_id=<TMPL_VAR event_id escape=url>"
-        ><sprite-icon name="history"></sprite-icon><TMPL_VAR .loc.button_show_changes></a>
     </TMPL_IF></TMPL_UNLESS></TMPL_UNLESS>
 
     <button class="text" onclick="copyEventHeading();return false;">

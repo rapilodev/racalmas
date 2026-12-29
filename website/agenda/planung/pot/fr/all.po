@@ -127,3 +127,12 @@ msgstr "Dates"
 
 msgid "error_password_ldap"
 msgstr "Ton mot de passe est géré de manière centralisée (LDAP) et ne peut pas être modifié dans calcms."
+
+msgid "nav_event_view"
+msgstr "Vue publique"
+
+msgid "nav_changes"
+msgstr "Modifications"
+
+msgid "nav_audio"
+msgstr "Enregistrements"

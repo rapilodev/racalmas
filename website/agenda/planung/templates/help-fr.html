@@ -13,6 +13,7 @@ Après avoir ouvert la sélection dans le menu, tu peux taper tout de suite pour
 ## Structure des pages
 
 * **Menu principal** (à gauche) : _Programme_ avec le calendrier, les séries et l’envoi de rappels ; _Administration_ avec les créneaux du studio, le planning du personnel, les projets, les studios, les utilisateurs et les rôles ; tout en bas ton compte, avec ton nom d’utilisateur en titre : mon aperçu, les paramètres, l’aide et la déconnexion. Tu ne vois que les entrées pour lesquelles tu as des droits.
+* Le menu de gauche mène aux autres pages (pour une émission, sous son nom : vue publique, modifications, enregistrements) ; à droite ne figurent que les actions de la page actuelle.
 * **Sous-menu** : les pages qui vont ensemble (p. ex. les pages d’une série) apparaissent comme sous-menu sous l’entrée du menu. La page actuelle est mise en évidence.
 * **En-tête** (au-dessus du contenu) : montre où tu es, p. ex. _Séries › Klangräume › Épisode 3 #3_. Chaque partie est cliquable. Pour les émissions, il indique aussi le statut et les modifications non enregistrées.
 * **Retour** : le bouton en haut du menu ramène sur chaque page à la page précédente et la nomme (p. ex. « Retour : 4.1. – 10.1. Calendrier »). Si le gestionnaire d’images ou une boîte de dialogue est ouvert, elle le ferme d’abord. Sans page précédente (p. ex. dans un nouvel onglet), elle mène à la page parente. Pour réduire le menu, fais glisser son bord droit vers la gauche.
@@ -223,7 +224,7 @@ Qui peut modifier une image peut l’enregistrer, la publier, la **dépublier** 
 
 ## Téléverser une préproduction
 
-Dans l’éditeur, «Téléverser une préproduction» ouvre la liste des fichiers audio de cette émission. Tu y glisses un fichier sur la zone (ou cliques dessus) : le téléversement commence aussitôt ; tu peux annuler pendant le transfert. La page n’est pas rechargée : à la fin, un message sur la page et le titre de l’onglet indiquent si le téléversement et le traitement ont réussi. Si le fichier est déjà sur le serveur (par exemple copié avec rsync dans le dossier de la série), choisis-le avec « Choisir dans la réserve ». Chaque enregistrement peut être écouté sur place ou supprimé ; celui marqué **actif** est diffusé. Le nom, la taille et le volume se trouvent sous **Détails**. Si le fichier est nettement plus court ou plus long que l’émission, le calendrier le signale avec le playout. Le téléversement est possible à tout moment jusqu’à la fin de l’émission, plus après, et seulement pour les fichiers audio (mp3, mp2, m4a, aac, ogg, oga, opus, flac, wav, aif, aiff).
+Dans le menu à gauche, sous le nom de l’émission, «Enregistrements» ouvre la liste des fichiers audio de cette émission. Tu y glisses un fichier sur la zone (ou cliques dessus) : le téléversement commence aussitôt ; tu peux annuler pendant le transfert. La page n’est pas rechargée : à la fin, un message sur la page et le titre de l’onglet indiquent si le téléversement et le traitement ont réussi. Si le fichier est déjà sur le serveur (par exemple copié avec rsync dans le dossier de la série), choisis-le avec « Choisir dans la réserve ». Chaque enregistrement peut être écouté sur place ou supprimé ; celui marqué **actif** est diffusé. Le nom, la taille et le volume se trouvent sous **Détails**. Si le fichier est nettement plus court ou plus long que l’émission, le calendrier le signale avec le playout. Le téléversement est possible à tout moment jusqu’à la fin de l’émission, plus après, et seulement pour les fichiers audio (mp3, mp2, m4a, aac, ogg, oga, opus, flac, wav, aif, aiff).
 
 ## Conditions
 
@@ -262,7 +263,7 @@ Un clic sur une fiche ouvre la page de modification ; les actions (enregistrer, 
 
 **Changer de studio** : « Passer à ce studio » sur la fiche d’un studio ; tu restes sur la page.
 
-**Studios d’un projet** : « Aller aux studios » sur la carte d’un projet.
+**Studios d’un projet** : « Aller aux studios » sur la carte d’un projet ou dans le menu à gauche de sa page.
 
 Chaque studio a besoin d’un **ID** : le calendrier s’en sert pour attribuer les émissions au studio. Il doit être unique dans le projet. Si tu le modifies, les émissions du studio reprennent le nouvel ID.
 

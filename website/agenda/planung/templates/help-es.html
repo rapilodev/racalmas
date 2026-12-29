@@ -13,6 +13,7 @@ Al abrir la selección en el menú puedes escribir enseguida para buscar un estu
 ## Estructura de las páginas
 
 * **Menú principal** (a la izquierda): _Programación_ con el calendario, las series y el envío de recordatorios; _Administración_ con las franjas del estudio, los turnos del personal, los proyectos, los estudios, los usuarios y los roles; abajo del todo tu cuenta, encabezada por tu nombre de usuario: mi resumen, los ajustes, la ayuda y el cierre de sesión. Solo ves las entradas para las que tienes permisos.
+* El menú de la izquierda lleva a otras páginas (en una emisión, bajo su nombre: vista pública, cambios, grabaciones); a la derecha solo están las acciones de la página actual.
 * **Submenú**: las páginas que van juntas (p. ej. las páginas de una serie) aparecen como submenú bajo la entrada del menú. La página actual está resaltada.
 * **Encabezado** (sobre el contenido): muestra dónde estás, p. ej. _Series › Klangräume › Episodio 3 #3_. Puedes hacer clic en cada parte. En los programas muestra también el estado y si hay cambios sin guardar.
 * **Volver**: el botón arriba del menú lleva en cada página a la página anterior y la nombra (p. ej. «Volver: 4.1. – 10.1. Calendario»). Si están abiertos el gestor de imágenes o un diálogo, primero los cierra. Sin página anterior (p. ej. en una pestaña nueva) va a la página superior. Para estrechar el menú, arrastra su borde derecho hacia la izquierda.
@@ -223,7 +224,7 @@ Quien puede editar una imagen puede guardarla, publicarla, **despublicarla** y b
 
 ## Subir una preproducción
 
-En el editor, «Subir preproducción» abre la lista de archivos de audio de este programa. Allí arrastras un archivo a la zona (o haces clic en ella): la subida empieza enseguida; puedes cancelar durante la transferencia. La página no se recarga: al final, un mensaje en la página y el título de la pestaña indican si la subida y el procesamiento han ido bien. Si el archivo ya está en el servidor (por ejemplo, copiado con rsync a la carpeta de la serie), elígelo con «Elegir del depósito». Cada grabación se puede escuchar allí mismo o eliminar; la marcada como **activa** se emite. El nombre, el tamaño y el volumen están en **Detalles**. Si el archivo es claramente más corto o más largo que el programa, el calendario lo indica en el playout. Se puede subir en cualquier momento hasta que termine el programa, después ya no, y solo archivos de audio (mp3, mp2, m4a, aac, ogg, oga, opus, flac, wav, aif, aiff).
+En el menú de la izquierda, bajo el nombre del programa, «Grabaciones» abre la lista de archivos de audio de este programa. Allí arrastras un archivo a la zona (o haces clic en ella): la subida empieza enseguida; puedes cancelar durante la transferencia. La página no se recarga: al final, un mensaje en la página y el título de la pestaña indican si la subida y el procesamiento han ido bien. Si el archivo ya está en el servidor (por ejemplo, copiado con rsync a la carpeta de la serie), elígelo con «Elegir del depósito». Cada grabación se puede escuchar allí mismo o eliminar; la marcada como **activa** se emite. El nombre, el tamaño y el volumen están en **Detalles**. Si el archivo es claramente más corto o más largo que el programa, el calendario lo indica en el playout. Se puede subir en cualquier momento hasta que termine el programa, después ya no, y solo archivos de audio (mp3, mp2, m4a, aac, ogg, oga, opus, flac, wav, aif, aiff).
 
 ## Requisitos
 
@@ -262,7 +263,7 @@ Un clic en una ficha abre la página de edición; las acciones (guardar, elimina
 
 **Cambiar de estudio**: «Cambiar a este estudio» en la ficha de un estudio; sigues en la misma página.
 
-**Estudios de un proyecto**: «Ir a los estudios» en la tarjeta de un proyecto.
+**Estudios de un proyecto**: «Ir a los estudios» en la tarjeta de un proyecto o en el menú izquierdo de su página.
 
 Cada estudio necesita un **ID**: con él, el calendario asigna los programas al estudio. Debe ser único dentro del proyecto. Si lo cambias, los programas del estudio adoptan el nuevo ID.
 

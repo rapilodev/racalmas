@@ -7,6 +7,21 @@
     <sprite-icon name="documents"></sprite-icon>
     <TMPL_VAR .loc.button_event_list>
 </a>
+<!-- Seiten der geoeffneten Sendung, unter ihrem Namen (js/page-head.js markEventInNav) -->
+<TMPL_IF .event_id><TMPL_UNLESS .new_event><TMPL_UNLESS .show_new_event>
+<a class="button nav-of-event" data-shortcut="p" href="/programm/sendung/<TMPL_VAR .event_id escape=url>.html" target="_blank" rel="noopener">
+    <sprite-icon name="open"></sprite-icon>
+    <TMPL_VAR .loc.nav_event_view>
+</a>
+<a class="button nav-of-event" data-shortcut="v" href="event-history.cgi?action=show&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>&event_id=<TMPL_VAR .event_id escape=url>">
+    <sprite-icon name="history"></sprite-icon>
+    <TMPL_VAR .loc.nav_changes>
+</a>
+<a class="button nav-of-event" data-shortcut="a" href="audio-recordings.cgi?action=show&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>&event_id=<TMPL_VAR .event_id escape=url>">
+    <sprite-icon name="play"></sprite-icon>
+    <TMPL_VAR .loc.nav_audio>
+</a>
+</TMPL_UNLESS></TMPL_UNLESS></TMPL_IF>
 </TMPL_IF>
 <a class="button" data-shortcut="2" href="series-schedule.cgi?project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>"
     <TMPL_IF .series_page_schedule>aria-current="page"</TMPL_IF>>
@@ -25,3 +40,10 @@
     <sprite-icon name="edit"></sprite-icon>
     <TMPL_VAR .loc.tab_template>
 </a>
+<TMPL_IF .allow.read_event>
+<a class="button" data-shortcut="5" href="event-history.cgi?action=show&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR .series_id escape=url>"
+    <TMPL_IF .series_page_history>aria-current="page"</TMPL_IF>>
+    <sprite-icon name="history"></sprite-icon>
+    <TMPL_VAR .loc.nav_changes>
+</a>
+</TMPL_IF>

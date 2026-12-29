@@ -899,6 +899,8 @@ html.nav-collapsed #nav-context > :is(.context-filter, .context-ended, .context-
     border-radius:0;
 }
 /* Sendung als eigene Zeile unter "Sendungen" (js/page-head.js markEventInNav) */
+#calcms_nav .sidebar > a.button.nav-of-event { padding-left: calc(2 * var(--space-md)); font-size: var(--fs-sm); }
+#calcms_nav #nav-event { text-decoration: none; color: inherit; }
 #calcms_nav #nav-event { display: block; box-sizing: border-box; margin-left: var(--space-md); width: auto; padding: var(--space-xs) var(--space-sm); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar > a.button[aria-current="true"] { font-weight: 600; }
 .sidebar button.delete, .sidebar a.button.delete { margin-top: var(--space-xl); }

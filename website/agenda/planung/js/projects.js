@@ -138,11 +138,12 @@ window.calcms ??= {};
     const editUrl = (pid, section) => 'projects.cgi?' + new URLSearchParams({ action: 'edit', ...ids(), ...(pid ? { pid } : {}), ...(section ? { section } : {}) });
 
     // Unterseiten eines Projekts in der linken Leiste, wie bei den Seiten einer Sendereihe
-    function showPages(pid, studios) {
+    function showPages(pid, studios, studiosUrl) {
         const pages = [['', 'label_tab_project', 'edit', !studios], ['studios', 'tab_assignment', 'home', studios]];
         document.getElementById('record_pages').innerHTML = pid ? pages.map(([section, label, icon, current], i) =>
             `<a class="button" data-shortcut="${i + 1}" href="${esc(editUrl(pid, section))}"${current ? ' aria-current="page"' : ''}>`
-            + `${spriteIconHtml(icon)} <span>${esc(tr(label))}</span></a>`).join('') : '';
+            + `${spriteIconHtml(icon)} <span>${esc(tr(label))}</span></a>`).join('')
+            + (studiosUrl ? `<a class="button" data-shortcut="3" href="${esc(studiosUrl)}">${spriteIconHtml('list')} <span>${esc(tr('button_show_studios'))}</span></a>` : '') : '';
     }
 
     function askExtend(p, done) {
@@ -174,7 +175,7 @@ window.calcms ??= {};
         const name = pid ? p.title || p.name : tr('title_new_project');
         setCrumb({ page: studios ? `${name}: ${tr('tab_assignment')}` : name });
         setTabTitle(studios ? `${tr('tab_assignment')}: ${name}` : name);
-        showPages(p.pid, studios);
+        showPages(p.pid, studios, p.studios_url);
 
         const page = showRecordPage({
             table: 'calcms_projects', readonly: !editable,
@@ -197,7 +198,6 @@ window.calcms ??= {};
                     if (page.dirty()) return showError(tr('error_save_first'));
                     askExtend(p, async () => { await load(); showProject(); });
                 } },
-                p.studios_url && { label: tr('button_show_studios'), icon: 'home', href: p.studios_url },
                 !studios && p.can_delete && pid && { label: tr('button_delete'), icon: 'delete', danger: true, run: () => askDeleteProject(p) },
             ],
         });

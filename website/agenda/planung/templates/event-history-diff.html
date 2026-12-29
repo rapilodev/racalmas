@@ -19,7 +19,6 @@
         <a class="button" id="version-older" data-version data-shortcut="ArrowLeft"<TMPL_IF older_url> href="<TMPL_VAR older_url escape=html>"<TMPL_ELSE> aria-disabled="true"</TMPL_IF>><sprite-icon name="navigate-before"></sprite-icon><TMPL_VAR .loc.button_older></a>
         <a class="button" id="version-newer" data-version data-shortcut="ArrowRight"<TMPL_IF newer_url> href="<TMPL_VAR newer_url escape=html>"<TMPL_ELSE> aria-disabled="true"</TMPL_IF>><TMPL_VAR .loc.button_newer><sprite-icon name="navigate-next"></sprite-icon></a>
     </div>
-    <a class="button text" href="event-history.cgi?action=show&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url><TMPL_IF .series_id>&series_id=<TMPL_VAR .series_id escape=url></TMPL_IF>&event_id=<TMPL_VAR .event_id escape=url>"><sprite-icon name="history"></sprite-icon><TMPL_VAR .loc.button_all_changes></a>
     <ol id="history-versions" reversed>
     <TMPL_LOOP versions>
         <li><a<TMPL_IF url> data-version href="<TMPL_VAR url escape=html>"</TMPL_IF><TMPL_IF current> aria-current="true"</TMPL_IF>>

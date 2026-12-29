@@ -87,11 +87,15 @@ sub show_history {
 
     # Browser-Tab: Sendung oder, ohne event_id, Sendereihe
     $params->{tab_title} = $params->{event_id} && @$events ? events::get_tab_title($events->[0]) : '';
-    events::set_page_head($params, $events->[0]) if $params->{event_id} && @$events;
+    # Name der Sendung fuer Kopfzeile und Menue, auch wenn sie noch keine Aenderungen hat
+    if ($params->{event_id}) {
+        my $event = $events->[0] // series::get_event($config, { map { $_ => $params->{$_} } qw(project_id studio_id series_id event_id) });
+        events::set_page_head($params, $event) if $event;
+    }
     set_series_navigation($config, $params);
 
     uac::set_template_permissions($permissions, $params);
-    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'series.po,event-history.po' });
+    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'all,series.po,event-history.po' });
 
     return template::process( $config, template::check( $config, 'event-history' ), $params );
 }
@@ -181,7 +185,7 @@ sub set_series_navigation {
     $params->{has_single_events} = $series->[0]->{has_single_events} if @$series;
     $params->{tab_title}    ||= $series->[0]->{series_name} if @$series && !$series->[0]->{has_single_events};
     $params->{crumb_series} ||= $series->[0]->{series_name} if @$series;
-    $params->{series_page_events} = 1;
+    $params->{ $params->{event_id} ? 'series_page_events' : 'series_page_history' } = 1;
 }
 
 # verglichene Felder: [ Beschriftung, Wert ]

@@ -99,6 +99,10 @@ window.calcms ??= {};
         setCrumb({ page: heading });
         setTabTitle(heading);
 
+        // Studio wechseln ist Navigation: links, nicht bei den Aktionen
+        document.getElementById('record_pages').innerHTML = s.can_enter
+            ? `<a class="button" href="${esc(Context.url({ studio_id: s.id }))}">${spriteIconHtml('home')} <span>${esc(tr('button_enter_studio'))}</span></a>` : '';
+
         const page = showRecordPage({
             table: 'calcms_studios', readonly: ro, content: fields(s), validate: checkLocation(sid ? s.id : undefined),
             onSubmit: async form => {
@@ -112,7 +116,6 @@ window.calcms ??= {};
             actions: [
                 !ro && { label: tr(sid ? 'button_save' : 'button_create'), icon: 'save', run: 'submit', shortcut: 'mod+s' },
                 s.can_fields && { label: tr('button_fields'), icon: 'list', run: () => openFields(s) },
-                s.can_enter && { label: tr('button_enter_studio'), icon: 'home', run: () => Context.setStudio(s.id) },
                 s.can_delete && sid && { label: tr('button_delete'), icon: 'delete', danger: true, run: () => askDeleteStudio(s) },
             ],
         });

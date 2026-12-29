@@ -332,7 +332,7 @@ if (!window._fieldLimitsInit) {
 
 // alle Felder eines Formulars als Objekt (ohne die angegebenen Namen)
 /* Bearbeitungsseite eines Datensatzes (Projekt, Studio): Formular in #record-edit, Aktionen rechts in #record_actions.
-   actions: [{ label, icon, run, shortcut, danger, href }]. Speichern (Knopf, Strg+S, Enter) ruft onSubmit auf;
+   actions: [{ label, icon, run, shortcut, danger }]; nur Aktionen, Navigation gehört in die linke Leiste. Speichern (Knopf, Strg+S, Enter) ruft onSubmit auf;
    ungespeicherte Änderungen meldet die Seite über page-leave-handler.js. */
 function showRecordPage({ content, table, validate, readonly = false, onSubmit, actions }) {
     const box = document.getElementById('record-edit');
@@ -357,9 +357,8 @@ function showRecordPage({ content, table, validate, readonly = false, onSubmit, 
     initCheckLists(form);
 
     document.getElementById('record_actions').replaceChildren(...actions.filter(Boolean).map(a => {
-        const el = document.createElement(a.href ? 'a' : 'button');
-        if (a.href) { el.href = a.href; el.className = 'button'; }
-        else { el.type = 'button'; el.addEventListener('click', () => a.run === 'submit' ? submit() : a.run(form)); }
+        const el = Object.assign(document.createElement('button'), { type: 'button' });
+        el.addEventListener('click', () => a.run === 'submit' ? submit() : a.run(form));
         if (a.danger) el.classList.add('danger');
         if (a.shortcut) el.dataset.shortcut = a.shortcut;
         el.innerHTML = `${spriteIconHtml(a.icon)} <span>${escapeHtml(a.label)}</span>`;

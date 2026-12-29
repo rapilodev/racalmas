@@ -104,12 +104,17 @@ function markEventInNav() {
     parent.setAttribute('aria-current', 'true');
     let item = document.getElementById('nav-event');
     if (!item) {
-        item = Object.assign(document.createElement('span'), { id: 'nav-event' });
-        item.setAttribute('aria-current', 'page');
+        item = Object.assign(document.createElement('a'), { id: 'nav-event' });
         parent.after(item);
     }
     item.textContent = name;
     item.title = name;
+    const params = new URLSearchParams(location.search);
+    item.href = 'broadcast.cgi?' + new URLSearchParams({ action: 'edit', ...contextIds(), series_id: params.get('series_id') ?? '', event_id: params.get('event_id') ?? '' });
+    const sub = [...document.querySelectorAll('.sidebar.nav a.nav-of-event')]
+        .find(a => controllerOf(new URL(a.href, location.href).pathname) === controllerOf(location.pathname));
+    sub?.setAttribute('aria-current', 'page');
+    item.setAttribute('aria-current', sub ? 'true' : 'page');
 }
 
 // Knopf "Zurück" oben im Menü: nennt das Ziel, z. B. "Zurück: 4.1. – 10.1. Kalender" (history.js backTarget)

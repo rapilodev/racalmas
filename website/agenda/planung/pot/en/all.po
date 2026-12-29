@@ -127,3 +127,12 @@ msgstr "Dates"
 
 msgid "error_password_ldap"
 msgstr "Your password is managed centrally (LDAP) and cannot be changed in calcms."
+
+msgid "nav_event_view"
+msgstr "Public view"
+
+msgid "nav_changes"
+msgstr "Changes"
+
+msgid "nav_audio"
+msgstr "Recordings"

@@ -120,12 +120,6 @@
 
 <!-- Aktionen: nur lesen, nichts aendern -->
 <div class="sidebar action">
-    <a class="button text" href="/programm/sendung/<TMPL_VAR event_id escape=url>.html" target="_blank" rel="noopener"
-    ><sprite-icon name="open"></sprite-icon><TMPL_VAR .loc.button_show_event></a>
-    <a class="button text" href="event-history.cgi?action=show&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>&event_id=<TMPL_VAR event_id escape=url>"
-    ><sprite-icon name="history"></sprite-icon><TMPL_VAR .loc.button_show_changes></a>
-    <a class="button text" href="audio-recordings.cgi?action=show&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>&event_id=<TMPL_VAR event_id escape=url>"
-    ><sprite-icon name="play"></sprite-icon><TMPL_VAR .loc.button_show_audio_recordings></a>
     <TMPL_IF is_over><TMPL_IF .allow.create_download>
     <a class="button text" href="broadcast.cgi?action=download&project_id=<TMPL_VAR .project_id escape=url>&studio_id=<TMPL_VAR .studio_id escape=url>&series_id=<TMPL_VAR series_id escape=url>&event_id=<TMPL_VAR event_id escape=url>"
     ><sprite-icon name="download"></sprite-icon><TMPL_VAR .loc.button_download></a>

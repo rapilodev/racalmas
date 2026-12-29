@@ -13,6 +13,7 @@ After opening the selection in the menu you can type right away to find a studio
 ## Page layout
 
 * **Main menu** (left): _Program_ with calendar, series and reminders; _Admin_ with timeslots, schedule (work time), projects, studios, users and roles; at the bottom your account, headed by your user name: my overview, settings, help and logout. You only see the entries you have rights for.
+* The menu on the left takes you to other pages (for an event, below its name: public view, changes, recordings); the right side only holds actions for the current page.
 * **Submenu**: pages that belong together (e.g. the pages of a series) are shown as a submenu below the menu entry. The current page is highlighted.
 * **Page header** (above the content): shows where you are, e.g. _Series › Klangräume › Episode 3 #3_. Each part can be clicked. For events it also shows the status and whether there are unsaved changes.
 * **Back**: the button at the top of the menu takes you to the previous page on every page and names it (e.g. "Back: 4.1. – 10.1. Calendar"). If the image manager or a dialog is open, it closes that first. Without a previous page (e.g. in a new tab) it goes to the parent page. To make the menu narrower, drag its right edge to the left.
@@ -223,7 +224,7 @@ Whoever may edit an image can save, publish, **unpublish** and delete it. Before
 
 ## Upload a pre-production
 
-In the editor, "upload audio" opens the list of audio files of this event. There you drag a file onto the drop area (or click it) – the upload starts right away; you can cancel while it is being transferred. The page is not reloaded: at the end a message on the page and the title of the browser tab show whether upload and processing succeeded. If the file is already on the server (for example copied into the series folder with rsync), pick it with “Choose from pool”. Each recording can be played right there or deleted; the one marked **active** is broadcast. File name, size and loudness are under **Details**. If the file is clearly shorter or longer than the event, the calendar points this out with the playout. You can upload at any time until the event ends, but not afterwards, and only audio files (mp3, mp2, m4a, aac, ogg, oga, opus, flac, wav, aif, aiff).
+In the menu on the left, below the name of the event, "Recordings" opens the list of audio files of this event. There you drag a file onto the drop area (or click it) – the upload starts right away; you can cancel while it is being transferred. The page is not reloaded: at the end a message on the page and the title of the browser tab show whether upload and processing succeeded. If the file is already on the server (for example copied into the series folder with rsync), pick it with “Choose from pool”. Each recording can be played right there or deleted; the one marked **active** is broadcast. File name, size and loudness are under **Details**. If the file is clearly shorter or longer than the event, the calendar points this out with the playout. You can upload at any time until the event ends, but not afterwards, and only audio files (mp3, mp2, m4a, aac, ogg, oga, opus, flac, wav, aif, aiff).
 
 ## Requirements
 
@@ -262,7 +263,7 @@ Clicking a card opens the edit page; the actions (save, delete etc.) are on the 
 
 **Switching to a studio**: “Switch to this studio” on a studio’s card; you stay on the page.
 
-**Studios of a project**: "Go to studios" on the card of a project.
+**Studios of a project**: "Go to studios" on the card of a project, or in the menu on the left of its page.
 
 Every studio needs an **ID**: the calendar uses it to assign the events to the studio. It must be unique within the project. If you change it, the events of the studio take over the new ID.
 
