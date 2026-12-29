@@ -147,3 +147,6 @@ msgstr "{0} émissions"
 
 msgid "error_studio_in_use"
 msgstr "Le studio «{0}» ne peut pas être retiré : {1} séries et {2} émissions de ce projet en dépendent."
+
+msgid "button_show_studios"
+msgstr "Aller aux studios"

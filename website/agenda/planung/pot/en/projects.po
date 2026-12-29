@@ -147,3 +147,6 @@ msgstr "{0} broadcasts"
 
 msgid "error_studio_in_use"
 msgstr "Studio “{0}” cannot be removed: {1} series and {2} broadcasts in this project depend on it."
+
+msgid "button_show_studios"
+msgstr "Go to studios"

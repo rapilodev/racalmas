@@ -29,7 +29,15 @@ window.calcms ??= {};
     async function load() {
         const token = ++S.token;
         const data = await getJson('projects.cgi', { action: 'list', ...ids() });
+        // zu den Studios führt nur ein Projekt, das das Konto betreten darf (dieselbe Liste wie im Menü)
+        const context = await Context.load().catch(() => null);
         if (token !== S.token || !data) return;
+        for (const p of data.projects) {
+            if (!context?.projects.some(c => idKey(c.project_id) === idKey(p.pid))) continue;
+            const c = Context.resolve(context, [Context.stored(), context.default, { project_id: p.pid }]
+                .filter(x => x && idKey(x.project_id) === idKey(p.pid)));
+            p.studios_url = 'studios.cgi?' + new URLSearchParams({ project_id: p.pid, studio_id: c?.studio_id ?? '0' });
+        }
         S.data = data;
         render();
     }
@@ -62,7 +70,9 @@ window.calcms ??= {};
             + `<div class="badges">${badges}</div>`
             + `<div class="badges studios"><sprite-icon name="home"></sprite-icon>${studios}</div>`
             + (p.email ? `<a class="email" href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : '')
-            + `</div></div></article>`;
+            + `</div></div>`
+            + (p.studios_url ? `<a class="button show-studios" href="${esc(p.studios_url)}">${esc(tr('button_show_studios'))}</a>` : '')
+            + `</article>`;
     }
 
     function render() {
@@ -205,7 +215,7 @@ window.calcms ??= {};
         // Karte anklicken (oder Enter) öffnet den Dialog; die E-Mail-Adresse öffnet nur das Mailprogramm
         const list = document.getElementById('project_list');
         list.addEventListener('click', e => {
-            if (e.target.closest('a.email')) return;
+            if (e.target.closest('a.email, a.show-studios')) return;
             const card = e.target.closest('.panel.project[data-id]');
             if (card) openProject(card.dataset.id);
         });

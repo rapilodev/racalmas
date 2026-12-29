@@ -147,3 +147,6 @@ msgstr "{0} programas"
 
 msgid "error_studio_in_use"
 msgstr "El estudio «{0}» no se puede quitar: {1} series y {2} programas de este proyecto dependen de él."
+
+msgid "button_show_studios"
+msgstr "Ir a los estudios"

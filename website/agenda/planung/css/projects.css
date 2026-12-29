@@ -12,3 +12,6 @@
 #dialog .row.dates > div { flex: 1 1 12rem; }
 
 
+
+
+#project_list .show-studios { align-self: flex-end; margin: auto var(--space-sm) var(--space-sm); white-space: normal; }
