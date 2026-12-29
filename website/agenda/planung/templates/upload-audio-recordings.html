@@ -25,6 +25,12 @@
         <input type="hidden" name="action"     value="upload" />
         <input type="hidden" name="json"       value="1" />
 
+        <div id="upload_result" hidden>
+            <sprite-icon name="check"></sprite-icon>
+            <p><strong></strong><br><span></span></p>
+            <button type="button"><sprite-icon name="close"></sprite-icon><TMPL_VAR .loc.button_close></button>
+        </div>
+
         <label id="drop_zone" for="file">
             <sprite-icon name="upload"></sprite-icon>
             <span><TMPL_VAR .loc.hint_drop_file></span>

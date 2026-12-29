@@ -83,7 +83,7 @@ msgid "error_file_too_large"
 msgstr "Le fichier est trop volumineux (au plus {0} Mo)."
 
 msgid "label_upload_finished"
-msgstr "Envoi terminé"
+msgstr "Téléversement réussi, traitement terminé"
 
 msgid "label_time_left"
 msgstr "encore {0}"
@@ -153,3 +153,15 @@ msgstr "Télécharger"
 
 msgid "hint_delete_active"
 msgstr "L’enregistrement suivant le plus récent devient actif."
+
+msgid "label_upload_failed"
+msgstr "Échec du téléversement"
+
+msgid "tab_upload_finished"
+msgstr "Téléversement terminé"
+
+msgid "tab_processing"
+msgstr "Traitement …"
+
+msgid "label_list_not_updated"
+msgstr "La liste n’a pas pu être actualisée, recharge la page."

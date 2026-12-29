@@ -30,6 +30,25 @@ function showUploading(uploading) {
     document.getElementById('upload_selection').hidden = uploading || !audioUpload.file;
     document.getElementById('progress').hidden = !uploading;
     document.getElementById('cancelUpload').hidden = false;
+    if (uploading) showUploadResult(null);
+}
+
+// Zustand im Browser-Tab, damit man ihn auch bei mehreren Tabs sieht; '' nimmt ihn wieder weg
+function markTab(text) {
+    updateTabTitle();
+    if (text) document.title = `${text} \u00b7 ${document.title}`;
+}
+
+// Ergebnis bleibt auf der Seite und im Tab stehen, bis man es schliesst oder neu hochlaedt; ok null: ausblenden
+function showUploadResult(ok, text = '') {
+    const box = document.getElementById('upload_result');
+    box.hidden = ok === null;
+    box.className = ok ? 'ok' : 'failed';
+    box.setAttribute('role', ok === false ? 'alert' : 'status');
+    box.querySelector('sprite-icon').setAttribute('name', ok ? 'check' : 'error');
+    box.querySelector('strong').textContent = ok === null ? '' : tr(ok ? 'label_upload_finished' : 'label_upload_failed');
+    box.querySelector('span').textContent = text;
+    markTab(ok === null ? '' : ok ? `\u2713 ${tr('tab_upload_finished')}` : `\u2717 ${tr('label_upload_failed')}`);
 }
 
 // Anzeige ruhig halten: Balken laeuft mit, Zahlen ganz und hoechstens zweimal je Sekunde, Restzeit geglaettet
@@ -47,8 +66,7 @@ function showUploadProgress(event, state) {
     const parts = [`${percent} %`, tr('label_progress', wholeMB(event.loaded), wholeMB(event.total))];
     if (now - state.start >= 3000) parts.push(tr('label_time_left', formatDuration(timeLeft(state, event.total, now))));
     document.getElementById('progress_label').textContent = parts.join(' \u00b7 ');
-    updateTabTitle();
-    document.title = `${percent}% \u00b7 ${document.title}`;
+    markTab(`${percent}%`);
 }
 
 // Restzeit in Sekunden: zaehlt herunter und springt erst, wenn die Schaetzung deutlich abweicht
@@ -65,6 +83,7 @@ function showProcessing() {
     document.getElementById('progress_bar').removeAttribute('value');
     document.getElementById('progress_label').textContent = tr('label_processing');
     document.getElementById('cancelUpload').hidden = true;
+    markTab(tr('tab_processing'));
 }
 
 function uploadFile() {
@@ -76,7 +95,7 @@ function uploadFile() {
     const state = { start, time: 0, loaded: 0, rate: 0, end: 0 };
     const finish = () => {
         audioUpload.request = null;
-        updateTabTitle();    // Fortschritt aus dem Browser-Tab nehmen
+        markTab('');    // Fortschritt aus dem Browser-Tab nehmen
         showUploading(false);
     };
     request.upload.addEventListener('progress', e => showUploadProgress(e, state));
@@ -84,12 +103,18 @@ function uploadFile() {
     request.addEventListener('load', () => {
         let json = null;
         try { json = JSON.parse(request.responseText); } catch { /* Fehlerseite des Servers */ }
+        if (request.status !== 200 || !json || json.error) {
+            finish();
+            return showUploadResult(false, json?.error || tr('label_error'));
+        }
+        const name = audioUpload.file.name;
+        audioUpload.file = null;    // uebertragen: nicht noch einmal anbieten
+        document.getElementById('file').value = '';
         finish();
-        if (request.status !== 200 || !json || json.error) return showError(json?.error || tr('label_error'));
-        showInfo(tr('label_upload_finished'));
-        window.location.reload();
+        showUploadResult(true, name);
+        refreshRecordings().catch(() => showUploadResult(true, `${name} \u2013 ${tr('label_list_not_updated')}`));
     });
-    request.addEventListener('error', () => { finish(); showError(tr('label_error')); });
+    request.addEventListener('error', () => { finish(); showUploadResult(false, tr('label_error')); });
     request.addEventListener('abort', () => { finish(); showInfo(tr('label_upload_cancelled')); });
     document.getElementById('progress_bar').value = 0;
     document.getElementById('progress_label').textContent = tr('upload_start');
@@ -130,22 +155,43 @@ function deleteFile(button) {
     });
 }
 
+// Werte, Zeiten und Knoepfe der Tabellenzeilen
+function initRecordingRows(table) {
+    formatDates(table);
+    table.querySelectorAll('.file-size').forEach(e => e.textContent = `${formatMegabytes(Number(e.dataset.bytes))} MB`);
+    table.querySelectorAll('button.delete-recording').forEach(b => b.addEventListener('click', () => deleteFile(b)));
+}
+
+// nur sortieren, für Spaltenfilter sind es zu wenige; ohne Sortierung die Reihenfolge des Servers
+function sortRecordings(table) {
+    if (table.config) return jQuery(table).trigger('update', [true]);
+    if (table.tBodies[0].rows.length) sortableTable(table, [
+        { key: 'recording', sorter: false }, { key: 'created_at', sorter: 'data-sort', order: 'desc' },
+        { key: 'length', sorter: 'data-sort' }, { key: 'details', sorter: false }, { key: 'delete', sorter: false },
+    ].slice(0, table.tHead.rows[0].cells.length), { filter: false });
+}
+
+// Zeilen nach dem Hochladen vom Server holen, ohne die Seite neu zu laden
+async function refreshRecordings() {
+    const response = await fetch(window.location.href, { cache: 'no-store' });
+    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const rows = page.querySelector('#audio_recordings tbody'), table = document.getElementById('audio_recordings');
+    if (!response.ok || !rows?.rows.length) throw new Error('no recordings');
+    table.tBodies[0].replaceWith(document.adoptNode(rows));
+    initRecordingRows(table);
+    sortRecordings(table);
+}
+
 // init function
 window.calcms??={};
 window.calcms.init_audio_recordings = async function(el){
     await loadLocalization();
 
-    // Aufnahmen: nur sortieren, für Spaltenfilter sind es zu wenige; ohne Sortierung die Reihenfolge des Servers
     const table = document.getElementById('audio_recordings');
     if (table) {
-        formatDates(table);
-        table.querySelectorAll('.file-size').forEach(e => e.textContent = `${formatMegabytes(Number(e.dataset.bytes))} MB`);
-        if (table.tBodies[0].rows.length) sortableTable(table, [
-            { key: 'recording', sorter: false }, { key: 'created_at', sorter: 'data-sort', order: 'desc' },
-            { key: 'length', sorter: 'data-sort' }, { key: 'details', sorter: false }, { key: 'delete', sorter: false },
-        ].slice(0, table.tHead.rows[0].cells.length), { filter: false });
+        initRecordingRows(table);
+        sortRecordings(table);
     }
-
-    document.querySelectorAll('button.delete-recording').forEach(b => b.addEventListener('click', () => deleteFile(b)));
+    document.querySelector('#upload_result button')?.addEventListener('click', () => showUploadResult(null));
     initUploadForm();
 };

@@ -83,7 +83,7 @@ msgid "error_file_too_large"
 msgstr "Die Datei ist zu groß (höchstens {0} MB)."
 
 msgid "label_upload_finished"
-msgstr "Hochladen abgeschlossen"
+msgstr "Upload erfolgreich, Verarbeitung abgeschlossen"
 
 msgid "label_time_left"
 msgstr "noch {0}"
@@ -153,3 +153,15 @@ msgstr "Herunterladen"
 
 msgid "hint_delete_active"
 msgstr "Danach ist die nächstneuere Aufnahme aktiv."
+
+msgid "label_upload_failed"
+msgstr "Upload fehlgeschlagen"
+
+msgid "tab_upload_finished"
+msgstr "Upload fertig"
+
+msgid "tab_processing"
+msgstr "Verarbeitung …"
+
+msgid "label_list_not_updated"
+msgstr "Die Liste konnte nicht aktualisiert werden, bitte die Seite neu laden."

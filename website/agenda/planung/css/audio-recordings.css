@@ -9,6 +9,15 @@
 #drop_zone.drag, #drop_zone:focus-within { border-color: var(--c-accent); }
 #drop_zone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 
+/* Ergebnis des Uploads: deutlich, mit Farbe, Zeichen und Text */
+#upload_result { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); padding: var(--space-md);
+    border: 2px solid var(--c-ok); background: var(--c-ok-soft); }
+#upload_result.failed { border-color: var(--c-danger); background: var(--c-danger-soft); }
+#upload_result p { flex: 1; margin: 0; overflow-wrap: anywhere; }
+#upload_result strong { font-size: var(--fs-lg); }
+#upload_result > sprite-icon { font-size: 2rem; width: 2rem; height: 2rem; color: var(--c-ok); }
+#upload_result.failed > sprite-icon { color: var(--c-danger); }
+
 #upload_selection, #progress { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-md); }
 /* Fortschritt: Text links mit gleich breiten Ziffern, Abbrechen rechts - nichts verschiebt sich beim Zaehlen */
 #progress_label { flex: 1; text-align: left; font-variant-numeric: tabular-nums; }
