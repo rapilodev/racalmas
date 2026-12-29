@@ -479,7 +479,8 @@ a#calcms_search_show_details #plus {
 }
 
 @media ( max-width : 800px) {
-    calcms-audio-player {
+    /* nur Player, die der Wirt so kennzeichnet */
+    calcms-audio-player:is(.first, .second) {
         position: fixed;
         left:0;
         top:0;

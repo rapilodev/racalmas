@@ -6,6 +6,9 @@
 //            &wochentag=, ?suche=). Ohne Angabe fuehren die Links zur calcms-Programmseite; auf fremden Domains
 //            gilt immer dynamic.
 // Elemente im Tag (aggregate.cgi setzt sie ein) werden als vorgerenderter Inhalt uebernommen.
+// Steht statt des Tags nur ein Element #calcms_list in der Seite (Seiteninhalt eines CMS), macht der Wirt daraus
+// den Baustein: window.calcmsConfig.schedule nennt dessen Attribute, z. B. 'compact noheader'. Ohne die Angabe
+// bleibt das Element, wie es ist.
 (function () {
     'use strict';
     if (customElements.get('calcms-schedule')) return;
@@ -158,4 +161,13 @@
     }
 
     customElements.define('calcms-schedule', Schedule);
+
+    const attributes = window.calcmsConfig?.schedule;
+    const legacy = document.getElementById('calcms_list');
+    if (attributes && legacy && !legacy.closest('calcms-schedule')) {
+        const element = document.createElement('calcms-schedule');
+        attributes.split(/\s+/).filter(Boolean).forEach(name => element.setAttribute(name, ''));
+        legacy.before(element);
+        element.append(legacy);
+    }
 }());
