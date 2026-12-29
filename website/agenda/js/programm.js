@@ -10,13 +10,13 @@ document.addEventListener('DOMContentLoaded', function() {
     // ohne Sendungen liefert die Liste nur den Rahmen fuer die kommenden Sendungen
     function showComingShows() {
         calcms.initDayBar();
-        fill('coming_shows', '/agenda/playlistLong/');
+        fill('coming_shows', calcms.agendaUrl + 'playlistLong/');
     }
 
-    fill('calcms_list', '/agenda/events/today/', showComingShows);
-    fill('calcms_menu', '/agenda/menu/today/');
+    fill('calcms_list', calcms.agendaUrl + 'events/today/', showComingShows);
+    fill('calcms_menu', calcms.agendaUrl + 'menu/today/');
     // ohne Datum zeigt der Kalender den ersten Monat mit Sendungen (sv-SE: JJJJ-MM-TT)
-    fill('calcms_calendar', '/agenda/calendar/' + new Date().toLocaleDateString('sv-SE') + '/');
+    fill('calcms_calendar', calcms.agendaUrl + 'calendar/' + new Date().toLocaleDateString('sv-SE') + '/');
     showComingShows();
 
     var form = calcms.find('#calcms_search form');

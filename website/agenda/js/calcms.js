@@ -16,6 +16,16 @@ var calcms = (function() {
         return null;
     }
 
+    // Alle Adressen folgen aus der Adresse dieses Skripts (.../agenda/js/calcms.js). Abweichungen setzt der Wirt
+    // vor dem Laden in window.calcmsConfig: { agendaUrl, programUrl, privacyUrl, audioArchiveUrl }.
+    const config = window.calcmsConfig || {};
+    const scriptUrl = document.currentScript?.src || new URL('/agenda/js/calcms.js', document.baseURI).href;
+    const directory = (value, base) => new URL(value.replace(/\/?$/, '/'), base).href;
+    my.agendaUrl = config.agendaUrl ? directory(config.agendaUrl, document.baseURI) : directory('..', scriptUrl);
+    my.programUrl = config.programUrl ? directory(config.programUrl, document.baseURI) : directory('../programm', my.agendaUrl);
+    const privacyUrl = config.privacyUrl ?? '/datenschutzerklaerung/';
+    const audioArchiveUrl = directory(config.audioArchiveUrl || '/mediathek', document.baseURI);
+
     // wie querySelectorAll, ueber das Dokument und alle Kapseln
     my.findAll = function findAll(selector) {
         return [document, ...roots].flatMap(root => Array.from(root.querySelectorAll(selector)));
@@ -27,7 +37,7 @@ var calcms = (function() {
 
     // Adresse von calcms.css, wie die Seite sie einbindet (mit ?ver=...)
     my.stylesheet = function stylesheet() {
-        return document.querySelector('link[href*="css/calcms.css"]')?.href || '/agenda/css/calcms.css';
+        return document.querySelector('link[href*="css/calcms.css"]')?.href || my.agendaUrl + 'css/calcms.css';
     }
 
     // Kapsel: Inhalt des Elements in ein Shadow DOM verschieben, damit das CSS des Wirts ihn nicht erreicht.
@@ -451,7 +461,7 @@ var calcms = (function() {
     // show comment for given event id and start time
     my.showCommentsByEventIdOrEventStart = function showCommentsByEventIdOrEventStart(
             event_id, event_start) {
-        var url = my.get('comments_url') || '/agenda/kommentare/';
+        var url = my.get('comments_url') || my.agendaUrl + 'kommentare/';
         if (event_id == '' || event_start == '' || url == '') return false;
 
         my.set('comments_event_start', event_start);
@@ -501,13 +511,13 @@ var calcms = (function() {
         if (parent_id != '') response += 'Deine Antwort:';
         var html = response
         html += '<form id="add_comment_' + parent_id + '"'
-        html += ' action="/agenda/kommentar_neu/?" method="post"'
+        html += ' action="' + my.agendaUrl + 'kommentar_neu/?" method="post"'
         html += ' onsubmit="calcms.addComment(\'add_comment_' + parent_id
                 + '\',this);return false;"'
         html += '>'
         html += 'Mit dem Absenden Ihres Kommentars erklären Sie sich mit der Veröffentlichung der Daten einverstanden.<br> ';
         html += 'Die E-Mail-Adresse ist optional, dient privaten Antworten und wird nicht veröffentlicht.<br> '
-        html += 'Details siehe <a href="/datenschutzerklaerung/">Datenschutzerklärung und Widerrufshinweise</a>.<br>'
+        if (privacyUrl) html += 'Details siehe <a href="' + privacyUrl + '">Datenschutzerklärung und Widerrufshinweise</a>.<br>'
         html += '<input name="author" maxlength="40" placeholder="Nickname"/><br />'
         html += '<textarea name="content" cols="60" rows="10"'
         html += ' onkeyup="javascript:if (this.value.length>1000) this.value=this.value.substr(0,1000)"'
@@ -569,7 +579,7 @@ my.loadPlayer = async function loadPlayer(sender) {
     const startStr = meta.querySelector('.dtstart').innerText.trim();
     const [datePart, timePart] = startStr.split(' ');
     const filename = `${datePart}_${timePart.substring(0, 5).replace(':', '-')}.mp3`;
-    const url = `/mediathek/${sender}/${filename}`;
+    const url = `${audioArchiveUrl}${sender}/${filename}`;
     try {
         const res = await fetch(url, { method: 'HEAD' });
         if (res.ok) {
@@ -595,9 +605,9 @@ class CalcmsAudioPlayer extends HTMLElement {
     super();
     this.attachShadow({ mode: 'open' });
     this.playing = false;
-    this.TITLE_URL = "/agenda/event/running/rds/";
+    this.TITLE_URL = calcms.agendaUrl + "event/running/rds/";
     this.streamUrl = "";
-    this.label = "88vier";
+    this.label = "Livestream";
   }
   attributeChangedCallback(name, oldValue, newValue) {
     if (name === 'src') this.streamUrl = newValue;
@@ -685,7 +695,7 @@ class CalcmsAudioPlayer extends HTMLElement {
       .then(resp => resp.text())
       .then(html => {
         let text = html.trim();
-        text = (text === "Andere Veranstalter" || text === "") ? this.label : `${this.label} - ${text}`;
+        text = text === "" ? this.label : `${this.label} - ${text}`;
         if (this.playing) this.setTitle(text);
       })
       .catch(() => setTimeout(() => this.updateTitle(), 5000));
@@ -716,7 +726,7 @@ class CalcmsHeader extends HTMLElement {
 
   async showRunning() {
     try {
-      const response = await fetch('/agenda/event/running/');
+      const response = await fetch(calcms.agendaUrl + 'event/running/');
       if (!response.ok) return;
       const running = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('h1.title a');
       const link = this.shadowRoot.querySelector('.now a');

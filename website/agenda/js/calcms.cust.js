@@ -77,24 +77,25 @@ var calcms_settings = new Array();
         calcms.set('stream_url', '');
         calcms.set('stream_label', '');
 
-        calcms.set('calendar_url', '/agenda/kalender');
-        calcms.set('menu_url', '/agenda/menu');
+        const agenda = calcms.agendaUrl, program = calcms.programUrl;
+        calcms.set('calendar_url', agenda + 'kalender');
+        calcms.set('menu_url', agenda + 'menu');
 
-        calcms.set('events_url', '/agenda/sendungen');
-        calcms.set('list_url', '/agenda/sendung');
-        calcms.set('next_episode_url', '/programm/event/next_episode');
-        calcms.set('prev_episode_url', '/programm/event/previous_episode');
+        calcms.set('events_url', agenda + 'sendungen');
+        calcms.set('list_url', agenda + 'sendung');
+        calcms.set('next_episode_url', program + 'event/next_episode');
+        calcms.set('prev_episode_url', program + 'event/previous_episode');
 
-        calcms.set('ical_url', '/agenda/ical');
-        calcms.set('feed_url', '/agenda/feed/');
-        calcms.set('playlist_url', '/agenda/playlist/');
+        calcms.set('ical_url', agenda + 'ical');
+        calcms.set('feed_url', agenda + 'feed/');
+        calcms.set('playlist_url', agenda + 'playlist/');
 
-        calcms.set('search_url', '/agenda/');
-        calcms.set('series_name_url', '/agenda/series/');
+        calcms.set('search_url', agenda);
+        calcms.set('series_name_url', agenda + 'series/');
 
-        calcms.set('comments_url', '/agenda/kommentare/');
-        calcms.set('add_comment_url', '/agenda/kommentar_neu/');
-        calcms.set('newest_comments_url', '/agenda/neueste_kommentare/');
+        calcms.set('comments_url', agenda + 'kommentare/');
+        calcms.set('add_comment_url', agenda + 'kommentar_neu/');
+        calcms.set('newest_comments_url', agenda + 'neueste_kommentare/');
         return true;
     }
 
@@ -113,58 +114,11 @@ var calcms_settings = new Array();
         });
     }
 
-    calcms.insertDeskNextShows = function insertDeskNextShows(desk) {
-        var url = '/agenda/suche/all/' + desk + '/kommende/';
-        calcms.updateContainer('showDesk', url);
-        return false;
-    }
-
-    calcms.insertDeskPrevShows = function insertDeskPrevShows(desk) {
-        var url = '/agenda/suche/all/' + desk + '/vergangene/';
-        calcms.updateContainer('showDesk', url);
-        return false;
-    }
-
-    calcms.insertEditors = function insertEditors() {
-        var url = document.location.href;
-
-        var mapping = {
-            "studio\-ansage" : "/agenda/redaktionen-studio-ansage",
-            "studio\-pi\-radio" : "/agenda/redaktionen-piradio",
-            "studio\-frb" : "/agenda/redaktionen-frb",
-            "studio\-colabo" : "/agenda/redaktionen-colabo-radio",
-            "studio\-frrapo" : "/agenda/redaktionen-frrapo"
-        };
-
-        for ( var key in mapping) {
-            var editorsUrl = mapping[key];
-            var pattern = new RegExp(key);
-            var matchs = pattern.exec(url);
-            if ((matchs != null) && (matchs.length > 0)) {
-                document.querySelectorAll('div.entry-content').forEach(e => e.insertAdjacentHTML('beforeend', '<div id="result"> </div>'));
-                calcms.updateContainer("result", editorsUrl);
-            }
-        }
-    }
-
     function initSearch() {
         const base = calcms.content('calcms_search_show_details');
         if (!base || base.querySelector('#plus')) return;
         base.insertAdjacentHTML('beforeend', '<span id="plus"> ▼ </span>');
         base.insertAdjacentHTML('afterbegin', '<span id="plus"></span>');
-    }
-
-    var isCalcms = false;
-    function initWordpress() {
-        document.querySelectorAll('header.entry-header h1').forEach(h1 => {
-            if (h1.textContent == "Programm") isCalcms = true;
-        });
-        document.querySelectorAll('div.site-info').forEach(e => e.remove());
-
-        if (isCalcms == false) {
-            for (const id of ['calcms_calendar', 'calcms_menu', 'calcms_search', 'calcms_playlist', 'calcms_newest_comments'])
-                document.getElementById(id)?.parentElement?.parentElement?.remove();
-        }
     }
 
     // Kopfzeile vor die Programmliste setzen, falls die Seite keine eigene enthält
@@ -220,11 +174,11 @@ var calcms_settings = new Array();
         const target = lists[first ? 0 : lists.length - 1];
         if (!target) return;
         const range = formatDate(from) + '_' + formatDate(till) + '.html';
-        const link = addLink(target, kind, first, '/programm/kalender/' + range, text);
+        const link = addLink(target, kind, first, calcms.programUrl + 'kalender/' + range, text);
         link.addEventListener('click', async event => {
             if (event.button || event.ctrlKey || event.metaKey || event.shiftKey) return;
             event.preventDefault();
-            const response = await fetch('/programm/events/' + range);
+            const response = await fetch(calcms.programUrl + 'events/' + range);
             if (!response.ok) return window.location = link.href;
             const page = new DOMParser().parseFromString(await response.text(), 'text/html');
             const loaded = page.querySelector('div.events-base');
@@ -284,7 +238,7 @@ var calcms_settings = new Array();
         for (const day of days) {
             const link = document.createElement('a');
             const isToday = day.getTime() === today.getTime();
-            link.href = '/programm/sendungen/' + formatDate(day) + '.html';
+            link.href = calcms.programUrl + 'sendungen/' + formatDate(day) + '.html';
             link.textContent = isToday ? todayName + ' (' + format.format(day) + ')' : format.format(day);
             if (!isRange && day.getTime() === selected.getTime()) link.setAttribute('aria-current', 'date');
             bar.append(link);
@@ -320,24 +274,22 @@ var calcms_settings = new Array();
         if (list?.dataset.lastDate) addNextSection(parseDate(list.dataset.lastDate));
 
         const event = calcms.find('div.event-base');
-        if (event?.dataset.prevEvent) addLink(event, 'load-prev', true, '/programm/sendung/' + event.dataset.prevEvent + '.html', 'davor');
-        if (event?.dataset.nextEvent) addLink(event, 'load-next', false, '/programm/sendung/' + event.dataset.nextEvent + '.html', 'danach');
+        if (event?.dataset.prevEvent) addLink(event, 'load-prev', true, calcms.programUrl + 'sendung/' + event.dataset.prevEvent + '.html', 'davor');
+        if (event?.dataset.nextEvent) addLink(event, 'load-next', false, calcms.programUrl + 'sendung/' + event.dataset.nextEvent + '.html', 'danach');
     }
 
     document.addEventListener("DOMContentLoaded", function() {
         initCalcms();
-        initWordpress();
-        calcms.capsule('calcms_calendar', '/agenda/css/calendar.css');
+        calcms.capsule('calcms_calendar', calcms.agendaUrl + 'css/calendar.css');
         // die Liste zuerst: darin liegende Teile (Kommentare, kommende Sendungen) erhalten keine eigene Kapsel
         for (const id of ['calcms_list', 'calcms_menu', 'calcms_playlist', 'calcms_search',
                 'calcms_newest_comments', 'calcms_comments', 'coming_shows']) {
             calcms.capsule(id);
         }
         initHeader();
-        if (window.location.href.match(/\/programm\//)) scrollTo(document.querySelector('calcms-header') || document.querySelector('h1'), -16);
+        if (window.location.href.startsWith(calcms.programUrl)) scrollTo(document.querySelector('calcms-header') || document.getElementById('calcms_list'), -16);
         calcms.showPlaylist();
         calcms.showNewestComments();
-        calcms.insertEditors();
         initSearch();
         if (!initQuery()) {
             calcms.initDayBar();
