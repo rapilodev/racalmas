@@ -3,7 +3,7 @@ var calcms = (function() {
     var my = {};
 
     // Kapseln (Shadow DOM) der Teile des Plans; document.getElementById und querySelector reichen nicht hinein
-    const roots = [];
+    const roots = window.calcmsRoots = window.calcmsRoots || [];
 
     // Element mit dieser id; bei einer Kapsel deren Inhalt
     my.content = function content(id) {
@@ -26,6 +26,23 @@ var calcms = (function() {
     const privacyUrl = config.privacyUrl ?? '/datenschutzerklaerung/';
     const audioArchiveUrl = directory(config.audioArchiveUrl || '/mediathek', document.baseURI);
 
+    // was eine Adresse der Programmseite auswaehlt: { sendung } | { tag } | { von, bis, wochentag } | { suche, archiv }
+    my.viewOf = function viewOf(address) {
+        const url = new URL(address, document.baseURI);
+        const view = {};
+        for (const key of ['sendung', 'tag', 'von', 'bis', 'wochentag', 'suche', 'archiv']) {
+            const value = url.searchParams.get(key);
+            if (value && (key === 'suche' || /^[\d-]+$/.test(value))) view[key] = value;
+        }
+        if (Object.keys(view).length) return view;
+        const event = url.pathname.match(/\/sendung\/(\d+)\.html$/);
+        if (event) return { sendung: event[1] };
+        const date = url.pathname.match(/\/(?:sendungen|events|kalender|calendar)\/(\d{4}-\d{2}-\d{2})(?:_(\d{4}-\d{2}-\d{2})(?:_([1-7]))?)?\.html$/);
+        if (!date) return view;
+        if (!date[2]) return { tag: date[1] };
+        return date[3] ? { von: date[1], bis: date[2], wochentag: date[3] } : { von: date[1], bis: date[2] };
+    }
+
     // wie querySelectorAll, ueber das Dokument und alle Kapseln
     my.findAll = function findAll(selector) {
         return [document, ...roots].flatMap(root => Array.from(root.querySelectorAll(selector)));
@@ -45,7 +62,8 @@ var calcms = (function() {
     my.capsule = function capsule(element, css) {
         const host = typeof element === 'string' ? document.getElementById(element) : element;
         // ein Shadow DOM geht nur an diesen Elementen und eigenen Elementen (nicht z. B. an form)
-        if (!host || host.shadowRoot || !/^(DIV|SPAN|SECTION|ASIDE|MAIN|ARTICLE|NAV)$|-/.test(host.tagName)) return;
+        // Platzhalter in einem Baustein (<calcms-...>) kapselt dieser selbst
+        if (!host || host.parentElement?.tagName.startsWith('CALCMS-') || host.shadowRoot || !/^(DIV|SPAN|SECTION|ASIDE|MAIN|ARTICLE|NAV)$|-/.test(host.tagName)) return;
         const style = document.createElement('link');
         style.rel = 'stylesheet';
         style.href = css || my.stylesheet();

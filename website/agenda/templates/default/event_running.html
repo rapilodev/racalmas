@@ -9,7 +9,7 @@ Access-Control-Allow-Origin: *
     document.addEventListener("DOMContentLoaded",function() {
         //load next shows into current playlist
         const coming = document.getElementById('coming_shows');
-        if (coming) fetch('/agenda/playlistLong/').then(r => r.ok ? r.text() : '').then(t => coming.innerHTML = t);
+        if (coming) fetch('<TMPL_VAR .controllers.domain>playlistLong/').then(r => r.ok ? r.text() : '').then(t => coming.innerHTML = t);
         //hide next shows
         const playlist = document.getElementById('calcms_playlist')?.parentElement?.parentElement;
         if (playlist) playlist.style.display = 'none';
@@ -25,7 +25,7 @@ Access-Control-Allow-Origin: *
 
         <div id="coming_shows"></div>
 
-        <a href="/agenda/programm.html">
+        <a href="<TMPL_VAR .controllers.domain>programm.html">
             Programmplan
         </a>
 

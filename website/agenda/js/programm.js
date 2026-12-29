@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // ohne Sendungen liefert die Liste nur den Rahmen fuer die kommenden Sendungen
     function showComingShows() {
+        if (document.querySelector('calcms-schedule')) return;
         calcms.initDayBar();
         fill('coming_shows', calcms.agendaUrl + 'playlistLong/');
     }
@@ -21,7 +22,7 @@ document.addEventListener('DOMContentLoaded', function() {
     fill('calcms_calendar', calcms.agendaUrl + 'calendar/' + new Date().toLocaleDateString('sv-SE') + '/');
     showComingShows();
 
-    var form = calcms.find('#calcms_search form');
+    var form = !document.querySelector('calcms-search') && calcms.find('#calcms_search form');
     if (form) form.addEventListener('submit', function(event) {
         event.preventDefault();
         var search = calcms.content('calcms_search_field').value.trim();

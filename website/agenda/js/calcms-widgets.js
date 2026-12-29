@@ -3,6 +3,7 @@
 //   <calcms-upcoming studio-id="1" project-id="1"></calcms-upcoming>
 //   <calcms-newest-comments></calcms-newest-comments>
 //   <calcms-now studio-id="1" project-id="1" label="Jetzt:"></calcms-now>
+//   <calcms-search></calcms-search>   Suche; Treffer in <calcms-schedule> dieser Seite, sonst auf der Programmseite
 // Die Attribute sind wahlweise. Die ersten drei uebernehmen vorgerenderten Inhalt (aggregate.cgi), wenn er im
 // Platzhalter darin steht, z. B. <calcms-calendar><div id="calcms_calendar">...</div></calcms-calendar>.
 (function () {
@@ -15,6 +16,9 @@
     const agendaUrl = config.agendaUrl
         ? new URL(config.agendaUrl.replace(/\/?$/, '/'), document.baseURI).href
         : new URL('..', scriptUrl).href;
+    const programUrl = config.programUrl
+        ? new URL(config.programUrl.replace(/\/?$/, '/'), document.baseURI).href
+        : new URL('../programm/', agendaUrl).href;
 
     function stylesheet(href) {
         const link = document.createElement('link');
@@ -75,12 +79,18 @@
             const style = document.createElement('style');
             style.textContent = ':host { display: block; }';
             root.append(style, stylesheet(this.stylesheetUrl()), content);
+            // calcms.js sucht seine Elemente auch in diesen Kapseln
+            (window.calcmsRoots = window.calcmsRoots || []).push(root);
             this.id = this.id || id;
             // Klicks auf Wochentage laden nur dann in der Seite, wenn dort eine Programmliste steht
             content.addEventListener('click', event => {
                 const link = event.target.closest('a[onclick]');
                 if (link && !window.calcms?.content('calcms_list')) link.removeAttribute('onclick');
             }, true);
+            this.fill(content);
+        }
+
+        fill(content) {
             // nur Text: noch nicht vorgerendert
             if (content.children.length === 0) this.load(content);
             else absolute(content);
@@ -116,6 +126,30 @@
     class NewestComments extends Fragment {
         static contentId = 'calcms_newest_comments';
         path() { return 'neueste_kommentare/'; }
+    }
+
+    class Search extends Fragment {
+        static contentId = 'calcms_search';
+
+        // eigenes Formular, wenn der Platzhalter keines mitbringt
+        fill(content) {
+            if (content.querySelector('input')) return;
+            content.innerHTML = `<form role="search">
+    <input id="calcms_search_field" name="search" type="search" aria-label="Suchbegriff">
+    <label><input id="calcms_archive" type="checkbox"> im Archiv suchen</label>
+    <button type="submit">Suchen</button>
+</form>`;
+            content.querySelector('form').addEventListener('submit', event => {
+                event.preventDefault();
+                const search = content.querySelector('#calcms_search_field').value.trim();
+                if (search === '') return;
+                const archive = content.querySelector('#calcms_archive').checked ? 1 : 0;
+                const schedule = document.querySelector('calcms-schedule');
+                if (schedule?.search) schedule.search(search, archive);
+                else if (window.calcms?.content('calcms_list')) window.calcms.searchEvents({ search, archive });
+                else window.location = programUrl + '?' + new URLSearchParams({ suche: search, archiv: archive });
+            });
+        }
     }
 
     // die laufende Sendung als Zeile; ohne Sendung unsichtbar (bis dahin bleibt ein Link darin als Rueckfall)
@@ -175,4 +209,5 @@ a:hover, a:focus-visible { text-decoration: underline; }
     customElements.define('calcms-upcoming', Upcoming);
     customElements.define('calcms-newest-comments', NewestComments);
     customElements.define('calcms-now', Now);
+    customElements.define('calcms-search', Search);
 }());

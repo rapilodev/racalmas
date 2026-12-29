@@ -123,7 +123,7 @@ var calcms_settings = new Array();
 
     // Kopfzeile vor die Programmliste setzen, falls die Seite keine eigene enthält
     function initHeader() {
-        const list = document.getElementById('calcms_list');
+        const list = document.querySelector('calcms-schedule') || document.getElementById('calcms_list');
         if (!list || document.querySelector('calcms-header')) return;
         const header = document.createElement('calcms-header');
         header.setAttribute('stream', calcms.get('stream_url'));
@@ -133,6 +133,8 @@ var calcms_settings = new Array();
 
     // ?suche=... zeigt die Treffer; die Adresse kann man teilen und mit Zurück verlassen
     function initQuery() {
+        // <calcms-schedule> wertet die Adresse selbst aus
+        if (document.querySelector('calcms-schedule')) return true;
         const search = new URLSearchParams(location.search).get('suche');
         if (!search || !calcms.content('calcms_list')) return false;
         calcms.searchEvents({ search: search });
@@ -210,9 +212,11 @@ var calcms_settings = new Array();
     }
 
     // Tagesleiste ueber der Programmliste: heute und die fuenf Tage danach, gleiche Ziele wie im Kalender
-    calcms.initDayBar = function initDayBar() {
+    // view: die gezeigte Auswahl (calcms.viewOf); ohne Angabe nur auf der Programmseite, aus deren Adresse
+    calcms.initDayBar = function initDayBar(view) {
         const list = calcms.find('div.events-base');
-        if (!list || !window.location.href.match(/programm/) || calcms.find('nav.day-bar')) return;
+        if (!list || (!view && !window.location.href.match(/programm/)) || calcms.find('nav.day-bar')) return;
+        view = view || calcms.viewOf(window.location.href);
 
         const lang = (document.documentElement.lang || 'de').slice(0, 2);
         const format = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -223,9 +227,8 @@ var calcms_settings = new Array();
 
         const addDays = (date, n) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + n);
         // nur die Seite eines einzelnen Tages markiert ihn, Zeitraeume und Wochentage markieren keinen
-        const match = window.location.pathname.match(/\/(\d{4}-\d{2}-\d{2})\.html$/);
-        const isRange = /\d{4}-\d{2}-\d{2}_[^/]*\.html$/.test(window.location.pathname);
-        const selected = match ? parseDate(match[1]) : today;
+        const isRange = !!view.von;
+        const selected = view.tag ? parseDate(view.tag) : today;
 
         // liegt der gezeigte Tag ausserhalb der Woche, beginnt die Leiste bei ihm, "Heute" bleibt vorn
         const days = [];
@@ -264,11 +267,12 @@ var calcms_settings = new Array();
         if (hidden > 0) bar.scrollLeft = hidden;
     };
 
-    function initEventScroll(){
-        if (!window.location.href.match(/programm/)) return;
+    calcms.initEventScroll = function initEventScroll(view) {
+        if (!view && !window.location.href.match(/programm/)) return;
+        view = view || calcms.viewOf(window.location.href);
 
         // bei einem Wochentag wuerden die Nachbartage den Filter ignorieren
-        const isWeekday = /_[1-7]\.html$/.test(window.location.pathname);
+        const isWeekday = !!view.wochentag;
         const list = isWeekday ? null : calcms.find('div.events-base');
         if (list?.dataset.firstDate) addPrevSection(parseDate(list.dataset.firstDate));
         if (list?.dataset.lastDate) addNextSection(parseDate(list.dataset.lastDate));
@@ -287,7 +291,7 @@ var calcms_settings = new Array();
             calcms.capsule(id);
         }
         initHeader();
-        if (window.location.href.startsWith(calcms.programUrl)) scrollTo(document.querySelector('calcms-header') || document.getElementById('calcms_list'), -16);
+        if (window.location.href.startsWith(calcms.programUrl)) scrollTo(document.querySelector('calcms-header, calcms-schedule, #calcms_list'), -16);
         // Bausteine aus calcms-widgets.js laden sich selbst
         const own = id => document.getElementById(id)?.tagName.startsWith('CALCMS-');
         if (!own('calcms_playlist')) calcms.showPlaylist();
@@ -295,7 +299,7 @@ var calcms_settings = new Array();
         initSearch();
         if (!initQuery()) {
             calcms.initDayBar();
-            initEventScroll();
+            calcms.initEventScroll();
         }
         //calcms.showAdvancedSearch();
         console.log("calcms inited")

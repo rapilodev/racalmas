@@ -19,13 +19,13 @@ Access-Control-Allow-Origin: *
 <TMPL_IF no_result><p class="not-found">Diese Sendung ist nicht verf&uuml;gbar.</p></TMPL_IF>
 
 <TMPL_LOOP events>
-<div id="calcms_details" class="event-base" data-prev-event="<TMPL_VAR prev_event_id>" data-next-event="<TMPL_VAR next_event_id>">
+<div id="calcms_details" class="event-base" data-prev-event="<TMPL_VAR prev_event_id>" data-next-event="<TMPL_VAR next_event_id>" data-event-id="<TMPL_VAR event_id>" data-start="<TMPL_VAR start_date>T<TMPL_VAR start_time>">
 <div class="vevent">
     <TMPL_IF series_name>
     <div class="series-nav">
-        <TMPL_IF prev_series_event_id><a class="nav" href="/programm/sendung/<TMPL_VAR prev_series_event_id>.html" title="vorherige Sendung der Reihe">&laquo;</a><TMPL_ELSE><span class="nav">&laquo;</span></TMPL_IF>
+        <TMPL_IF prev_series_event_id><a class="nav" href="<TMPL_VAR .widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR prev_series_event_id>.html" title="vorherige Sendung der Reihe">&laquo;</a><TMPL_ELSE><span class="nav">&laquo;</span></TMPL_IF>
         <span class="series"><TMPL_VAR series_name></span>
-        <TMPL_IF next_series_event_id><a class="nav" href="/programm/sendung/<TMPL_VAR next_series_event_id>.html" title="n&auml;chste Sendung der Reihe">&raquo;</a><TMPL_ELSE><span class="nav">&raquo;</span></TMPL_IF>
+        <TMPL_IF next_series_event_id><a class="nav" href="<TMPL_VAR .widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR next_series_event_id>.html" title="n&auml;chste Sendung der Reihe">&raquo;</a><TMPL_ELSE><span class="nav">&raquo;</span></TMPL_IF>
     </div>
     </TMPL_IF>
     <h1 class="title"><TMPL_VAR full_title_no_series></h1>
@@ -72,7 +72,7 @@ Access-Control-Allow-Origin: *
         title="Sendung nachh&ouml;ren"
         ></audio>
     </TMPL_IF>
-    <TMPL_IF recurrence_date><a class="recurrence" href="/programm/sendung/<TMPL_VAR recurrence>.html">
+    <TMPL_IF recurrence_date><a class="recurrence" href="<TMPL_VAR .widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR recurrence>.html">
         Wiederholung vom <TMPL_VAR recurrence_weekday_name>, <TMPL_VAR recurrence_date_long>, <TMPL_VAR recurrence_time_name> Uhr</a>
     </TMPL_IF>
 </div>
