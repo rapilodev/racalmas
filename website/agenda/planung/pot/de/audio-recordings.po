@@ -162,3 +162,39 @@ msgstr "Verarbeitung …"
 
 msgid "label_list_not_updated"
 msgstr "Die Liste konnte nicht aktualisiert werden, bitte die Seite neu laden."
+
+msgid "button_pool"
+msgstr "Aus dem Pool wählen"
+
+msgid "hint_pool_dir"
+msgstr "Ablageort auf dem Server:"
+
+msgid "hint_pool_empty"
+msgstr "Im Pool liegen keine Audiodateien."
+
+msgid "button_reload"
+msgstr "Aktualisieren"
+
+msgid "button_pool_select"
+msgstr "Wählen"
+
+msgid "label_pool_busy"
+msgstr "wird noch kopiert"
+
+msgid "label_pool_here"
+msgstr "schon bei dieser Sendung"
+
+msgid "label_pool_newer"
+msgstr "neue Version"
+
+msgid "label_pool_used"
+msgstr "bereits verwendet"
+
+msgid "label_pool_finished"
+msgstr "Datei übernommen, Verarbeitung abgeschlossen"
+
+msgid "tab_pool_finished"
+msgstr "Datei übernommen"
+
+msgid "button_copy_path"
+msgstr "Pfad kopieren"

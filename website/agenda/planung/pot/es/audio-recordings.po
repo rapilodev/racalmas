@@ -162,3 +162,39 @@ msgstr "Procesando …"
 
 msgid "label_list_not_updated"
 msgstr "No se pudo actualizar la lista, recarga la página."
+
+msgid "button_pool"
+msgstr "Elegir del depósito"
+
+msgid "hint_pool_dir"
+msgstr "Carpeta en el servidor:"
+
+msgid "hint_pool_empty"
+msgstr "No hay archivos de audio en el depósito."
+
+msgid "button_reload"
+msgstr "Actualizar"
+
+msgid "button_pool_select"
+msgstr "Elegir"
+
+msgid "label_pool_busy"
+msgstr "aún se está copiando"
+
+msgid "label_pool_here"
+msgstr "ya está en esta emisión"
+
+msgid "label_pool_newer"
+msgstr "nueva versión"
+
+msgid "label_pool_used"
+msgstr "ya utilizado"
+
+msgid "label_pool_finished"
+msgstr "Archivo incorporado, procesamiento terminado"
+
+msgid "tab_pool_finished"
+msgstr "Archivo incorporado"
+
+msgid "button_copy_path"
+msgstr "Copiar ruta"

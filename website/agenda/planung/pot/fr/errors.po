@@ -113,3 +113,15 @@ msgstr "Le modèle est incomplet. Remplis : {0}."
 
 msgid "error_upload_type"
 msgstr "Seuls les fichiers audio peuvent être téléversés ({0})."
+
+msgid "error_pool_file_missing"
+msgstr "Le fichier n'est plus dans la réserve."
+
+msgid "error_pool_file_busy"
+msgstr "Le fichier est encore en cours de copie, réessaie dans un instant."
+
+msgid "error_pool_file_here"
+msgstr "Le fichier est déjà dans cette émission."
+
+msgid "error_pool_link_failed"
+msgstr "Le fichier n'a pas pu être repris, préviens l'équipe technique."

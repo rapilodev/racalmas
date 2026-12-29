@@ -113,3 +113,15 @@ msgstr "Die Vorlage ist unvollständig. Bitte ausfüllen: {0}."
 
 msgid "error_upload_type"
 msgstr "Nur Audiodateien können hochgeladen werden ({0})."
+
+msgid "error_pool_file_missing"
+msgstr "Die Datei liegt nicht mehr im Pool."
+
+msgid "error_pool_file_busy"
+msgstr "Die Datei wird noch kopiert, bitte gleich erneut versuchen."
+
+msgid "error_pool_file_here"
+msgstr "Die Datei ist schon bei dieser Sendung."
+
+msgid "error_pool_link_failed"
+msgstr "Die Datei konnte nicht übernommen werden, bitte die Technik informieren."

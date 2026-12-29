@@ -37,6 +37,26 @@
             <input type="file" id="file" name="upload" accept="<TMPL_VAR .audio_accept>" />
         </label>
 
+        <TMPL_IF .pool_dir>
+        <div id="pool">
+            <button type="button" id="pool_toggle" aria-expanded="false" aria-controls="pool_panel"><sprite-icon name="list"></sprite-icon><TMPL_VAR .loc.button_pool></button>
+            <div id="pool_panel" hidden>
+                <p><TMPL_VAR .loc.hint_pool_dir> <code id="pool_dir"><TMPL_VAR .pool_dir>/</code></p>
+                <p id="pool_empty" role="status" hidden><TMPL_VAR .loc.hint_pool_empty></p>
+                <table id="pool_files" class="list" hidden>
+                    <thead><tr>
+                        <th><TMPL_VAR .loc.name></th>
+                        <th><TMPL_VAR .loc.label_size></th>
+                        <th><TMPL_VAR .loc.modified_at></th>
+                        <th></th>
+                    </tr></thead>
+                    <tbody></tbody>
+                </table>
+                <button type="button" id="pool_reload"><sprite-icon name="sync"></sprite-icon><TMPL_VAR .loc.button_reload></button>
+            </div>
+        </div>
+        </TMPL_IF>
+
         <div id="progress" hidden>
             <progress id="progress_bar" max="100" value="0"></progress>
             <span id="progress_label"></span>

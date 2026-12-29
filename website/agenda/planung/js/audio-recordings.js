@@ -28,6 +28,8 @@ function showUploading(uploading) {
     document.getElementById('drop_zone').hidden = uploading;
     document.getElementById('progress').hidden = !uploading;
     document.getElementById('cancelUpload').hidden = false;
+    const pool = document.getElementById('pool');
+    if (pool) pool.hidden = uploading;
     if (uploading) showUploadResult(null);
 }
 
@@ -38,15 +40,15 @@ function markTab(text) {
 }
 
 // Ergebnis bleibt auf der Seite und im Tab stehen, bis man es schliesst oder neu hochlaedt; ok null: ausblenden
-function showUploadResult(ok, text = '') {
+function showUploadResult(ok, text = '', done = 'label_upload_finished') {
     const box = document.getElementById('upload_result');
     box.hidden = ok === null;
     box.className = ok ? 'ok' : 'failed';
     box.setAttribute('role', ok === false ? 'alert' : 'status');
     box.querySelector('sprite-icon').setAttribute('name', ok ? 'check' : 'error');
-    box.querySelector('strong').textContent = ok === null ? '' : tr(ok ? 'label_upload_finished' : 'label_upload_failed');
+    box.querySelector('strong').textContent = ok === null ? '' : tr(ok ? done : 'label_upload_failed');
     box.querySelector('span').textContent = text;
-    markTab(ok === null ? '' : ok ? `\u2713 ${tr('tab_upload_finished')}` : `\u2717 ${tr('label_upload_failed')}`);
+    markTab(ok === null ? '' : ok ? `\u2713 ${tr(done === 'label_upload_finished' ? 'tab_upload_finished' : 'tab_pool_finished')}` : `\u2717 ${tr('label_upload_failed')}`);
 }
 
 // Anzeige ruhig halten: Balken laeuft mit, Zahlen ganz und hoechstens zweimal je Sekunde, Restzeit geglaettet
@@ -88,6 +90,23 @@ function uploadFile() {
     if (!audioUpload.file || audioUpload.request) return;
     const data = new FormData(document.getElementById('audio_recordings_upload'));
     data.set('upload', audioUpload.file);    // auch eine abgelegte Datei
+    sendRecording(data, audioUpload.file.name);
+}
+
+// Datei aus dem Pool zuordnen: nichts zu uebertragen, der Server verarbeitet sie gleich
+function addPoolFile(file) {
+    if (audioUpload.request) return;
+    const data = new FormData(document.getElementById('audio_recordings_upload'));
+    data.delete('upload');
+    data.set('action', 'pool_add');
+    data.set('pool_file', file.key);
+    togglePool(false);
+    sendRecording(data, file.name, 'label_pool_finished');
+    showProcessing();
+}
+
+// Hochladen oder Pool: senden, Ergebnis anzeigen, Liste nachladen
+function sendRecording(data, name, done) {
     const request = audioUpload.request = new XMLHttpRequest();
     const start = Date.now();
     const state = { start, time: 0, loaded: 0, rate: 0, end: 0 };
@@ -105,10 +124,9 @@ function uploadFile() {
             finish();
             return showUploadResult(false, json?.error || tr('label_error'));
         }
-        const name = audioUpload.file.name;
         finish();
-        showUploadResult(true, name);
-        refreshRecordings().catch(() => showUploadResult(true, `${name} \u2013 ${tr('label_list_not_updated')}`));
+        showUploadResult(true, name, done);
+        refreshRecordings().catch(() => showUploadResult(true, `${name} \u2013 ${tr('label_list_not_updated')}`, done));
     });
     request.addEventListener('error', () => { finish(); showUploadResult(false, tr('label_error')); });
     request.addEventListener('abort', () => { finish(); showInfo(tr('label_upload_cancelled')); });
@@ -177,6 +195,46 @@ async function refreshRecordings() {
     sortRecordings(table);
 }
 
+// Liste der Pool-Dateien bei jedem Oeffnen frisch vom Server
+function togglePool(open) {
+    const toggle = document.getElementById('pool_toggle');
+    if (!toggle) return;
+    document.getElementById('pool_panel').hidden = !open;
+    toggle.setAttribute('aria-expanded', open);
+    if (open) loadPool();
+}
+
+async function loadPool() {
+    const form = document.getElementById('audio_recordings_upload');
+    const params = { action: 'pool_list' };
+    for (const name of ['project_id', 'studio_id', 'series_id', 'event_id']) params[name] = form.elements[name].value;
+    const json = await fetchJson(`audio-recordings.cgi?${new URLSearchParams(params)}`);
+    if (!json) return;
+    const table = document.getElementById('pool_files');
+    table.hidden = !json.files.length;
+    document.getElementById('pool_empty').hidden = !!json.files.length;
+    table.tBodies[0].replaceChildren(...json.files.map(poolRow));
+}
+
+function poolRow(file) {
+    const row = document.createElement('tr');
+    const cell = (...content) => row.appendChild(document.createElement('td')).append(...content);
+    const note = !file.ready ? 'label_pool_busy'
+        : { here: 'label_pool_here', newer: 'label_pool_newer', used: 'label_pool_used' }[file.state];
+    const hint = note ? Object.assign(document.createElement('span'), { className: 'pool-note', textContent: tr(note) }) : '';
+    cell(file.name, hint);
+    cell(`${formatMegabytes(file.size)} MB`);
+    const date = Object.assign(document.createElement('span'), { className: 'fmt-datetime', textContent: file.modified });
+    cell(date);
+    formatDates(row);
+    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: tr('button_pool_select') });
+    button.disabled = !file.ready || file.state === 'here';
+    button.setAttribute('aria-label', `${tr('button_pool_select')}: ${file.name}`);
+    button.addEventListener('click', () => addPoolFile(file));
+    cell(button);
+    return row;
+}
+
 // init function
 window.calcms??={};
 window.calcms.init_audio_recordings = async function(el){
@@ -189,4 +247,9 @@ window.calcms.init_audio_recordings = async function(el){
     }
     document.querySelector('#upload_result button')?.addEventListener('click', () => showUploadResult(null));
     initUploadForm();
+    const poolDir = document.getElementById('pool_dir');
+    if (poolDir) poolDir.closest('p').after(createCopyButton(poolDir,    // liefert jQuery
+        { label: tr('button_copy_path'), icon: 'copy', className: 'text' }).attr('id', 'pool_copy').get(0));
+    document.getElementById('pool_toggle')?.addEventListener('click', e => togglePool(e.currentTarget.getAttribute('aria-expanded') !== 'true'));
+    document.getElementById('pool_reload')?.addEventListener('click', loadPool);
 };

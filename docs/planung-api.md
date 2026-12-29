@@ -70,6 +70,8 @@ change data.
 | | **POST** `assign_series`, `unassign_series` | `series_id` |
 | `audio-recordings.cgi` | `show` | `series_id`, `event_id` |
 | | **POST** `upload` | `series_id`, `event_id`, `upload` (audio file: `@AUDIO_EXTENSIONS`; at any time until the end of the event); `upload_audio_recordings` and editorial team of the series or `update_event_of_others` (`series::can_user_upload_audio`) |
+| | `pool_list` | `series_id`, `event_id`; files in the series folder of the audio pool: `dir`, `files` (`key`, `name`, `size`, `modified`, `ready`, `state` = `here`/`newer`/`used`/empty); rights as `upload` |
+| | **POST** `pool_add` | `series_id`, `event_id`, `pool_file` (`key` from `pool_list`); hard link into the recordings directory, then as `upload` |
 | | **POST** `delete` | `series_id`, `event_id`, `path` |
 | | **POST** `copy` | target `series_id`, `event_id`, origin `source_project_id`, `source_studio_id`, `source_series_id`, `source_event_id`; assigns the active recording of the origin (same file); same rights as `upload`, plus `read_event` at the origin |
 | `broadcast.cgi` | `edit` | `series_id`, `event_id` |

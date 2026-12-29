@@ -318,3 +318,22 @@ Backup first, then preview and convert. The script can be run repeatedly.
 ## Image::Magick::Square
 
 If installation of Image::Magick::Square fails, you probably need to install a recent version of Image::Magick.
+
+## Audio-Pool (optional)
+
+Audio files can be copied to the server (e.g. with rsync) and then be chosen on the audio page of a broadcast.
+Each series has its own folder `<pool>/<project>-<id>/<studio>-<id>/<series>-<id>/`, e.g.
+`pool/Radio-Morgenrot-1/Hauptstudio-1/Buchstabensuppe-10/` (no spaces or special characters). Folders keep their
+name when a project, studio or series is renamed, so configured rsync targets stay valid. The pool is the directory `pool`
+next to `local_audio_recordings_dir`; set `local_audio_pool_dir` in `<locations>` to change it, or set it to an
+empty value to switch the feature off.
+
+* Pool and recordings must be on the same file system (chosen files are hard linked).
+* Folders are created when the audio page is opened; for all existing series run
+  `tools/create-audio-pool-dirs.pl <config.cgi>` as the web server user.
+* The web server needs read and write access to the copied files, e.g.
+  `rsync -a --chmod=Dg+rwx,Fg+rw file.mp3 user@host:<pool>/Radio-Morgenrot-1/Hauptstudio-1/Buchstabensuppe-10/` with `user` in the web server group.
+  Do not use `--inplace`: it would change recordings already in use.
+* To restrict an SSH key to one series folder use `command="rrsync <folder>",restrict` in `authorized_keys`.
+* The pool is not cleaned up automatically. It must not be served by the web server
+  (calcms writes a `.htaccess` for Apache into the pool directory).

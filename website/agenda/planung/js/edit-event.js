@@ -470,6 +470,7 @@ function createEvent(selector, action) {
             return 1;
         }
         showInfo(loc.label_event_created);
+        if (doc.audio_copied) showInfo(tr('label_audio_copied'));
         const { project_id, studio_id, series_id, event_id } = doc.entry;
         await copyPendingAudio({ project_id, studio_id, series_id, event_id });
         leavePage();
@@ -505,6 +506,7 @@ async function saveEvent(selector, action) {
         if (json.status != "saved") return showError(json.error);
         clearUnsaved();
         showInfo(loc.label_saved);
+        if (json.audio_copied) showInfo(tr('label_audio_copied'));
         await copyPendingAudio({ ...contextIds(), series_id: getUrlParameter('series_id'), event_id: getUrlParameter('event_id') });
         loadEvent(
             getProjectId(),

@@ -677,9 +677,12 @@ sub save_event {
     user_stats::increase($config, 'update_events',{
         uac::set($event, 'project_id', 'studio_id', 'series_id', 'user')
     });
+    my $audio_copied = attach_source_audio($request,
+        { uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id') }, $params->{source_event_id});
     $config->{access}->{write} = 0;
     return uac::json(
         {
+            "audio_copied" => $audio_copied,
             "entry" => {
                 project_id => $event->{project_id},
                 studio_id  => $event->{studio_id},
@@ -691,6 +694,15 @@ sub save_event {
     );
 }
 
+# Wiederholung eingefuegt: Audio mitgeben; ein Fehler darf das Speichern nicht scheitern lassen
+sub attach_source_audio {
+    my ($request, $target, $source_event_id) = @_;
+    return 0 unless $source_event_id;
+    my $copied = eval { takeovers::attach_audio($request, $target, $source_event_id) };
+    print STDERR "attach audio of rerun failed: $@\n" if $@;
+    return $copied ? 1 : 0;
+}
+
 sub create_event {
     my ($config, $request) = @_;
 
@@ -699,8 +711,11 @@ sub create_event {
     my $action = $params->{action};
     my $event_id = eventOps::createEvent($request, $event, $action);
     EventError->throw(error => "cannot create event") unless $event_id;
+    my $audio_copied = attach_source_audio($request, { uac::set($event, 'project_id', 'studio_id', 'series_id'), event_id => $event_id },
+        $event->{source_event_id});
     return uac::json(
         {
+            "audio_copied" => $audio_copied,
             "entry" => {
                 uac::set($event, 'project_id', 'studio_id', 'series_id'),
                 event_id   => $event_id

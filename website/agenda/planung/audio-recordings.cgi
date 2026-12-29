@@ -22,6 +22,7 @@ use studios();
 use series();
 use template();
 use audio_recordings();
+use audio_pool();
 use series_events();
 use events();
 use audio();
@@ -36,7 +37,7 @@ my $r = shift;
 print uac::init($r, \&check_params, \&main, {
     context => 'strict',
     upload => {limit => 700_000_000},
-    post => [ 'upload', 'delete', 'copy' ]
+    post => [ 'upload', 'delete', 'copy', 'pool_add' ]
 });
 
 sub main {
@@ -59,6 +60,10 @@ sub main {
 
     } elsif ($params->{action} eq 'upload') {
         return upload_recording($config, $request, $session->{user}, $fh);
+    } elsif ($params->{action} eq 'pool_list') {
+        return list_pool($config, $request);
+    } elsif ($params->{action} eq 'pool_add') {
+        return add_from_pool($config, $request, $session->{user});
     } elsif ($params->{action} eq 'delete') {
         return delete_recording($config, $request);
     } elsif ($params->{action} eq 'copy') {
@@ -70,10 +75,28 @@ sub main {
 
 sub upload_recording {
     my ($config, $request, $user, $fh) = @_;
-    my $params      = $request->{params}->{checked};
+    my $params = $request->{params}->{checked};
+
+    require_upload_access($config, $request);
+    local $config->{access}->{write} = 1;
+    uac::raise('ParamError', 'error_upload_failed') unless defined $fh;
+    print STDERR "start upload\n";
+    my $event = require_open_event($config, $request);
+    uac::raise('ParamError', 'error_upload_type', join(', ', @AUDIO_EXTENSIONS))
+        unless defined audio_extension($params->{upload});
+
+    store_recording($config, $params, $user, $event, sub {
+        return upload_file($config, $fh, $params, $user, $params->{upload});
+    });
+    return uac::json{status=>"uploaded"};
+}
+
+# Hochladen und "aus dem Pool waehlen": Recht, Sendung der Sendereihe, Redaktion oder Planung
+sub require_upload_access {
+    my ($config, $request) = @_;
+    my $params = $request->{params}->{checked};
 
     uac::require_permission($request, 'upload_audio_recordings');
-
     for my $attr ('project_id', 'studio_id', 'series_id', 'event_id') {
         ParamError->throw(error => "missing $attr to upload productions")
             unless defined $params->{$attr};
@@ -86,16 +109,19 @@ sub upload_recording {
     # nur Redaktion der Sendereihe oder Planung (series::can_user_upload_audio)
     uac::deny(localization::for_request($config, $request, 'audio-recordings.po'), 'error_upload_not_allowed')
         unless series::can_user_upload_audio($request, { uac::set($params, 'project_id', 'studio_id', 'series_id') });
+}
 
-    local $config->{access}->{write} = 1;
-    uac::raise('ParamError', 'error_upload_failed') unless defined $fh;
-    print STDERR "start upload\n";
-
+sub require_open_event {
+    my ($config, $request) = @_;
     my ($event, undef, $end) = get_event($config, $request);
     my $window = upload_window($end);
     uac::raise('AppError', "error_upload_$window") if $window ne '';
-    uac::raise('ParamError', 'error_upload_type', join(', ', @AUDIO_EXTENSIONS))
-        unless defined audio_extension($params->{upload});
+    return $event;
+}
+
+# Datei anlegen ($create_file), eintragen, verarbeiten; bei einem Fehler alles zuruecknehmen
+sub store_recording {
+    my ($config, $params, $user, $event, $create_file) = @_;
 
     my $previous_status = $event->{upload_status} // '';
     events::set_upload_status($config, {
@@ -104,7 +130,7 @@ sub upload_recording {
     });
 
     eval {
-        my $fileInfo = upload_file($config, $fh, $params, $user, $params->{upload});
+        my $fileInfo = $create_file->();
         $params->{size} = $fileInfo->{size};
         update_database($config, $params, $user);
         1;
@@ -124,7 +150,92 @@ sub upload_recording {
     # ein Fehler darf den Upload nicht scheitern lassen
     eval { takeovers::sync_audio_from_source($config, $user, $params->{event_id}); 1 }
         or print STDERR "takeover audio sync failed: $@\n";
-    return uac::json{status=>"uploaded"};
+}
+
+# Dateien im Pool der Sendereihe mit Zustand bezogen auf diese Sendung
+sub list_pool {
+    my ($config, $request) = @_;
+    my $params = $request->{params}->{checked};
+
+    require_upload_access($config, $request);
+    my $dir = audio_pool::ensure_dir($config, $params);
+    my $recordings = audio_recordings::get($config, { uac::set($params, 'project_id', 'studio_id', 'event_id') }) // [];
+    my $paths = [ map { $_->{path} } @$recordings ];
+    my $recordings_dir = $config->{locations}->{local_audio_recordings_dir};
+    my @files = map { {
+        key      => $_->{key},
+        name     => $_->{name},
+        size     => $_->{size},
+        ready    => $_->{ready},
+        modified => time::time_to_datetime($_->{mtime}),
+        state    => audio_pool::file_state($_, $recordings_dir, $paths),
+    } } @{ audio_pool::list($dir, \@AUDIO_EXTENSIONS) };
+    return uac::json({ dir => $dir, files => \@files });
+}
+
+# Datei aus dem Pool der Sendung zuordnen: Hardlink ins Recording-Verzeichnis, dann wie nach dem Hochladen
+sub add_from_pool {
+    my ($config, $request, $user) = @_;
+    my $params = $request->{params}->{checked};
+
+    require_upload_access($config, $request);
+    local $config->{access}->{write} = 1;
+    my $event = require_open_event($config, $request);
+
+    my $dir = audio_pool::ensure_dir($config, $params);
+    my ($file) = grep { $_->{key} eq $params->{pool_file} } @{ audio_pool::list($dir, \@AUDIO_EXTENSIONS) };
+    uac::raise('ParamError', 'error_pool_file_missing') unless $file;
+    uac::raise('AppError', 'error_pool_file_busy') unless $file->{ready};
+    my $recordings = audio_recordings::get($config, { uac::set($params, 'project_id', 'studio_id', 'event_id') }) // [];
+    uac::raise('ParamError', 'error_pool_file_here')
+        if audio_pool::file_state($file, $config->{locations}->{local_audio_recordings_dir}, [ map { $_->{path} } @$recordings ]) eq 'here';
+
+    store_recording($config, $params, $user, $event, sub {
+        return link_file($config, $params, $user, $file);
+    });
+    return uac::json{status=>"added"};
+}
+
+sub link_file {
+    my ($config, $params, $user, $file) = @_;
+    my $targetDir = recordings_dir($config);
+    my $filename  = recording_name($params->{event_id}, $user, $file->{file});
+    my $target    = "$targetDir/$filename";
+    # nie eine vorhandene Aufnahme anfassen; path erst danach, sonst wuerde sie beim Aufraeumen geloescht
+    uac::raise('AppError', 'error_pool_link_failed') if -e $target;
+    unless (link $file->{path}, $target) {
+        warn "audio pool: cannot link $file->{path} to $target: $!";
+        uac::raise('AppError', 'error_pool_link_failed');
+    }
+    $params->{path} = $filename;
+    return { dir => $targetDir, path => $filename, size => $file->{size} };
+}
+
+sub recordings_dir {
+    my ($config) = @_;
+    my $dir = $config->{locations}->{local_audio_recordings_dir};
+    ConfigError->throw(error => "local_audio_recordings_dir not configured") unless defined $dir;
+    ConfigError->throw(error => "local_audio_recordings_dir does not exist") unless -e $dir;
+    return $dir;
+}
+
+# <zeit>-id<sendung>-<nutzer>-<name>.<endung>, nur unbedenkliche Zeichen
+sub recording_name {
+    my ($eventId, $user, $original) = @_;
+    my $userName = $user // '';
+    $userName =~ s/[^a-zA-Z0-9\.\-\_]//g;
+
+    my $time = time::time_to_datetime();
+    $time =~ s/\:/\-/g;
+    $time =~ s/\s/\_/g;
+    $time =~ s/[^a-zA-Z0-9\.\-\_]//g;
+
+    my $extension = audio_extension($original);    # vom Aufrufer geprueft
+    $original =~ s/\.[^.]*$//;
+
+    my $filename = join('-', ($time, 'id' . $eventId, $userName, $original));
+    $filename =~ s/[^a-zA-Z0-9\.\-\_]//g;
+    return $filename . '.' . $extension;
 }
 
 # Hochladen geht beliebig frueh, aber nur bis zum Ende der Sendung: '' oder 'over'
@@ -333,6 +444,8 @@ sub show_audio_recording {
     $params->{series_page_events} = 1;
     # Hochladen nur fuer Redaktion der Sendereihe oder Planung (wie upload_recording)
     $params->{can_upload} = series::can_user_upload_audio($request, { uac::set($params, 'project_id', 'studio_id', 'series_id') }) ? 1 : 0;
+    # Pool-Verzeichnis anlegen, damit man gleich hineinkopieren kann
+    $params->{pool_dir} = $params->{can_upload} && !$params->{upload_over} ? audio_pool::ensure_dir($config, $params) : '';
     return $params;
 }
 
@@ -359,29 +472,11 @@ sub upload_file {
     my $user     = $_[3] || '';
     my $filename = $_[4] || '';
 
-    # check target directory
-    my $targetDir = $config->{locations}->{local_audio_recordings_dir};
-    ConfigError->throw(error => "local_audio_recordings_dir not configured")
-        unless defined $targetDir;
-    ConfigError->throw(error => "local_audio_recordings_dir does not exist")
-        unless -e $targetDir;
-    print STDERR Dumper("upload $fh");;
+    my $targetDir = recordings_dir($config);
+    print STDERR Dumper("upload $fh");
 
     # save file to disk
-    my $userName = $user;
-    $userName =~ s/[^a-zA-Z0-9\.\-\_]//g;
-
-    my $time = time::time_to_datetime();
-    $time =~ s/\:/\-/g;
-    $time =~ s/\s/\_/g;
-    $time =~ s/[^a-zA-Z0-9\.\-\_]//g;
-
-    my $extension = audio_extension($filename);    # vorher in upload_recording geprueft
-    $filename     =~ s/\.[^.]*$//;
-
-    $filename = join('-', ($time, 'id' . $eventId, $userName, $filename));
-    $filename =~ s/[^a-zA-Z0-9\.\-\_]//g;
-    $filename .= '.' . $extension;
+    $filename = recording_name($eventId, $user, $filename);
 
     my $tempFile = "$targetDir/$filename";
     $params->{path} = $filename;    # schon vor dem Schreiben: discard_upload entfernt auch halbe Dateien
@@ -526,10 +621,11 @@ sub check_params {
     entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'series_id', 'event_id', 'id',
         'source_project_id', 'source_studio_id', 'source_series_id', 'source_event_id' ]);
 
-    $checked->{action} = entry::element_of($params->{action}, ['upload', 'delete', 'show', 'copy'])
+    $checked->{action} = entry::element_of($params->{action}, ['upload', 'delete', 'show', 'copy', 'pool_list', 'pool_add'])
         or ActionError->throw(error => "invalid or missing action");
 
     entry::set_strings($checked, $params, ['path']);
+    $checked->{pool_file} = ($params->{pool_file} // '') =~ /^([0-9a-f]+)$/ ? $1 : '';
 
     $checked->{upload} = $params->{upload};
     return $checked;

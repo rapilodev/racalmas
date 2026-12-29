@@ -14,6 +14,7 @@ use images();
 use series_events();
 use eventOps();
 use audio_recordings();
+use events();
 
 # Uebernahmen: Sendeplaene mit Quelle (calcms_series_schedule.source_project_id/_studio_id/_series_id).
 # Zu jedem Plantermin gehoert die letzte Erstsendung der Quelle davor (keine Wiederholung, kein Entwurf,
@@ -277,6 +278,31 @@ sub copy_content($$) {
 sub get_full_event($$) {
     my ($config, $event_id) = @_;
     return eval { series::get_event($config, { allow_any => 1, event_id => $event_id }) };    # undef, wenn es sie nicht gibt
+}
+
+# Eingefuegte Wiederholung: Audio der Quelle, sonst der Erstsendung, falls die Datei noch da ist.
+# Gleiche Rechte wie auf der Audio-Seite; eigene Aufnahmen und vergangene Sendungen bleiben unberuehrt. 1: zugeordnet
+sub attach_audio($$$) {
+    my ($request, $target, $source_event_id) = @_;
+    my $config = $request->{config};
+    return 0 unless uac::allowed($request, 'upload_audio_recordings');
+    return 0 unless series::can_user_upload_audio($request,
+        { map { $_ => $target->{$_} } qw(project_id studio_id series_id) });
+    my $event = get_full_event($config, $target->{event_id}) or return 0;
+    return 0 if ($event->{end} // '') le time::time_to_datetime();
+    return 0 if @{ audio_recordings::get($config, { event_id => $target->{event_id} }) // [] };
+
+    my $recording;
+    for my $id ($source_event_id, $event->{recurrence}) {
+        next unless $id && $id != $target->{event_id};
+        last if $recording = active_recording($config, $id);
+    }
+    return 0 unless $recording;
+
+    local $config->{access}->{write} = 1;
+    copy_audio($config, $target, $recording, $target->{event_id}, undef);
+    events::set_upload_status($config, { event_id => $target->{event_id}, upload_status => 'uploaded' });
+    return 1;
 }
 
 sub copy_audio($$$$$) {

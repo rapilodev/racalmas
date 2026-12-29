@@ -161,3 +161,39 @@ msgstr "Processing …"
 
 msgid "label_list_not_updated"
 msgstr "The list could not be updated, please reload the page."
+
+msgid "button_pool"
+msgstr "Choose from pool"
+
+msgid "hint_pool_dir"
+msgstr "Folder on the server:"
+
+msgid "hint_pool_empty"
+msgstr "There are no audio files in the pool."
+
+msgid "button_reload"
+msgstr "Refresh"
+
+msgid "button_pool_select"
+msgstr "Choose"
+
+msgid "label_pool_busy"
+msgstr "still being copied"
+
+msgid "label_pool_here"
+msgstr "already on this broadcast"
+
+msgid "label_pool_newer"
+msgstr "new version"
+
+msgid "label_pool_used"
+msgstr "already used"
+
+msgid "label_pool_finished"
+msgstr "File added, processing finished"
+
+msgid "tab_pool_finished"
+msgstr "File added"
+
+msgid "button_copy_path"
+msgstr "Copy path"

@@ -18,6 +18,16 @@
 #upload_result > sprite-icon { font-size: 2rem; width: 2rem; height: 2rem; color: var(--c-ok); }
 #upload_result.failed > sprite-icon { color: var(--c-danger); }
 
+/* Pool: Dateien, die auf dem Server bereitliegen */
+#pool_toggle { align-self: flex-start; }
+#pool_panel { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); margin-top: var(--space-sm); }
+#pool_panel p { margin: 0; overflow-wrap: anywhere; }
+#pool_dir { user-select: all; }    /* ein Klick markiert den ganzen Pfad */
+#pool_files { width: 100%; }
+#pool_files th { text-align: left; }
+#pool_files td:first-child { overflow-wrap: anywhere; }
+.pool-note { display: block; font-size: var(--fs-sm); color: var(--c-text-muted); }
+
 #progress { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-md); }
 /* Fortschritt: Text links mit gleich breiten Ziffern, Abbrechen rechts - nichts verschiebt sich beim Zaehlen */
 #progress_label { flex: 1; text-align: left; font-variant-numeric: tabular-nums; }

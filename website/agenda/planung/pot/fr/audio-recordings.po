@@ -162,3 +162,39 @@ msgstr "Traitement …"
 
 msgid "label_list_not_updated"
 msgstr "La liste n’a pas pu être actualisée, recharge la page."
+
+msgid "button_pool"
+msgstr "Choisir dans la réserve"
+
+msgid "hint_pool_dir"
+msgstr "Dossier sur le serveur :"
+
+msgid "hint_pool_empty"
+msgstr "La réserve ne contient aucun fichier audio."
+
+msgid "button_reload"
+msgstr "Actualiser"
+
+msgid "button_pool_select"
+msgstr "Choisir"
+
+msgid "label_pool_busy"
+msgstr "copie en cours"
+
+msgid "label_pool_here"
+msgstr "déjà dans cette émission"
+
+msgid "label_pool_newer"
+msgstr "nouvelle version"
+
+msgid "label_pool_used"
+msgstr "déjà utilisé"
+
+msgid "label_pool_finished"
+msgstr "Fichier repris, traitement terminé"
+
+msgid "tab_pool_finished"
+msgstr "Fichier repris"
+
+msgid "button_copy_path"
+msgstr "Copier le chemin"

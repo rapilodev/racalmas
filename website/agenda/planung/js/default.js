@@ -806,8 +806,15 @@ function showWarn(s) {
     showToast(s, { type: 'warn', duration: 8000 });
 }
 
-function createCopyButton(source, { label = uiText('copy'), copiedLabel = uiText('copied') } = {}) {
-    const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'copy-btn sm', textContent: label });
+// icon: Symbol vor dem Text (eigener Knopf); ohne icon der kleine Knopf in Meldungen
+function createCopyButton(source, { label = uiText('copy'), copiedLabel = uiText('copied'), icon = '', className = 'copy-btn sm' } = {}) {
+    const btn = Object.assign(document.createElement('button'), { type: 'button', className });
+    const show = (text, name) => {
+        btn.textContent = text;
+        if (name) btn.prepend(document.createElement('sprite-icon'));
+        if (name) btn.firstChild.setAttribute('name', name);
+    };
+    show(label, icon);
     btn.addEventListener('click', async e => {
         e.stopPropagation();
         const text = typeof source === "function" ? source()
@@ -820,8 +827,8 @@ function createCopyButton(source, { label = uiText('copy'), copiedLabel = uiText
             const tmp = Object.assign(document.createElement('textarea'), { value: text });
             document.body.appendChild(tmp); tmp.select(); document.execCommand('copy'); tmp.remove();
         }
-        btn.textContent = copiedLabel;
-        setTimeout(() => btn.textContent = label, 1500);
+        show(copiedLabel, icon && 'check');
+        setTimeout(() => show(label, icon), 1500);
     });
     return $(btn);
 }

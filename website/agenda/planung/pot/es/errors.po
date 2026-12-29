@@ -113,3 +113,15 @@ msgstr "La plantilla está incompleta. Rellena: {0}."
 
 msgid "error_upload_type"
 msgstr "Solo se pueden subir archivos de audio ({0})."
+
+msgid "error_pool_file_missing"
+msgstr "El archivo ya no está en el depósito."
+
+msgid "error_pool_file_busy"
+msgstr "El archivo aún se está copiando, vuelve a intentarlo en un momento."
+
+msgid "error_pool_file_here"
+msgstr "El archivo ya está en esta emisión."
+
+msgid "error_pool_link_failed"
+msgstr "No se pudo incorporar el archivo, avisa al equipo técnico."

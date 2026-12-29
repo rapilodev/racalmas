@@ -113,3 +113,15 @@ msgstr "The template is incomplete. Please fill in: {0}."
 
 msgid "error_upload_type"
 msgstr "Only audio files can be uploaded ({0})."
+
+msgid "error_pool_file_missing"
+msgstr "The file is no longer in the pool."
+
+msgid "error_pool_file_busy"
+msgstr "The file is still being copied, please try again shortly."
+
+msgid "error_pool_file_here"
+msgstr "The file is already on this broadcast."
+
+msgid "error_pool_link_failed"
+msgstr "The file could not be taken over, please inform your technical staff."
