@@ -1,10 +1,11 @@
 // <calcms-schedule>: Programmliste, Sendungsseite mit Kommentaren und Suchtreffer in einer Kapsel.
 // Braucht calcms-widgets.js, calcms.js und calcms.cust.js davor (Reihenfolge der script-Elemente).
 //   days:    Tagesleiste und davor/danach (die Programmseite)
+//   compact: schmale Zeilen (css/compact.css)     noheader: ohne die Kopfzeile "Jetzt"
 //   dynamic: alles bleibt auf dieser Seite, die Auswahl steht in der Adresse (?sendung=, ?tag=, ?von=&bis=,
 //            &wochentag=, ?suche=). Ohne Angabe fuehren die Links zur calcms-Programmseite; auf fremden Domains
 //            gilt immer dynamic.
-// Vorgerenderter Inhalt (aggregate.cgi) im Platzhalter <div id="calcms_list"> wird uebernommen.
+// Elemente im Tag (aggregate.cgi setzt sie ein) werden als vorgerenderter Inhalt uebernommen.
 (function () {
     'use strict';
     if (customElements.get('calcms-schedule')) return;
@@ -30,6 +31,12 @@
             this.style.display = 'block';
             this.content = calcms.capsule(this);
             if (!this.content) return;
+            if (this.hasAttribute('compact')) {
+                const style = document.createElement('link');
+                style.rel = 'stylesheet';
+                style.href = calcms.agendaUrl + 'css/compact.css';
+                this.content.before(style);
+            }
 
             this.foreign = new URL(calcms.agendaUrl).origin !== location.origin;
             this.dynamic = this.foreign || this.hasAttribute('dynamic');
@@ -53,8 +60,9 @@
                 if (KEYS.some(key => chosen.has(key)) || this.content.children.length === 0) this.load(view);
                 else this.decorate(view, false);
             };
-            // calcms.cust.js setzt die Adressen erst bei DOMContentLoaded
-            if (document.readyState === 'complete') start();
+            // calcms.cust.js setzt die Adressen erst bei DOMContentLoaded; laeuft init selbst in diesem Ereignis
+            // (Skripte am Seitenende ohne defer, wie bei WordPress), kaeme ein neuer Empfaenger nicht mehr dran
+            if (calcms.get('list_url')) start();
             else document.addEventListener('DOMContentLoaded', start, { once: true });
         }
 

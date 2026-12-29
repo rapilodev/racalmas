@@ -16,7 +16,6 @@
     <script src="/agenda/js/calcms.js" defer></script>
     <script src="/agenda/js/calcms.cust.js" defer></script>
     <script src="/agenda/js/calcms-schedule.js" defer></script>
-    <script src="/agenda/js/programm.js" defer></script>
 </head>
 <body class="calcms-page">
 
@@ -33,24 +32,24 @@
 
 <div class="page-grid">
     <main>
-        <calcms-schedule days><div id="calcms_list">Programm wird geladen &hellip;</div></calcms-schedule>
+        <calcms-schedule days>Programm wird geladen &hellip;</calcms-schedule>
     </main>
 
     <aside class="page-day" aria-label="Tagesplan">
         <section>
             <h2>Heute</h2>
-            <div id="calcms_menu">wird geladen &hellip;</div>
+            <calcms-menu>wird geladen &hellip;</calcms-menu>
         </section>
         <section>
             <h2>Kommende Sendungen</h2>
-            <calcms-upcoming><div id="calcms_playlist">wird geladen &hellip;</div></calcms-upcoming>
+            <calcms-upcoming>wird geladen &hellip;</calcms-upcoming>
         </section>
     </aside>
 
     <aside class="page-tools" aria-label="Kalender und Suche">
         <section>
             <h2>Kalender</h2>
-            <calcms-calendar><div id="calcms_calendar">wird geladen &hellip;</div></calcms-calendar>
+            <calcms-calendar>wird geladen &hellip;</calcms-calendar>
         </section>
         <section>
             <h2>Suche</h2>

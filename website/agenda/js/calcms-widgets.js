@@ -3,9 +3,11 @@
 //   <calcms-upcoming studio-id="1" project-id="1"></calcms-upcoming>
 //   <calcms-newest-comments></calcms-newest-comments>
 //   <calcms-now studio-id="1" project-id="1" label="Jetzt:"></calcms-now>
+//   <calcms-menu></calcms-menu>       die Sendungen von heute
 //   <calcms-search></calcms-search>   Suche; Treffer in <calcms-schedule> dieser Seite, sonst auf der Programmseite
-// Die Attribute sind wahlweise. Die ersten drei uebernehmen vorgerenderten Inhalt (aggregate.cgi), wenn er im
-// Platzhalter darin steht, z. B. <calcms-calendar><div id="calcms_calendar">...</div></calcms-calendar>.
+//                                     (live: sucht beim Tippen, mit Auswahl vergangene/zukuenftige)
+// Die Attribute sind wahlweise; compact laedt css/compact.css dazu. Elemente im Tag (aggregate.cgi setzt sie ein)
+// werden als vorgerenderter Inhalt uebernommen, reiner Text steht da, bis geladen ist.
 (function () {
     'use strict';
     if (customElements.get('calcms-calendar')) return;
@@ -73,12 +75,13 @@
             if (!content) {
                 content = document.createElement('div');
                 content.id = id;
-                this.textContent = '';
+                content.append(...this.childNodes);
             }
             const root = this.attachShadow({ mode: 'open' });
             const style = document.createElement('style');
             style.textContent = ':host { display: block; }';
             root.append(style, stylesheet(this.stylesheetUrl()), content);
+            if (this.hasAttribute('compact')) content.before(stylesheet(agendaUrl + 'css/compact.css'));
             // calcms.js sucht seine Elemente auch in diesen Kapseln
             (window.calcmsRoots = window.calcmsRoots || []).push(root);
             this.id = this.id || id;
@@ -128,12 +131,18 @@
         path() { return 'neueste_kommentare/'; }
     }
 
+    class Menu extends Fragment {
+        static contentId = 'calcms_menu';
+        path() { return 'menu/today/'; }
+    }
+
     class Search extends Fragment {
         static contentId = 'calcms_search';
 
         // eigenes Formular, wenn der Platzhalter keines mitbringt
         fill(content) {
             if (content.querySelector('input')) return;
+            if (this.hasAttribute('live')) return this.fillLive(content);
             content.innerHTML = `<form role="search">
     <input id="calcms_search_field" name="search" type="search" aria-label="Suchbegriff">
     <label><input id="calcms_archive" type="checkbox"> im Archiv suchen</label>
@@ -147,8 +156,32 @@
                 const schedule = document.querySelector('calcms-schedule');
                 if (schedule?.search) schedule.search(search, archive);
                 else if (window.calcms?.content('calcms_list')) window.calcms.searchEvents({ search, archive });
-                else window.location = programUrl + '?' + new URLSearchParams({ suche: search, archiv: archive });
+                else this.open(search, archive);
             });
+        }
+
+        // Treffer beim Tippen in der Programmliste; ohne Liste oeffnet die Eingabetaste die Programmseite
+        fillLive(content) {
+            content.innerHTML = `<input id="calcms_search_field" name="search" placeholder="\u{1F50D} Suche" aria-label="Suche">
+<select id="calcms_archive" name="calcms_archive" aria-label="Zeitraum">
+    <option value="1">vergangene</option>
+    <option value="0" selected>zukünftige</option>
+</select>`;
+            const field = content.querySelector('input'), box = content.querySelector('select');
+            const find = () => {
+                if (!window.calcms?.content('calcms_list')) return;
+                window.calcms.searchEvents({ search: field.value, archive: Number(box.value) });
+            };
+            field.addEventListener('input', find);
+            box.addEventListener('change', find);
+            field.addEventListener('keydown', event => {
+                if (event.key !== 'Enter' || window.calcms?.content('calcms_list') || !field.value.trim()) return;
+                this.open(field.value.trim(), Number(box.value));
+            });
+        }
+
+        open(search, archive) {
+            window.location = programUrl + '?' + new URLSearchParams({ suche: search, archiv: archive });
         }
     }
 
@@ -210,4 +243,5 @@ a:hover, a:focus-visible { text-decoration: underline; }
     customElements.define('calcms-newest-comments', NewestComments);
     customElements.define('calcms-now', Now);
     customElements.define('calcms-search', Search);
+    customElements.define('calcms-menu', Menu);
 }());

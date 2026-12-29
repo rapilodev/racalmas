@@ -90,6 +90,12 @@ s/\&lt\;span id\=&quot\;calcms_title&quot\;\&gt\;[^\&]*\&lt\;\/span\&gt\;/\<span
     $content =~ s/\/\/\s*(calcms_)?preload/$js/;
 
     #insert results into page
+    my %tags = (
+        calcms_menu            => 'calcms-menu',
+        calcms_list            => 'calcms-schedule',
+        calcms_calendar        => 'calcms-calendar',
+        calcms_newest_comments => 'calcms-newest-comments',
+    );
     for my $key (keys %$output) {
         my $val = ${ $output->{$key} };
         my $start = index($val, "<body>");
@@ -100,6 +106,9 @@ s/\&lt\;span id\=&quot\;calcms_title&quot\;\&gt\;[^\&]*\&lt\;\/span\&gt\;/\<span
         if ($end != -1) {
             $val = substr($val, 0, $end);
         }
+        # in den Baustein <calcms-...>, sonst in einen Platzhalter mit der ID
+        my $tag = $tags{$key};
+        next if $content =~ s/(<$tag(?=[\s>])[^>]*>).*?(<\/$tag>)/$1$val$2/s;
         $content =~ s/(<(div|span)\s+id="$key".*?>).*?(<\/(div|span)>)/$1$val$3/g;
     }
 

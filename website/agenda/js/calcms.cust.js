@@ -124,7 +124,7 @@ var calcms_settings = new Array();
     // Kopfzeile vor die Programmliste setzen, falls die Seite keine eigene enthält
     function initHeader() {
         const list = document.querySelector('calcms-schedule') || document.getElementById('calcms_list');
-        if (!list || document.querySelector('calcms-header')) return;
+        if (!list || list.hasAttribute('noheader') || document.querySelector('calcms-header')) return;
         const header = document.createElement('calcms-header');
         header.setAttribute('stream', calcms.get('stream_url'));
         header.setAttribute('label', calcms.get('stream_label'));

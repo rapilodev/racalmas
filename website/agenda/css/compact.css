@@ -1,0 +1,106 @@
+/* Kompakte Darstellung: <calcms-... compact> laedt diese Datei zusaetzlich in seine Kapsel, z. B. fuer Seiten mit
+   schmaler Spalte und Seitenleiste. Farben und Schrift kommen aus den --calcms-*-Variablen. */
+
+/* ---------- Programmliste ---------- */
+:host > #calcms_list {
+    font-size: .9rem;
+    color: var(--plan-text);
+    padding: 0;
+    hyphens: manual;
+    background: none;
+}
+:host > #calcms_list .date { margin: 1.25rem 0 .5rem; padding: 0 0 .5rem; border-bottom: 1px solid var(--plan-line); font-size: .95rem; font-weight: 600; }
+
+:host > #calcms_list .event {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr) 2.25rem;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    margin: 0;
+    padding: .65rem .75rem;
+    border: 0;
+    border-left: 3px solid transparent;
+    border-bottom: 1px solid var(--plan-line);
+    border-radius: 0 !important;
+    background: none;
+}
+:host > #calcms_list .event:hover { background: var(--plan-soft); }
+:host > #calcms_list .event > * { margin: 0; padding: 0; }
+:host > #calcms_list .time { display: block; grid-column: 1; grid-row: 1; width: auto; padding: 0; font-size: .85rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+:host > #calcms_list .summary { display: block; grid-column: 2; grid-row: 1; width: auto; min-width: 0; }
+:host > #calcms_list .summary a { line-height: 1.4; color: var(--plan-text); }
+:host > #calcms_list .title,
+:host > #calcms_list .title a { font-weight: 600; }
+:host > #calcms_list .subtitle { font-weight: 600; }
+:host > #calcms_list .excerpt { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--plan-muted); font-size: .8rem; opacity: 1; }
+:host > #calcms_list .excerpt * { display: inline; margin: 0; }
+:host > #calcms_list .location { display: none; }
+:host > #calcms_list .icon,
+:host > #calcms_list .events-base .icon { display: block; grid-column: 3; grid-row: 1; width: 2.25rem; margin: 0; order: 0; border-radius: 6px; }
+:host > #calcms_list .events-base img,
+:host > #calcms_list .icon img { display: block; width: 2.25rem; height: 2.25rem; margin: 0; object-fit: cover; border-radius: 6px; }
+
+:host > #calcms_list .event.running,
+:host > #calcms_list .event.running:hover { background: var(--plan-soft); border-left-color: var(--plan-accent); opacity: 1; }
+:host > #calcms_list .event.running :is(.time, .summary, .excerpt, a, .title, .subtitle) { background: none; color: var(--plan-text); }
+:host > #calcms_list .event.running .excerpt { color: var(--plan-muted); }
+:host > #calcms_list .event.running .time::after {
+    content: "● LIVE";
+    display: block;
+    width: max-content;
+    margin-top: .2rem;
+    padding: 0 .4rem;
+    border-radius: 4px;
+    background: var(--plan-accent);
+    color: var(--plan-accent-text);
+    font-size: .65rem;
+    font-weight: 700;
+}
+
+:host > #calcms_list a.load-prev,
+:host > #calcms_list a.load-next { display: block; margin: .75rem 0; padding: .5rem; text-align: center; background: var(--plan-soft); border: 1px solid var(--plan-line); border-radius: 8px; }
+
+@media (max-width: 800px) {
+    :host > #calcms_list .event { grid-template-columns: 3.5rem minmax(0, 1fr) 2.25rem; gap: .75rem; padding: .65rem .4rem; }
+    :host > #calcms_list .excerpt { display: none; width: auto; }
+}
+
+/* schmaler Platz, z. B. Seitenleiste: Zeit über dem Titel, ohne Bild und Anreißer */
+:host > #calcms_list { container-type: inline-size; }
+@container (max-width: 20rem) {
+    :host > #calcms_list .event { grid-template-columns: minmax(0, 1fr); gap: .15rem; padding: .55rem .5rem; }
+    :host > #calcms_list .time,
+    :host > #calcms_list .summary { grid-column: 1; grid-row: auto; }
+    :host > #calcms_list .excerpt,
+    :host > #calcms_list .icon,
+    :host > #calcms_list .events-base .icon { display: none; }
+    :host > #calcms_list .event.running .time::after { display: inline-block; margin: 0 0 0 .5rem; }
+}
+
+/* in Widget-Bereichen ohne die Einrückung von calcms */
+:host > #calcms_list .events-base { width: 100%; max-width: none; margin-inline: 0; padding-inline: 0; }
+
+/* ---------- Kalender, kommende Sendungen, neue Kommentare, Suche ---------- */
+:host > :is(#calcms_calendar, #calcms_playlist, #calcms_newest_comments, #calcms_search) { font-family: var(--calcms-font, 'calcms-inter', system-ui, sans-serif) !important; font-size: .85rem !important; padding: 0 !important; background: none !important; color: var(--calcms-text, light-dark(#222, #e4e4e7)) !important; }
+:host > :is(#calcms_calendar, #calcms_playlist, #calcms_newest_comments, #calcms_search) a { color: var(--calcms-link, light-dark(#0068ad, #c4b5fd)) !important; }
+
+:host > #calcms_calendar {
+    --cal-hover: var(--cal-today);
+    border: 1px solid var(--cal-border);
+    padding: .25rem !important;
+    background: var(--cal-bg) !important;
+}
+:host > #calcms_calendar a { color: inherit !important; }
+:host > #calcms_calendar td.calcms_today a { color: var(--cal-today-text) !important; }
+:host > #calcms_calendar thead th:not(.first):not(.last) a { text-transform: uppercase; font-weight: 600; }
+
+#calcms_newest_comments a { display: block; margin-bottom: .75rem; }
+#calcms_newest_comments .content { color: var(--plan-muted); }
+
+#calcms_search input, #calcms_search select {
+    width: 100% !important; margin: 0 0 .5rem !important; padding: .45rem .7rem !important;
+    border: 1px solid var(--plan-line) !important; border-radius: 6px !important;
+    background: var(--calcms-surface, light-dark(#fff, #121214)) !important; color: var(--plan-text) !important; font: inherit !important;
+}
