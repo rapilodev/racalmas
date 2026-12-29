@@ -1,0 +1,140 @@
+/* Kalender. calcms.capsule laedt diese Datei in das Shadow DOM, an das das CSS des Wirts nicht heranreicht.
+   Alles, was der Kalender braucht, steht deshalb hier. */
+
+/* in der Kapsel: nichts vom Wirt erben (Schrift, Farbe, Zeilenhoehe, ...) */
+:host > #calcms_calendar {
+    all: initial;
+    display: block;
+    font-family: Roboto, sans-serif;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: #333;
+    clear: both;
+    text-align: center;
+}
+
+:host > #calcms_calendar table {
+    width: 100%;
+}
+
+#calcms_calendar a {
+    text-decoration: none;
+    box-shadow: none;
+}
+
+#calcms_calendar {
+    overflow: hidden;
+    text-align: center;
+    padding: 0;
+    margin: 0;
+    vertical-align: top;
+    clear: both;
+}
+
+#calcms_calendar table {
+    padding: 0;
+    margin: 0;
+    background: #fff;
+    border: 0px solid #ddd;
+    border-collapse: collapse;
+    text-align: center;
+}
+
+#calcms_calendar table thead a:hover,
+#calcms_calendar table thead a:link,
+#calcms_calendar table thead a:visited,
+#calcms_calendar table tbody a:hover,
+#calcms_calendar table tbody a:link,
+#calcms_calendar table tbody a:visited {
+    color: #333;
+    padding: 5px;
+    text-decoration: none;
+    font-weight: normal;
+    display:block;
+}
+
+#calcms_calendar table td,
+#calcms_calendar table th {
+    padding: 0;
+    margin: 0;
+    border: 0;
+    text-align: center;
+    font-weight: normal;
+    border-bottom: 1px solid #ddd;
+    transition: all .1s ease-in-out;
+}
+
+#calcms_calendar table thead td:hover,
+#calcms_calendar table thead th:hover {
+    background-color: #1987d1;
+}
+
+/* header */
+#calcms_calendar table th.first,
+#calcms_calendar table th.last {
+    font-size: large;
+}
+
+/* month selector */
+#calcms_calendar table thead tr:first-child a {
+    padding: 6px;
+    color: white;
+}
+
+#calcms_calendar table thead tr:first-child {
+    background: #007acc;
+}
+
+/* weekdays */
+#calcms_calendar table thead tr:nth-child(2) {
+    background: #eee;
+}
+
+/* week numbers */
+#calcms_calendar table tbody tr:first-child th:first-child,
+#calcms_calendar table tbody tr th:first-child a {
+    color: #aaa;
+}
+
+#calcms_calendar table tbody td:hover,
+#calcms_calendar table tbody th:hover {
+    background-color: #4f7acc;
+}
+
+#calcms_calendar table tbody td.calcms_today,
+#calcms_calendar table tbody td.calcms_today a {
+    background: #007acc;
+    color: white;
+}
+
+#calcms_calendar table td.selected {
+    background: #eee;
+    font-weight: bold;
+}
+
+#calcms_calendar table td.selected:hover {
+    background-color: #ddd;
+}
+
+#calcms_calendar table td.other_month a {
+    opacity: 0.3;
+}
+
+@media (prefers-color-scheme: dark) {
+    #calcms_calendar,
+    #calcms_calendar *:not(a):not(span),
+    #calcms_calendar table thead a:hover,
+    #calcms_calendar table thead a:link {
+        color: white !important;
+        background-color: midnightblue !important;
+    }
+
+    #calcms_calendar a {
+        color: #007acc !important;
+    }
+
+    #calcms_calendar table tbody td.calcms_today a {
+        color: white !important;
+        background: #007acc !important;
+    }
+}

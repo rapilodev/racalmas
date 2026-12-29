@@ -14,12 +14,27 @@ var calcms = (function() {
                 return response.text();
             })
             .then( text => {
-                elem.innerHTML = text;
+                // gekapselter Container: Inhalt gehoert in das Shadow DOM
+                const target = elem.shadowRoot?.getElementById(id) || elem;
+                target.innerHTML = text;
                 if (callback != null) callback();
             })
             .catch( error => {
                 console.error('Error:', error);
             });
+    }
+
+    // Kapsel: Inhalt des Containers in ein Shadow DOM verschieben, damit das CSS des Wirts ihn nicht erreicht
+    my.capsule = function capsule(id, css) {
+        const host = document.getElementById(id);
+        if (!host || !host.attachShadow || host.shadowRoot) return;
+        const style = document.createElement('link');
+        style.rel = 'stylesheet';
+        style.href = css;
+        const content = document.createElement('div');
+        content.id = id;
+        content.append(...host.childNodes);
+        host.attachShadow({ mode: 'open' }).append(style, content);
     }
 
     my.load = function load(url) {

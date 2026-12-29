@@ -67,10 +67,6 @@ body.calcms-page {
     font-size: 1rem;
 }
 
-.calcms-page #calcms_calendar table {
-    width: 100%;
-}
-
 .calcms-page #calcms_search input[type="search"],
 .calcms-page #calcms_search button {
     box-sizing: border-box;

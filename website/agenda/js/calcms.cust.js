@@ -17,8 +17,8 @@ var calcms_settings = new Array();
     calcms.selectSearchEventListener = function selectSearchEventListener() {
         var project = calcms.getProject();
         calcms.searchEvents({
-            project : project, 
-            search : calcms.getSearchElement()?.value, 
+            project : project,
+            search : calcms.getSearchElement()?.value,
             archive : calcms.isArchive()
         });
         calcms.selectFirstOption('#calcms_series_name_'
@@ -26,8 +26,8 @@ var calcms_settings = new Array();
 
         calcms.registerOnChangeArchive(function() {
             calcms.searchEvents({
-                project : project, 
-                search : calcms.getSearchElement()?.value, 
+                project : project,
+                search : calcms.getSearchElement()?.value,
                 archive : calcms.isArchive()
             });
         })
@@ -36,16 +36,16 @@ var calcms_settings = new Array();
     // show events for selected series of project
     calcms.selectSeries = function selectSeries(project, seriesName) {
         calcms.searchEvents({
-            project : project, 
-            series : seriesName, 
+            project : project,
+            series : seriesName,
             archive : calcms.isArchive()
         });
         calcms.resetSearch();
 
         calcms.registerOnChangeArchive(function() {
             calcms.searchEvents({
-                project : project, 
-                series: seriesName, 
+                project : project,
+                series: seriesName,
                 archive : calcms.isArchive()
             });
         });
@@ -270,6 +270,7 @@ var calcms_settings = new Array();
     document.addEventListener("DOMContentLoaded", function() {
         initCalcms();
         initWordpress();
+        calcms.capsule('calcms_calendar', '/agenda/css/calendar.css');
         initHeader();
         if (window.location.href.match(/\/programm\//)) scrollTo(document.querySelector('calcms-header') || document.querySelector('h1'), -16);
         calcms.showPlaylist();

@@ -4,7 +4,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // ein Platzhalter enthaelt nur Text, eingesetzter Inhalt enthaelt Elemente
     function fill(id, url, callback) {
         var elem = document.getElementById(id);
-        if (elem && elem.children.length === 0) calcms.updateContainer(id, url, callback);
+        if (!elem) return;
+        var content = elem.shadowRoot ? elem.shadowRoot.getElementById(id) : elem;
+        if (content.children.length === 0) calcms.updateContainer(id, url, callback);
     }
 
     // ohne Sendungen liefert die Liste nur den Rahmen fuer die kommenden Sendungen
@@ -14,7 +16,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     fill('calcms_list', '/agenda/events/today/', showComingShows);
     fill('calcms_menu', '/agenda/menu/today/');
-    fill('calcms_calendar', '/agenda/calendar/');
+    // ohne Datum zeigt der Kalender den ersten Monat mit Sendungen (sv-SE: JJJJ-MM-TT)
+    fill('calcms_calendar', '/agenda/calendar/' + new Date().toLocaleDateString('sv-SE') + '/');
     showComingShows();
 
     var form = document.getElementById('calcms_search');
