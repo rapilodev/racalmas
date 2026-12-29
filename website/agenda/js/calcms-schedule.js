@@ -17,7 +17,10 @@
 
     class Schedule extends HTMLElement {
         connectedCallback() {
-            if (this.content) return;
+            if (this.content) {
+                this.timer ??= setInterval(() => this.markRunning(), 60000);
+                return;
+            }
             // vor dem Ende des Parsens fehlt der Inhalt noch
             if (document.readyState === 'loading') {
                 document.addEventListener('DOMContentLoaded', () => this.init(), { once: true });
@@ -44,6 +47,7 @@
             this.foreign = new URL(calcms.agendaUrl).origin !== location.origin;
             this.dynamic = this.foreign || this.hasAttribute('dynamic');
             this.sequence = 0;
+            this.timer = setInterval(() => this.markRunning(), 60000);
             if (this.foreign) {
                 new MutationObserver(() => this.absolute()).observe(this.content, { childList: true, subtree: true });
             }
@@ -67,6 +71,27 @@
             // (Skripte am Seitenende ohne defer, wie bei WordPress), kaeme ein neuer Empfaenger nicht mehr dran
             if (calcms.get('list_url')) start();
             else document.addEventListener('DOMContentLoaded', start, { once: true });
+        }
+
+        // Der Server markiert die laufende Sendung nur beim Erzeugen der Liste; vorgerendert oder lange offen
+        // stimmt das nicht mehr, deshalb hier nachfuehren
+        async markRunning() {
+            try {
+                const response = await fetch(calcms.agendaUrl + 'event/running/');
+                if (!response.ok) return;
+                const link = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('h1.title a');
+                const id = link?.getAttribute('href').match(/\/(\d+)\.html/)?.[1];
+                this.content.querySelectorAll('.events-base .event').forEach(event => {
+                    event.classList.toggle('running', event.id === 'event_' + id);
+                });
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        disconnectedCallback() {
+            clearInterval(this.timer);
+            this.timer = null;
         }
 
         absolute() {
@@ -114,6 +139,7 @@
                     calcms.showCommentsByEventIdOrEventStart(details.dataset.eventId, details.dataset.start);
                 }
             }
+            if (!view.sendung) this.markRunning();
             if (!view.sendung && view.suche) return;
             if (this.dynamic || this.hasAttribute('days') || /programm/.test(location.href)) {
                 if (!view.sendung) calcms.initDayBar(view);

@@ -64,7 +64,9 @@ button[aria-busy="true"]::before { content: "…"; }
 .label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 a { padding: 0 0.5rem; border-radius: 0 var(--calcms-radius, 6px) var(--calcms-radius, 6px) 0; }
 button:hover, a:hover { filter: brightness(1.12); }
-button:focus-visible, a:focus-visible { outline: 3px solid var(--calcms-accent, #007acc); outline-offset: 2px; }
+button:active, a:active { filter: brightness(0.92); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--calcms-link, light-dark(#0068ad, #c4b5fd)); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { button, a { transition: filter .15s; } }
 .now { display: none; min-width: 0; color: var(--calcms-muted, light-dark(#666, #8e8e99)); }
 @container (min-width: 220px) {
     .now:not(:empty) { display: block; flex: 1 0 100%; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
