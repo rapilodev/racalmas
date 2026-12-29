@@ -3,13 +3,14 @@ if (window.Context) throw "stop";
 
 (function () {
     const KEY = 'calcms.context';
+    const ENDED_KEY = 'calcms.context-ended';     // { show: true } = beendete Projekte in der Auswahl anzeigen
     const _fetch = window.fetch.bind(window);
     const str = v => String(v ?? '');
     const TEXTS = {
-        de: { title: 'Projekt und Studio wählen', project: 'Projekt', studio: 'Studio', ok: 'Weiter', all: '-alle-', none: 'Dem Konto ist kein Projekt zugewiesen.', filter: 'Studio suchen …', nohit: 'Keine Treffer', as: 'Ansicht als', back: 'Zurück zu meinem Konto' },
-        en: { title: 'Select project and studio', project: 'Project', studio: 'Studio', ok: 'Continue', all: '-all-', none: 'No project assigned to this account.', filter: 'Find studio …', nohit: 'No matches', as: 'Viewing as', back: 'Back to my account' },
-        es: { title: 'Elegir proyecto y estudio', project: 'Proyecto', studio: 'Estudio', ok: 'Continuar', all: '-todos-', none: 'No hay ningún proyecto asignado a esta cuenta.', filter: 'Buscar estudio …', nohit: 'Sin resultados', as: 'Vista como', back: 'Volver a mi cuenta' },
-        fr: { title: 'Choisir le projet et le studio', project: 'Projet', studio: 'Studio', ok: 'Continuer', all: '-tous-', none: 'Aucun projet n’est attribué à ce compte.', filter: 'Chercher un studio …', nohit: 'Aucun résultat', as: 'Vue en tant que', back: 'Revenir à mon compte' },
+        de: { title: 'Projekt und Studio wählen', project: 'Projekt', studio: 'Studio', ok: 'Weiter', all: '-alle-', none: 'Dem Konto ist kein Projekt zugewiesen.', filter: 'Studio suchen …', nohit: 'Keine Treffer', ended: 'Beendete Projekte anzeigen', as: 'Ansicht als', back: 'Zurück zu meinem Konto' },
+        en: { title: 'Select project and studio', project: 'Project', studio: 'Studio', ok: 'Continue', all: '-all-', none: 'No project assigned to this account.', filter: 'Find studio …', nohit: 'No matches', ended: 'Show finished projects', as: 'Viewing as', back: 'Back to my account' },
+        es: { title: 'Elegir proyecto y estudio', project: 'Proyecto', studio: 'Estudio', ok: 'Continuar', all: '-todos-', none: 'No hay ningún proyecto asignado a esta cuenta.', filter: 'Buscar estudio …', nohit: 'Sin resultados', ended: 'Mostrar proyectos finalizados', as: 'Vista como', back: 'Volver a mi cuenta' },
+        fr: { title: 'Choisir le projet et le studio', project: 'Projet', studio: 'Studio', ok: 'Continuer', all: '-tous-', none: 'Aucun projet n’est attribué à ce compte.', filter: 'Chercher un studio …', nohit: 'Aucun résultat', ended: 'Afficher les projets terminés', as: 'Vue en tant que', back: 'Revenir à mon compte' },
     };
     const T = TEXTS[(document.documentElement.lang || navigator.language || '').slice(0, 2)] ?? TEXTS.en;
 
@@ -154,6 +155,9 @@ if (window.Context) throw "stop";
                 const d = el('details', { className: 'ctx-project', open: str(p.project_id) === str(open) },
                     [el('summary', {}, [this.logo(ctx, p.image), text(p.title || p.name)]), ...studios]);
                 d.dataset.id = str(p.project_id);
+                // beendet (Enddatum vor heute); das gerade gewählte Projekt bleibt immer sichtbar
+                if (p.end_date && str(p.end_date).slice(0, 10) < new Date().toLocaleDateString('sv') && str(p.project_id) !== str(open))
+                    d.dataset.ended = '1';
                 d.dataset.search = `${p.name || ''} ${p.title || ''} ${p.studios.map(s => s.name).join(' ')}`.toLowerCase();
                 d.setAttribute('name', 'ctx-project');          // native Akkordeon-Logik (neuere Browser)
                 d.addEventListener('toggle', () => {            // Fallback für alle anderen
@@ -167,28 +171,36 @@ if (window.Context) throw "stop";
         },
 
         /* Feld "Studio suchen" über der Projektliste (Menü und Auswahldialog): jedes Wort muss in Projekt- oder
-           Studioname vorkommen. Enter öffnet den ersten Treffer, Pfeil runter springt zu ihm. */
+           Studioname vorkommen. Enter öffnet den ersten Treffer, Pfeil runter springt zu ihm.
+           Gibt es beendete Projekte, folgt ein Schalter, der sie einblendet (sonst sind sie ausgeblendet). */
         filterBox(list, open = '') {
             const input = Object.assign(document.createElement('input'), { type: 'search', placeholder: T.filter, className: 'context-filter', autocomplete: 'off' });
             input.setAttribute('aria-label', T.filter);
             const none = Object.assign(document.createElement('p'), { className: 'context-nohit', textContent: T.nohit, hidden: true });
             none.setAttribute('role', 'status');
+            const ended = !!list.querySelector('details.ctx-project[data-ended]');
+            const toggle = Object.assign(document.createElement('input'), { type: 'checkbox', checked: !!memory.get(ENDED_KEY).show });
+            const label = Object.assign(document.createElement('label'), { className: 'context-ended', hidden: !ended });
+            label.append(toggle, ' ' + T.ended);
             const hits = () => [...list.querySelectorAll('a.ctx-studio')].filter(a => !a.hidden && !a.closest('details').hidden);
-            input.addEventListener('input', () => {
+            const apply = () => {
                 const words = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
                 const match = text => words.every(w => (text ?? '').includes(w));
                 list.classList.toggle('filtered', !!words.length);
                 list.querySelectorAll('details.ctx-project').forEach(d => {
                     const links = [...d.querySelectorAll('a.ctx-studio')];
                     links.forEach(a => { a.hidden = !!words.length && !match(a.dataset.search ?? d.dataset.search); });
-                    d.hidden = links.every(a => a.hidden);
+                    d.hidden = (!!d.dataset.ended && !toggle.checked) || links.every(a => a.hidden);
                     // beim Filtern dürfen mehrere Projekte offen sein (name = exklusives Akkordeon)
                     if (words.length) { d.removeAttribute('name'); d.open = !d.hidden; }
                     else { d.open = d.dataset.id === str(open); d.setAttribute('name', 'ctx-project'); }
                 });
                 if (!words.length && !list.querySelector('details.ctx-project[open]')) list.querySelector('details.ctx-project')?.setAttribute('open', '');
                 none.hidden = !words.length || hits().length > 0;
-            });
+            };
+            input.addEventListener('input', apply);
+            toggle.addEventListener('change', () => { memory.set(ENDED_KEY, { show: toggle.checked }); apply(); });
+            if (ended) apply();
             input.addEventListener('keydown', e => {
                 const first = hits()[0];
                 // Esc leert zuerst nur die Suche; erst bei leerem Feld gilt die übliche Bedeutung
@@ -196,7 +208,7 @@ if (window.Context) throw "stop";
                 else if (e.key === 'Enter') { e.preventDefault(); if (input.value.trim()) first?.click(); }
                 else if (e.key === 'ArrowDown' && first) { e.preventDefault(); e.stopPropagation(); first.closest('details').open = true; first.focus(); }
             });
-            return [input, none];
+            return [input, label, none];
         },
 
         renderSelectors(ctx) {
@@ -222,8 +234,9 @@ if (window.Context) throw "stop";
             });
             const menu = document.getElementById('nav-context');
             if (!menu || menu.querySelector('.context-filter') || list.querySelectorAll('a.ctx-studio').length < 2) return;
-            const [input, none] = this.filterBox(list, this.projectId);
-            list.before(input, none);
+            const box = this.filterBox(list, this.projectId);
+            const input = box[0];
+            list.before(...box);
             // beim Aufklappen gleich tippen können (nicht bei Fingerbedienung: die Tastatur verdeckte die Liste)
             menu.addEventListener('toggle', () => {
                 if (menu.open) { if (matchMedia('(pointer: fine)').matches) input.focus(); }
@@ -290,7 +303,7 @@ if (window.Context) throw "stop";
                 const list = document.createElement('div');
                 list.className = 'context-list';
                 this.projectList(ctx, list, { open: pre.project_id, current: pre });
-                if (ctx.projects.reduce((n, p) => n + p.studios.length, 0) > 1) dialog.append(...this.filterBox(list, pre.project_id));
+                if (list.querySelectorAll('a.ctx-studio').length > 1) dialog.append(...this.filterBox(list, pre.project_id));
                 dialog.append(list);
                 dialog.addEventListener('cancel', e => e.preventDefault());   // no way around the choice
                 document.body.appendChild(dialog);

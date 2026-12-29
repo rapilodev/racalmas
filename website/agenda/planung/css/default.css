@@ -743,8 +743,11 @@ body.impersonating::after {
 #nav-context-list { padding-bottom: var(--space-sm); background: var(--nav-sunken); }
 :is(#nav-context-list, .context-list) :is(.ctx-studio, .ctx-project)[hidden] { display: none !important; }     /* Treffer der Studiosuche */
 #nav-context > .context-filter { display: block; box-sizing: border-box; width: calc(100% - 2 * var(--space-sm)) !important; /* statt Breite nach Inhalt (default.js) */ padding-inline: var(--space-sm) !important; margin: var(--space-sm) var(--space-sm) var(--space-xs); }
+#nav-context > .context-ended { display: flex; color: var(--nav-text) !important; align-items: center; gap: var(--space-sm); margin: 0; padding: var(--space-xs) var(--space-md) var(--space-sm); font-size: var(--fs-sm); cursor: pointer; }
+dialog.context-dialog .context-ended { display: flex; align-items: center; gap: var(--space-sm); cursor: pointer; }
+:is(#nav-context, .context-dialog) .context-ended[hidden] { display: none; }
 #nav-context > .context-nohit { margin: 0; padding: var(--space-xs) var(--space-md) var(--space-sm); font-size: var(--fs-sm); }
-html.nav-collapsed #nav-context > :is(.context-filter, .context-nohit) { display: none; }
+html.nav-collapsed #nav-context > :is(.context-filter, .context-ended, .context-nohit) { display: none; }
 #calcms_nav .ctx-project > summary {
     padding: calc(.45rem * var(--density)) var(--space-md);
     font-size: var(--fs-sm);
