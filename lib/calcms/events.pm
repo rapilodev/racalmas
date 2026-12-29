@@ -935,13 +935,18 @@ sub render($$$;$) {
     my %tparams = %$params;
     my $tparams = \%tparams;
     $tparams->{events}       = $results;
+    # fuer die Tagesleiste, auch ohne Treffer
+    $tparams->{day_start}    = $config->{date}->{day_starting_hour};
+    $tparams->{time_zone}    = $config->{date}->{time_zone};
 
     if (scalar @$results > 0) {
         my $result = $results->[0];
         $tparams->{event_id}      = $result->{event_id};
         $tparams->{event_dtstart} = $result->{dtstart};
-        $tparams->{first_date}    = $results->[0]->{start_date};
-        $tparams->{last_date}     = $results->[-1]->{start_date};
+        # Sendetag, nicht Kalendertag: sonst ueberspringt "danach" nach Nachtsendungen einen Tag
+        my $day_start = $config->{date}->{day_starting_hour};
+        $tparams->{first_date}    = time::program_date($result->{start}, $day_start);
+        $tparams->{last_date}     = time::program_date($results->[-1]->{start}, $day_start);
     }
 
     #    $tparams->{print}            =1 if ($params->{print} eq '1');

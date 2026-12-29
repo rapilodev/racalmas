@@ -2,9 +2,8 @@
 
 The public API is served from `/agenda/` (`website/agenda/`). Most routes are rewrite rules in
 `website/agenda/.htaccess` that call `events.cgi` with a template and preset parameters; the
-programme pages under `/agenda/programm/` use `aggregate.cgi`. The rewrite rules are part of the
-server configuration and not of this repository; `docs/agenda.htaccess` and
-`docs/programm.htaccess` are the reference versions matching this description.
+programme pages under `/programm/` use `aggregate.cgi` (rules in `website/programm/.htaccess`).
+How to put the programme into a website is described in [integration.md](integration.md).
 
 The parameters of `events.cgi` are described in [event-api.md](event-api.md). The admin
 interface under `/agenda/planung/` is described in [planung-api.md](planung-api.md).
@@ -16,6 +15,11 @@ interface under `/agenda/planung/` is described in [planung-api.md](planung-api.
 - Values set by a rule come first; if a name appears twice, the value of the rule wins.
 - `json=1` or the request header `Accept: application/json` returns the data of the page as JSON
   instead of the rendered template (also for errors).
+
+#### Broadcast day
+
+A day starts at `date/day_starting_hour` of the configuration. `today` means the running broadcast
+day: before that hour it is still the previous calendar day. The calendar highlights this day.
 
 #### Events
 
@@ -32,6 +36,15 @@ interface under `/agenda/planung/` is described in [planung-api.md](planung-api.
 | `/event/running/id/` | the running event (`event_running_id.html`) |
 | `/event/running/rds/` | the running event as RDS text (`event_rds.txt`) |
 | `/event/…` | `events.cgi` with the given parameters |
+
+Event lists carry these values, as fields in JSON and as `data-` attributes of
+`div.events-base` in HTML:
+
+| JSON | HTML | Meaning |
+|---|---|---|
+| `first_date`, `last_date` | `data-first-date`, `data-last-date` | broadcast day of the first and last event (absent or empty without events) |
+| `day_start` | `data-day-start` | hour at which a broadcast day starts |
+| `time_zone` | `data-time-zone` | time zone of the station |
 
 Dates are `YYYY-MM-DD`. A day overflowing its month (`2026-02-31`) is read as the last day of
 the month.
@@ -102,10 +115,11 @@ The German routes are rewritten to the routes above: `sendungen/heute/`, `sendun
 `kommentare`, `feed_kommentare/`, `dashboard/sendung`, `running_event_id`, `running_event`,
 `playlistLong`, `playlistUtc`, `playlist_show`.
 
-#### Programme pages (`/agenda/programm/`, `aggregate.cgi`)
+#### Programme pages (`/programm/`, `aggregate.cgi`)
 
 | Route | Result |
 |---|---|
+| `/programm/` | programme of today |
 | `kalender/{date}.html`, `sendungen/{date}.html` | programme of a day (`date`) |
 | `kalender/{from_date}_{till_date}.html` | programme of a date range |
 | `sendungen/{YYYY-MM}.html` | programme of a month (`month`) |

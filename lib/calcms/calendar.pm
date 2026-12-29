@@ -33,7 +33,8 @@ sub get($$) {
     my $from_time = $params->{from_time} || '';
     my $till_time = $params->{till_time} || '';
 
-    my $today = time::time_to_date();
+    # der laufende Sendetag: vor day_starting_hour ist es noch der Vortag
+    my $today = time::get_event_date($config);
 
     my $weekday_names       = time::weekday_names($language);
     my $weekday_short_names = time::weekday_names_short($language);

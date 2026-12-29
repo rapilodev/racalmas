@@ -14,7 +14,7 @@ Access-Control-Allow-Origin: *
 <TMPL_INCLUDE no_search_result.html>
 <TMPL_INCLUDE no_result.html>
 
-<div class="events-base" data-first-date="<TMPL_VAR first_date>" data-last-date="<TMPL_VAR last_date>">
+<div class="events-base" data-first-date="<TMPL_VAR first_date>" data-last-date="<TMPL_VAR last_date>" data-day-start="<TMPL_VAR day_start>" data-time-zone="<TMPL_VAR time_zone>">
 <TMPL_LOOP NAME=events>
 <TMPL_IF event_id>
     <TMPL_IF name="is_first_of_day">

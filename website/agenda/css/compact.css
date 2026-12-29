@@ -98,7 +98,7 @@
 :host > #calcms_list .events-base { width: 100%; max-width: none; margin-inline: 0; padding-inline: 0; }
 
 /* ---------- Kalender, kommende Sendungen, neue Kommentare, Suche ---------- */
-:host > :is(#calcms_calendar, #calcms_playlist, #calcms_newest_comments, #calcms_search) { font-family: var(--calcms-font, 'calcms-inter', system-ui, sans-serif) !important; font-size: .85rem !important; padding: 0 !important; background: none !important; color: var(--calcms-text, light-dark(#222, #e4e4e7)) !important; }
+:host > :is(#calcms_calendar, #calcms_playlist, #calcms_newest_comments, #calcms_search) { font-family: var(--calcms-font, 'calcms-inter', system-ui, sans-serif) !important; font-size: 1rem !important; padding: 0 !important; background: none !important; color: var(--calcms-text, light-dark(#222, #e4e4e7)) !important; }
 :host > :is(#calcms_calendar, #calcms_playlist, #calcms_newest_comments, #calcms_search) a { color: var(--calcms-link, light-dark(#0068ad, #c4b5fd)) !important; }
 
 :host > #calcms_calendar {

@@ -159,6 +159,13 @@ var calcms_settings = new Array();
         if (elem) window.scrollTo(0, elem.getBoundingClientRect().top + window.scrollY + (offset || 0));
     }
 
+    // der laufende Sendetag in der Zeitzone des Senders: er beginnt erst um data-day-start Uhr
+    function programDay(list) {
+        const start = new Date(Date.now() - (Number(list.dataset.dayStart) || 0) * 3600000);
+        const zone = list.dataset.timeZone || undefined;
+        return parseDate(new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(start));
+    }
+
     // Link vor (first) oder hinter die Liste setzen; vorhandenen derselben Art ersetzen
     function addLink(target, kind, first, href, text) {
         calcms.findAll('a.' + kind).forEach(a => a.remove());
@@ -220,8 +227,7 @@ var calcms_settings = new Array();
 
         const lang = (document.documentElement.lang || 'de').slice(0, 2);
         const format = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' });
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
+        const today = programDay(list);
         let todayName = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(0, 'day');
         todayName = todayName.charAt(0).toUpperCase() + todayName.slice(1);
 

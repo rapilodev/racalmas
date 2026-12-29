@@ -1,5 +1,11 @@
 #radio calendar management system
 
+Documentation
+- [Installation](install/INSTALL.md)
+- [Putting the programme into a website](docs/integration.md): web components, WordPress theme, aggregation
+- [Public API](docs/agenda-api.md) and [parameters](docs/event-api.md)
+- [Admin API](docs/planung-api.md)
+
 Web View
 ![public calendar](docs/screenshots/web-view.png)
 
