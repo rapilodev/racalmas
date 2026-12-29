@@ -1,8 +1,26 @@
-* {
-  transition: all 0.5s ease-out;
+/* Programmplan: alle Regeln gelten nur in seinen Containern. Design von piradio: example/wordpress-piradio/style.css */
+
+/* Grundlagen: der Plan verlaesst sich nicht auf Einstellungen des Wirts */
+:where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows),
+calcms-header {
+    font-family: Roboto, sans-serif;
 }
 
-audio, img {
+:where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) :is(input, select, textarea, button) {
+    font-family: inherit;
+}
+
+#calcms_list a img {
+    margin: 6px;
+}
+
+#calcms_list li {
+    margin-left: 1.7rem;
+}
+
+
+:where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) audio,
+:where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) img {
     border-radius: 1rem !important;
 }
 
@@ -27,121 +45,49 @@ audio, img {
 }
 
 @media (prefers-color-scheme: dark) {
-
-    *:not(.mejs-controls *):not(a):not(span),
+    :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) *:not(.mejs-controls *):not(a):not(span), :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows):not(.mejs-controls *):not(a):not(span),
     #calcms_calendar table thead a:hover,
-    #calcms_calendar table thead a:link,
-    .main-navigation a:hover,
-    .main-navigation a:focus
-    {
+    #calcms_calendar table thead a:link {
         color:white !important;
         background-color:midnightblue !important;
     }
 
-    a.load-prev, a.load-next{
+    :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) a.load-prev,
+    :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) a.load-next {
         color:#999 !important;
         background:#333 !important;
     }
 
-    img.custom-logo {
-        filter: invert(1);
-    }
-
-    a, svg.custom-logo path {
+    :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) a {
         color: #007acc !important;
         fill: #007acc !important;
     }
 
-    div#calcms_list .event.running, div#calcms_list .event.running *{
-	background: #339 !important;
-	color:white !important;
+    div#calcms_list .event.running,
+    div#calcms_list .event.running * {
+        background: #339 !important;
+        color:white !important;
     }
 }
 
-.custom-logo {
-  transition: all 1s ease;
-}
-
-.custom-logo:hover {
-    transform: scale(0.99);
-}
-
-.custom-logo {
-  transition: all 1s ease;
-}
-
-.custom-logo:hover {
-    transform: scale(0.99);
-}
-
-.custom-logo {
-  transition: all 1s ease;
-}
-
-.custom-logo:hover {
-    transform: scale(0.99);
-}
-
-.custom-logo {
-  transition: all 1s ease;
-}
-
-.custom-logo:hover {
-    transform: scale(0.99);
-}
-
-#page * {
-    font-family: Roboto, serif !important;
-}
-
-.custom-logo:hover {
-    transform: scale(0.99);
-}
-
-.custom-logo {
-  transition: all 1s ease;
-}
-
-.custom-logo:hover {
-    transform: scale(0.99);
-}
-
-.custom-logo {
-  transition: all 1s ease;
-}
-
-.custom-logo:hover {
-    transform: scale(0.99);
-}
-
-#page * {
-    font-family: Roboto, serif;
-}
-
-#page p,
-#main article div.entry-content .flex-rows-1 {
-    font-family: Open Sans;
-}
-
-a {
+:where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) a {
     text-decoration: none;
     box-shadow: none !important;
 }
 
 /* hide microformats */
-.vevent .dtstart,
-.vevent .dtend,
-.vevent .location {
+:where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) .vevent .dtstart,
+:where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) .vevent .dtend,
+:where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) .vevent .location {
     display: none;
     visibility: hidden;
 }
 
-.vevent a {
+:where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) .vevent a {
     font-weight: normal;
 }
 
 /* end of common */
-
 /* menu */
 #calcms_menu {
     clear: both;
@@ -187,17 +133,18 @@ a {
     transition: all .1s ease-in-out;
 }
 
-.event .excerpt {
+:where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) .event .excerpt {
     transition: all .2s ease-in-out;
 }
 
-a.load-prev, a.load-next{
+:where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) a.load-prev,
+:where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) a.load-next {
     text-align:center;
     cursor:pointer;
     display:block ruby;
     background:#eee;
     padding:1rem;
-	margin:1rem 0;
+    margin:1rem 0;
 }
 
 #calcms_menu .event:hover {
@@ -250,18 +197,10 @@ a.load-prev, a.load-next{
     hyphens: auto;
 }
 
-#content div a img {
-    margin: 6px;
-}
-
-#content li {
-    margin-left: 1.7rem;
-}
-
 #calcms_list .event {
     display: flex;
     flex-direction: row;
-	gap: 1rem;
+    gap: 1rem;
     width: 100%;
     justify-content: space-between;
     hyphens: none;
@@ -281,6 +220,7 @@ a.load-prev, a.load-next{
 #calcms_list h4 {
     display: inline;
 }
+
 #calcms_list a:hover,
 #calcms_list a:focus,
 #calcms_list a:active {
@@ -289,12 +229,12 @@ a.load-prev, a.load-next{
 
 #calcms_list .events-base .event {
     display: flex;
-	border-radius:1rem;
+    border-radius:1rem;
     align-items: center;
     justify-content: space-between;
     padding: 1rem;
     gap: 1rem;
-	margin: 1rem 0;
+    margin: 1rem 0;
 }
 
 #calcms_list .event > * {
@@ -313,7 +253,7 @@ a.load-prev, a.load-next{
     padding: 1rem 0;
     font-size: 1.2rem;
     flex-direction:column;
-	align-items:start;
+    align-items:start;
 }
 
 #calcms_list .icon {
@@ -332,7 +272,7 @@ a.load-prev, a.load-next{
     width: 80%;
     hyphens: auto;
     flex-direction:column;
-	align-items:start;
+    align-items:start;
 }
 
 #calcms_list .title {
@@ -361,27 +301,26 @@ a.load-prev, a.load-next{
 }
 
 @media all and (max-width: 800px) {
-	body {
-		padding:0!important;
-        padding-left:1rem!important;
-        padding-right:1rem!important;
-	}
     #calcms_list .events-base .event {
-		padding:1rem;
+        padding:1rem;
     }
+
     #calcms_list .icon {
-		width:5rem;
-		border-radius:15rem;
+        width:5rem;
+        border-radius:15rem;
         order: -1;
     }
+
     #calcms_list .time {
         padding: 0;
-		width: 4rem;
+        width: 4rem;
     }
+
     #calcms_list .excerpt {
         width: 0;
         display: none;
     }
+
     #calcms_list .location {
         width: 0;
         display: none;
@@ -441,12 +380,14 @@ a.load-prev, a.load-next{
     #calcms_list .events-base .event {
         flex-direction: row;
         align-items: stretch;
-		min-height:1rem;
+        min-height:1rem;
     }
+
     #calcms_list .events-base .event > * {
         margin:0;
-		padding:0 0 0 1rem;
+        padding:0 0 0 1rem;
     }
+
     #calcms_list .events-base .icon {
         margin-right: auto;
     }
@@ -459,16 +400,6 @@ a.load-prev, a.load-next{
 
 #calcms_list tbody {
     border: 0;
-}
-
-#icon_bar {
-    text-align: right;
-    padding: 1 em;
-}
-
-#icon_bar a {
-    padding: 1em;
-    float: left;
 }
 
 /* slider */
@@ -542,8 +473,7 @@ a.load-prev, a.load-next{
 }
 
 #coming_shows div.event .top:hover,
-#coming_shows div.event .bottom:hover
-    {
+#coming_shows div.event .bottom:hover {
     opacity: 1;
 }
 
@@ -565,7 +495,7 @@ a.load-prev, a.load-next{
 
 /* calcms comments */
 #calcms_comments div.comments a {
-	color:none;
+    color:none;
 }
 
 #calcms_comments {
@@ -590,7 +520,6 @@ a.load-prev, a.load-next{
 }
 
 #calcms_comments .comment {
-
 }
 
 #calcms_comments .level0 {
@@ -705,13 +634,12 @@ a.load-prev, a.load-next{
 }
 
 /* end of calcms comments*/
-
 /* calcms_search */
 #calcms_search {
-	display: flex;
-	flex-direction: column;
-  	position: relative;
-	gap: 1rem;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    gap: 1rem;
     margin: 0;
     padding: 0;
     z-index: 3;
@@ -721,17 +649,17 @@ a.load-prev, a.load-next{
 #calcms_search input,
 #calcms_search select {
     width: 100%;
-	height: 3rem;
+    height: 3rem;
     padding: 0.5rem;
     border: 1px solid #ddd;
-	background: #ddd;
+    background: #ddd;
     border-radius: 1rem;
 }
 
 #calcms_search input[type="checkbox"] {
     background: none;
-	width: 1rem;
-	height: 1rem;
+    width: 1rem;
+    height: 1rem;
     border: 1px solid #ccc;
     display: inline-block;
     content: " ";
@@ -747,7 +675,6 @@ a#calcms_search_show_details #plus {
 }
 
 /* end of calcms_search */
-
 /* calcms_calendar  */
 #calcms_calendar {
     overflow: hidden;
@@ -792,7 +719,7 @@ a#calcms_search_show_details #plus {
 }
 
 #calcms_calendar table thead td:hover,
-#calcms_calendar table thead th:hover{
+#calcms_calendar table thead th:hover {
     background-color: #1987d1;
 }
 
@@ -847,118 +774,12 @@ a#calcms_search_show_details #plus {
     opacity: 0.3;
 }
 
-#player {
-    border: 0;
-    padding: 0;
-    height:5rem !important;
-}
-
-#player:hover {
-    opacity: 0.9;
-}
-
-/* mobile menu */
-#mobileMenuButton {
-    display: block;
-    position: fixed;
-    z-index: 99;
-    right: 6px;
-    top: 3px;
-    font-size: 1.5rem;
-    padding: 1rem;
-    line-height: 1rem;
-    background: #ddd;
-    color: #000;
-    font-weight: bold;
-    cursor: pointer;
-    background: #ccc;
-    background: linear-gradient(to bottom, #333 0%, #333 20%, #bbb 20%, #bbb 40%, #333
-        40%, #333 60%, #bbb 60%, #bbb 80%, #333 80%, #333 100%);
-    border: 0.4rem solid #bbb;
-    border-radius: 6px;
-    transition: all 0.2s ease-in-out 0s;
-}
-
-#mobileMenuButton:hover {
-    transform: scale(1.05);
-}
-
-ul.mobileMenu {
-    position: fixed;
-    top: 0px;
-    background: #333 !important;
-    width: 100%;
-}
-
-ul.mobileMenu li,
-ul.mobileMenu li a {
-    float: none !important;
-    background: #444 !important;
-    display: block;
-    text-align: center;
-    font-size: 1.3em;
-    padding: 0.5em !important;
-    line-height: 1em;
-    z-index: 99;
-    margin-bottom: 1px;
-    width: 80%;
-}
-
-ul.mobileMenu a,
-ul.mobileMenu a:link,
-ul.mobileMenu a:hover,
-ul.mobileMenu a:visited {
-    background-image: url() !important;
-    background: #444 !important;
-    width: 80%;
-}
-
-ul.mobileMenu li:hover,
-ul.mobileMenu li:hover a {
-    background: #999 !important;
-    transition: all 0.2s ease;
-}
-
-ul.mobileMenu li a:hover {
-    text-decoration: none !important;
-}
-
-#footer .content a {
-    padding: 0.5em;
-    line-height: 2em;
-}
-
-#listen_radio {
-    width: 100%;
-    text-align: left;
-}
-
-#listen_radio iframe {
-    margin-top: 1em;
-    max-width: none;
-}
-
-#listen_radio td {
-    border: 0;
-}
-
-div#content header h1.entry-title {
-    margin-bottom: 0;
-}
-
-@media screen and (min-width: 61.5625em) {
-    .site-header {
-        padding: 3rem;
-        padding-top: 1rem;
-        padding-bottom: 0rem;
-    }
-}
-
 #calcms_details .vevent a.nav {
     text-decoration: none;
 }
 
-#calcms_details .vevent .dtstart, .vevent .dtend {
+#calcms_details .vevent .dtstart,
+:where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) .vevent .dtend {
     display: none;
 }
 
@@ -994,10 +815,6 @@ div#content header h1.entry-title {
     }
 }
 
-div.wp-playlist-item {
-	border-bottom:0;
-}
-
 /*
 audio{
 	padding: 1rem;
@@ -1006,48 +823,38 @@ audio{
   	background: linear-gradient( 145deg, #2c3e50, #282d78 )
 }
 */
-
-audio{
-  width:100%;
-  padding:1rem;
-  border-radius:16px;
-
-  background: linear-gradient(
+:where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) audio {
+    width:100%;
+    padding:1rem;
+    border-radius:16px;
+    background: linear-gradient(
     145deg,
     rgba(44,62,80,.6),
     rgba(40,45,120,.6)
-  );
-
-  backdrop-filter: blur(12px);
-  border:1px solid rgba(255,255,255,.15);
-  box-shadow:0 8px 25px rgba(0,0,0,.3);
+    );
+    backdrop-filter: blur(12px);
+    border:1px solid rgba(255,255,255,.15);
+    box-shadow:0 8px 25px rgba(0,0,0,.3);
 }
 
 @media ( max-width : 800px) {
     calcms-audio-player {
         position: fixed;
-	    left:0;
-	    top:0;
-	    margin:0 !important;
-	    width:100%;
-	    z-index:100;
+        left:0;
+        top:0;
+        margin:0 !important;
+        width:100%;
+        z-index:100;
     }
-    calcms-audio-player.first{
+
+    calcms-audio-player.first {
         top:0;
     }
-    calcms-audio-player.second{
+
+    calcms-audio-player.second {
         top: 4rem;
         border-top: 1px solid white;
     }
-
-}
-
-.glass{
-  background: rgba(255,255,255,0.15);
-  backdrop-filter: blur(12px);
-  border-radius: 16px;
-  border: 1px solid rgba(255,255,255,0.2);
-  box-shadow: 0 8px 25px rgba(0,0,0,0.3);
 }
 
 /* Seite einer Sendung */
@@ -1165,9 +972,17 @@ audio{
 
 @media all and (max-width: 800px) {
     /* Bild, Zeit und Titel linksbündig nebeneinander */
-    #calcms_list .events-base .event { justify-content: flex-start; gap: 0.75rem; }
-    #calcms_list .events-base .icon { flex: none; width: 4rem; margin: 0; }
-    #calcms_list .events-base .time { flex: none; }
+    #calcms_list .events-base .event {
+        justify-content: flex-start; gap: 0.75rem;
+    }
+
+    #calcms_list .events-base .icon {
+        flex: none; width: 4rem; margin: 0;
+    }
+
+    #calcms_list .events-base .time {
+        flex: none;
+    }
 }
 
 @media all and (max-width: 600px) {
@@ -1175,6 +990,7 @@ audio{
         display: inline;
         width: auto;
     }
+
     #calcms_list .vevent figure {
         float: none;
         width: 100%;
