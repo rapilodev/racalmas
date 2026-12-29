@@ -1,0 +1,135 @@
+/* Eigenstaendige Programmseite ohne Wirt (index.html, programm.html).
+   Alles haengt an body.calcms-page, damit nichts auf andere Seiten wirkt. */
+
+body.calcms-page {
+    max-width: 90rem;
+    margin: 0 auto;
+    padding: 0 1rem;
+    font-family: Roboto, system-ui, sans-serif;
+    line-height: 1.5;
+    color: #222;
+}
+
+.calcms-page .skip-link {
+    position: absolute;
+    left: -100rem;
+}
+
+.calcms-page .skip-link:focus {
+    left: 1rem;
+    top: 1rem;
+}
+
+.calcms-page .page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.35);
+}
+
+.calcms-page h1 {
+    margin: 0;
+    font-size: 1.75rem;
+}
+
+.calcms-page .page-header nav {
+    display: flex;
+    gap: 1.25rem;
+}
+
+.calcms-page .page-header a[aria-current="page"] {
+    font-weight: 700;
+    border-bottom: 2px solid currentColor;
+}
+
+.calcms-page .page-grid {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr) 18rem;
+    grid-template-areas: "day list tools";
+    align-items: start;
+    gap: 2rem;
+    padding: 1.5rem 0;
+}
+
+.calcms-page main { grid-area: list; }
+.calcms-page .page-day { grid-area: day; }
+.calcms-page .page-tools { grid-area: tools; }
+
+.calcms-page aside section {
+    margin-bottom: 2rem;
+}
+
+.calcms-page h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1rem;
+}
+
+.calcms-page #calcms_calendar table {
+    width: 100%;
+}
+
+.calcms-page #calcms_search input[type="search"],
+.calcms-page #calcms_search button {
+    box-sizing: border-box;
+    width: 100%;
+    height: 2.75rem;
+    padding: 0 0.75rem;
+    border: 1px solid #888;
+    border-radius: 0.5rem;
+    font: inherit;
+}
+
+.calcms-page #calcms_search button {
+    cursor: pointer;
+}
+
+.calcms-page #calcms_search label {
+    text-align: left;
+}
+
+.calcms-page .page-footer {
+    padding: 1rem 0 2rem;
+    border-top: 1px solid rgba(128, 128, 128, 0.35);
+    text-align: center;
+    font-size: 0.875rem;
+}
+
+@media (max-width: 75rem) {
+    .calcms-page .page-grid {
+        grid-template-columns: minmax(0, 1fr) 18rem;
+        grid-template-areas: "list tools" "list day";
+        grid-template-rows: auto 1fr;
+    }
+}
+
+@media (max-width: 50rem) {
+    .calcms-page .page-grid {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "list" "tools" "day";
+        grid-template-rows: none;
+    }
+}
+
+@media (prefers-color-scheme: dark) {
+    body.calcms-page { color: #fff; }
+}
+
+/* ohne Wirt: was bisher die allgemeinen Regeln in calcms.css geliefert haben */
+:where(.calcms-page) a {
+    text-decoration: none;
+}
+
+@media (prefers-color-scheme: dark) {
+    body.calcms-page,
+    body.calcms-page *:not(a):not(span) {
+        color: #fff !important;
+        background-color: midnightblue !important;
+    }
+
+    body.calcms-page a {
+        color: #007acc !important;
+    }
+}
