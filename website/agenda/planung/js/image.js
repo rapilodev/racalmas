@@ -58,6 +58,7 @@ class ImageManager {
         this.images = [];
         this.current = null;
 
+        this.opener = document.activeElement;       // dorthin kehrt der Fokus zurueck
         const mainContent = document.querySelector("body > #content");
         if (mainContent) mainContent.style.display = "none";
         this.container = document.createElement("div");
@@ -89,6 +90,8 @@ class ImageManager {
         const onClose = this.closeHandler;
         this.closeHandler = null;
         if (onClose) onClose();
+        if (this.opener?.isConnected && this.opener !== document.body) this.opener.focus();
+        this.opener = null;
     }
 
     async init() {

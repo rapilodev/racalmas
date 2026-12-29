@@ -35,7 +35,7 @@ function postAction(endpoint, action, params = {}) {
 
 // <sprite-icon> als HTML-Text (für per JS gebaute Zeilen)
 function spriteIconHtml(name, title) {
-    return `<sprite-icon name="${escapeHtml(name)}"${title ? ` title="${escapeHtml(title)}"` : ''}></sprite-icon>`;
+    return `<sprite-icon name="${escapeHtml(name)}"${title ? ` title="${escapeHtml(title)}" label="${escapeHtml(title)}"` : ''}></sprite-icon>`;
 }
 
 /* Einstellungen je Nutzer (Kopie im localStorage, gespeichert von js/user-prefs.js; Fehler werden ignoriert):
@@ -145,6 +145,13 @@ function checkForm(form, validate, { all = false } = {}) {
     return form.checkValidity();
 }
 
+// Meldung als Beschreibung des Felds ein- und austragen; andere Beschreibungen bleiben
+function describeBy(el, id, on) {
+    const ids = new Set((el.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean));
+    if (on) ids.add(id); else ids.delete(id);
+    if (ids.size) el.setAttribute('aria-describedby', [...ids].join(' ')); else el.removeAttribute('aria-describedby');
+}
+
 // Meldung unter jedem Feld, das schon bearbeitet wurde (oder nach dem Absenden), sonst nichts
 function _showFieldErrors(fields) {
     for (const el of fields) {
@@ -156,6 +163,7 @@ function _showFieldErrors(fields) {
         if (!message) {
             box?.remove();
             el.removeAttribute('aria-invalid');
+            describeBy(el, id, false);
             continue;
         }
         if (!box) {
@@ -165,7 +173,7 @@ function _showFieldErrors(fields) {
         }
         box.textContent = message;
         el.setAttribute('aria-invalid', 'true');
-        el.setAttribute('aria-describedby', id);
+        describeBy(el, id, true);
     }
 }
 
@@ -493,10 +501,15 @@ function imageFieldHtml(ctx, name, label, filename, title, readonly = false) {
 // (showDialog, closeDialog) nicht mit. Rückgabe: Funktion, die ihn wieder einblendet
 function parkDialog() {
     const parked = ['dialog', 'dialog-backdrop'].map(id => [id, document.getElementById(id)]).filter(([, el]) => el);
+    const dlg = document.getElementById('dialog');
+    const focused = document.activeElement;
+    if (dlg) unlockBackground(dlg);      // Menue neben der Bildverwaltung bleibt bedienbar
     parked.forEach(([, el]) => { el.removeAttribute('id'); el.style.display = 'none'; });
     return () => {
         closeDialog();                 // offene Rückfrage der Bildverwaltung
         parked.forEach(([id, el]) => { el.id = id; el.style.display = ''; });
+        if (dlg) lockBackground(dlg);
+        if (focused?.isConnected) focused.focus();
     };
 }
 

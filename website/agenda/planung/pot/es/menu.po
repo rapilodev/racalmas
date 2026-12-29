@@ -105,3 +105,21 @@ msgstr "Atajos de teclado"
 
 msgid "help_texts"
 msgstr "Textos de ayuda"
+
+msgid "nav_skip"
+msgstr "Saltar al contenido"
+
+msgid "nav_menu"
+msgstr "Menú"
+
+msgid "nav_main"
+msgstr "Menú principal"
+
+msgid "nav_actions"
+msgstr "Acciones"
+
+msgid "nav_resize_menu"
+msgstr "Cambiar el ancho del menú (flechas)"
+
+msgid "nav_resize_actions"
+msgstr "Cambiar el ancho de la columna de acciones (flechas)"

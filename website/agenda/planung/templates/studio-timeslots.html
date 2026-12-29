@@ -26,7 +26,7 @@
         <div id="schedules" class="editor">
             <TMPL_LOOP studio_groups>
             <section class="schedule-group<TMPL_IF orphan> orphan</TMPL_IF>" data-group="<TMPL_VAR studio_id>">
-                <h3><TMPL_VAR name> <span class="count"><TMPL_VAR count></span>
+                <h3 aria-level="2"><TMPL_VAR name> <span class="count"><TMPL_VAR count></span>
                     <TMPL_IF orphan><span class="badge badge-warn"><TMPL_VAR .loc.label_not_in_project></span></TMPL_IF></h3>
                 <TMPL_LOOP schedules><TMPL_INCLUDE studio-timeslots-schedule.html></TMPL_LOOP>
             </section>

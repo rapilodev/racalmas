@@ -28,7 +28,7 @@
     <TMPL_IF events>
     <table class="list events">
         <thead><tr>
-            <TMPL_IF .allow.read_image><th class="sorter-false"></th></TMPL_IF>
+            <TMPL_IF .allow.read_image><th class="sorter-false"><span class="visually-hidden"><TMPL_VAR .loc.label_image></span></th></TMPL_IF>
             <th><TMPL_VAR .loc.label_date></th>
             <th class="sorter-false"><TMPL_VAR .loc.label_time></th>
             <th class="sorter-digit"><TMPL_VAR .loc.label_episode></th>

@@ -783,7 +783,7 @@ body.impersonating::after {
 #calcms_nav .nav-group > a:hover { background: var(--nav-hover-bg); text-decoration: none; }
 #calcms_nav .nav-group > a.active { font-weight: 600; background: var(--nav-active); box-shadow: inset 3px 0 0 var(--nav-hover-bg); }
 #calcms_nav sprite-icon { flex: 0 0 auto; }
-#calcms_nav .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#calcms_nav .label { min-width: 0; overflow-wrap: break-word; hyphens: auto; text-align: left; }      /* grosse Schrift: umbrechen statt abschneiden */
 #nav-account { margin-top: auto; flex-shrink: 0; }
 #calcms_nav .nav-group > a#logout { color: var(--logout-color); }
 /* Titel der Konto-Gruppe ist der Nutzername: Schreibweise wie angemeldet, nicht in Grossbuchstaben */
@@ -1019,6 +1019,7 @@ table.list tr.group-row:hover { background: none; }
     background: var(--badge-bg);
     border-radius: var(--radius-pill);
 }
+.series-body .badge { white-space: normal; }
 .badge[hidden] { display: none; }
 .badge.chip { display: inline-flex; align-items: center; gap: .25em; max-width: none; padding: 2px 7px; font-size: var(--fs-badge); font-weight: 500; line-height: 1.2; letter-spacing: .01em; border-radius: 9999px; }     /* Symbol und Text, js/playout.js */
 .badge.chip :is(sprite-icon, svg) { display: block; flex: none; width: 1em; height: 1em; margin: 0; font-size: inherit; }
@@ -1235,7 +1236,7 @@ tab-group > [role="tabpanel"][hidden] { display: none; }
 #dialog { min-width: min(32rem, 94vw); border-radius: var(--radius-md); }
 #dialog :is(#selectSeries, #selectEvent) { display: flex; flex-direction: column; gap: var(--space-md); width: 100%;
     margin: 0; padding: 0; text-align: left; background: none; border: 0; border-radius: 0; box-shadow: none; }
-#dialog #title { display: flex; align-items: center; font-weight: 600; }
+#dialog #dialog-title { display: flex; align-items: center; font-weight: 600; }
 #dialog .commit-ask { display: flex; align-items: center; gap: var(--space-md); font-weight: normal; }
 #dialog .commit-ask sprite-icon { flex: none; font-size: 2rem; color: var(--c-warn); }
 #dialog #buttons { display: flex; flex-flow: row wrap; align-items: center; gap: var(--space-sm); }   /* zu schmal: umbrechen statt quetschen */
@@ -1250,8 +1251,8 @@ tab-group > [role="tabpanel"][hidden] { display: none; }
 #dialog form .editor input:not([type="checkbox"]), #dialog form .editor textarea, #dialog form .editor select { width: 100%; max-width: none; }
 /* Formular-Dialoge (showFormDialog): die Breite richtet sich nach der Knopfzeile; Titel und Felder füllen sie nur aus,
    lange Texte machen den Dialog nicht breiter */
-#dialog.fit-buttons > :is(#title, form) { width: 0; min-width: 100%; }
-#dialog.fit-buttons > #title { justify-content: center; }
+#dialog.fit-buttons > :is(#dialog-title, form) { width: 0; min-width: 100%; }
+#dialog.fit-buttons > #dialog-title { justify-content: center; }
 #dialog.fit-buttons form :is(.editor, .check-list) { min-width: 0; }
 #dialog:has(> form) #buttons { align-self: stretch; justify-content: flex-end; }
 #dialog #buttons button.danger { order: -1; margin-right: auto; }   /* Loeschen links, abgesetzt */
@@ -1694,3 +1695,9 @@ button.dirty:not([aria-busy="true"])::after, form.schedule-form.dirty :is(.save-
 /* Fokus beim Bedienen von Menü und Aktionsspalte mit der Tastatur (js/keyboard.js) */
 #calcms_nav :is(a, button, summary):focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 #page-actions :is(a, button, summary, input, select):focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+
+/* Barrierefreiheit: Sprunglink erscheint beim ersten Tab; die Hauptueberschrift steht in der Kopfzeile */
+.skip-link { position: fixed; left: var(--space-sm); top: -10rem; z-index: 1000; padding: var(--space-sm) var(--space-md);
+    background: var(--c-accent); color: #fff; border-radius: var(--radius-sm); }
+.skip-link:focus { top: var(--space-sm); }
+#breadcrumb h1 { margin: 0; font: inherit; font-weight: 600; }

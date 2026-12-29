@@ -9,7 +9,7 @@
     <TMPL_IF .getBack>data-get-back="true"</TMPL_IF>
 >
     <section class="series-group" data-group="active">
-        <h3><TMPL_VAR .loc.label_group_active> <span class="count"><TMPL_VAR .count_active></span></h3>
+        <h3 aria-level="2"><TMPL_VAR .loc.label_group_active> <span class="count"><TMPL_VAR .count_active></span></h3>
         <div class="series-grid">
             <TMPL_LOOP series_active><TMPL_INCLUDE list-series-card.html></TMPL_LOOP>
         </div>
@@ -18,7 +18,7 @@
 
     <TMPL_IF .count_empty>
     <details class="series-group" data-group="empty">
-        <summary><h3><TMPL_VAR .loc.label_group_empty> <span class="count"><TMPL_VAR .count_empty></span></h3></summary>
+        <summary><h3 aria-level="2"><TMPL_VAR .loc.label_group_empty> <span class="count"><TMPL_VAR .count_empty></span></h3></summary>
         <p class="hint"><TMPL_VAR .loc.hint_group_empty></p>
         <div class="series-grid">
             <TMPL_LOOP series_empty><TMPL_INCLUDE list-series-card.html></TMPL_LOOP>
@@ -28,7 +28,7 @@
 
     <TMPL_IF .count_archive>
     <details class="series-group" data-group="archive">
-        <summary><h3><TMPL_VAR .loc.label_group_archive> <span class="count"><TMPL_VAR .count_archive></span></h3></summary>
+        <summary><h3 aria-level="2"><TMPL_VAR .loc.label_group_archive> <span class="count"><TMPL_VAR .count_archive></span></h3></summary>
         <p class="hint"><TMPL_VAR .loc.hint_group_archive></p>
         <div class="series-grid">
             <TMPL_LOOP series_archive><TMPL_INCLUDE list-series-card.html></TMPL_LOOP>

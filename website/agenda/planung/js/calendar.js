@@ -191,7 +191,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     }
     // angelegter Plantermin: Klick öffnet die Sendung statt "Sendung anlegen" (calendar-tools.js)
     const coveredBy = it => it.covered ? ` data-event="${esc(it.covered.id)}"` : '';
-    const iconImg = (r, c) => r.series_icon_url ? `<img class="${c}" loading="lazy" src="${esc(r.series_icon_url)}">` : '';
+    const iconImg = (r, c) => r.series_icon_url ? `<img class="${c}" loading="lazy" src="${esc(r.series_icon_url)}" alt="">` : '';
 
     function inner(it) {   // Inhalt in der Wochenansicht
         const r = it.r;
@@ -475,14 +475,14 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         document.getElementById('calendarTable').insertAdjacentHTML('beforebegin', `<div class="sidebar cal-sidebar">
             <div class="cal-nav">
                 ${btn('previous', 'navigate-before', 'label_cal_nav_prev')}
-                <button type="button" class="cal-btn cal-date" id="selectDate" title="${esc(L('label_date'))}"><span id="current_date"></span></button>
+                <button type="button" class="cal-btn cal-date" id="selectDate" title="${esc(L('label_date'))}"><span class="visually-hidden">${esc(L('label_date'))}: </span><span id="current_date"></span></button>
                 ${btn('next', 'navigate-next', 'label_cal_nav_next')}
                 <button type="button" class="primary cal-today" id="setToday"><sprite-icon name="calendar"></sprite-icon> ${esc(L('button_today'))}</button>
             </div>
             <input id="start_date" type="text" hidden style="display:none" tabindex="-1" aria-hidden="true">
             <div class="cal-opts">
-                <select id="range" title="${esc(L('label_period'))}">${ranges.map(([v, k]) => `<option value="${v}">${esc(L(k))}</option>`).join('')}</select>
-                <select id="day_start" title="${esc(L('label_day_start'))}">${Array.from({ length: 24 }, (_, h) => `<option value="${h}">${pad2(h)}:00</option>`).join('')}</select>
+                <select id="range" title="${esc(L('label_period'))}" aria-label="${esc(L('label_period'))}">${ranges.map(([v, k]) => `<option value="${v}">${esc(L(k))}</option>`).join('')}</select>
+                <select id="day_start" title="${esc(L('label_day_start'))}" aria-label="${esc(L('label_day_start'))}">${Array.from({ length: 24 }, (_, h) => `<option value="${h}">${pad2(h)}:00</option>`).join('')}</select>
             </div>
             <search-input id="search" placeholder="${esc(L('button_search'))}"></search-input></div>`);
     }

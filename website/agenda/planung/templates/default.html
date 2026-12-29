@@ -1,8 +1,9 @@
 <TMPL_INCLUDE header.html>
 
-<button id="bars" class="nav-toggle" type="button" aria-label="Menu" aria-controls="calcms_nav" aria-expanded="false"><sprite-icon name="more"></sprite-icon></button>
+<a class="skip-link" href="#content"><TMPL_VAR .loc.nav_skip></a>
+<button id="bars" class="nav-toggle" type="button" aria-label="<TMPL_VAR .loc.nav_menu>" aria-controls="calcms_nav" aria-expanded="false"><sprite-icon name="more"></sprite-icon></button>
 
-<nav id="calcms_nav" aria-label="Main">
+<nav id="calcms_nav" aria-label="<TMPL_VAR .loc.nav_main>">
 
   <div id="nav-head">
     <TMPL_IF .presets.impersonated_by>
@@ -64,7 +65,8 @@
   </div>
 
 </nav>
-<div id="nav-resizer" role="separator" aria-orientation="vertical" tabindex="0"></div>
+<div id="nav-resizer" role="separator" aria-orientation="vertical" tabindex="0" aria-label="<TMPL_VAR .loc.nav_resize_menu>"
+    data-actions-label="<TMPL_VAR .loc.nav_actions>" data-actions-resize-label="<TMPL_VAR .loc.nav_resize_actions>"></div>
 
 <!-- Kopfzeile ueber dem Inhalt: Ort (Brotkrumen), Status der Sendung, Tastenkuerzel (js/page-head.js, js/keyboard.js) -->
 <header id="page-head">

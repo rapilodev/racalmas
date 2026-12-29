@@ -11,6 +11,7 @@ var selectImageId='';
     data-js-init="calcms.init_comments"
     title="<TMPL_VAR .loc.title>"
 >
+    <h1 class="visually-hidden"><TMPL_VAR .loc.title></h1>
     <select id="selectCommentsByAge" aria-label="<TMPL_VAR .loc.label_period>" onchange="showCommentsByAge($(this).val())">
         <option value=""><TMPL_VAR .loc.period_choose></option>
         <option value="1"><TMPL_VAR .loc.period_1></option>
@@ -25,7 +26,7 @@ var selectImageId='';
 
     <div class="align-right">
         <form action="comment.cgi">
-            <input name="search" value="<TMPL_VAR search>" class="field"/>
+            <input name="search" value="<TMPL_VAR search>" class="field" aria-label="<TMPL_VAR .loc.button_search>"/>
             <input type="submit" value="<TMPL_VAR .loc.button_search>" class="button"/>
         </form>
     </div>

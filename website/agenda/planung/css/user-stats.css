@@ -9,7 +9,7 @@
 #stats_list th.num, #stats_list td.num { text-align: right; font-variant-numeric: tabular-nums; }
 #stats_list th.last, #stats_list td.last { padding-right: 1.2rem; }
 #stats_list td.name { white-space: nowrap; }
-#stats_list td.name small { display: block; opacity: .65; }
+#stats_list td.name small { display: block; color: var(--c-text-muted); }
 #stats_list td.date { white-space: nowrap; }
 #stats_list td.zero { opacity: .35; }
 #stats_list td.score { position: relative; min-width: 6rem; }

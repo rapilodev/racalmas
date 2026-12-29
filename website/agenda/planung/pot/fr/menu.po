@@ -105,3 +105,21 @@ msgstr "Raccourcis clavier"
 
 msgid "help_texts"
 msgstr "Textes d’aide"
+
+msgid "nav_skip"
+msgstr "Aller au contenu"
+
+msgid "nav_menu"
+msgstr "Menu"
+
+msgid "nav_main"
+msgstr "Menu principal"
+
+msgid "nav_actions"
+msgstr "Actions"
+
+msgid "nav_resize_menu"
+msgstr "Modifier la largeur du menu (flèches)"
+
+msgid "nav_resize_actions"
+msgstr "Modifier la largeur de la colonne des actions (flèches)"

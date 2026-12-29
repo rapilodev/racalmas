@@ -8,7 +8,7 @@
     <input type="hidden" name="type"       value="<TMPL_IF type><TMPL_VAR type><TMPL_ELSE>service</TMPL_IF>">
     <TMPL_IF schedule_id><input type="hidden" name="schedule_id" value="<TMPL_VAR schedule_id>"></TMPL_IF>
 
-    <TMPL_IF is_new><h4><TMPL_VAR .loc.button_add_schedule></h4></TMPL_IF>
+    <TMPL_IF is_new><h4 aria-level="2"><TMPL_VAR .loc.button_add_schedule></h4></TMPL_IF>
     <div class="schedule-summary"></div>
 
     <fieldset class="row schedule" <TMPL_UNLESS .allow.update_schedule>disabled</TMPL_UNLESS>>

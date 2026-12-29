@@ -229,17 +229,17 @@ sub get_event {
             }
             $playout = $playoutClass if exists $attr->{playout};
             push @icons, qq{<span class="header">$event->{series_name}</span>};
-            push  @icons, '<sprite-icon name="mic" title="live"></sprite-icon>'
+            push  @icons, '<sprite-icon name="mic" title="live" label="live"></sprite-icon>'
                 if exists($attr->{live}) && exists($attr->{no_rerun});
-            push  @icons, '<sprite-icon name="mic-off" title="preproduced"></sprite-icon>'
+            push  @icons, '<sprite-icon name="mic-off" title="preproduced" label="preproduced"></sprite-icon>'
                 if exists($attr->{preproduced}) && exists($attr->{no_rerun});
-            push  @icons, '<sprite-icon name="replay" title="rerun"></sprite-icon>'
+            push  @icons, '<sprite-icon name="replay" title="rerun" label="rerun"></sprite-icon>'
                 if exists $attr->{rerun};
-            push  @icons, qq{<sprite-icon name="play" title="$file" onmouseenter="console.log('$file');"></sprite-icon>}
+            push  @icons, qq{<sprite-icon name="play" title="$file" label="$file" onmouseenter="console.log('$file');"></sprite-icon>}
                 if $playout;
-            push  @icons, '<sprite-icon name="archive" title="archived"></sprite-icon>'
+            push  @icons, '<sprite-icon name="archive" title="archived" label="archived"></sprite-icon>'
                 if exists $attr->{archived};
-            push @icons, qq{<img class="icon" src="$event->{series_icon_url}">};
+            push @icons, qq{<img class="icon" src="$event->{series_icon_url}" alt="">};
         }
         my $icons = join '', @icons;
         $content = qq{

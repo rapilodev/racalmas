@@ -28,3 +28,4 @@ span.field-events { color: var(--c-text-muted); }
 /* schmale Fenster: nicht breiter als der Dialog (die allgemeine Mindestbreite ragte um den Innenabstand hinaus) */
 #dialog form .editor:has(.fields-hint) { min-width: min(30rem, 100%); }
 #studio_list .enter-studio { align-self: flex-end; margin: auto var(--space-sm) var(--space-sm); white-space: normal; }
+#studio_list a.stream { min-height: 1.5rem; }

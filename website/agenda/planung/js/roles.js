@@ -80,8 +80,8 @@ window.calcms ??= {};
                 + `<button type="button" class="role-name" data-role="${r.id}" title="${esc(r.role)}">${esc(r.role)}</button>`
                 + `<small>${esc(tr('label_users_count', r.users))}</small>`
                 + `<span class="move">`
-                + `<button type="button" class="move-left" data-role="${r.id}" title="${esc(tr('button_move_up'))}"${i === 0 ? ' disabled' : ''}>◀</button>`
-                + `<button type="button" class="move-right" data-role="${r.id}" title="${esc(tr('button_move_down'))}"${i === roles.length - 1 ? ' disabled' : ''}>▶</button>`
+                + `<button type="button" class="move-left" data-role="${r.id}" title="${esc(tr('button_move_up'))}" aria-label="${esc(`${tr('button_move_up')}: ${r.role}`)}"${i === 0 ? ' disabled' : ''}>◀</button>`
+                + `<button type="button" class="move-right" data-role="${r.id}" title="${esc(tr('button_move_down'))}" aria-label="${esc(`${tr('button_move_down')}: ${r.role}`)}"${i === roles.length - 1 ? ' disabled' : ''}>▶</button>`
                 + `</span></th>`).join('') + `</tr>`;
     }
 
@@ -91,7 +91,7 @@ window.calcms ??= {};
             + `<th><button type="button" class="group-toggle" aria-expanded="${open}" title="${esc(tr('hint_expand'))}">${open ? '▾' : '▸'} ${esc(g.label)}</button>`
             + (g.hint ? `<small>${esc(g.hint)}</small>` : '') + `</th>`
             + roles.map(r => `<td class="group-cell" data-role="${r.id}">`
-                + `<input type="checkbox" class="group-check" data-role="${r.id}" data-group="${g.key}"><small class="count"></small>`
+                + `<input type="checkbox" class="group-check" data-role="${r.id}" data-group="${g.key}" aria-label="${esc(`${g.label}: ${r.role}`)}"><small class="count"></small>`
                 + `</td>`).join('')
             + `</tr>`;
         if (!open) return head;
@@ -102,7 +102,7 @@ window.calcms ??= {};
                 + roles.map(r => {
                     const changed = saved(r).has(p.key) !== current(r).has(p.key);
                     return `<td class="cell${changed ? ' changed' : ''}">`
-                        + `<input type="checkbox" class="perm-check" data-role="${r.id}" data-perm="${p.key}"${has(r, p.key) ? ' checked' : ''}></td>`;
+                        + `<input type="checkbox" class="perm-check" data-role="${r.id}" data-perm="${p.key}" aria-label="${esc(`${label}: ${r.role}`)}"${has(r, p.key) ? ' checked' : ''}></td>`;
                 }).join('') + `</tr>`;
         }).join('');
     }

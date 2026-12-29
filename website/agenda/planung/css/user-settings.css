@@ -2,7 +2,7 @@
 #settings .card { padding: var(--space-md); background: var(--c-surface); border: 1px solid var(--c-border-subtle); border-radius: var(--radius-md); box-shadow: var(--shadow-light); }
 #settings h2 { margin: 0 0 var(--space-sm); font-size: 1.1rem; }
 #settings .row { display: grid; grid-template-columns: 10rem 1fr; gap: var(--space-sm); padding: .2rem 0; }
-#settings .row .label { opacity: var(--muted-opacity); }
+#settings .row .label { color: var(--c-text-muted); }
 #settings form { display: flex; flex-direction: column; gap: var(--space-sm); align-items: flex-start; }
 #settings #language_form { flex-direction: row; align-items: center; flex-wrap: wrap; }
 #settings label { display: flex; flex-direction: column; gap: .2rem; width: 100%; }

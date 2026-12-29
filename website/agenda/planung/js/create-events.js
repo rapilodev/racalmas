@@ -68,7 +68,7 @@ function render() {
     const tbody = document.querySelector('#events tbody');
     const events = visibleEvents();
     tbody.innerHTML = events.map(e => `<tr data-key="${escapeHtml(e.key)}"${e.conflicts ? ' class="conflict"' : ''}>
-            <td class="check"><input type="checkbox"${CE.unchecked.has(e.key) ? '' : ' checked'}></td>
+            <td class="check"><input type="checkbox" aria-label="${escapeHtml(`${ceName(e)}, ${DTF.date(e.start)} ${DTF.time(e.start)}`)}"${CE.unchecked.has(e.key) ? '' : ' checked'}></td>
             <td class="date" data-sort="${escapeHtml(e.start)}">${escapeHtml(DTF.date(e.start))}</td>
             <td class="time">${escapeHtml(DTF.time(e.start))}–${escapeHtml(DTF.time(e.end))}</td>
             <td class="series">${escapeHtml(ceName(e))}${e.title ? ` <span class="title">${escapeHtml(e.title)}</span>` : ''}${conflictHtml(e)}</td>

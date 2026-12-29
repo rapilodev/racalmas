@@ -105,3 +105,21 @@ msgstr "Tastenkürzel"
 
 msgid "help_texts"
 msgstr "Hilfetexte"
+
+msgid "nav_skip"
+msgstr "Zum Inhalt springen"
+
+msgid "nav_menu"
+msgstr "Menü"
+
+msgid "nav_main"
+msgstr "Hauptmenü"
+
+msgid "nav_actions"
+msgstr "Aktionen"
+
+msgid "nav_resize_menu"
+msgstr "Breite des Menüs ändern (Pfeiltasten)"
+
+msgid "nav_resize_actions"
+msgstr "Breite der Aktionsspalte ändern (Pfeiltasten)"

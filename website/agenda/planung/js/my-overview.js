@@ -45,7 +45,7 @@ window.calcms ??= {};
         const roles = u.roles.map(r => `<span class="badge">${esc(r)}</span>`).join('');
         const admin = u.admin ? `<span class="badge badge-accent">${esc(T(`label_admin_${u.admin}`))}</span>` : '';
         const none = !roles && !admin ? `<span class="badge badge-muted">${esc(T('label_no_roles'))}</span>` : '';
-        return `<section class="panel overview-head"><h1>${esc(T('label_hello', u.full_name || u.name))}</h1>`
+        return `<section class="panel overview-head"><h2>${esc(T('label_hello', u.full_name || u.name))}</h2>`
             + `<div class="context">${esc(d.project)} &rsaquo; ${esc(d.studio)}</div>`
             + `<div class="badges">${admin}${roles}${none}</div></section>`;
     }
@@ -59,7 +59,7 @@ window.calcms ??= {};
     function eventsHtml(d) {
         const urgent = d.events.filter(e => e.urgent && e.level).length;
         const row = e => `<li class="level-${LEVEL[e.level]}" data-href="${esc(eventUrl(e))}">${when(e, e.level > 0)}`
-            + `<span class="title"><small>${esc(seriesLabel(e))}</small>${esc(e.title)}</span>`
+            + `<a class="title" href="${esc(eventUrl(e))}"><small>${esc(seriesLabel(e))}</small>${esc(e.title)}</a>`
             + `<span class="badges">${issuesHtml(e)}</span></li>`;
         return panel('events', T('title_my_events'), d.events.length, urgent,
             list(d.events, row, T('label_no_events', d.days)));
@@ -69,7 +69,7 @@ window.calcms ??= {};
     function audioHtml(d) {
         const mixed = d.audio.some(e => !e.mine);
         const row = e => `<li data-href="${esc(eventUrl(e))}">${when(e, true)}`
-            + `<span class="title"><small>${esc(seriesLabel(e))}</small>${esc(e.title)}</span>`
+            + `<a class="title" href="${esc(eventUrl(e))}"><small>${esc(seriesLabel(e))}</small>${esc(e.title)}</a>`
             + `<span class="badges">${mixed ? mineBadge(e) : ''}</span></li>`;
         return panel('audio', T('title_audio_missing'), d.audio.length, d.audio.filter(e => e.urgent).length,
             `<p class="hint">${esc(T('hint_audio_missing'))}</p>` + list(d.audio, row, T('label_no_audio_missing', d.days)));
@@ -77,7 +77,7 @@ window.calcms ??= {};
 
     function scheduleHtml(d) {
         const row = s => `<li data-href="${esc(url('broadcast.cgi', { action: 'show_new_event_from_schedule', series_id: s.series_id, start_date: s.start }))}">`
-            + `${when(s, true)}<span class="title">${esc(seriesLabel(s))}</span>`
+            + `${when(s, true)}<a class="title" href="${esc(url('broadcast.cgi', { action: 'show_new_event_from_schedule', series_id: s.series_id, start_date: s.start }))}">${esc(seriesLabel(s))}</a>`
             + `<span class="badges">${mineBadge(s)}<span class="badge badge-muted">${esc(T('label_create_event'))}</span></span></li>`;
         return panel('schedule', T('title_open_schedule'), d.schedule.length, d.schedule.filter(s => s.urgent).length,
             list(d.schedule, row, T('label_no_open_schedule', d.days)));
@@ -90,7 +90,7 @@ window.calcms ??= {};
         const ended = p => p.days_left < 0;
         const row = p => `<li data-href="${esc(LINKS[p.kind])}"><span class="when"><span class="fmt">${esc(DTF.date(p.end))}</span>`
             + `<span class="badge ${p.urgent ? 'badge-danger' : 'badge-warn'}">${esc(ended(p) ? T('label_plans_ended') : relDay(p.end))}</span></span>`
-            + `<span class="title"><small>${esc(T(`label_plans_${p.kind}`))}</small>${esc(T('label_plans_count', p.count))}</span>`
+            + `<a class="title" href="${esc(LINKS[p.kind])}"><small>${esc(T(`label_plans_${p.kind}`))}</small>${esc(T('label_plans_count', p.count))}</a>`
             + `<span class="badges"><span class="badge badge-muted">${esc(T('label_extend'))}</span></span></li>`;
         return panel('plans', T('title_plans_ending'), null, items.filter(p => p.urgent).length,
             `<p class="hint">${esc(T('hint_plans_ending', d.plan_days))}</p>` + list(items, row, ''));

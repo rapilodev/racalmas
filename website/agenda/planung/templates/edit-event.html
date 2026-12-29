@@ -91,7 +91,7 @@ document.addEventListener("DOMContentLoaded",
             <TMPL_UNLESS hide_image><TMPL_IF .allow.update_event_field_image>
             <div>
                 <label><TMPL_VAR .loc.label_image></label>
-                <button type="button" class="select-image"
+                <button type="button" class="select-image" aria-label="<TMPL_VAR .loc.button_select_image>"
                     data-search="<TMPL_VAR series_name>"
                     data-filename="<TMPL_VAR image>"
                     data-target="broadcast"
@@ -101,7 +101,7 @@ document.addEventListener("DOMContentLoaded",
                     data-event_id="<TMPL_VAR event_id>"
                     onclick="return false"
                 >
-                <img id="imagePreview" class="cover-art" title="<TMPL_VAR image>"
+                <img id="imagePreview" class="cover-art" alt="" title="<TMPL_VAR image>"
                     src="show-image.cgi?project_id=<TMPL_VAR project_id>&studio_id=<TMPL_VAR studio_id>&type=thumbs&filename=<TMPL_VAR image escape=url>"
                 >
                 </button>

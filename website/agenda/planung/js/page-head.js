@@ -56,7 +56,7 @@ function renderPageHead() {
     crumbs.forEach((c, i) => {
         const last = i === crumbs.length - 1;
         const li = document.createElement('li');
-        const item = document.createElement(last ? 'span' : 'a');
+        const item = document.createElement(last ? 'h1' : 'a');    // die Seite ist die Hauptueberschrift
         if (last) item.setAttribute('aria-current', 'page'); else item.href = c.href;
         item.textContent = c.text;
         item.title = [c.text, c.detail].filter(Boolean).join(' · ');
@@ -123,3 +123,13 @@ function labelBackButton() {
     const label = button.querySelector('.label');
     if (label) label.textContent = text;
 }
+
+// Sprunglink zum Inhalt (ohne #content in der Adresse, das stoerte den Seitenstapel)
+document.addEventListener('click', e => {
+    if (!e.target.closest?.('a.skip-link')) return;
+    e.preventDefault();
+    const content = document.getElementById('content');
+    if (!content) return;
+    if (!content.hasAttribute('tabindex')) content.tabIndex = -1;
+    content.focus();
+});

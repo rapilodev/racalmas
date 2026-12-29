@@ -114,11 +114,16 @@ function updateScheduleSummary(f) {
         + escapeHtml(parts.filter(Boolean).join(' · ') || tr('label_new_schedule'));
 }
 
+var _fieldErrorSeq = 0;
+
 /* Prüfung vor dem Speichern: Pflichtfelder und Grenzen der sichtbaren Felder, Meldung unter dem Feld in der Sprache der
    Oberfläche. Nicht checkForm: Das Datumsfeld selbst ist versteckt und sein Anzeigefeld schreibgeschützt, beides
    nimmt der Browser von der Prüfung aus. */
 function checkScheduleForm(form) {
-    form.querySelectorAll('.field-error').forEach(el => el.remove());
+    form.querySelectorAll('.field-error').forEach(el => {
+        form.querySelectorAll(`[aria-describedby~="${el.id}"]`).forEach(field => describeBy(field, el.id, false));
+        el.remove();
+    });
     form.querySelectorAll('[aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
     let first = null;
     for (const el of form.elements) {
@@ -132,7 +137,9 @@ function checkScheduleForm(form) {
         const box = Object.assign(document.createElement('div'), {
             className: 'field-error', textContent: missing ? uiText('field_required', label) : _validityText(el) });
         box.setAttribute('role', 'alert');
+        box.id = `field-error-${++_fieldErrorSeq}`;
         cell.append(box);
+        describeBy(field, box.id, true);
         field.setAttribute('aria-invalid', 'true');
         first ??= field;
     }

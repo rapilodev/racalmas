@@ -1,7 +1,7 @@
 /* Meine Übersicht (my-overview.cgi, js/my-overview.js): Kopf mit Name, Kontext und Rollen, darunter Panels je Thema */
 #my_overview { display: flex; flex-direction: column; gap: var(--gap); max-width: 64rem; padding: var(--space-md); }
 #my_overview.loading { opacity: .5; }
-#my_overview .overview-head h1 { margin: 0 0 var(--space-xs); font-size: 1.4rem; }
+#my_overview .overview-head h2 { margin: 0 0 var(--space-xs); font-size: 1.4rem; }
 #my_overview .overview-head .context { margin-bottom: var(--space-sm); color: var(--c-text-muted); }
 /* eine Spalte: die Teile stehen in der Reihenfolge der Hierarchie untereinander (Sendereihen, Pläne, Plantermine, Sendungen, Audio) */
 #my_overview .overview-grid { display: flex; flex-direction: column; gap: var(--gap); }
@@ -22,8 +22,9 @@
 #my_overview .overview-list li.level-warn { box-shadow: inset 0 0 0 2px var(--c-warn); }
 #my_overview .overview-list li.level-danger { box-shadow: inset 0 0 0 2px var(--c-danger); }
 /* Datum und relative Angabe in festen Breiten, damit die Titel untereinander stehen */
-#my_overview .when { display: inline-flex; align-items: center; gap: var(--space-xs); width: 16.5rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#my_overview .when .fmt { width: 10.5rem; }
+#my_overview .when { display: inline-flex; align-items: center; gap: var(--space-xs); min-width: 16.5rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#my_overview .when .fmt { min-width: 10.5rem; }
+#my_overview .when .badge { flex: none; }
 #my_overview .title { display: flex; flex-direction: column; flex: 1 1 6rem; min-width: 0; }
 #my_overview .title small { color: var(--c-text-muted); }
 #my_overview .overview-list .badges { justify-content: flex-end; }
@@ -38,3 +39,4 @@
     #my_overview .when { width: auto; }
     #my_overview .when .fmt { width: auto; }
 }
+#my_overview a.title { color: inherit; text-decoration: none; }

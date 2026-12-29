@@ -105,3 +105,21 @@ msgstr "Keyboard shortcuts"
 
 msgid "help_texts"
 msgstr "Help texts"
+
+msgid "nav_skip"
+msgstr "Skip to content"
+
+msgid "nav_menu"
+msgstr "Menu"
+
+msgid "nav_main"
+msgstr "Main menu"
+
+msgid "nav_actions"
+msgstr "Actions"
+
+msgid "nav_resize_menu"
+msgstr "Change menu width (arrow keys)"
+
+msgid "nav_resize_actions"
+msgstr "Change actions column width (arrow keys)"

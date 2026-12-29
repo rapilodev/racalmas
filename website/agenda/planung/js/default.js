@@ -357,6 +357,7 @@ if (!customElements.get('search-select')) {
         const text = item?.text || this.getAttribute('placeholder') || uiText('select');
         this._text.innerHTML = this._html({ image: item?.image || '' }, text, '', this._logos && !empty);
         this._text.classList.toggle('placeholder', empty && !item?.text);
+        this._nameButton();
         this._items.forEach(i => i.el?.setAttribute('aria-selected', String(i.value === this._value)));
       }
 
@@ -384,12 +385,20 @@ if (!customElements.get('search-select')) {
         if (this._isOpen()) this._filter();
       }
 
+      // Name des Knopfes: Beschriftung des Felds und gewaehlter Wert, sonst hoert man nur eines von beiden
+      _nameButton() {
+        const value = this._text.textContent.trim();
+        if (this._labelText) this._btn.setAttribute('aria-label', value ? `${this._labelText}: ${value}` : this._labelText);
+      }
+
       _labelFrom() {
         const label = this.id && document.querySelector(`label[for="${CSS.escape(this.id)}"]`)
           || this.closest('label')
           || this.parentElement?.querySelector(':scope > label');
         const text = label?.textContent.trim() || this.getAttribute('aria-label') || '';
-        if (text) { this._btn.setAttribute('aria-label', text); this._search.setAttribute('aria-label', `${text}: ${uiText('filter_label')}`); }
+        this._labelText = text;
+        this._nameButton();
+        if (text) { this._search.setAttribute('aria-label', `${text}: ${uiText('filter_label')}`); }
         else this._search.setAttribute('aria-label', uiText('filter_label'));
         this._search.placeholder = uiText('filter');
         this._empty.textContent = uiText('no_match');
@@ -846,6 +855,28 @@ function toastList() {
     return list;
 }
 
+// Unsichtbarer Bereich nur zum Vorlesen; urgent unterbricht (Fehler)
+function announcer(urgent) {
+    const id = urgent ? 'announce-urgent' : 'announce';
+    let box = document.getElementById(id);
+    if (!box) {
+        box = Object.assign(document.createElement('div'), { id, className: 'announcer visually-hidden' });
+        box.setAttribute('role', urgent ? 'alert' : 'status');
+        document.body.appendChild(box);
+    }
+    return box;
+}
+
+function announce(text, urgent = false) {
+    const box = announcer(urgent);
+    box.textContent = '';
+    setTimeout(() => { box.textContent = text; }, 50);     // auch derselbe Text wird erneut gelesen
+}
+
+// Die Bereiche muessen vor der ersten Meldung da sein, sonst bleibt sie stumm
+function initLiveRegions() { toastList(); announcer(false); announcer(true); }
+if (document.body) initLiveRegions(); else document.addEventListener('DOMContentLoaded', initLiveRegions);
+
 function removeToast(toast) {
     clearTimeout(toast.timer);
     toast.remove();
@@ -965,8 +996,10 @@ function initDataHref(root = document) {
     root.querySelectorAll('[data-href]:not([data-href-init])').forEach(el => {
         el.dataset.hrefInit = '1';
         if (!el.matches('a, button')) {
-            if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
-            if (!el.hasAttribute('role') && el.tagName !== 'TR') el.setAttribute('role', 'link');
+            // Listeneintraege bleiben Listeneintraege: der Link darin ist fuer Tab und Screenreader da
+            const ownLink = el.tagName === 'LI' && el.querySelector('a[href]');
+            if (!el.hasAttribute('tabindex')) el.tabIndex = ownLink ? -1 : 0;
+            if (!el.hasAttribute('role') && !ownLink && el.tagName !== 'TR') el.setAttribute('role', 'link');
         }
     });
 }
@@ -1252,8 +1285,8 @@ function showDialog(options) {
     dlg.className = 'panel';
     dlg.setAttribute('role', options.role || 'dialog');
     dlg.setAttribute('aria-modal', 'true');
-    dlg.innerHTML = (options.title ? '<div id="title">' + options.title + '</div>' : '') + (options.content ?? '');
-    if (options.title) dlg.setAttribute('aria-labelledby', 'title');
+    dlg.innerHTML = (options.title ? '<div id="dialog-title">' + options.title + '</div>' : '') + (options.content ?? '');
+    if (options.title) dlg.setAttribute('aria-labelledby', 'dialog-title');
     if (options.width) dlg.style.width = options.width;
     if (options.height) dlg.style.height = options.height;
 
@@ -1280,6 +1313,7 @@ function showDialog(options) {
     document.body.append(backdrop, dlg);
     dlg.show();
     dlg._opener = opener;
+    lockBackground(dlg);       // vor onOpen: was dort an body angehaengt wird (Datumswahl), bleibt bedienbar
 
     // Esc und Fokus im Dialog halten
     dlg.addEventListener('cancel', e => { e.preventDefault(); closeDialog(); });
@@ -1294,11 +1328,24 @@ function showDialog(options) {
     });
     if (options.onOpen) options.onOpen();
     initForms(dlg);
-    // Fokus: erstes Feld, sonst erster Button (bei Rückfragen: Abbrechen ist der sichere Standard)
-    const first = dlg.querySelector('input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled])')
-        || (options.role === 'alertdialog' ? dlg.querySelector('#buttons button:last-child') : dlg.querySelector('#buttons button'));
-    first?.focus();
+    // Fokus: erstes sichtbares Feld, sonst erster Button (bei Rückfragen: Abbrechen ist der sichere Standard)
+    const shown = list => [...list].find(el => el.getClientRects().length);
+    const first = shown(dlg.querySelectorAll('input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled])'))
+        || shown([...dlg.querySelectorAll(options.role === 'alertdialog' ? '#buttons button:last-child' : '#buttons button')]);
+    if (first) first.focus();
+    else { dlg.tabIndex = -1; dlg.focus(); }
     return $(dlg);
+}
+
+// Solange der Dialog offen ist, sind die anderen Teile der Seite weder mit Tastatur noch Screenreader erreichbar
+function lockBackground(dlg) {
+    dlg._locked = [...document.body.children].filter(el => el !== dlg && !el.inert
+        && !el.matches('#dialog-backdrop, #toasts, .announcer, [popover], script'));
+    dlg._locked.forEach(el => { el.inert = true; });
+}
+function unlockBackground(dlg) {
+    dlg._locked?.forEach(el => { el.inert = false; });
+    dlg._locked = [];
 }
 
 // schließt und entfernt den Dialog; Fokus zurück zum auslösenden Element
@@ -1307,6 +1354,7 @@ function closeDialog() {
     document.getElementById('dialog-backdrop')?.remove();
     if (!dlg) return;
     const opener = dlg._opener;
+    unlockBackground(dlg);
     dlg.remove();
     if (opener?.isConnected) opener.focus();
 }
@@ -1532,7 +1580,7 @@ function initForms(root = document) {
     root.querySelectorAll('search-select').forEach(ss => {
         const label = ss.parentElement?.querySelector(':scope > label');
         const btn = ss.querySelector('.ss-button');
-        if (label && btn && !btn.hasAttribute('aria-labelledby')) {
+        if (label && btn && !btn.hasAttribute('aria-labelledby') && !btn.hasAttribute('aria-label')) {
             label.id ||= 'ffl-' + (++_formFieldSeq);
             btn.setAttribute('aria-labelledby', label.id);
         }

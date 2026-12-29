@@ -271,7 +271,7 @@ function showShortcuts() {
     showDialog({
         title: escapeHtml(uiText('keys')),
         width: 'min(36rem, 94vw)',
-        content: `<div class="shortcuts-list">${section(uiText('keys_page'), page)}${section(uiText('keys_list'), list)}`
+        content: `<div class="shortcuts-list" tabindex="0">${section(uiText('keys_page'), page)}${section(uiText('keys_list'), list)}`
             + section(uiText('keys_areas'), [
                 [_keyHtml('m'), uiText('key_menu')], ['<kbd>F6</kbd>', uiText('key_region')],
                 ['<kbd>←</kbd> <kbd>→</kbd>', uiText('key_sides')], ['<kbd>↑</kbd> <kbd>↓</kbd>', uiText('key_updown')],

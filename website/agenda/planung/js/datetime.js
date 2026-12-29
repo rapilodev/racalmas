@@ -70,6 +70,7 @@ function _lazyPicker(selector, config, options) {
         const date = options?.date instanceof Date ? options.date : parseDateTime(options?.date);
         if (date) el.value = flatpickr.formatDate(date, config.dateFormat);
         let stub = null;
+        const focused = document.activeElement === el;     // das Original wird gleich versteckt
         if (config.altInput) {
             // wie das Anzeigefeld von flatpickr: Klassen des Originals plus altInputClass, schreibgeschützt
             stub = document.createElement('input');
@@ -94,6 +95,8 @@ function _lazyPicker(selector, config, options) {
             const fp = flatpickr(el, config);
             const input = fp.altInput ?? el;
             labelled.forEach(l => { if (!input.id) input.id = stub.id; l.htmlFor = input.id; });
+            // Fehlerzustand und Beschreibung des Anzeigefelds mitnehmen
+            ['aria-invalid', 'aria-describedby'].forEach(a => { if (stub?.hasAttribute(a)) input.setAttribute(a, stub.getAttribute(a)); });
             const { el: down, time } = _pickerPointer;
             const now = performance.now();
             const byUser = now - _pickerKey < 1000 || (now - time < 1000
@@ -104,6 +107,7 @@ function _lazyPicker(selector, config, options) {
         };
         target.addEventListener('focus', init);
         el[PICKER_LAZY] = { stub, config };
+        if (focused) target.focus();
     });
     return null;
 }

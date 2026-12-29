@@ -41,4 +41,6 @@ window.calcms ??= {};
 window.calcms.init_help = function(el) {
     const root = document.getElementById('help'), toc = document.getElementById('help-toc');
     if (root && toc) initHelpToc(root, toc);
+    const content = document.getElementById('content');
+    if (content) content.tabIndex = 0;    // scrollbarer Bereich, auch ohne Maus
 }

@@ -83,9 +83,21 @@ window.Nav = (function () {
     place();
   }
 
+  // Griff als Trennlinie: Screenreader brauchen die aktuelle Breite
+  function describeResizer(bar, box) {
+    const update = () => {
+      bar.setAttribute('aria-valuenow', Math.round(box.offsetWidth));
+      bar.setAttribute('aria-valuemin', 0);
+      bar.setAttribute('aria-valuemax', window.innerWidth);
+    };
+    new ResizeObserver(update).observe(box);
+    update();
+  }
+
   function initResizer() {
     const bar = document.getElementById('nav-resizer');
     if (!bar) return;
+    describeResizer(bar, nav);
     bar.addEventListener('pointerdown', e => {
       if (mobile.matches) return;
       e.preventDefault();
@@ -258,6 +270,10 @@ window.Nav = (function () {
     actionsBar = Object.assign(document.createElement('div'), { id: 'actions-resizer', tabIndex: 0, hidden: true });
     actionsBar.setAttribute('role', 'separator');
     actionsBar.setAttribute('aria-orientation', 'vertical');
+    const texts = document.getElementById('nav-resizer')?.dataset ?? {};
+    actionsBar.setAttribute('aria-label', texts.actionsResizeLabel ?? '');
+    actions.setAttribute('aria-label', texts.actionsLabel ?? '');
+    describeResizer(actionsBar, actions);
     main.after(actionsBar, actions);
     initActionsResizer();
 

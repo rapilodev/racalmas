@@ -146,7 +146,7 @@ window.calcms.playout = (() => {
 
     // Badge mit Symbol und Text; der Text liegt in .chip-text, damit schmale Kalenderspalten ihn ausblenden können
     // title = false: ohne Browser-Tooltip (Kalender, dort zeigt das Infofeld alles)
-    const chip = (c, icon, text, title) => `<span class="badge chip${c ? ' badge-' + (c === 'error' ? 'danger' : c) : ''}" ${title === false ? `aria-label="${esc(text)}"` : `title="${esc(title || text)}"`}>`
+    const chip = (c, icon, text, title) => `<span class="badge chip${c ? ' badge-' + (c === 'error' ? 'danger' : c) : ''}" ${title === false ? `role="img" aria-label="${esc(text)}"` : `title="${esc(title || text)}"`}>`
         + `<sprite-icon name="${icon}"></sprite-icon><span class="chip-text">${esc(text)}</span></span>`;
     const kindChip = (live, tip = true) => on(live) ? chip('', 'mic', L('audio_live'), tip && L('audio_live_hint')) : chip('', 'mic-off', L('audio_preproduced'), tip && L('audio_preproduced_hint'));
     const statusChip = (e, p, tip = true) => { const s = status(e, p); return s ? chip(s.level, s.icon, s.text, tip && s.title) : ''; };

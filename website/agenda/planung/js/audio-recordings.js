@@ -44,10 +44,10 @@ function showUploadResult(ok, text = '', done = 'label_upload_finished') {
     const box = document.getElementById('upload_result');
     box.hidden = ok === null;
     box.className = ok ? 'ok' : 'failed';
-    box.setAttribute('role', ok === false ? 'alert' : 'status');
     box.querySelector('sprite-icon').setAttribute('name', ok ? 'check' : 'error');
     box.querySelector('strong').textContent = ok === null ? '' : tr(ok ? done : 'label_upload_failed');
     box.querySelector('span').textContent = text;
+    if (ok !== null) announce([box.querySelector('strong').textContent, text].filter(Boolean).join(': '), !ok);
     markTab(ok === null ? '' : ok ? `\u2713 ${tr(done === 'label_upload_finished' ? 'tab_upload_finished' : 'tab_pool_finished')}` : `\u2717 ${tr('label_upload_failed')}`);
 }
 
@@ -67,6 +67,9 @@ function showUploadProgress(event, state) {
     if (now - state.start >= 3000) parts.push(tr('label_time_left', formatDuration(timeLeft(state, event.total, now))));
     document.getElementById('progress_label').textContent = parts.join(' \u00b7 ');
     markTab(`${percent}%`);
+    // vorgelesen wird nur jedes Viertel, sonst redet der Screenreader ununterbrochen
+    const quarter = Math.floor(percent / 25);
+    if (quarter > (state.quarter ?? 0)) { state.quarter = quarter; announce(parts.join(', ')); }
 }
 
 // Restzeit in Sekunden: zaehlt herunter und springt erst, wenn die Schaetzung deutlich abweicht
@@ -80,6 +83,8 @@ function timeLeft(state, total, now) {
 
 // Datei ist uebertragen, der Server analysiert sie noch: abbrechen geht nicht mehr
 function showProcessing() {
+    const label = document.getElementById('progress_label');
+    if (label.textContent !== tr('label_processing')) announce(tr('label_processing'));    // kommt von zwei Stellen
     document.getElementById('progress_bar').removeAttribute('value');
     document.getElementById('progress_label').textContent = tr('label_processing');
     document.getElementById('cancelUpload').hidden = true;
@@ -133,6 +138,7 @@ function sendRecording(data, name, done) {
     document.getElementById('progress_bar').value = 0;
     document.getElementById('progress_label').textContent = tr('upload_start');
     showUploading(true);
+    announce(tr('upload_start'));
     request.open('POST', 'audio-recordings.cgi');
     request.setRequestHeader('Accept', 'application/json');
     request.send(data);

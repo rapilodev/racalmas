@@ -48,7 +48,7 @@
                         <th><TMPL_VAR .loc.name></th>
                         <th><TMPL_VAR .loc.label_size></th>
                         <th><TMPL_VAR .loc.modified_at></th>
-                        <th></th>
+                        <th><span class="visually-hidden"><TMPL_VAR .loc.button_pool_select></span></th>
                     </tr></thead>
                     <tbody></tbody>
                 </table>
@@ -58,7 +58,7 @@
         </TMPL_IF>
 
         <div id="progress" hidden>
-            <progress id="progress_bar" max="100" value="0"></progress>
+            <progress id="progress_bar" max="100" value="0" aria-labelledby="progress_label"></progress>
             <span id="progress_label"></span>
             <button type="button" id="cancelUpload"><sprite-icon name="cancel"></sprite-icon><TMPL_VAR .loc.button_cancel_upload></button>
         </div>
@@ -72,7 +72,7 @@
         <th><TMPL_VAR .loc.label_uploaded></th>
         <th><TMPL_VAR .loc.label_length></th>
         <th><TMPL_VAR .loc.label_details></th>
-        <TMPL_IF .allow.delete_audio_recordings><th></th></TMPL_IF>
+        <TMPL_IF .allow.delete_audio_recordings><th><span class="visually-hidden"><TMPL_VAR .loc.button_delete></span></th></TMPL_IF>
     </tr></thead>
     <tbody>
     <TMPL_LOOP audio_recordings>

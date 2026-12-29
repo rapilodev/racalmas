@@ -17,7 +17,7 @@
     background: none; border-radius: var(--radius-md); box-shadow: none;
 }
 #role_list th.role-col .role-name:hover { background: var(--c-hover); text-decoration: underline; }
-#role_list th.role-col small { display: block; font-weight: normal; opacity: .65; white-space: nowrap; }
+#role_list th.role-col small { display: block; font-weight: normal; color: var(--c-text-muted); white-space: nowrap; }
 #role_list th.role-col.dirty .role-name::after { content: ' ●'; color: var(--c-focus); }
 
 /* Gruppen */
@@ -27,7 +27,7 @@
     margin: 0; padding: 0; min-height: 0; color: inherit; font-weight: 700; font-size: 1rem;
     background: none; border-radius: 0; box-shadow: none;
 }
-#role_list tr.group th small { display: block; font-weight: normal; opacity: .65; }
+#role_list tr.group th small { display: block; font-weight: normal; color: var(--c-text-muted); }
 /* Häkchen einer Spalte stehen genau untereinander: Gruppen-Häkchen wie die Zellen zentriert, Zähler darunter */
 #role_list td.group-cell, #role_list td.cell { text-align: center; }
 #role_list td.group-cell input, #role_list td.cell input { display: block; margin: 0 auto; }
@@ -35,7 +35,7 @@
 
 /* Rechte */
 #role_list td.perm-label { min-width: 18rem; max-width: 24rem; }
-#role_list td.perm-label small { display: block; opacity: .6; }
+#role_list td.perm-label small { display: block; color: var(--c-text-muted); }
 #role_list tr.perm:hover td { background: var(--c-hover); }
 #role_list tr.perm:hover td.perm-label { background: var(--c-surface); box-shadow: inset 0 0 0 999px var(--c-hover); }
 #role_list td.cell input { cursor: pointer; }
@@ -45,7 +45,7 @@
 /* Leiste mit ungespeicherten Änderungen */
 #role_list .matrix-hint { margin-bottom: var(--space-sm); }
 #role_list .matrix-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); padding: var(--space-xs) var(--space-sm); font-size: .9rem; font-weight: normal; }
-#role_list .matrix-bar:not(.dirty) .state { opacity: .6; }
+#role_list .matrix-bar:not(.dirty) .state { color: var(--c-text-muted); }
 #role_list .matrix-bar.dirty { background: var(--c-warn-soft); border-radius: var(--radius-md); }
 #role_list .matrix-bar .state { flex-basis: 100%; }
 #role_list .matrix-bar button { min-height: 0; margin: 0; padding: .25rem .8rem; }
@@ -64,5 +64,3 @@
 #role_list th.role-col .move button { min-height: 0; margin: 0; padding: 0 .35rem; font-size: .7rem; color: inherit; background: none; box-shadow: none; opacity: .6; }
 #role_list th.role-col .move button:hover:not(:disabled) { opacity: 1; background: var(--c-hover); }
 #role_list th.role-col .move button:disabled { opacity: .2; }
-
-
