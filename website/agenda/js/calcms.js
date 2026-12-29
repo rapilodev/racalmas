@@ -619,7 +619,7 @@ class CalcmsAudioPlayer extends HTMLElement {
   render() {
     this.shadowRoot.innerHTML = `<style>
       :host { display: block; }
-      #container { padding: 0.5rem; display: flex; align-items: center; cursor: pointer; background: var(--plan-accent, #007acc); color: white; border-radius: 2rem; font-family: Roboto, sans-serif; }
+      #container { padding: 0.5rem; display: flex; align-items: center; cursor: pointer; background: var(--plan-accent, #007acc); color: white; border-radius: 2rem; font-family: 'calcms-inter', system-ui, sans-serif; }
       @media screen and (max-width: 800px) { #container { border-radius: 0; } }
       #streamTitle { max-width: 75%; padding: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       #streamIcon { width: 3rem; height: 3rem; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }

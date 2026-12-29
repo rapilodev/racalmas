@@ -50,7 +50,8 @@
 :host > #calcms_calendar {
     all: initial;
     display: block;
-    font-family: Roboto, sans-serif;
+    font-family: 'calcms-inter', system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
     font-size: 1rem;
     line-height: 1.5;
     color: var(--cal-text);

@@ -5,7 +5,7 @@ body.calcms-page {
     max-width: 90rem;
     margin: 0 auto;
     padding: 0 1rem;
-    font-family: Roboto, system-ui, sans-serif;
+    font-family: 'calcms-inter', system-ui, sans-serif;
     line-height: 1.5;
     color: #222;
 }
