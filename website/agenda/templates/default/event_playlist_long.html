@@ -102,32 +102,106 @@ Access-Control-Allow-Origin: *
     exports.reset = reset;
 }));
 </script>
+<script>
+    // Nach dem Ziehen der Leiste nicht die Sendung oeffnen, ueber der die Maus losgelassen wird
+    (function () {
+        var start = 0;
+        document.addEventListener('mousedown', function (e) { start = e.clientX; }, true);
+        document.addEventListener('click', function (e) {
+            if (e.detail && Math.abs(e.clientX - start) > 5 && e.target.closest('#cs .lane')) e.preventDefault();
+        }, true);
+    }());
+</script>
 </head>
 
 <body>
-<div id="playlist_container" class="dragscroll">
 <style>
-    /* Zeit und Titel liegen links buendig auf dem Bild; ohne "left" beginnen sie in der Programmliste erst in der Mitte */
-    #coming_shows div.event .top,
-    #coming_shows div.event .bottom { left: 0; box-sizing: border-box; }
+    /* "Kommende Sendungen": die naechste Sendung gross, die weiteren als Leiste zum seitlichen Ziehen.
+       #coming_shows #cs, damit die aelteren Regeln fuer #coming_shows und das Thema der Seite nicht greifen */
+    #coming_shows { height: auto; white-space: normal; }
+    #coming_shows #cs, #coming_shows #cs * { box-sizing: border-box; }
+    #coming_shows #cs { max-width: 60rem; margin: 0.75rem auto 0; hyphens: manual; }
+    #coming_shows #cs a { display: block; margin: 0; padding: 0; border: 0; color: inherit; text-decoration: none; }
+    #coming_shows #cs span { display: block; }
+    #coming_shows #cs .when span { display: none; }
+    #coming_shows #cs a:focus-visible { outline: 3px solid #007acc; outline-offset: -3px; }
+    #coming_shows #cs .img { aspect-ratio: 1; border-radius: 0.75rem; background: rgba(128, 128, 128, 0.25) center / cover no-repeat; }
+    #coming_shows #cs .when { color: #0068ad; font-size: 0.8rem; font-weight: 500; line-height: 1.4; }
+    #coming_shows #cs .name { font-weight: 700; line-height: 1.25; }
+    #coming_shows #cs .sub { opacity: 0.7; line-height: 1.35; }
+    #coming_shows #cs .next, #coming_shows #cs .btn { display: none; }
+
+    /* die naechste Sendung */
+    #coming_shows #cs .hero { display: grid; grid-template-columns: minmax(7rem, 15rem) 1fr; align-items: center; gap: 1.25rem;
+        padding: 0.875rem; border-radius: 1.125rem; background: rgba(128, 128, 128, 0.09); }
+    #coming_shows #cs .hero:hover { background: rgba(128, 128, 128, 0.16); }
+    #coming_shows #cs .hero .when .next { display: inline; }
+    #coming_shows #cs .hero .when { font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    #coming_shows #cs .hero .name { font-size: 1.75rem; margin: 0.5rem 0 0.375rem; }
+    #coming_shows #cs .hero .btn { display: inline-block; margin-top: 1.125rem; padding: 0.5rem 1.125rem; border: 1px solid #0068ad;
+        border-radius: 99px; color: #0068ad; font-size: 0.875rem; font-weight: 500; }
+
+    /* die weiteren */
+    #coming_shows #cs .lane { display: flex; gap: 0.875rem; margin-top: 1.125rem; padding-bottom: 0.5rem; overflow-x: auto;
+        scrollbar-width: thin; cursor: grab; }
+    #coming_shows #cs .lane a { flex: 0 0 8.625rem; }
+    #coming_shows #cs .lane .img { margin-bottom: 0.5rem; }
+    #coming_shows #cs .lane a:hover .img { filter: brightness(1.1); }
+    #coming_shows #cs .lane .name { font-size: 0.875rem; }
+    #coming_shows #cs .lane .sub { display: none; }
+
+    @media (max-width: 600px) {
+        #coming_shows #cs .hero { grid-template-columns: 7rem 1fr; gap: 0.875rem; }
+        #coming_shows #cs .hero .name { font-size: 1.2rem; }
+        #coming_shows #cs .hero .when { font-size: 0.75rem; letter-spacing: 0; }
+        #coming_shows #cs .hero .btn { display: none; }
+        #coming_shows #cs .lane a { flex-basis: 7rem; }
+    }
+    @media (prefers-color-scheme: dark) {
+        #coming_shows #cs .when, #coming_shows #cs .btn { color: #6cbcf0 !important; border-color: #6cbcf0; }
+        #coming_shows #cs .name, #coming_shows #cs .sub { color: #fff; }
+    }
 </style>
+
+<div id="cs">
 <TMPL_LOOP NAME=events>
-    <a href="<TMPL_VAR widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR event_id>.html#<TMPL_VAR event_uri escape=url>" >
-        <div id="event_playlist_<TMPL_VAR event_id>" class="eventContainer event"
+<TMPL_IF __first__>
+    <a href="<TMPL_VAR widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR event_id>.html#<TMPL_VAR event_uri escape=url>" draggable="false" title="<TMPL_VAR full_title>" class="hero">
+        <span class="img" aria-hidden="true"
             <TMPL_IF .hide_event_images>
                 <TMPL_IF series_thumb_url>style="background-image: url('<TMPL_VAR series_thumb_url>')"</TMPL_IF>
             <TMPL_ELSE>
                 <TMPL_IF thumb_url>style="background-image: url('<TMPL_VAR thumb_url>')"</TMPL_IF>
             </TMPL_IF>
-        >
-            <div class="top" title="<TMPL_VAR full_title><TMPL_IF excerpt>. <TMPL_VAR excerpt></TMPL_IF>">
-                    <TMPL_VAR weekday_short_name> <TMPL_VAR start_time_name>
-            </div>
-            <div class="bottom">
-                <TMPL_IF series_name><TMPL_VAR series_name><TMPL_ELSE><TMPL_VAR title></TMPL_IF>
-            </div>
-        </div>
+        ></span>
+        <span class="text">
+            <span class="when"><span class="next">Als N&auml;chstes &middot; </span><TMPL_VAR weekday_short_name> <TMPL_VAR start_time_name></span>
+            <span class="name"><TMPL_IF series_name><TMPL_VAR series_name><TMPL_ELSE><TMPL_VAR title></TMPL_IF></span>
+            <TMPL_IF series_name><span class="sub"><TMPL_VAR title></span></TMPL_IF>
+            <span class="btn">Mehr zur Sendung</span>
+        </span>
     </a>
+    <div class="lane dragscroll">
+<TMPL_ELSE>
+    <a href="<TMPL_VAR widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR event_id>.html#<TMPL_VAR event_uri escape=url>" draggable="false" title="<TMPL_VAR full_title>">
+        <span class="img" aria-hidden="true"
+            <TMPL_IF .hide_event_images>
+                <TMPL_IF series_thumb_url>style="background-image: url('<TMPL_VAR series_thumb_url>')"</TMPL_IF>
+            <TMPL_ELSE>
+                <TMPL_IF thumb_url>style="background-image: url('<TMPL_VAR thumb_url>')"</TMPL_IF>
+            </TMPL_IF>
+        ></span>
+        <span class="text">
+            <span class="when"><span class="next">Als N&auml;chstes &middot; </span><TMPL_VAR weekday_short_name> <TMPL_VAR start_time_name></span>
+            <span class="name"><TMPL_IF series_name><TMPL_VAR series_name><TMPL_ELSE><TMPL_VAR title></TMPL_IF></span>
+            <TMPL_IF series_name><span class="sub"><TMPL_VAR title></span></TMPL_IF>
+            <span class="btn">Mehr zur Sendung</span>
+        </span>
+    </a>
+</TMPL_IF>
+<TMPL_IF __last__>
+    </div>
+</TMPL_IF>
 </TMPL_LOOP>
 </div>
 </body>
