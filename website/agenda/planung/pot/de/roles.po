@@ -299,7 +299,7 @@ msgid "label_role_deleted"
 msgstr "Rolle gelöscht"
 
 msgid "ask_delete_role"
-msgstr "Rolle „{0}“ löschen"
+msgstr "Rolle „{0}“ löschen?"
 
 msgid "error_not_allowed"
 msgstr "Rollen verwalten nur Admins."

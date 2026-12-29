@@ -198,7 +198,7 @@ window.calcms ??= {};
                     if (page.dirty()) return showError(tr('error_save_first'));
                     askExtend(p, async () => { await load(); showProject(); });
                 } },
-                !studios && p.can_delete && pid && { label: tr('button_delete'), icon: 'delete', danger: true, run: () => askDeleteProject(p) },
+                !studios && p.can_delete && pid && { label: tr('button_delete_project'), icon: 'delete', danger: true, run: () => askDeleteProject(p) },
             ],
         });
         if (!studios) {

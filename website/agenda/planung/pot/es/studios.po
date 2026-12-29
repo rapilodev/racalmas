@@ -74,10 +74,10 @@ msgid "label_studio_unassigned"
 msgstr "Estudio quitado del proyecto (sigue en otros proyectos)"
 
 msgid "ask_delete_studio"
-msgstr "Eliminar el estudio «{0}»"
+msgstr "¿Eliminar el estudio «{0}»?"
 
 msgid "ask_unassign_studio"
-msgstr "Quitar el estudio «{0}» de este proyecto (se conserva en {1} proyectos más)"
+msgstr "¿Quitar el estudio «{0}» de este proyecto? Se conserva en {1} proyectos más."
 
 msgid "error_not_allowed"
 msgstr "No tienes permiso para hacer esto."
@@ -106,13 +106,13 @@ msgid "label_saved_events_moved"
 msgstr "Guardado. El nuevo ID también se aplica a {0} programas del estudio."
 
 msgid "button_fields"
-msgstr "Campos"
+msgstr "Campos de los programas"
 
 msgid "title_fields"
-msgstr "Campos visibles: {0}"
+msgstr "Campos de los programas: {0}"
 
 msgid "label_fields_hint"
-msgstr "Campos visibles de las emisiones ({0} emisiones en el estudio). Los campos ocultos se conservan, pero no aparecen ni en la interfaz ni en el programa y no son obligatorios."
+msgstr "¿Qué campos tienen los programas de este estudio ({0} programas)? Los campos ocultos se conservan, pero no aparecen en la interfaz ni en la programación y no son obligatorios."
 
 msgid "field_title"
 msgstr "Título"
@@ -155,3 +155,9 @@ msgstr "Solo se muestran las {0} emisiones más recientes."
 
 msgid "button_enter_studio"
 msgstr "Cambiar a este estudio"
+
+msgid "button_delete_studio"
+msgstr "Eliminar estudio"
+
+msgid "button_remove_studio"
+msgstr "Quitar estudio"

@@ -302,7 +302,7 @@ msgid "label_role_deleted"
 msgstr "Role deleted"
 
 msgid "ask_delete_role"
-msgstr "Delete role “{0}”"
+msgstr "Delete role “{0}”?"
 
 msgid "error_not_allowed"
 msgstr "Only admins manage roles."

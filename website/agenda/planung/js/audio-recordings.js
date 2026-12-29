@@ -162,7 +162,7 @@ function initUploadForm() {
 function deleteFile(button) {
     const d = button.dataset;
     const others = document.querySelectorAll('button.delete-recording').length > 1;
-    const what = d.active && others ? `${d.path} \u2013 ${tr('hint_delete_active')}` : d.path;
+    const what = tr('ask_delete_recording', d.path) + (d.active && others ? ` ${tr('hint_delete_active')}` : '');
     confirmDelete(what, async () => {
         const json = await postJson('audio-recordings.cgi', {
             action: 'delete',

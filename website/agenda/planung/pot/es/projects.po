@@ -101,7 +101,7 @@ msgid "label_project_deleted"
 msgstr "Proyecto eliminado"
 
 msgid "ask_delete_project"
-msgstr "Eliminar el proyecto «{0}»"
+msgstr "¿Eliminar el proyecto «{0}»?"
 
 msgid "error_not_allowed"
 msgstr "No tienes permiso para hacer esto."
@@ -168,3 +168,6 @@ msgstr "Guarda primero."
 
 msgid "tab_assignment"
 msgstr "Asignación de estudios"
+
+msgid "button_delete_project"
+msgstr "Eliminar proyecto"

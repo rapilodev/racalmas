@@ -74,10 +74,10 @@ msgid "label_studio_unassigned"
 msgstr "Studio retiré du projet (toujours présent dans d’autres projets)"
 
 msgid "ask_delete_studio"
-msgstr "Supprimer le studio «{0}»"
+msgstr "Supprimer le studio « {0} » ?"
 
 msgid "ask_unassign_studio"
-msgstr "Retirer le studio «{0}» de ce projet (conservé dans {1} autres projets)"
+msgstr "Retirer le studio « {0} » de ce projet ? Il reste dans {1} autres projets."
 
 msgid "error_not_allowed"
 msgstr "Tu n’as pas le droit de faire cela."
@@ -106,13 +106,13 @@ msgid "label_saved_events_moved"
 msgstr "Enregistré. Le nouvel ID s’applique aussi à {0} émissions du studio."
 
 msgid "button_fields"
-msgstr "Champs"
+msgstr "Champs des émissions"
 
 msgid "title_fields"
-msgstr "Champs visibles : {0}"
+msgstr "Champs des émissions : {0}"
 
 msgid "label_fields_hint"
-msgstr "Champs visibles des émissions ({0} émissions dans le studio). Les champs masqués restent enregistrés, mais n’apparaissent ni dans l’interface ni dans le programme et ne sont pas obligatoires."
+msgstr "Quels champs ont les émissions de ce studio ({0} émissions) ? Les champs masqués restent enregistrés, mais n’apparaissent ni dans l’interface ni dans le programme et ne sont pas obligatoires."
 
 msgid "field_title"
 msgstr "Titre"
@@ -155,3 +155,9 @@ msgstr "Seules les {0} émissions les plus récentes sont affichées."
 
 msgid "button_enter_studio"
 msgstr "Passer à ce studio"
+
+msgid "button_delete_studio"
+msgstr "Supprimer le studio"
+
+msgid "button_remove_studio"
+msgstr "Retirer le studio"

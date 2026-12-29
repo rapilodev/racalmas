@@ -59,7 +59,7 @@ window.calcms.playout = (() => {
     const rmsImg = (r, c = '', lazy = false) => r.rms_image ? `<img class="${c}"${lazy ? ' loading="lazy"' : ''} src="/media/playout/${esc(r.rms_image)}" alt="" onerror="this.remove()">` : '';
     // Playout-Eintrag löschen: Recht update_event_status_playout, mit Rückfrage, danach onDeleted()
     const canRemove = () => Context.can('update_event_status_playout');
-    const remove = (r, onDeleted) => confirmDelete(`${L('audio_playout')}: ${r.file ?? DTF.datetime(r.start)}`, async () => {
+    const remove = (r, onDeleted) => confirmDelete(L('ask_delete_playout', r.file ?? DTF.datetime(r.start)), async () => {
         closeDialog();
         await postJson('playout.cgi', { action: 'delete', project_id: r.project_id, studio_id: r.studio_id, start: r.start });
         onDeleted?.();
@@ -228,7 +228,7 @@ window.calcms.playout = (() => {
         return (when ? `<div class="info-when">${esc(when)}</div>` : '') + (title ? `<div class="info-title">${esc(title)}</div>` : '') + chips
             + (texts.length ? `<ul class="info-notes">${texts.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '')
             + (play ? `<div class="info-head">${esc(L('audio_file_in_playout'))}</div>${table(play)}${rmsImg(play)}` : '')
-            + (play && removable && canRemove() ? `<button type="button" class="text danger" data-remove-playout><sprite-icon name="delete"></sprite-icon>${esc(L('audio_remove'))}</button>` : '')
+            + (play && removable && canRemove() ? `<button type="button" class="text delete" data-remove-playout><sprite-icon name="delete"></sprite-icon>${esc(L('audio_remove'))}</button>` : '')
             + file;
     }
 

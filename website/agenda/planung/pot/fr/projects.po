@@ -101,7 +101,7 @@ msgid "label_project_deleted"
 msgstr "Projet supprimé"
 
 msgid "ask_delete_project"
-msgstr "Supprimer le projet «{0}»"
+msgstr "Supprimer le projet « {0} » ?"
 
 msgid "error_not_allowed"
 msgstr "Tu n’as pas le droit de faire cela."
@@ -168,3 +168,6 @@ msgstr "Enregistre d’abord."
 
 msgid "tab_assignment"
 msgstr "Attribution des studios"
+
+msgid "button_delete_project"
+msgstr "Supprimer le projet"

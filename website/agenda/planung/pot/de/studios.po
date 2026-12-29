@@ -74,10 +74,10 @@ msgid "label_studio_unassigned"
 msgstr "Studio aus dem Projekt entfernt (in anderen Projekten weiter vorhanden)"
 
 msgid "ask_delete_studio"
-msgstr "Studio „{0}“ löschen"
+msgstr "Studio „{0}“ löschen?"
 
 msgid "ask_unassign_studio"
-msgstr "Studio „{0}“ aus diesem Projekt entfernen (bleibt in {1} weiteren Projekten erhalten)"
+msgstr "Studio „{0}“ aus diesem Projekt entfernen? Es bleibt in {1} weiteren Projekten erhalten."
 
 msgid "error_not_allowed"
 msgstr "Dazu fehlt die Berechtigung."
@@ -106,13 +106,13 @@ msgid "label_saved_events_moved"
 msgstr "Gespeichert. Die neue ID gilt auch für {0} Sendungen des Studios."
 
 msgid "button_fields"
-msgstr "Felder"
+msgstr "Sendungsfelder"
 
 msgid "title_fields"
-msgstr "Sichtbare Felder: {0}"
+msgstr "Sendungsfelder: {0}"
 
 msgid "label_fields_hint"
-msgstr "Sichtbare Felder der Sendungen ({0} Sendungen im Studio). Ausgeblendete Felder bleiben gespeichert, erscheinen aber weder in der Oberfläche noch im Programm und sind keine Pflichtfelder."
+msgstr "Welche Felder haben die Sendungen dieses Studios ({0} Sendungen)? Ausgeblendete Felder bleiben gespeichert, erscheinen aber weder in der Oberfläche noch im Programm und sind keine Pflichtfelder."
 
 msgid "field_title"
 msgstr "Titel"
@@ -155,3 +155,9 @@ msgstr "Nur die neuesten {0} Sendungen werden angezeigt."
 
 msgid "button_enter_studio"
 msgstr "In dieses Studio wechseln"
+
+msgid "button_delete_studio"
+msgstr "Studio löschen"
+
+msgid "button_remove_studio"
+msgstr "Studio entfernen"

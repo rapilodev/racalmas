@@ -101,7 +101,7 @@ msgid "label_project_deleted"
 msgstr "Project deleted"
 
 msgid "ask_delete_project"
-msgstr "Delete project “{0}”"
+msgstr "Delete project “{0}”?"
 
 msgid "error_not_allowed"
 msgstr "You are not allowed to do this."
@@ -168,3 +168,6 @@ msgstr "Please save first."
 
 msgid "tab_assignment"
 msgstr "Studio assignment"
+
+msgid "button_delete_project"
+msgstr "Delete project"

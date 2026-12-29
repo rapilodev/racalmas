@@ -329,7 +329,7 @@ class ImageManager {
             }
             if (c.permissions?.delete_image) {
                 tools.append(this._btn("delete", tr("button_delete_image"),
-                    () => confirmDelete(c.name || c.filename, () => this.remove(c.filename)), "delete"));
+                    () => confirmDelete(tr('ask_delete_image', c.name || c.filename), () => this.remove(c.filename)), "delete"));
             }
         }
         tools.append(this._btn("cancel", tr("button_cancel"), () => this.close(), "text cancel"));

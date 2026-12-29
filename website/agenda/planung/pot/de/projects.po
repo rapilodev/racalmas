@@ -101,7 +101,7 @@ msgid "label_project_deleted"
 msgstr "Projekt gelöscht"
 
 msgid "ask_delete_project"
-msgstr "Projekt „{0}“ löschen"
+msgstr "Projekt „{0}“ löschen?"
 
 msgid "error_not_allowed"
 msgstr "Dazu fehlt die Berechtigung."
@@ -168,3 +168,6 @@ msgstr "Bitte zuerst speichern."
 
 msgid "tab_assignment"
 msgstr "Studiozuordnung"
+
+msgid "button_delete_project"
+msgstr "Projekt löschen"

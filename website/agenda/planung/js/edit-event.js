@@ -521,7 +521,7 @@ async function saveEvent(selector, action) {
 
 async function deleteEvent(selector) {
     const title = [$('#edit_event input[name=series_name]').val(), $('#edit_event input[name=title]').val()].filter(Boolean).join(' - ');
-    confirmDelete(title || loc.button_delete, function() {
+    confirmDelete(tr('ask_delete_event', title), function() {
         let params = formToParams(document.querySelector(selector));
         params.append('action','delete');
         modifyEvent(params, function(json) {

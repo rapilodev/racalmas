@@ -136,3 +136,21 @@ msgstr "Änderungen"
 
 msgid "nav_audio"
 msgstr "Vorproduktionen"
+
+msgid "ask_delete_event"
+msgstr "Sendung „{0}“ löschen?"
+
+msgid "ask_delete_image"
+msgstr "Bild „{0}“ löschen?"
+
+msgid "ask_delete_recording"
+msgstr "Aufnahme „{0}“ löschen?"
+
+msgid "ask_delete_schedule"
+msgstr "Plan „{0}“ löschen?"
+
+msgid "ask_delete_playout"
+msgstr "Playout-Eintrag „{0}“ löschen?"
+
+msgid "ask_delete_user"
+msgstr "Nutzer „{0}“ löschen?"

@@ -161,7 +161,7 @@ async function saveScheduleForm(form, options, params = {}) {
 }
 
 function deleteScheduleForm(form, options) {
-    const what = form.querySelector('.schedule-summary')?.textContent.trim() || tr('button_delete_schedule');
+    const what = tr('ask_delete_schedule', form.querySelector('.schedule-summary')?.textContent.trim() ?? '');
     confirmDelete(what, async function() {
         const formData = new FormData(form);
         formData.append("action", "delete_schedule");

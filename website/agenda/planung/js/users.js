@@ -167,7 +167,7 @@ window.calcms ??= {};
             if (await postJson('users.cgi', { action: 'impersonate', ...ids(), user_id: u.id }))
                 location.assign('my-overview.cgi?' + new URLSearchParams(ids()).toString());
         };
-        if (u.can_delete) buttons[T('button_delete_user')] = () => confirmDelete(T('button_delete_user') + ': ' + u.name, async () => {
+        if (u.can_delete) buttons[T('button_delete_user')] = () => confirmDelete(tr('ask_delete_user', u.name), async () => {
             if (await send('delete', { user_id: u.id })) showInfo(T('label_user_deleted'));
         });
         buttons[T(editable ? 'button_cancel' : 'button_close')] = closeDialog;

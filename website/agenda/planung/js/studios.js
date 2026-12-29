@@ -116,7 +116,7 @@ window.calcms ??= {};
             actions: [
                 !ro && { label: tr(sid ? 'button_save' : 'button_create'), icon: 'save', run: 'submit', shortcut: 'mod+s' },
                 s.can_fields && { label: tr('button_fields'), icon: 'list', run: () => openFields(s) },
-                s.can_delete && sid && { label: tr('button_delete'), icon: 'delete', danger: true, run: () => askDeleteStudio(s) },
+                s.can_delete && sid && { label: tr(s.other_projects ? 'button_remove_studio' : 'button_delete_studio'), icon: 'delete', danger: true, run: () => askDeleteStudio(s) },
             ],
         });
         if (ro) disableForm(page.form);
