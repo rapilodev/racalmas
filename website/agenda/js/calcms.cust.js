@@ -255,6 +255,59 @@ var calcms_settings = new Array();
         });
     }
 
+    // Tagesleiste ueber der Programmliste: heute und die fuenf Tage danach, gleiche Ziele wie im Kalender
+    calcms.initDayBar = function initDayBar() {
+        const list = calcms.find('div.events-base');
+        if (!list || !window.location.href.match(/programm/) || calcms.find('nav.day-bar')) return;
+
+        const lang = (document.documentElement.lang || 'de').slice(0, 2);
+        const format = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' });
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        let todayName = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(0, 'day');
+        todayName = todayName.charAt(0).toUpperCase() + todayName.slice(1);
+
+        const addDays = (date, n) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + n);
+        const match = window.location.pathname.match(/(\d{4}-\d{2}-\d{2})[^/]*\.html$/);
+        const selected = match ? parseDate(match[1]) : today;
+
+        // liegt der gezeigte Tag ausserhalb der Woche, beginnt die Leiste bei ihm, "Heute" bleibt vorn
+        const days = [];
+        const inWeek = selected >= today && selected <= addDays(today, 5);
+        if (!inWeek) days.push(today);
+        for (let i = 0; days.length < 6; i++) days.push(addDays(inWeek ? today : selected, i));
+
+        const bar = document.createElement('nav');
+        bar.className = 'day-bar';
+        for (const day of days) {
+            const link = document.createElement('a');
+            const isToday = day.getTime() === today.getTime();
+            link.href = '/programm/sendungen/' + formatDate(day) + '.html';
+            link.textContent = isToday ? todayName + ' (' + format.format(day) + ')' : format.format(day);
+            if (day.getTime() === selected.getTime()) link.setAttribute('aria-current', 'date');
+            bar.append(link);
+        }
+
+        // Kalendersymbol: springt zum Kalender, der am Handy weit unten steht
+        const calendar = document.getElementById('calcms_calendar');
+        if (calendar) {
+            const button = document.createElement('button');
+            const label = { de: 'Zum Kalender', en: 'Go to calendar', fr: 'Vers le calendrier', es: 'Ir al calendario' };
+            button.type = 'button';
+            button.title = label[lang] || label.en;
+            button.setAttribute('aria-label', button.title);
+            button.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'
+                + '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+            button.addEventListener('click', () => calendar.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+            bar.append(button);
+        }
+        list.before(bar);
+        // den gezeigten Tag sichtbar machen, falls die Leiste schmaler ist als die Woche
+        const current = bar.querySelector('[aria-current]');
+        const hidden = current ? current.getBoundingClientRect().right - bar.getBoundingClientRect().right + 48 : 0;
+        if (hidden > 0) bar.scrollLeft = hidden;
+    };
+
     function initEventScroll(){
         if (!window.location.href.match(/programm/)) return;
 
@@ -282,7 +335,10 @@ var calcms_settings = new Array();
         calcms.showNewestComments();
         calcms.insertEditors();
         initSearch();
-        if (!initQuery()) initEventScroll();
+        if (!initQuery()) {
+            calcms.initDayBar();
+            initEventScroll();
+        }
         //calcms.showAdvancedSearch();
         console.log("calcms inited")
     });

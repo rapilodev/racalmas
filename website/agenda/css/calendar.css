@@ -4,45 +4,31 @@
 /* Farben: hell, darunter dunkel. Die Regeln selbst stehen nur einmal. */
 #calcms_calendar {
     --cal-bg: #fff;
-    --cal-text: #333;
-    --cal-line: #ddd;
-    --cal-head-bg: #007acc;
-    --cal-head-text: white;
-    --cal-head-hover: #1987d1;
-    --cal-arrow: white;
-    --cal-weekday-bg: #eee;
-    --cal-weekday: #333;
-    --cal-day: #333;
-    --cal-other: #333;
+    --cal-text: #1d2433;
+    --cal-border: #e3e6e9;
+    --cal-arrow: #1d2433;
+    --cal-weekday: #6b7280;
+    --cal-day: #1d2433;
+    --cal-none: #b6bbc2;
     --cal-other-opacity: 0.3;
-    --cal-hover: #4f7acc;
-    --cal-selected: #e4e4e4;
-    --cal-radius: 12px;
-    --cal-today: #007acc;
-    --cal-today-text: white;
-    --cal-today-weight: normal;
+    --cal-hover: #eef1f4;
+    --cal-radius: 10px;
+    --cal-today: #3a6784;
+    --cal-today-text: #fff;
 }
 
 @media (prefers-color-scheme: dark) {
     #calcms_calendar {
         --cal-bg: #121214;
         --cal-text: #e4e4e7;
-        --cal-line: #26262b;
-        --cal-head-bg: #121214;
-        --cal-head-text: #f4f4f5;
-        --cal-head-hover: #2a2438;
+        --cal-border: #26262b;
         --cal-arrow: #c4b5fd;
-        --cal-weekday-bg: #121214;
         --cal-weekday: #8e8e99;
         --cal-day: #e4e4e7;
-        --cal-other: #85858f;
-        --cal-other-opacity: 0.55;
-        --cal-hover: #3b3354;
-        --cal-selected: #2e2e36;
+        --cal-none: #55555e;
+        --cal-other-opacity: 0.4;
+        --cal-hover: #2a2438;
         --cal-today: #7c3aed;
-        --cal-today-weight: 600;
-        background: var(--cal-bg);
-        color: var(--cal-text);
     }
 }
 
@@ -69,120 +55,85 @@
     height: min(100cqw, 18.75rem);
 }
 
-#calcms_calendar a {
-    text-decoration: none;
-    box-shadow: none;
-}
-
+/* weisses Kaestchen mit feinem Rand */
 #calcms_calendar {
+    clear: both;
+    margin: 0;
+    padding: 0.4rem;
     overflow: hidden;
+    border: 1px solid var(--cal-border);
     border-radius: var(--cal-radius);
     background: var(--cal-bg);
+    color: var(--cal-text);
+    font-size: 0.85rem;
     text-align: center;
-    padding: 0;
-    margin: 0;
     vertical-align: top;
-    clear: both;
 }
 
 #calcms_calendar table {
-    padding: 0;
     margin: 0;
-    background: var(--cal-bg);
+    padding: 0;
     border: 0;
     border-collapse: collapse;
+    background: var(--cal-bg);
     text-align: center;
-}
-
-#calcms_calendar table thead a:hover,
-#calcms_calendar table thead a:link,
-#calcms_calendar table thead a:visited,
-#calcms_calendar table tbody a:hover,
-#calcms_calendar table tbody a:link,
-#calcms_calendar table tbody a:visited {
-    color: var(--cal-day);
-    padding: 5px;
-    text-decoration: none;
-    font-weight: normal;
-    display:block;
 }
 
 #calcms_calendar table td,
 #calcms_calendar table th {
-    padding: 0;
     margin: 0;
+    padding: 0;
     border: 0;
     text-align: center;
     font-weight: normal;
-    border-bottom: 1px solid var(--cal-line);
-    transition: all .1s ease-in-out;
 }
 
-#calcms_calendar table thead td:hover,
-#calcms_calendar table thead th:hover {
-    background-color: var(--cal-head-hover);
+#calcms_calendar table a {
+    display: block;
+    padding: 3px;
+    border-radius: 6px;
+    box-shadow: none;
+    color: var(--cal-day);
+    text-decoration: none;
+    font-weight: normal;
+    transition: background .1s ease-in-out;
 }
 
-/* header */
-#calcms_calendar table th.first,
-#calcms_calendar table th.last {
-    font-size: large;
-}
-
-/* month selector */
-#calcms_calendar table thead tr:first-child a {
-    padding: 6px;
-    color: var(--cal-head-text);
-}
-
-#calcms_calendar table thead tr:first-child {
-    background: var(--cal-head-bg);
-}
-
-/* month arrows */
-#calcms_calendar table thead tr:first-child th.first a,
-#calcms_calendar table thead tr:first-child th.last a {
-    color: var(--cal-arrow);
-}
-
-/* weekdays */
-#calcms_calendar table thead tr:nth-child(2) {
-    background: var(--cal-weekday-bg);
-}
-
-#calcms_calendar table thead tr:nth-child(2) a {
-    color: var(--cal-weekday);
-}
-
-/* week numbers */
-#calcms_calendar table tbody tr:first-child th:first-child,
-#calcms_calendar table tbody tr th:first-child a {
-    color: #aaa;
-}
-
-/* Tage: die mit Sendungen bilden eine zusammenhaengende Flaeche, ohne Linien und Rundungen dazwischen */
-#calcms_calendar table tbody td {
-    border-bottom: 0;
-}
-
-#calcms_calendar table tbody td.selected {
-    background: var(--cal-selected);
-}
-
-#calcms_calendar table tbody td.calcms_today.calcms_today {
-    background: var(--cal-today);
-}
-
-#calcms_calendar table tbody td.calcms_today.calcms_today a {
-    color: var(--cal-today-text);
-    font-weight: var(--cal-today-weight);
-}
-
-#calcms_calendar table tbody td a:hover {
+#calcms_calendar table a:hover {
     background: var(--cal-hover);
 }
 
-#calcms_calendar table td.other_month a {
-    color: var(--cal-other);
+/* Kopf: Monat und Pfeile */
+#calcms_calendar table thead tr:first-child a {
+    padding: 6px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+#calcms_calendar table thead tr:first-child th.first a,
+#calcms_calendar table thead tr:first-child th.last a {
+    color: var(--cal-arrow);
+    font-size: large;
+    text-transform: none;
+}
+
+/* Wochentage */
+#calcms_calendar table thead tr:nth-child(2) a {
+    color: var(--cal-weekday);
+    font-size: 0.75rem;
+}
+
+/* Tage: ohne Sendungen blass (.selected = hat Sendungen), heute als Feld in Akzentfarbe */
+#calcms_calendar table tbody td:not(.selected):not(.other_month) a {
+    color: var(--cal-none);
+}
+
+#calcms_calendar table tbody td.other_month a {
     opacity: var(--cal-other-opacity);
+}
+
+#calcms_calendar table tbody td.calcms_today.calcms_today a {
+    background: var(--cal-today);
+    color: var(--cal-today-text);
+    font-weight: 600;
 }

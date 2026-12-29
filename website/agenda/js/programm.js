@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // ohne Sendungen liefert die Liste nur den Rahmen fuer die kommenden Sendungen
     function showComingShows() {
+        calcms.initDayBar();
         fill('coming_shows', '/agenda/playlistLong/');
     }
 
