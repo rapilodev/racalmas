@@ -1,0 +1,178 @@
+// Bausteine des Plans, jeder in seiner eigenen Kapsel (Shadow DOM), ohne calcms.js und ohne CSS des Wirts:
+//   <calcms-calendar></calcms-calendar>
+//   <calcms-upcoming studio-id="1" project-id="1"></calcms-upcoming>
+//   <calcms-newest-comments></calcms-newest-comments>
+//   <calcms-now studio-id="1" project-id="1" label="Jetzt:"></calcms-now>
+// Die Attribute sind wahlweise. Die ersten drei uebernehmen vorgerenderten Inhalt (aggregate.cgi), wenn er im
+// Platzhalter darin steht, z. B. <calcms-calendar><div id="calcms_calendar">...</div></calcms-calendar>.
+(function () {
+    'use strict';
+    if (customElements.get('calcms-calendar')) return;
+
+    // wie in calcms.js: alle Adressen folgen aus der Adresse dieses Skripts
+    const config = window.calcmsConfig || {};
+    const scriptUrl = document.currentScript?.src || new URL('/agenda/js/calcms-widgets.js', document.baseURI).href;
+    const agendaUrl = config.agendaUrl
+        ? new URL(config.agendaUrl.replace(/\/?$/, '/'), document.baseURI).href
+        : new URL('..', scriptUrl).href;
+
+    function stylesheet(href) {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        return link;
+    }
+
+    function query(element) {
+        const params = new URLSearchParams();
+        for (const name of ['studio-id', 'project-id']) {
+            const value = element.getAttribute(name);
+            if (value) params.set(name.replace('-', '_'), value);
+        }
+        return params.size ? '?' + params : '';
+    }
+
+    async function fetchText(url) {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(response.status + ' ' + url);
+        return response.text();
+    }
+
+    // auf fremden Domains zeigen die Pfade der Fragmente weiter auf den calcms-Server
+    function absolute(root) {
+        if (new URL(agendaUrl).origin === location.origin) return;
+        for (const [selector, name] of [['a[href]', 'href'], ['img[src]', 'src']]) {
+            root.querySelectorAll(selector).forEach(element => {
+                const value = element.getAttribute(name);
+                if (value.startsWith('/')) element.setAttribute(name, new URL(value, agendaUrl).href);
+            });
+        }
+    }
+
+    // Die Kapsel hat denselben Aufbau wie calcms.capsule: Wirt und inneres div tragen die ID, die calcms kennt.
+    // Damit finden calcms.js, aggregate.cgi und CSS-Regeln den Inhalt wie bisher.
+    class Fragment extends HTMLElement {
+        connectedCallback() {
+            if (this.shadowRoot) return;
+            // vor dem Ende des Parsens fehlt der Inhalt noch
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => this.init(), { once: true });
+            } else {
+                this.init();
+            }
+        }
+
+        init() {
+            if (this.shadowRoot) return;
+            const id = this.constructor.contentId;
+            let content = this.querySelector(':scope > #' + id);
+            if (!content) {
+                content = document.createElement('div');
+                content.id = id;
+                this.textContent = '';
+            }
+            const root = this.attachShadow({ mode: 'open' });
+            const style = document.createElement('style');
+            style.textContent = ':host { display: block; }';
+            root.append(style, stylesheet(this.stylesheetUrl()), content);
+            this.id = this.id || id;
+            // Klicks auf Wochentage laden nur dann in der Seite, wenn dort eine Programmliste steht
+            content.addEventListener('click', event => {
+                const link = event.target.closest('a[onclick]');
+                if (link && !window.calcms?.content('calcms_list')) link.removeAttribute('onclick');
+            }, true);
+            // nur Text: noch nicht vorgerendert
+            if (content.children.length === 0) this.load(content);
+            else absolute(content);
+        }
+
+        stylesheetUrl() {
+            return document.querySelector('link[href*="css/calcms.css"]')?.href || agendaUrl + 'css/calcms.css';
+        }
+
+        async load(content) {
+            try {
+                content.innerHTML = await fetchText(agendaUrl + this.path() + query(this));
+                absolute(content);
+            } catch (error) {
+                content.textContent = '';
+                console.error('Error:', error);
+            }
+        }
+    }
+
+    class Calendar extends Fragment {
+        static contentId = 'calcms_calendar';
+        stylesheetUrl() { return agendaUrl + 'css/calendar.css'; }
+        // ohne Datum zeigt der Kalender den ersten Monat mit Sendungen (sv-SE: JJJJ-MM-TT)
+        path() { return 'calendar/' + new Date().toLocaleDateString('sv-SE') + '/'; }
+    }
+
+    class Upcoming extends Fragment {
+        static contentId = 'calcms_playlist';
+        path() { return 'playlist/'; }
+    }
+
+    class NewestComments extends Fragment {
+        static contentId = 'calcms_newest_comments';
+        path() { return 'neueste_kommentare/'; }
+    }
+
+    // die laufende Sendung als Zeile; ohne Sendung unsichtbar (bis dahin bleibt ein Link darin als Rueckfall)
+    class Now extends HTMLElement {
+        connectedCallback() {
+            if (!this.shadowRoot) {
+                this.attachShadow({ mode: 'open' }).innerHTML = `<style>
+:host { display: block; }
+:host([hidden]) { display: none; }
+.now {
+    all: initial;
+    color-scheme: inherit;
+    display: block;
+    font-family: var(--calcms-font, system-ui, sans-serif);
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--calcms-text, light-dark(#222, #e4e4e7));
+}
+.label { color: var(--calcms-muted, light-dark(#666, #8e8e99)); }
+a { color: var(--calcms-link, light-dark(#0068ad, #c4b5fd)); text-decoration: none; }
+a:hover, a:focus-visible { text-decoration: underline; }
+</style>
+<slot><span class="now"><span class="label" part="label"></span> <a part="link"></a></span></slot>`;
+            }
+            this.onVisibility = () => this.update();
+            document.addEventListener('visibilitychange', this.onVisibility);
+            this.timer = setInterval(() => this.update(), 60000);
+            this.update();
+        }
+
+        disconnectedCallback() {
+            clearInterval(this.timer);
+            document.removeEventListener('visibilitychange', this.onVisibility);
+        }
+
+        async update() {
+            if (document.hidden) return;
+            try {
+                const text = await fetchText(agendaUrl + 'event/running/' + query(this));
+                const running = new DOMParser().parseFromString(text, 'text/html').querySelector('h1.title a');
+                this.hidden = !running;
+                if (!running) return;
+                const label = this.getAttribute('label') ?? 'Jetzt:';
+                this.shadowRoot.querySelector('.label').textContent = label;
+                const link = this.shadowRoot.querySelector('a');
+                link.href = new URL(running.getAttribute('href'), agendaUrl).href;
+                link.textContent = running.textContent.trim();
+                // erst jetzt den Rueckfall durch die Sendung ersetzen
+                this.textContent = '';
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+    }
+
+    customElements.define('calcms-calendar', Calendar);
+    customElements.define('calcms-upcoming', Upcoming);
+    customElements.define('calcms-newest-comments', NewestComments);
+    customElements.define('calcms-now', Now);
+}());

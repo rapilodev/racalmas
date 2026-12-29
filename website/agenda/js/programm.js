@@ -3,6 +3,8 @@
 document.addEventListener('DOMContentLoaded', function() {
     // ein Platzhalter enthaelt nur Text, eingesetzter Inhalt enthaelt Elemente
     function fill(id, url, callback) {
+        // Bausteine aus calcms-widgets.js laden sich selbst
+        if (document.getElementById(id)?.tagName.startsWith('CALCMS-')) return;
         var content = calcms.content(id);
         if (content && content.children.length === 0) calcms.updateContainer(id, url, callback);
     }

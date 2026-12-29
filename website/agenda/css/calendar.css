@@ -38,6 +38,16 @@
     text-align: center;
 }
 
+/* <calcms-calendar> (calcms-widgets.js): das Kaestchen sitzt innen, weil auf fremden Seiten kein CSS den Wirt
+   gestaltet und all: initial oben es sonst aufhebt. Die Regel fuer den Wirt darunter entfaellt dann. */
+:host(:where(calcms-calendar)) > #calcms_calendar {
+    padding: 0.4rem;
+    overflow: hidden;
+    border: 1px solid var(--cal-border);
+    border-radius: var(--cal-radius);
+    background: var(--cal-bg);
+}
+
 /* quadratisch in schmalen Spalten; breiter wird er nicht hoeher als 18.75rem (300px) */
 :host > #calcms_calendar {
     container-type: inline-size;
@@ -61,6 +71,12 @@
     font-size: 0.85rem;
     text-align: center;
     vertical-align: top;
+}
+
+calcms-calendar#calcms_calendar {
+    padding: 0;
+    border: 0;
+    background: none;
 }
 
 #calcms_calendar table {

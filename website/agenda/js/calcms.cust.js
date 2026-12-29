@@ -288,8 +288,10 @@ var calcms_settings = new Array();
         }
         initHeader();
         if (window.location.href.startsWith(calcms.programUrl)) scrollTo(document.querySelector('calcms-header') || document.getElementById('calcms_list'), -16);
-        calcms.showPlaylist();
-        calcms.showNewestComments();
+        // Bausteine aus calcms-widgets.js laden sich selbst
+        const own = id => document.getElementById(id)?.tagName.startsWith('CALCMS-');
+        if (!own('calcms_playlist')) calcms.showPlaylist();
+        if (!own('calcms_newest_comments')) calcms.showNewestComments();
         initSearch();
         if (!initQuery()) {
             calcms.initDayBar();
