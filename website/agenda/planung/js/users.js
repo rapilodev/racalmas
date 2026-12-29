@@ -4,7 +4,8 @@ if (window.namespace_users_js) throw "stop"; window.namespace_users_js = true;
 /*
  * Benutzerverwaltung
  * - Nutzer, Rollen und Rechte kommen als JSON von users.cgi?action=list
- * - Die Liste und alle Formulare (Anlegen, Bearbeiten, Rechte) werden hier erzeugt; Formulare erscheinen als Dialog in der Mitte.
+ * - Die Liste und alle Formulare werden hier erzeugt: Anlegen als Dialog, Bearbeiten (Konto, Rechte) als eigene Seite
+ *   (users.cgi?action=edit&uid=).
  * - Was ein Button darf, steht pro Nutzer im JSON (can_update, can_delete, can_disable, can_roles,
  *   can_studio_admin, can_project_admin, can_impersonate). Eigene Rollen ändert niemand selbst; Rollen vergibt man nur
  *   unterhalb der eigenen Verwaltungsrolle (lock_reason: own, rank, global).
@@ -116,7 +117,7 @@ window.calcms ??= {};
 
     const editableUser = u => !!(u.can_update || u.can_roles || u.can_studio_admin || u.can_project_admin);
 
-    // ------------------------------------------------------------ Dialoge (js/forms.js)
+    // ------------------------------------------------------------ Formulare (js/forms.js)
     const field = formField;
     const check = formCheck;
 
@@ -153,24 +154,21 @@ window.calcms ??= {};
         return v && !form.elements.user_email.disabled && !EMAIL.test(v) ? T('error_email_invalid') : '';
     };
 
-    // Ein Dialog je Nutzer: Reiter "Konto" und "Rechte". Was der Server nicht erlaubt, ist nur lesbar (z. B. bei Admins).
-    function openUser(id) {
-        const u = S.data.users.find(x => idKey(x.id) === idKey(id));
-        if (!u) return;
-        const editable = editableUser(u);
+    // ------------------------------------------------------------ Bearbeitungsseite
+    const listUrl = () => 'users.cgi?' + new URLSearchParams(ids());
+    const editUrl = uid => 'users.cgi?' + new URLSearchParams({ action: 'edit', ...ids(), uid });
+    const userById = id => S.data.users.find(x => idKey(x.id) === idKey(id));
 
-        const buttons = {};
-        if (editable) buttons[T('button_save_user')] = () => ui.submit();
-        // Rollenwechsel (nur globale Admins): calcms mit Rechten und Sprache des Nutzers sehen; die Seite lädt neu,
-        // weil Menü und Rechte vom Konto abhängen. Zurück über den Hinweis oben im Menü.
-        if (u.can_impersonate) buttons[T('button_impersonate')] = async () => {
-            if (await postJson('users.cgi', { action: 'impersonate', ...ids(), user_id: u.id }))
-                location.assign('my-overview.cgi?' + new URLSearchParams(ids()).toString());
-        };
-        if (u.can_delete) buttons[T('button_delete_user')] = () => confirmDelete(tr('ask_delete_user', u.name), async () => {
-            if (await send('delete', { user_id: u.id })) showInfo(T('label_user_deleted'));
-        });
-        buttons[T(editable ? 'button_cancel' : 'button_close')] = closeDialog;
+    // Seite users.cgi?action=edit&uid=: Konto und Rechte eines Nutzers. Was der Server nicht erlaubt, ist nur lesbar
+    // (z. B. bei Admins).
+    function showUser() {
+        const u = userById(getUrlParameter('uid'));
+        if (!u) return showError(T('error_user_not_found'));
+        const editable = editableUser(u);
+        setCrumb({ page: u.name });
+        setTabTitle(u.name);
+        document.getElementById('content').dataset.navTitle = u.name;
+        markNavTitle();
 
         const ro = u.can_update ? '' : ' disabled';
         const account = field('login', T('label_name'), u.name, 'disabled')
@@ -180,36 +178,54 @@ window.calcms ??= {};
         const adminNote = u.admin ? `<div class="hint hint-warn">${esc(T(`hint_admin_${u.admin}`))}</div>` : '';
         const roles = adminNote + adminHtml(u) + lockHint(u) + (u.admin === 'global' ? '' : roleListHtml(u.role_ids, !u.can_roles));
         const series = u.series.length
-            ? `<div class="tab-series"><span class="field-label">${esc(T('label_series'))}</span><div class="badges series">${u.series.map(s => `<a class="badge series-link" href="${esc(seriesUrl(s.id))}">${esc(seriesLabel(s))}</a>`).join('')}</div></div>` : '';
+            ? `<h2>${esc(T('label_series'))}</h2><div class="badges series user-series">${u.series.map(s => `<a class="badge series-link" href="${esc(seriesUrl(s.id))}">${esc(seriesLabel(s))}</a>`).join('')}</div>` : '';
 
-        const ui = showForm({
-            title: esc(T(u.can_update ? 'title_edit_user' : 'title_view_user', u.name)), width: 'min(34rem, 94vw)', buttons,
-            danger: [T('button_delete_user')],
-            tabs: [{ key: 'account', label: T('label_tab_account'), content: account }, { key: 'roles', label: T('label_roles'), content: roles }],
-            content: series,
-            validate: form => ({ user_email: emailProblem(form) }),
-        }, async form => {
-            // Dialog bleibt bei Fehlern offen
-            if (await saveFromDialog(async () => {
-                let ok = true;
-                if (u.can_update) {
-                    const p = formParams(form);
-                    if (u.can_disable) p.disabled = form.elements.disabled.checked ? 1 : 0;
-                    delete p.login;
-                    ok = !!(await postJson('users.cgi', { action: 'save', ...ids(), ...p, user_id: u.id }));
-                }
-                if (ok && u.can_roles) {
-                    const wanted = checkListValue(form, 'role');
-                    if (!sameIds(wanted, u.role_ids)) ok = !!(await postJson('users.cgi', { action: 'assign', ...ids(), user_id: u.id, role_ids: wanted.join(',') }));
-                }
-                for (const scope of ['studio', 'project']) {
-                    const box = form.elements[`${scope}_admin`];
-                    if (ok && box && u[`can_${scope}_admin`] && box.checked !== !!u[`${scope}_admin`])
-                        ok = !!(await postJson('users.cgi', { action: 'admin', ...ids(), user_id: u.id, scope, on: box.checked ? 1 : 0 }));
-                }
-                await load();
-                return ok;
-            })) showInfo(T('label_saved'));
+        const page = showRecordPage({
+            table: '', readonly: !editable, validate: form => ({ user_email: emailProblem(form) }),
+            content: `<h2>${esc(T('label_tab_account'))}</h2>${account}<h2>${esc(T('label_roles'))}</h2>${roles}${series}`,
+            onSubmit: form => saveUser(u.id, form),
+            actions: [
+                editable && { label: T('button_save_user'), icon: 'save', run: 'submit', shortcut: 'mod+s' },
+                // Rollenwechsel (nur globale Admins): calcms mit Rechten und Sprache des Nutzers sehen; die Seite lädt neu,
+                // weil Menü und Rechte vom Konto abhängen. Zurück über den Hinweis oben im Menü.
+                u.can_impersonate && { label: T('button_impersonate'), icon: 'accounts', run: async () => {
+                    if (await postJson('users.cgi', { action: 'impersonate', ...ids(), user_id: u.id }))
+                        location.assign('my-overview.cgi?' + new URLSearchParams(ids()).toString());
+                } },
+                u.can_delete && { label: T('button_delete_user'), icon: 'delete', danger: true, run: () => askDeleteUser(u) },
+            ],
+        });
+        page.markSaved();
+    }
+
+    async function saveUser(id, form) {
+        const u = userById(id);
+        let ok = true;
+        if (u.can_update) {
+            const p = formParams(form);
+            if (u.can_disable) p.disabled = form.elements.disabled.checked ? 1 : 0;
+            delete p.login;
+            ok = !!(await postJson('users.cgi', { action: 'save', ...ids(), ...p, user_id: u.id }));
+        }
+        if (ok && u.can_roles) {
+            const wanted = checkListValue(form, 'role');
+            if (!sameIds(wanted, u.role_ids)) ok = !!(await postJson('users.cgi', { action: 'assign', ...ids(), user_id: u.id, role_ids: wanted.join(',') }));
+        }
+        for (const scope of ['studio', 'project']) {
+            const box = form.elements[`${scope}_admin`];
+            if (ok && box && u[`can_${scope}_admin`] && box.checked !== !!u[`${scope}_admin`])
+                ok = !!(await postJson('users.cgi', { action: 'admin', ...ids(), user_id: u.id, scope, on: box.checked ? 1 : 0 }));
+        }
+        await load();
+        if (!ok) return;          // Eingaben bleiben stehen, man kann korrigieren
+        showUser();
+        showInfo(T('label_saved'));
+    }
+
+    function askDeleteUser(u) {
+        confirmDelete(tr('ask_delete_user', u.name), async () => {
+            if (await postJson('users.cgi', { action: 'delete', ...ids(), user_id: u.id }))
+                flashInfo(T('label_user_deleted'), listUrl());
         });
     }
 
@@ -270,18 +286,28 @@ window.calcms ??= {};
         }
         document.getElementById('add_user')?.addEventListener('click', addUser);
 
-        // Zeile anklicken (oder Enter) öffnet den Dialog; Links zu Sendereihen sind normale Links
+        // Zeile anklicken (oder Enter) öffnet die Bearbeitungsseite; Links zu Sendereihen sind normale Links
         const list = document.getElementById('user_list');
         list.addEventListener('click', e => {
             if (e.target.closest('a.series-link')) return;     // echter Link: Browser navigiert (auch neuer Tab)
             const tr = e.target.closest('tbody tr[data-id]');
-            if (tr) openUser(tr.dataset.id);
+            if (tr) location.href = editUrl(tr.dataset.id);
         });
         list.addEventListener('keydown', e => {
             if (e.key !== 'Enter' || !e.target.matches('tbody tr[data-id]')) return;
-            e.preventDefault();        // sonst löst dieselbe Taste den Knopf aus, den der Dialog fokussiert
-            openUser(e.target.dataset.id);
+            e.preventDefault();
+            location.href = editUrl(e.target.dataset.id);
         });
+        showFlashInfo();
         await load();
+    };
+
+    window.calcms.init_user_edit = async function() {
+        await loadLocalization();
+        await Context.permissions();
+        if (typeof set_breadcrumb === 'function') set_breadcrumb(T('title'));
+        S.showOthers = true;     // auch Nutzer ohne Rechte in diesem Studio sind bearbeitbar (Server prüft)
+        await load();
+        if (S.data) showUser();
     };
 })();

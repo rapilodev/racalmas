@@ -38,7 +38,7 @@ msgid "button_edit_roles"
 msgstr "Rechte"
 
 msgid "button_delete_user"
-msgstr "Löschen"
+msgstr "Nutzer löschen"
 
 msgid "button_save_user"
 msgstr "Speichern"

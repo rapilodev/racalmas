@@ -209,56 +209,26 @@ async function saveFromDialog(work) {
 
 // options.width ist die Mindestbreite: der Dialog wird so breit, dass alle Knöpfe nebeneinander passen (.fit-buttons)
 function showFormDialog(options, onSubmit) {
-    let content = options.content ?? '';
-    if (options.tabs?.length) {
-        content = `<div class="tabs" role="tablist">${options.tabs.map(t => `<button type="button" class="tab" role="tab" id="dlg-tab-${t.key}" aria-controls="dlg-panel-${t.key}" data-tab="${t.key}">${escapeHtml(t.label)}</button>`).join('')}</div>`
-            + options.tabs.map(t => `<div class="tab-body" role="tabpanel" id="dlg-panel-${t.key}" aria-labelledby="dlg-tab-${t.key}" data-tab="${t.key}">${t.content}</div>`).join('')
-            + content;
-    }
     const dlg = showDialog({
         ...options, width: undefined,
         // options.limits: Tabelle(n) für die Feldlängen (applyFieldLimits)
         content: `<form autocomplete="off" novalidate${options.limits ? ` data-limits="${escapeHtml(options.limits)}"` : ''}>`
-            + `<div class="editor">${content}</div><button type="submit" hidden></button></form>`,
+            + `<div class="editor">${options.content ?? ''}</div><button type="submit" hidden></button></form>`,
     });
     dlg.addClass('fit-buttons').css('min-width', options.width ? `max(${options.width}, min(32rem, 94vw))` : '');   // 32rem: #dialog in default.css
     const form = dlg.find('form').get(0);
-
-    const showTab = key => {
-        form.querySelectorAll('.tab-body').forEach(el => { el.hidden = el.dataset.tab !== key; });
-        form.querySelectorAll('.tab').forEach(el => {
-            const on = el.dataset.tab === key;
-            el.classList.toggle('active', on);
-            el.setAttribute('aria-selected', String(on));
-            el.tabIndex = on ? 0 : -1;
-        });
-    };
-    const tabs = [...form.querySelectorAll('.tab')];
-    tabs.forEach(el => el.addEventListener('click', () => showTab(el.dataset.tab)));
-    form.querySelector('.tabs')?.addEventListener('keydown', e => {
-        const i = tabs.indexOf(document.activeElement);
-        const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
-        if (i < 0 || next === undefined) return;
-        e.preventDefault();
-        const tab = tabs[(next + tabs.length) % tabs.length];
-        showTab(tab.dataset.tab); tab.focus();
-    });
-    if (options.tabs?.length) showTab(options.tabs[0].key);
 
     // options.validate(form) -> { feldname: meldung }: eigene Regeln, im Browser geprüft (siehe checkForm)
     liveCheck(form, options.validate);
     const submit = () => {
         if (checkForm(form, options.validate, { all: true })) return onSubmit(form);
-        // ungültiges Feld kann auf einem verdeckten Reiter liegen
         const bad = form.querySelector('[aria-invalid]') ?? form.querySelector(':invalid');
-        const tab = bad?.closest('.tab-body')?.dataset.tab;
-        if (tab) showTab(tab);
         bad?.focus();
     };
     form.addEventListener('submit', e => { e.preventDefault(); submit(); });
     initCheckLists(form);
     form.querySelector('input:not([disabled]):not([type=hidden]):not([type=checkbox]):not(.check-filter), textarea:not([disabled])')?.focus();
-    return { dlg, form, submit, showTab };
+    return { dlg, form, submit };
 }
 
 /* ------------------------------------------------------------ Feldlängen aus der Datenbank

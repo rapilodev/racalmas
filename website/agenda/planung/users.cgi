@@ -33,6 +33,7 @@ my $r = shift;
 print uac::init($r, \&check_params, \&main, {context => 'strict', post => [ 'save', 'assign', 'delete', 'admin', 'impersonate' ]});
 
 # GET  users.cgi                                  Seite (Geruest), Nutzer kommen per JSON
+# GET  users.cgi?action=edit&uid=          Seite zum Bearbeiten eines Nutzers
 # GET  users.cgi?action=list               Nutzer, Rollen und Rechte des aktuellen Projekts/Studios
 # POST users.cgi action=save               Nutzer anlegen (ohne user_id) oder aendern
 # POST users.cgi action=assign             Rollen des Nutzers im aktuellen Studio setzen (role_ids=1,2,3)
@@ -498,7 +499,8 @@ sub show_users {
     uac::set_template_permissions($request->{permissions}, $params);
     $params->{allow}->{create_user} = 1 if manage_rank($request) > 0;
     $params->{allow}->{manage_members} = 1 if manage_rank($request) > 0;
-    my $out = template::process($config, $params->{template}, $params);
+    my $template = ($params->{action} // '') eq 'edit' ? template::check($config, 'user-edit') : $params->{template};
+    my $out = template::process($config, $template, $params);
     $out .= qq{</main></body></html>};
     return $out;
 }
@@ -523,7 +525,7 @@ sub check_params {
     }
 
     $checked->{action} = entry::element_of($params->{action},
-        ['list', 'save', 'assign', 'delete', 'admin', 'impersonate']);
+        ['list', 'edit', 'save', 'assign', 'delete', 'admin', 'impersonate']);
 
     # role_ids=1,2,3 (leer = alle Rollen entfernen); fehlt der Parameter, bleibt role_ids undef
     $checked->{role_ids} = entry::id_set($params->{role_ids});
