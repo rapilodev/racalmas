@@ -112,7 +112,7 @@ msgid "title_fields"
 msgstr "Campos de los programas: {0}"
 
 msgid "label_fields_hint"
-msgstr "¿Qué campos tienen los programas de este estudio ({0} programas)? Los campos ocultos se conservan, pero no aparecen en la interfaz ni en la programación y no son obligatorios."
+msgstr "¿Qué campos se muestran en los programas de este estudio ({0} programas)? Los campos ocultos se conservan, pero no aparecen en la interfaz ni en la programación y no son obligatorios."
 
 msgid "field_title"
 msgstr "Título"

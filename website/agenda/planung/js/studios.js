@@ -102,6 +102,8 @@ window.calcms ??= {};
         // Studio wechseln ist Navigation: links, nicht bei den Aktionen
         document.getElementById('record_pages').innerHTML = s.can_enter
             ? `<a class="button" href="${esc(Context.url({ studio_id: s.id }))}">${spriteIconHtml('home')} <span>${esc(tr('button_enter_studio'))}</span></a>` : '';
+        document.getElementById('content').dataset.navTitle = sid ? s.name : '';
+        markNavTitle();
 
         const page = showRecordPage({
             table: 'calcms_studios', readonly: ro, content: fields(s), validate: checkLocation(sid ? s.id : undefined),

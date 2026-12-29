@@ -176,6 +176,8 @@ window.calcms ??= {};
         setCrumb({ page: studios ? `${name}: ${tr('tab_assignment')}` : name });
         setTabTitle(studios ? `${tr('tab_assignment')}: ${name}` : name);
         showPages(p.pid, studios, p.studios_url);
+        document.getElementById('content').dataset.navTitle = pid ? name : '';
+        markNavTitle();
 
         const page = showRecordPage({
             table: 'calcms_projects', readonly: !editable,

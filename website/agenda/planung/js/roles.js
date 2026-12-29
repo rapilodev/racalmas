@@ -111,8 +111,8 @@ window.calcms ??= {};
         const n = S.pending.size;
         return `<div class="matrix-bar${n ? ' dirty' : ''}">`
             + `<span class="state">${esc(n ? (n === 1 ? tr('label_changed_role') : tr('label_changed_roles', n)) : tr('label_no_changes'))}</span>`
-            + (n ? `<button type="button" class="save-all" data-shortcut="mod+s">${esc(tr('button_save_changes'))}</button>`
-                 + `<button type="button" class="discard-all">${esc(tr('button_discard'))}</button>` : '')
+            + (n ? `<button type="button" class="save-all primary" data-shortcut="mod+s">${esc(tr('button_save_changes'))}</button>`
+                 + `<button type="button" class="discard-all text">${esc(tr('button_discard'))}</button>` : '')
             + `</div>`;
     }
 

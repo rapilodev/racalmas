@@ -66,6 +66,7 @@ function renderPageHead() {
     });
     el.replaceChildren(list);
     renderPageStatus();
+    markNavTitle();
     markEventInNav();
 }
 
@@ -97,6 +98,20 @@ function renderPageStatus() {
 }
 
 // Untermenü der Sendereihe: Die Sendung steht als eigene Zeile unter "Sendungen" und ist die markierte Seite
+/* Kopf des Untermenüs: zu welchem Listeneintrag die Unterseiten gehören. Sendereihe aus data-crumb-series,
+   sonst data-nav-title (Projekt, Studio). Ohne gewählten Eintrag kein Kopf. */
+function markNavTitle() {
+    const d = document.getElementById('content')?.dataset ?? {};
+    const name = (d.crumbSeries || d.navTitle || '').trim();
+    const bar = document.querySelector('.sidebar.nav');
+    let head = document.getElementById('nav-title');
+    if (!name || !bar) return head?.remove();
+    head ??= Object.assign(document.createElement('div'), { id: 'nav-title' });
+    head.textContent = name;
+    head.title = [name, d.crumbSeriesTitle].filter(Boolean).join(' · ');
+    if (bar.firstElementChild !== head) bar.prepend(head);
+}
+
 function markEventInNav() {
     const name = document.getElementById('content')?.dataset.crumbEvent;
     const parent = document.querySelector('.sidebar.nav a.button[aria-current]');

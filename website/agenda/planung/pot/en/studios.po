@@ -112,7 +112,7 @@ msgid "title_fields"
 msgstr "Event fields: {0}"
 
 msgid "label_fields_hint"
-msgstr "Which fields do the events of this studio have ({0} events)? Hidden fields stay stored but appear neither in the interface nor in the programme and are not required."
+msgstr "Which fields are shown for the events of this studio ({0} events)? Hidden fields stay stored but appear neither in the interface nor in the programme and are not required."
 
 msgid "field_title"
 msgstr "Title"

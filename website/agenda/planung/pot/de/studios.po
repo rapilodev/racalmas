@@ -112,7 +112,7 @@ msgid "title_fields"
 msgstr "Sendungsfelder: {0}"
 
 msgid "label_fields_hint"
-msgstr "Welche Felder haben die Sendungen dieses Studios ({0} Sendungen)? Ausgeblendete Felder bleiben gespeichert, erscheinen aber weder in der Oberfläche noch im Programm und sind keine Pflichtfelder."
+msgstr "Welche Felder werden bei den Sendungen dieses Studios angezeigt ({0} Sendungen)? Ausgeblendete Felder bleiben gespeichert, erscheinen aber weder in der Oberfläche noch im Programm und sind keine Pflichtfelder."
 
 msgid "field_title"
 msgstr "Titel"

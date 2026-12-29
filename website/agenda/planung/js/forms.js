@@ -359,6 +359,7 @@ function showRecordPage({ content, table, validate, readonly = false, onSubmit, 
     document.getElementById('record_actions').replaceChildren(...actions.filter(Boolean).map(a => {
         const el = Object.assign(document.createElement('button'), { type: 'button' });
         el.addEventListener('click', () => a.run === 'submit' ? submit() : a.run(form));
+        if (a.run === 'submit') el.classList.add('primary');   // Speichern bzw. Anlegen ist die Hauptaktion
         if (a.danger) el.classList.add('delete');       // wie überall: roter Text, abgesetzt, zuletzt
         if (a.shortcut) el.dataset.shortcut = a.shortcut;
         el.innerHTML = `${spriteIconHtml(a.icon)} <span>${escapeHtml(a.label)}</span>`;

@@ -112,7 +112,7 @@ msgid "title_fields"
 msgstr "Champs des émissions : {0}"
 
 msgid "label_fields_hint"
-msgstr "Quels champs ont les émissions de ce studio ({0} émissions) ? Les champs masqués restent enregistrés, mais n’apparaissent ni dans l’interface ni dans le programme et ne sont pas obligatoires."
+msgstr "Quels champs sont affichés pour les émissions de ce studio ({0} émissions) ? Les champs masqués restent enregistrés, mais n’apparaissent ni dans l’interface ni dans le programme et ne sont pas obligatoires."
 
 msgid "field_title"
 msgstr "Titre"
