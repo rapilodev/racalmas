@@ -349,8 +349,52 @@ async function showSeriesDates() {
 
 // init function
 window.calcms ??= {};
+/* "Episoden neuzählen": Folgennummern der Sendereihe neu vergeben, erst Vorschau, dann übernehmen
+   (series.cgi?action=preview_rebuild_episodes, POST set_rebuild_episodes) */
+async function previewRebuildEpisodes() {
+    const ids = { ...contextIds(), series_id: getUrlParameter('series_id') };
+    const json = await getJson('series.cgi', { action: 'preview_rebuild_episodes', ...ids });
+    if (!json) return;
+    if (!json.result.total) return showInfo(tr('no_action_needed'));
+
+    const box = document.createElement('div');
+    const table = box.appendChild(document.createElement('table'));
+    table.className = 'list';
+    const head = table.createTHead().insertRow();
+    json.cols.forEach(col => head.appendChild(Object.assign(document.createElement('th'), { textContent: col })));
+    const body = table.createTBody();
+    for (const row of json.rows) {
+        if (row.recurrence == '0') row.recurrence = '-';
+        if (!row.recurrence_start) row.recurrence_start = '-';
+        const line = body.insertRow();
+        line.className = row.class;
+        for (const col of json.cols) {
+            const cell = line.insertCell();
+            cell.textContent = row[col] ?? '';
+            if (col === 'start' || col === 'recurrence_start') formatDateElement(cell, 'datetime');
+        }
+    }
+
+    const commit = async () => {
+        const done = await postJson('series.cgi', { action: 'set_rebuild_episodes', ...ids });
+        if (!done) return;
+        closeDialog();
+        showInfo(tr('label_episodes_rebuilt', done.updates ?? 0));
+    };
+    // nur Widersprüche, nichts zu ändern: nur ansehen
+    const buttons = json.result.changes ? { [tr('button_commit')]: commit } : {};
+    buttons[tr('button_cancel')] = () => closeDialog();
+    showDialog({
+        title: escapeHtml(tr('button_rebuild_episodes')),
+        width: 'min(75rem, 96vw)',
+        content: `<div id="rebuild" tabindex="0">${box.innerHTML}</div>`,
+        buttons,
+    });
+}
+
 window.calcms.init_series_schedule = async function(el) {
     await loadLocalization('series,extend-schedules');   // Texte der Sendereihen (series.po)
+    document.getElementById('rebuild-episodes')?.addEventListener('click', previewRebuildEpisodes);
 
     document.querySelectorAll('#schedules form.schedule-form').forEach(initSeriesScheduleForm);
     const schedules = document.getElementById('schedules');

@@ -16,6 +16,7 @@ use studios();
 use series();
 use series_dates();
 use series_schedule();
+use event_fields();
 use takeovers();
 use localization();
 binmode STDOUT, ":utf8";
@@ -223,6 +224,7 @@ sub show_schedule {
 
     my $serie = series_entry($config, $params);
     $params->{$_} = $serie->{$_} for qw(series_name title has_single_events default_duration);
+    $params->{hide_episode} = event_fields::get_hidden($config, $params->{project_id}, $params->{studio_id})->{episode};
 
     $params->{loc} = localization::get($config,
         { user => $params->{presets}->{user}, file => 'all,series.po,extend-schedules.po' });

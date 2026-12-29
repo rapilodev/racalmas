@@ -30,7 +30,14 @@
         <sprite-icon name="create-events"></sprite-icon><TMPL_VAR .loc.button_create_events>
     </a>
     </TMPL_IF>
-    <TMPL_INCLUDE schedule-tools.html></div>
+    <TMPL_INCLUDE schedule-tools.html>
+    <!-- selten: nur wenn die Zaehlung durcheinander geraten ist -->
+    <TMPL_UNLESS hide_episode><TMPL_IF .allow.update_series>
+    <button id="rebuild-episodes" type="button" class="text">
+        <sprite-icon name="build"></sprite-icon><TMPL_VAR .loc.button_rebuild_episodes>
+    </button>
+    </TMPL_IF></TMPL_UNLESS>
+</div>
 
 <tab-group id="tabs" class="panel container">
     <div class="tabs">

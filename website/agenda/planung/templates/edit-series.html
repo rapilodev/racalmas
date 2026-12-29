@@ -159,16 +159,6 @@
         </a>
     </TMPL_IF>
 
-    <TMPL_UNLESS hide_episode><TMPL_IF .allow.update_series>
-        <button
-            onclick="previewRebuildEpisodes('<TMPL_VAR .project_id>','<TMPL_VAR .studio_id>','<TMPL_VAR .series_id>');return false;"
-            class="text"
-        >
-            <sprite-icon name="build"></sprite-icon>
-            <TMPL_VAR .loc.button_rebuild_episodes>
-        </button>
-    </TMPL_IF></TMPL_UNLESS>
-
     <!-- delete series -->
     <TMPL_IF .allow.delete_series>
         <button class="delete"

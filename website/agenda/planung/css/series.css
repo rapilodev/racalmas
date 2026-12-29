@@ -50,17 +50,6 @@ div#tabs > div {
 }
 */
 
-/* Rebuild episodes section */
-#content #rebuild.card {
-    background: var(--c-surface);
-    margin: 0;
-}
-#rebuild tr { cursor: pointer; }
-#rebuild td { border: 1px solid var(--c-border); }
-#rebuild tr:hover { filter: var(--cal-hover); }
-#rebuild tr.error { background: var(--c-danger-soft); }
-#rebuild tr.warn  { background: var(--c-warn-soft); }
-#rebuild tr.ok    { background: var(--c-ok-soft); }
 
 
 

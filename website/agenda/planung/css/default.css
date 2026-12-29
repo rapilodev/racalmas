@@ -1701,3 +1701,8 @@ button.dirty:not([aria-busy="true"])::after, form.schedule-form.dirty :is(.save-
     background: var(--c-accent); color: #fff; border-radius: var(--radius-sm); }
 .skip-link:focus { top: var(--space-sm); }
 #breadcrumb h1 { margin: 0; font: inherit; font-weight: 600; }
+/* Vorschau "Episoden neuzählen" (js/series-schedule.js) */
+#rebuild { max-height: 60vh; overflow: auto; }
+#rebuild tr.error { background: var(--c-danger-soft); }
+#rebuild tr.warn  { background: var(--c-warn-soft); }
+#rebuild tr.ok    { background: var(--c-ok-soft); }
