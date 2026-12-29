@@ -34,14 +34,14 @@ sub showImage {
     my $params      = $request->{params}->{checked};
 
     uac::require_permission($request, 'read_image');
-    PermissionError->throw(error=>'Missing permission to missing filename') unless defined $params->{filename};
+    ParamError->throw(error=>'Missing filename') unless defined $params->{filename};
 
     my $path = images::getInternalPath($config, $params);
-    PermissionError->throw(error=>"Missing permission to could not find path") unless defined $path;
-    PermissionError->throw(error=>"Missing permission to read $path") unless -e $path;
+    PermissionError->throw(error=>"Could not find path") unless defined $path;
+    PermissionError->throw(error=>"File not Found $path") unless -e $path;
 
     my $image = images::readFile($path);
-    PermissionError->throw(error=>"Missing permission to read $path, $image->{error}") if defined $image->{error};
+    PermissionError->throw(error=>"Error on reading image from $path, $image->{error}") if defined $image->{error};
 
     binmode STDOUT;
     # Der Dateiname ist die Pruefsumme des Inhalts (image-upload.cgi): Unter einer Adresse aendert sich ein Bild nie, der

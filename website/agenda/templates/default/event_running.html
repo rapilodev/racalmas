@@ -8,11 +8,11 @@ Access-Control-Allow-Origin: *
     <script>
     document.addEventListener("DOMContentLoaded",function() {
         //load next shows into current playlist
-        if(jQuery('#coming_shows').length!=0){
-            jQuery('#coming_shows').load('/agenda/playlistLong/');
-        }
+        const coming = document.getElementById('coming_shows');
+        if (coming) fetch('/agenda/playlistLong/').then(r => r.ok ? r.text() : '').then(t => coming.innerHTML = t);
         //hide next shows
-        if(jQuery('#calcms_playlist').length!=0) jQuery('#calcms_playlist').parent().parent().hide();
+        const playlist = document.getElementById('calcms_playlist')?.parentElement?.parentElement;
+        if (playlist) playlist.style.display = 'none';
     });
      </script>
     <style>
@@ -54,7 +54,7 @@ Access-Control-Allow-Origin: *
                         <TMPL_VAR full_title>
                     </a>
                 </h1>
-                <span class="submitted"><TMPL_VAR weekday_name>, <TMPL_VAR start_date_name> -
+                <span class="submitted"><TMPL_VAR weekday_name>, <TMPL_VAR start_date_long> -
                 <TMPL_VAR start_time_name> bis <TMPL_VAR end_time_name> Uhr <TMPL_IF program>(<TMPL_VAR program>)</TMPL_IF></span><br />
             </div>
             <div class="content" >

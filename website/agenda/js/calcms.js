@@ -679,3 +679,28 @@ class CalcmsHeader extends HTMLElement {
   }
 }
 customElements.define('calcms-header', CalcmsHeader);
+
+// "Kommende Sendungen": Leiste mit der Maus ziehen. Am Dokument angemeldet, damit es auch fuer nachgeladene
+// Leisten gilt (Skripte in per innerHTML eingesetztem HTML laufen nicht).
+(function () {
+    let lane = null, startX = 0, startScroll = 0, moved = false;
+    document.addEventListener('mousedown', event => {
+        moved = false;
+        lane = event.button === 0 ? event.target.closest('#cs .lane') : null;
+        if (!lane) return;
+        startX = event.clientX;
+        startScroll = lane.scrollLeft;
+        event.preventDefault();
+    });
+    document.addEventListener('mousemove', event => {
+        if (!lane) return;
+        if (Math.abs(event.clientX - startX) > 5) moved = true;
+        lane.scrollLeft = startScroll - (event.clientX - startX);
+    });
+    document.addEventListener('mouseup', () => lane = null);
+    // nach dem Ziehen nicht die Sendung oeffnen, ueber der die Maus losgelassen wird
+    document.addEventListener('click', event => {
+        if (moved && event.target.closest('#cs .lane')) event.preventDefault();
+        moved = false;
+    }, true);
+}());

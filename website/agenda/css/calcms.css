@@ -998,6 +998,22 @@ audio{
     }
 }
 
+/* ganze Zeile anklickbar: der Titel-Link spannt sich ueber den Eintrag, der Kommentar-Link bleibt darueber */
+#calcms_list .events-base .event {
+    position: relative;
+}
+
+#calcms_list .events-base .card-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+#calcms_list .events-base .summary a[href$="#comments"] {
+    position: relative;
+    z-index: 1;
+}
+
 /* laufende Sendung: ganze Zeile einfaerben; muss nach den Zeilenregeln der Programmliste stehen */
 #calcms_list .events-base .event.running,
 #calcms_list .events-base .event.running:hover {
