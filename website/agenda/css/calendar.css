@@ -1,6 +1,59 @@
 /* Kalender. calcms.capsule laedt diese Datei in das Shadow DOM, an das das CSS des Wirts nicht heranreicht.
    Alles, was der Kalender braucht, steht deshalb hier. */
 
+/* Farben: hell, darunter dunkel. Die Regeln selbst stehen nur einmal. */
+#calcms_calendar {
+    --cal-bg: #fff;
+    --cal-text: #333;
+    --cal-line: #ddd;
+    --cal-head-bg: #007acc;
+    --cal-head-text: white;
+    --cal-head-hover: #1987d1;
+    --cal-arrow: white;
+    --cal-weekday-bg: #eee;
+    --cal-weekday: #333;
+    --cal-day: #333;
+    --cal-other: #333;
+    --cal-other-opacity: 0.3;
+    --cal-hover: #4f7acc;
+    --cal-selected: #eee;
+    --cal-selected-hover: #ddd;
+    --cal-selected-weight: bold;
+    --cal-today: #007acc;
+    --cal-today-link: #007acc;
+    --cal-today-text: white;
+    --cal-today-weight: normal;
+    --cal-today-radius: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+    #calcms_calendar {
+        --cal-bg: #121214;
+        --cal-text: #e4e4e7;
+        --cal-line: #26262b;
+        --cal-head-bg: #121214;
+        --cal-head-text: #f4f4f5;
+        --cal-head-hover: #2a2438;
+        --cal-arrow: #c4b5fd;
+        --cal-weekday-bg: #121214;
+        --cal-weekday: #8e8e99;
+        --cal-day: #e4e4e7;
+        --cal-other: #85858f;
+        --cal-other-opacity: 0.55;
+        --cal-hover: #2a2438;
+        --cal-selected: transparent;
+        --cal-selected-hover: #2a2438;
+        --cal-selected-weight: normal;
+        --cal-today: #7c3aed;
+        --cal-today-link: transparent;
+        --cal-today-weight: 600;
+        --cal-today-radius: 8px;
+        background: var(--cal-bg);
+        color: var(--cal-text);
+        border-radius: 12px;
+    }
+}
+
 /* in der Kapsel: nichts vom Wirt erben (Schrift, Farbe, Zeilenhoehe, ...) */
 :host > #calcms_calendar {
     all: initial;
@@ -8,7 +61,7 @@
     font-family: Roboto, sans-serif;
     font-size: 1rem;
     line-height: 1.5;
-    color: #333;
+    color: var(--cal-text);
     clear: both;
     text-align: center;
 }
@@ -34,8 +87,8 @@
 #calcms_calendar table {
     padding: 0;
     margin: 0;
-    background: #fff;
-    border: 0px solid #ddd;
+    background: var(--cal-bg);
+    border: 0;
     border-collapse: collapse;
     text-align: center;
 }
@@ -46,7 +99,7 @@
 #calcms_calendar table tbody a:hover,
 #calcms_calendar table tbody a:link,
 #calcms_calendar table tbody a:visited {
-    color: #333;
+    color: var(--cal-day);
     padding: 5px;
     text-decoration: none;
     font-weight: normal;
@@ -60,13 +113,13 @@
     border: 0;
     text-align: center;
     font-weight: normal;
-    border-bottom: 1px solid #ddd;
+    border-bottom: 1px solid var(--cal-line);
     transition: all .1s ease-in-out;
 }
 
 #calcms_calendar table thead td:hover,
 #calcms_calendar table thead th:hover {
-    background-color: #1987d1;
+    background-color: var(--cal-head-hover);
 }
 
 /* header */
@@ -78,16 +131,26 @@
 /* month selector */
 #calcms_calendar table thead tr:first-child a {
     padding: 6px;
-    color: white;
+    color: var(--cal-head-text);
 }
 
 #calcms_calendar table thead tr:first-child {
-    background: #007acc;
+    background: var(--cal-head-bg);
+}
+
+/* month arrows */
+#calcms_calendar table thead tr:first-child th.first a,
+#calcms_calendar table thead tr:first-child th.last a {
+    color: var(--cal-arrow);
 }
 
 /* weekdays */
 #calcms_calendar table thead tr:nth-child(2) {
-    background: #eee;
+    background: var(--cal-weekday-bg);
+}
+
+#calcms_calendar table thead tr:nth-child(2) a {
+    color: var(--cal-weekday);
 }
 
 /* week numbers */
@@ -98,43 +161,31 @@
 
 #calcms_calendar table tbody td:hover,
 #calcms_calendar table tbody th:hover {
-    background-color: #4f7acc;
+    background-color: var(--cal-hover);
 }
 
-#calcms_calendar table tbody td.calcms_today,
+#calcms_calendar table tbody td.calcms_today {
+    background: var(--cal-today);
+    color: var(--cal-today-text);
+    border-radius: var(--cal-today-radius);
+}
+
 #calcms_calendar table tbody td.calcms_today a {
-    background: #007acc;
-    color: white;
+    background: var(--cal-today-link);
+    color: var(--cal-today-text);
+    font-weight: var(--cal-today-weight);
 }
 
 #calcms_calendar table td.selected {
-    background: #eee;
-    font-weight: bold;
+    background: var(--cal-selected);
+    font-weight: var(--cal-selected-weight);
 }
 
 #calcms_calendar table td.selected:hover {
-    background-color: #ddd;
+    background-color: var(--cal-selected-hover);
 }
 
 #calcms_calendar table td.other_month a {
-    opacity: 0.3;
-}
-
-@media (prefers-color-scheme: dark) {
-    #calcms_calendar,
-    #calcms_calendar *:not(a):not(span),
-    #calcms_calendar table thead a:hover,
-    #calcms_calendar table thead a:link {
-        color: white !important;
-        background-color: midnightblue !important;
-    }
-
-    #calcms_calendar a {
-        color: #007acc !important;
-    }
-
-    #calcms_calendar table tbody td.calcms_today a {
-        color: white !important;
-        background: #007acc !important;
-    }
+    color: var(--cal-other);
+    opacity: var(--cal-other-opacity);
 }

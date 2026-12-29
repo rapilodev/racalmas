@@ -48,20 +48,19 @@ calcms-header {
 }
 
 @media (prefers-color-scheme: dark) {
-    :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) *:not(.mejs-controls *):not(a):not(span), :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows):not(.mejs-controls *):not(a):not(span),
-    #calcms_calendar table thead a:hover,
-    #calcms_calendar table thead a:link {
+    /* der Kalender hat eigene Nachtfarben (calendar.css) */
+    :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) *:not(.mejs-controls *):not(a):not(span), :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows):not(.mejs-controls *):not(a):not(span) {
         color:white !important;
         background-color:midnightblue !important;
     }
 
-    :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) a.load-prev,
-    :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) a.load-next {
+    :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) a.load-prev,
+    :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) a.load-next {
         color:#999 !important;
         background:#333 !important;
     }
 
-    :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) a {
+    :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) a {
         color: #007acc !important;
         fill: #007acc !important;
     }
