@@ -107,6 +107,8 @@ window.calcmsConfig = {
 
 If a page only contains an element `<div id="calcms_list"></div>` (for example in the text of a CMS
 page) and no `<calcms-schedule>` tag, `schedule` turns it into one with these attributes.
+With `compact` also give `<body>` the class `calcms-compact`: content already in that element then
+stays invisible until the narrow design applies.
 
 ### On another domain
 

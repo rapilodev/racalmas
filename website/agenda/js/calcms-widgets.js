@@ -29,6 +29,19 @@
         return link;
     }
 
+    // Inhalt erst zeigen, wenn die Stylesheets seiner Kapsel geladen sind, sonst blitzt eine andere Gestaltung auf;
+    // nach 3 Sekunden in jedem Fall. Auch <calcms-schedule> nutzt das.
+    function reveal(content) {
+        const links = [...content.getRootNode().querySelectorAll('link[rel="stylesheet"]')];
+        content.style.visibility = 'hidden';
+        const loaded = Promise.all(links.map(link => new Promise(done => {
+            link.addEventListener('load', done, { once: true });
+            link.addEventListener('error', done, { once: true });
+        })));
+        Promise.race([loaded, new Promise(done => setTimeout(done, 3000))]).then(() => content.style.visibility = '');
+    }
+    window.calcmsReveal = reveal;
+
     function query(element) {
         const params = new URLSearchParams();
         for (const name of ['studio-id', 'project-id']) {
@@ -82,6 +95,7 @@
             style.textContent = ':host { display: block; }';
             root.append(style, stylesheet(this.stylesheetUrl()), content);
             if (this.hasAttribute('compact')) content.before(stylesheet(agendaUrl + 'css/compact.css'));
+            reveal(content);
             // calcms.js sucht seine Elemente auch in diesen Kapseln
             (window.calcmsRoots = window.calcmsRoots || []).push(root);
             this.id = this.id || id;

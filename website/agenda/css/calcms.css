@@ -990,3 +990,16 @@ a#calcms_search_show_details #plus {
     color: var(--plan-text);
     cursor: pointer;
 }
+
+/* Vorgerenderter Inhalt der schmalen Darstellung, bevor die Skripte ihn in seine Kapsel holen: nicht in der breiten
+   Gestaltung zeigen. body.calcms-compact setzt ein Wirt, dessen Liste nur als #calcms_list in der Seite steht.
+   Ohne Skript erscheint er nach 3 Sekunden. */
+:is(calcms-schedule, calcms-calendar, calcms-upcoming, calcms-menu, calcms-newest-comments, calcms-search)[compact] > *,
+body.calcms-compact div#calcms_list > * {
+    visibility: hidden;
+    animation: calcms-reveal 0s 3s forwards;
+}
+
+@keyframes calcms-reveal {
+    to { visibility: visible; }
+}

@@ -43,6 +43,7 @@
                 style.href = calcms.agendaUrl + 'css/compact.css';
                 this.content.before(style);
             }
+            window.calcmsReveal?.(this.content);
 
             this.foreign = new URL(calcms.agendaUrl).origin !== location.origin;
             this.dynamic = this.foreign || this.hasAttribute('dynamic');
