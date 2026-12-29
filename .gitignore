@@ -9,7 +9,8 @@ website/media/**/*.jpeg
 website/media/**/*.pdf
 website/media/**/*.bmp
 website/media/**/*.svg
-
-
+.project
+.includepath
+CLAUDE.md
 
 recordings/*.mp3

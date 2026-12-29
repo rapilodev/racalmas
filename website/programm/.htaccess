@@ -2,6 +2,9 @@
     RewriteEngine on
     RewriteBase /programm
 
+    # /programm/ selbst: das Programm von heute
+    RewriteRule ^$                                    /agenda/aggregate.cgi?description=html&date=today [L]
+
     RewriteRule ^kalender/(.*)$                       calendar/$1
     RewriteRule ^sendungen/monat\.html(.*?)$          events/month.html$1
     RewriteRule ^sendungen/(.*?)$                     events/$1
@@ -9,6 +12,8 @@
 
     RewriteRule ^calendar/(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})\.html[\?]?(.*)$   /agenda/aggregate.cgi?description=html&from_date=$1&till_date=$2&$3 [L]
     RewriteRule ^calendar/(\d{4}-\d{2}-\d{2})\.html[\?]?(.*)$                       /agenda/aggregate.cgi?description=html&date=$1&$2 [L]
+    # Wochentag im Zeitraum (Kalenderkopf): ganze Seite, nicht nur das Fragment
+    RewriteRule ^events/(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})_([1-7])\.html[\?]?(.*)$  /agenda/aggregate.cgi?description=html&from_date=$1&till_date=$2&weekday=$3&$4 [L]
     RewriteRule ^events/(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})\.html[\?]?(.*)$     /agenda/events.cgi?description=html&from_date=$1&till_date=$2&from_time=06:00&till_time=06:00&template=event_list.html&phase=all&date_range_include=0&$3 [L]
     RewriteRule ^events/(\d{4}-\d{2}-\d{2})\.html[\?]?(.*)$                         /agenda/aggregate.cgi?description=html&date=$1&$2 [L]
     RewriteRule ^events/(\d{4}-\d{2})\.html[\?]?(.*)$                               /agenda/aggregate.cgi?description=html&month=$1&$2 [L]

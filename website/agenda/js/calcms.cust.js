@@ -268,7 +268,9 @@ var calcms_settings = new Array();
         todayName = todayName.charAt(0).toUpperCase() + todayName.slice(1);
 
         const addDays = (date, n) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + n);
-        const match = window.location.pathname.match(/(\d{4}-\d{2}-\d{2})[^/]*\.html$/);
+        // nur die Seite eines einzelnen Tages markiert ihn, Zeitraeume und Wochentage markieren keinen
+        const match = window.location.pathname.match(/\/(\d{4}-\d{2}-\d{2})\.html$/);
+        const isRange = /\d{4}-\d{2}-\d{2}_[^/]*\.html$/.test(window.location.pathname);
         const selected = match ? parseDate(match[1]) : today;
 
         // liegt der gezeigte Tag ausserhalb der Woche, beginnt die Leiste bei ihm, "Heute" bleibt vorn
@@ -284,7 +286,7 @@ var calcms_settings = new Array();
             const isToday = day.getTime() === today.getTime();
             link.href = '/programm/sendungen/' + formatDate(day) + '.html';
             link.textContent = isToday ? todayName + ' (' + format.format(day) + ')' : format.format(day);
-            if (day.getTime() === selected.getTime()) link.setAttribute('aria-current', 'date');
+            if (!isRange && day.getTime() === selected.getTime()) link.setAttribute('aria-current', 'date');
             bar.append(link);
         }
 
@@ -311,7 +313,9 @@ var calcms_settings = new Array();
     function initEventScroll(){
         if (!window.location.href.match(/programm/)) return;
 
-        const list = calcms.find('div.events-base');
+        // bei einem Wochentag wuerden die Nachbartage den Filter ignorieren
+        const isWeekday = /_[1-7]\.html$/.test(window.location.pathname);
+        const list = isWeekday ? null : calcms.find('div.events-base');
         if (list?.dataset.firstDate) addPrevSection(parseDate(list.dataset.firstDate));
         if (list?.dataset.lastDate) addNextSection(parseDate(list.dataset.lastDate));
 
