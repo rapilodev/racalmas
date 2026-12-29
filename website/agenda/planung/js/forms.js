@@ -33,6 +33,19 @@ function postAction(endpoint, action, params = {}) {
     return postJson(endpoint, { action, ...contextIds(), ...params });
 }
 
+// Spalten der Sendungslisten (js/list-events.js); gewaehlt in den Einstellungen (js/user-settings.js)
+var EVENT_COLUMNS = [
+    { key: 'day_of_year', label: 'label_day_of_year', on: false },
+    { key: 'date',        label: 'label_date',        on: true },
+    { key: 'time',        label: 'label_time',        on: true },
+    { key: 'series',      label: 'label_series',      on: true },
+    { key: 'title',       label: 'label_title',       on: true },
+    { key: 'episode',     label: 'label_episode',     on: true },
+    { key: 'recurrence',  label: 'label_recurrence',  on: true },
+    { key: 'status',      label: 'label_status',      on: true },
+    { key: 'playout',     label: 'label_playout',     on: true },
+];
+
 // <sprite-icon> als HTML-Text (für per JS gebaute Zeilen)
 function spriteIconHtml(name, title) {
     return `<sprite-icon name="${escapeHtml(name)}"${title ? ` title="${escapeHtml(title)}" label="${escapeHtml(title)}"` : ''}></sprite-icon>`;

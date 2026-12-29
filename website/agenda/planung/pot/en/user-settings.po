@@ -202,3 +202,9 @@ msgstr "Roomy"
 
 msgid "hint_density_luftig"
 msgstr "More space, easier to hit"
+
+msgid "label_event_columns"
+msgstr "Columns of the event lists"
+
+msgid "hint_event_columns"
+msgstr "Which columns the event lists show. The day of the year also appears in the calendar."

@@ -202,3 +202,9 @@ msgstr "Luftig"
 
 msgid "hint_density_luftig"
 msgstr "Mehr Abstand, leichter zu treffen"
+
+msgid "label_event_columns"
+msgstr "Spalten der Sendungslisten"
+
+msgid "hint_event_columns"
+msgstr "Welche Spalten die Sendungslisten zeigen. „Tag im Jahr“ (TiJ) erscheint auch im Kalender."

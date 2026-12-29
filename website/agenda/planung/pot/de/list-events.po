@@ -177,12 +177,6 @@ msgstr "Schließen"
 
 
 
-msgid "label_columns"
-msgstr "Spalten"
-
-msgid "hint_columns"
-msgstr "Welche Spalten die Sendungsliste zeigt. Die Auswahl gilt für dich in jedem Browser."
-
 msgid "error_no_columns"
 msgstr "Bitte mindestens eine Spalte wählen."
 

@@ -177,12 +177,6 @@ msgstr "Fermer"
 
 
 
-msgid "label_columns"
-msgstr "Colonnes"
-
-msgid "hint_columns"
-msgstr "Colonnes affichées dans la liste des émissions. Le choix s’applique à toi dans chaque navigateur."
-
 msgid "error_no_columns"
 msgstr "Veuillez choisir au moins une colonne."
 

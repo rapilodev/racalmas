@@ -177,12 +177,6 @@ msgstr "Cerrar"
 
 
 
-msgid "label_columns"
-msgstr "Columnas"
-
-msgid "hint_columns"
-msgstr "Columnas que muestra la lista de programas. La selección se aplica a ti en cualquier navegador."
-
 msgid "error_no_columns"
 msgstr "Elige al menos una columna."
 

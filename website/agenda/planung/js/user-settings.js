@@ -2,7 +2,7 @@ if (window.namespace_user_settings_js) throw "stop"; window.namespace_user_setti
 "use strict";
 
 /*
- * Persönliche Einstellungen: Konto (Anzeigename, E-Mail), Darstellung, Sprache, Passwort.
+ * Persönliche Einstellungen: Konto (Anzeigename, E-Mail), Darstellung, Spalten der Sendungslisten, Sprache, Passwort.
  * - Eine neue E-Mail-Adresse gilt erst nach Klick auf den Link, der an sie geschickt wird.
  * - Darstellung (hell/dunkel/System, Farbprofil, Schriftgröße, Abstände) wird je Nutzer gespeichert (js/theme.js, js/user-prefs.js).
  * Daten von user-settings.cgi?action=get; der Server prüft alles erneut.
@@ -84,6 +84,30 @@ window.calcms ??= {};
         document.querySelectorAll('#settings .palettes .theme-preview').forEach(e => e.dataset.theme = effectiveTheme());
     }
 
+    // Spalten der Sendungslisten; ein vom Studio ausgeblendetes Feld wird nicht angeboten
+    let chosen = null, hiddenColumns = [], saving = Promise.resolve();
+    const isOn = c => chosen ? chosen.includes(c.key) : c.on;
+    function columnsHtml(d) {
+        chosen = Array.isArray(d.event_columns) ? d.event_columns : null;
+        hiddenColumns = d.hide_episode ? ['episode'] : [];
+        return `<section class="card"><h2 id="columns_title">${esc(T('label_event_columns'))}</h2>`
+            + `<fieldset class="columns" aria-labelledby="columns_title" aria-describedby="columns_hint">`
+            + EVENT_COLUMNS.filter(c => !hiddenColumns.includes(c.key)).map(c => `<label class="inline">`
+                + `<input type="checkbox" name="column" value="${c.key}"${isOn(c) ? ' checked' : ''}> ${esc(T(c.label))}</label>`).join('')
+            + `</fieldset><div class="hint" id="columns_hint">${esc(T('hint_event_columns'))}</div></section>`;
+    }
+    async function saveColumns(box) {
+        const checked = [...box.querySelectorAll('input[name=column]:checked')].map(i => i.value);
+        if (!checked.length) return false;
+        // ausgeblendete Spalten behalten ihre bisherige Wahl
+        chosen = EVENT_COLUMNS.filter(c => hiddenColumns.includes(c.key) ? isOn(c) : checked.includes(c.key)).map(c => c.key);
+        // nacheinander senden, sonst kann eine aeltere Wahl die neuere ueberholen
+        const value = JSON.stringify({ columns: chosen });
+        saving = saving.then(() => post('set_pref', { name: 'event_list', value })).catch(() => {});
+        await saving;
+        return true;
+    }
+
     function languageHtml(d) {
         return `<section class="card"><h2>${esc(T('label_language'))}</h2>`
             + `<form id="language_form" novalidate><select name="language" aria-label="${esc(T('label_language'))}">`
@@ -110,11 +134,12 @@ window.calcms ??= {};
     async function load() {
         const d = await getJson('user-settings.cgi', { action: 'get', ...ids() });
         if (!d) return;
-        document.getElementById('settings').innerHTML = accountHtml(d) + themeHtml() + languageHtml(d) + passwordHtml(d)
+        document.getElementById('settings').innerHTML = accountHtml(d) + themeHtml() + columnsHtml(d) + languageHtml(d) + passwordHtml(d)
             + `<div class="hint browser">${esc(T('hint_browser'))}</div>`;
     }
 
     window.calcms.init_user_settings = async function() {
+        await loadLocalization('calendar,series,list-events');     // Spaltennamen; danach die eigenen Texte, sie haben Vorrang
         await loadLocalization();
         if (typeof set_breadcrumb === 'function') set_breadcrumb(T('title'));
         const box = document.getElementById('settings');
@@ -166,6 +191,11 @@ window.calcms ??= {};
             if (await post('email_cancel', {})) await load();
         });
         box.addEventListener('change', e => {
+            if (e.target.name === 'column') {
+                const input = e.target;
+                saveColumns(box).then(ok => { if (!ok) { input.checked = true; showError(T('error_no_columns')); } });
+                return;
+            }
             if (e.target.name === 'theme') { window.calcmsTheme?.set(e.target.value); refreshPreviews(); return; }
             if (e.target.name === 'palette') { window.calcmsTheme?.setPalette(e.target.value); refreshPreviews(); return; }
             if (e.target.name === 'size') { window.calcmsTheme?.setSize(e.target.value); return; }

@@ -25,21 +25,22 @@ const LE = { items: [], rows: [], query: '', token: 0, base: null, prefs: {}, co
 const T = (k, ...a) => calText(k, ...a);
 const esc = escapeHtml;
 
-// Spalten: key, Überschrift (po-Schlüssel), Standard sichtbar, Zelle,
+// Spalten (EVENT_COLUMNS in js/forms.js): hier Zelle und Sortierung; cell:
 // sort: Sortierwert (data-sort, Parser "data-sort" aus js/default.js), sonst sorter: tablesorter-Parser für den angezeigten Text
-const COLUMNS = [
-    { key: 'day_of_year', label: 'label_day_of_year', on: false, cell: r => r.a.doy, sorter: 'digit' },
-    { key: 'date',        label: 'label_date',        on: true,  cell: r => esc(r.a.date ? DTF.date(r.a.date) : ''), sort: r => r.start },
-    { key: 'time',        label: 'label_time',        on: true,  cell: r => `${r.a.time}–${r.b.time}` },
-    { key: 'series',      label: 'label_series',      on: true,  cell: r => esc(r.e.series_name) },
-    { key: 'title',       label: 'label_title',       on: true,  cell: r => esc(r.title) },
-    { key: 'episode',     label: 'label_episode',     on: true,  cell: r => esc(r.e.episode), sorter: 'digit' },
+const CELLS = {
+    day_of_year: { cell: r => r.a.doy, sorter: 'digit' },
+    date:        { cell: r => esc(r.a.date ? DTF.date(r.a.date) : ''), sort: r => r.start },
+    time:        { cell: r => `${r.a.time}–${r.b.time}` },
+    series:      { cell: r => esc(r.e.series_name) },
+    title:       { cell: r => esc(r.title) },
+    episode:     { cell: r => esc(r.e.episode), sorter: 'digit' },
     // Wiederholung: leer für die Erstsendung, sonst b, c, … (wie events.pm recurrence_count_alpha); kein Badge
-    { key: 'recurrence',  label: 'label_recurrence',  on: true,  cell: r => esc(recurrence(r.e)),
+    recurrence:  { cell: r => esc(recurrence(r.e)),
       sort: r => recurrence(r.e).padStart(4, ' ') },
-    { key: 'status',      label: 'label_status',      on: true,  cell: r => statusBadges(r) },
-    { key: 'playout',     label: 'label_playout',     on: true,  cell: r => playoutBadge(r) },
-];
+    status:      { cell: r => statusBadges(r) },
+    playout:     { cell: r => playoutBadge(r) },
+};
+const COLUMNS = EVENT_COLUMNS.map(c => ({ ...c, ...CELLS[c.key] }));
 const DEFAULT_SORT = { key: 'date', dir: 'desc' };
 
 // Filter der Seitenleiste: Checkbox-id, Einstellung, Standard, Anzahl-id
@@ -147,26 +148,10 @@ function savePrefs() {
     clearTimeout(_saveTimer);
     // kurz sammeln, dann speichern (Fehler zeigt postJson)
     // postAction schickt Projekt und Studio mit (ohne sie lehnt user-settings.cgi ab)
+    // ohne Spalten: die waehlt man in den Einstellungen, der Server behaelt sie (sonst ueberschriebe ein alter Tab sie)
+    const { columns, ...prefs } = LE.prefs;
     _saveTimer = setTimeout(() => postAction('user-settings.cgi', 'set_pref',
-        { name: 'event_list', value: JSON.stringify(LE.prefs) }), 400);
-}
-
-function chooseColumns() {
-    const current = visibleColumns().map(c => c.key);
-    const ui = showFormDialog({
-        title: esc(T('label_columns')),
-        width: 'min(28rem, 94vw)',
-        content: `<p class="hint">${esc(T('hint_columns'))}</p>`
-            + COLUMNS.map(c => formCheck('col_' + c.key, T(c.label), current.includes(c.key))).join(''),
-        buttons: { [T('button_save')]: () => ui.submit(), [T('button_cancel')]: closeDialog },
-    }, form => {
-        const keys = COLUMNS.map(c => c.key).filter(k => form.elements['col_' + k]?.checked);
-        if (!keys.length) return showError(T('error_no_columns'));
-        LE.prefs.columns = keys;
-        savePrefs();
-        closeDialog();
-        renderTable();
-    });
+        { name: 'event_list', value: JSON.stringify(prefs) }), 400);
 }
 
 function initFilters() {
@@ -179,7 +164,6 @@ function initFilters() {
         box.checked = shown(f.pref);
         box.addEventListener('change', () => { LE.prefs[f.pref] = box.checked; savePrefs(); applyFilters(); });
     }
-    document.getElementById('choose-columns')?.addEventListener('click', chooseColumns);
 }
 
 /* ------------------------------------------------------------ Tabelle */
@@ -377,7 +361,7 @@ window.calcms.init_list_events = async function(el) {
     await loadLocalization('calendar,series,playout');
     await Context.permissions();
     try { LE.prefs = JSON.parse(document.getElementById('content')?.dataset.prefs || '{}') || {}; } catch { LE.prefs = {}; }
-    // vom Studio ausgeblendetes Feld: die Spalte entfällt, auch in der Spaltenauswahl
+    // vom Studio ausgeblendetes Feld: die Spalte entfällt
     const hidden = document.getElementById('content')?.dataset.hideEpisode ? COLUMNS.findIndex(c => c.key === 'episode') : -1;
     if (hidden >= 0) COLUMNS.splice(hidden, 1);
     LE.base = getUrlParameter('search') ? null : window.location.href;

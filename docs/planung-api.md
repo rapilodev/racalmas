@@ -152,7 +152,7 @@ change data.
 | | **POST** `save_schedule` | `schedule_id` (empty = new), `sid`, `start`, `end_time`, `end`, `period_type`, `frequency`, `weekday`, `week_of_month`, `month` → `series_dates: { added, removed, outside, series_count }` (series dates of the studio are recalculated) |
 | | **POST** `delete_schedule` | `schedule_id` → `series_dates` as above |
 | `user-selected-event.cgi` | **POST** | `series_id`, `filter_project_studio`, `filter_series`, `selected_project`, `selected_studio`, `selected_series`, `selected_event` |
-| `user-settings.cgi` | `get`, `get_pref` | `name`; `get` answers `password_ldap` = 1 if the password is managed in LDAP (`password` is refused then) |
+| `user-settings.cgi` | `get`, `get_pref` | `name`; `get` answers `password_ldap` = 1 if the password is managed in LDAP (`password` is refused then), `event_columns` (chosen columns of the event lists, or null) and `hide_episode`; `set_pref` with `name=event_list` keeps the keys that are not sent |
 | | `confirm_email` | `token` (link in the mail) |
 | | **POST** `profile`, `email`, `email_cancel`, `language`, `password`, `set_pref` | `full_name`, `email`, `language`, `current_password`, `user_password`, `user_password2`, `name`, `value` |
 | `user-stats.cgi` | `show_user_stats`, `show_active_users` | – |

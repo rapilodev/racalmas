@@ -21,7 +21,7 @@ our @LANGUAGES = ('de', 'en', 'es', 'fr');
 # Ansichtseinstellungen: Name => wofür
 our %PREFS = (
     ui         => 'Einstellungen der Oberflaeche (js/user-prefs.js): Darstellung, Breiten, Filter, letzte Auswahl',
-    event_list => 'Sendungsliste: Spalten und Filter (js/list-events.js); Spalte "Tag im Jahr" auch im Kalender',
+    event_list => 'Sendungsliste: Spalten (Einstellungen) und Filter (js/list-events.js); Spalte "Tag im Jahr" auch im Kalender',
 );
 our $MAX_PREFS_LENGTH = 60000;    # Zeichen für alle Ansichtseinstellungen eines Nutzers zusammen
 
@@ -46,6 +46,8 @@ sub set_pref($$$$) {
     ParamError->throw(error => 'user_settings: unknown pref') unless $PREFS{ $name // '' };
     ParamError->throw(error => 'user_settings: pref must be an object') unless ref $value eq 'HASH';
     my $prefs = _all_prefs($config, $user);
+    # Sendungsliste: Spalten (Einstellungen) und Filter (Liste) werden getrennt gespeichert, das andere bleibt
+    $value = { %{ $prefs->{$name} // {} }, %$value } if $name eq 'event_list';
     $prefs->{$name} = $value;
     my $json = JSON->new->canonical->encode($prefs);
     ParamError->throw(error => 'user_settings: prefs too long') if length $json > $MAX_PREFS_LENGTH;

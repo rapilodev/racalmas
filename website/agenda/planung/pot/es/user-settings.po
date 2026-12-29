@@ -202,3 +202,9 @@ msgstr "Amplio"
 
 msgid "hint_density_luftig"
 msgstr "Más espacio, más fácil de pulsar"
+
+msgid "label_event_columns"
+msgstr "Columnas de las listas de programas"
+
+msgid "hint_event_columns"
+msgstr "Qué columnas muestran las listas de programas. El día del año aparece también en el calendario."

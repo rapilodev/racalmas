@@ -42,3 +42,4 @@
 #settings .pending { font-size: .9rem; padding: .3rem .5rem; border-radius: var(--radius-md); background: var(--c-warn-soft); }
 #settings button.link { min-height: 0; padding: 0 .3rem; color: inherit; text-decoration: underline; background: none; box-shadow: none; }
 #settings input[type="email"], #settings input[name="full_name"] { width: 100%; max-width: 24rem; }
+#settings fieldset.columns { display: grid; gap: var(--space-xs) var(--space-md); grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); margin-bottom: var(--space-sm); }

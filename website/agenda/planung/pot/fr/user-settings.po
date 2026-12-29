@@ -202,3 +202,9 @@ msgstr "Aéré"
 
 msgid "hint_density_luftig"
 msgstr "Plus d’espace, plus facile à viser"
+
+msgid "label_event_columns"
+msgstr "Colonnes des listes d’émissions"
+
+msgid "hint_event_columns"
+msgstr "Les colonnes affichées dans les listes d’émissions. Le jour de l’année apparaît aussi dans le calendrier."

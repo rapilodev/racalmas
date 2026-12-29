@@ -17,6 +17,7 @@ use auth();
 use uac();
 use params();
 use user_settings();
+use event_fields();
 use JSON();
 use ldap_auth();
 use password_requests();
@@ -102,6 +103,9 @@ sub get_settings {
         email         => $user->{email} // '',
         pending_email => $pending ? $pending->{email} : '',
         language  => user_settings::get_language($config, $request->{user}),
+        # Spalten der Sendungslisten; Folge nur, wenn das Studio das Feld nutzt
+        event_columns => user_settings::get_pref($config, $request->{user}, 'event_list')->{columns},
+        hide_episode  => event_fields::get_hidden($config, @{ $request->{params}->{checked} }{ 'project_id', 'studio_id' })->{episode} ? 1 : 0,
         languages => [ { code => 'de', label => 'Deutsch' }, { code => 'en', label => 'English' }, { code => 'es', label => 'Español' }, { code => 'fr', label => 'Français' } ],
     };
 }
