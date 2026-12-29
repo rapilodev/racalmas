@@ -1,0 +1,325 @@
+/*
+ Theme Name:   calcms
+ Theme URI:    http://piradio.de/calcms
+ Description:  calcms (Twenty Sixteen Child)
+ Author:       Milan Chrobok
+ Author URI:   http://example.com
+ Template:     twentysixteen
+ Version:      1.0.1
+ License:      GNU General Public License v2 or later
+ License URI:  http://www.gnu.org/licenses/gpl-2.0.html
+ Tags:         light, dark, two-columns, right-sidebar, responsive-layout, accessibility-ready
+ Text Domain:  twenty-sixteen-child
+*/
+
+/* piradio-Design, frueher Teil von calcms.css. Inhalt fuer wp-content/themes/calcms/style.css */
+
+audio,
+img {
+    border-radius: 1rem !important;
+}
+
+@media (prefers-color-scheme: dark) {
+    *:not(.mejs-controls *):not(a):not(span),
+    .main-navigation a:hover,
+    .main-navigation a:focus {
+        color:white !important;
+        background-color:midnightblue !important;
+    }
+
+    img.custom-logo {
+        filter: invert(1);
+    }
+
+    a,
+    svg.custom-logo path {
+        color: #007acc !important;
+        fill: #007acc !important;
+    }
+}
+
+.custom-logo {
+    transition: all 1s ease;
+}
+
+.custom-logo:hover {
+    transform: scale(0.99);
+}
+
+#page * {
+    font-family: Roboto, serif !important;
+}
+
+#page * {
+    font-family: Roboto, serif;
+}
+
+#page p,
+#main article div.entry-content .flex-rows-1 {
+    font-family: Open Sans;
+}
+
+a {
+    text-decoration: none;
+    box-shadow: none !important;
+}
+
+#content div a img {
+    margin: 6px;
+}
+
+#content li {
+    margin-left: 1.7rem;
+}
+
+@media all and (max-width: 800px) {
+    body {
+        padding:0!important;
+        padding-left:1rem!important;
+        padding-right:1rem!important;
+    }
+}
+
+#icon_bar {
+    text-align: right;
+    padding: 1 em;
+}
+
+#icon_bar a {
+    padding: 1em;
+    float: left;
+}
+
+#player {
+    border: 0;
+    padding: 0;
+    height:5rem !important;
+}
+
+#player:hover {
+    opacity: 0.9;
+}
+
+/* mobile menu */
+#mobileMenuButton {
+    display: block;
+    position: fixed;
+    z-index: 99;
+    right: 6px;
+    top: 3px;
+    font-size: 1.5rem;
+    padding: 1rem;
+    line-height: 1rem;
+    background: #ddd;
+    color: #000;
+    font-weight: bold;
+    cursor: pointer;
+    background: #ccc;
+    background: linear-gradient(to bottom, #333 0%, #333 20%, #bbb 20%, #bbb 40%, #333
+    40%, #333 60%, #bbb 60%, #bbb 80%, #333 80%, #333 100%);
+    border: 0.4rem solid #bbb;
+    border-radius: 6px;
+    transition: all 0.2s ease-in-out 0s;
+}
+
+#mobileMenuButton:hover {
+    transform: scale(1.05);
+}
+
+ul.mobileMenu {
+    position: fixed;
+    top: 0px;
+    background: #333 !important;
+    width: 100%;
+}
+
+ul.mobileMenu li,
+ul.mobileMenu li a {
+    float: none !important;
+    background: #444 !important;
+    display: block;
+    text-align: center;
+    font-size: 1.3em;
+    padding: 0.5em !important;
+    line-height: 1em;
+    z-index: 99;
+    margin-bottom: 1px;
+    width: 80%;
+}
+
+ul.mobileMenu a,
+ul.mobileMenu a:link,
+ul.mobileMenu a:hover,
+ul.mobileMenu a:visited {
+    background-image: url() !important;
+    background: #444 !important;
+    width: 80%;
+}
+
+ul.mobileMenu li:hover,
+ul.mobileMenu li:hover a {
+    background: #999 !important;
+    transition: all 0.2s ease;
+}
+
+ul.mobileMenu li a:hover {
+    text-decoration: none !important;
+}
+
+#footer .content a {
+    padding: 0.5em;
+    line-height: 2em;
+}
+
+#listen_radio {
+    width: 100%;
+    text-align: left;
+}
+
+#listen_radio iframe {
+    margin-top: 1em;
+    max-width: none;
+}
+
+#listen_radio td {
+    border: 0;
+}
+
+div#content header h1.entry-title {
+    margin-bottom: 0;
+}
+
+@media screen and (min-width: 61.5625em) {
+    .site-header {
+        padding: 3rem;
+        padding-top: 1rem;
+        padding-bottom: 0rem;
+    }
+}
+
+div.wp-playlist-item {
+    border-bottom:0;
+}
+
+audio {
+    width:100%;
+    padding:1rem;
+    border-radius:16px;
+    background: linear-gradient(
+    145deg,
+    rgba(44,62,80,.6),
+    rgba(40,45,120,.6)
+    );
+    backdrop-filter: blur(12px);
+    border:1px solid rgba(255,255,255,.15);
+    box-shadow:0 8px 25px rgba(0,0,0,.3);
+}
+
+.glass {
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(12px);
+    border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.2);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+}
+
+/* fix 2026 template */
+
+body,button,input,select,textarea {
+    font-size: 1rem !important;
+}
+
+.widget{
+    font-size:1rem !important;
+    border-top: none;
+    margin-bottom: 1rem;
+}
+
+@media screen{
+    body,button,input,select,textarea {
+    font-size: 1rem !important;
+}
+
+.widget{
+    font-size:1rem !important;
+}   
+
+.entry-content {
+    width:100% !important;
+}
+
+span.sticky-post,
+.entry-footer{
+    display:none;
+}
+    
+.site-main > article h2.entry-title{
+  margin-bottom:1rem;
+}
+
+.site-main > article {
+  margin-bottom: 2rem !important;
+}
+
+html, body, 
+#page.site{
+        padding: 0;
+        margin: 0;
+}
+
+@media screen and (max-width: 800px){
+    body {
+        padding: 1rem;
+        margin-top:5rem
+    }
+        
+    #player {
+        position:fixed;
+        top:0;
+        left:0;
+        margin-top:0!important;
+        z-index:99;
+        height:5rem!important;
+        background: #007acc;
+    }
+    
+    #jPlayerCssSelector{
+        border-radius:0;
+    }
+
+    #masthead {padding:0}
+    
+    .entry-content figure,
+    .align-right,
+  .alignright {
+        display: block;
+        float: none;
+        margin: 1em auto;
+        width: 100%;
+        height: auto
+    }
+    
+    div.flex-cols {
+        flex-direction: column;
+    }
+    
+    #content div{
+        margin: 0;
+    }
+    
+#content header,
+#content h1,
+#content h2,
+#content h3,
+#content h4 {
+  margin-left:0;
+  margin-right:0;
+    text-align: center
+}
+
+img.custom-logo {
+    width: none;
+    max-width: none;
+}
+
+}}
