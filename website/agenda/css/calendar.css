@@ -16,14 +16,11 @@
     --cal-other: #333;
     --cal-other-opacity: 0.3;
     --cal-hover: #4f7acc;
-    --cal-selected: #eee;
-    --cal-selected-hover: #ddd;
-    --cal-selected-weight: bold;
+    --cal-selected: #e4e4e4;
+    --cal-radius: 12px;
     --cal-today: #007acc;
-    --cal-today-link: #007acc;
     --cal-today-text: white;
     --cal-today-weight: normal;
-    --cal-today-radius: 0;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -40,17 +37,12 @@
         --cal-day: #e4e4e7;
         --cal-other: #85858f;
         --cal-other-opacity: 0.55;
-        --cal-hover: #2a2438;
-        --cal-selected: transparent;
-        --cal-selected-hover: #2a2438;
-        --cal-selected-weight: normal;
+        --cal-hover: #3b3354;
+        --cal-selected: #2e2e36;
         --cal-today: #7c3aed;
-        --cal-today-link: transparent;
         --cal-today-weight: 600;
-        --cal-today-radius: 8px;
         background: var(--cal-bg);
         color: var(--cal-text);
-        border-radius: 12px;
     }
 }
 
@@ -66,8 +58,14 @@
     text-align: center;
 }
 
+/* quadratisch in schmalen Spalten; breiter wird er nicht hoeher als 18.75rem (300px) */
+:host > #calcms_calendar {
+    container-type: inline-size;
+}
+
 :host > #calcms_calendar table {
     width: 100%;
+    height: min(100cqw, 18.75rem);
 }
 
 #calcms_calendar a {
@@ -77,6 +75,8 @@
 
 #calcms_calendar {
     overflow: hidden;
+    border-radius: var(--cal-radius);
+    background: var(--cal-bg);
     text-align: center;
     padding: 0;
     margin: 0;
@@ -159,30 +159,26 @@
     color: #aaa;
 }
 
-#calcms_calendar table tbody td:hover,
-#calcms_calendar table tbody th:hover {
-    background-color: var(--cal-hover);
+/* Tage: die mit Sendungen bilden eine zusammenhaengende Flaeche, ohne Linien und Rundungen dazwischen */
+#calcms_calendar table tbody td {
+    border-bottom: 0;
 }
 
-#calcms_calendar table tbody td.calcms_today {
+#calcms_calendar table tbody td.selected {
+    background: var(--cal-selected);
+}
+
+#calcms_calendar table tbody td.calcms_today.calcms_today {
     background: var(--cal-today);
-    color: var(--cal-today-text);
-    border-radius: var(--cal-today-radius);
 }
 
-#calcms_calendar table tbody td.calcms_today a {
-    background: var(--cal-today-link);
+#calcms_calendar table tbody td.calcms_today.calcms_today a {
     color: var(--cal-today-text);
     font-weight: var(--cal-today-weight);
 }
 
-#calcms_calendar table td.selected {
-    background: var(--cal-selected);
-    font-weight: var(--cal-selected-weight);
-}
-
-#calcms_calendar table td.selected:hover {
-    background-color: var(--cal-selected-hover);
+#calcms_calendar table tbody td a:hover {
+    background: var(--cal-hover);
 }
 
 #calcms_calendar table td.other_month a {

@@ -2,11 +2,56 @@ var calcms = (function() {
     // define this
     var my = {};
 
+    // Kapseln (Shadow DOM) der Teile des Plans; document.getElementById und querySelector reichen nicht hinein
+    const roots = [];
+
+    // Element mit dieser id; bei einer Kapsel deren Inhalt
+    my.content = function content(id) {
+        const host = document.getElementById(id);
+        if (host) return host.shadowRoot?.getElementById(id) || host;
+        for (const root of roots) {
+            const element = root.getElementById(id);
+            if (element) return element;
+        }
+        return null;
+    }
+
+    // wie querySelectorAll, ueber das Dokument und alle Kapseln
+    my.findAll = function findAll(selector) {
+        return [document, ...roots].flatMap(root => Array.from(root.querySelectorAll(selector)));
+    }
+
+    my.find = function find(selector) {
+        return my.findAll(selector)[0] || null;
+    }
+
+    // Adresse von calcms.css, wie die Seite sie einbindet (mit ?ver=...)
+    my.stylesheet = function stylesheet() {
+        return document.querySelector('link[href*="css/calcms.css"]')?.href || '/agenda/css/calcms.css';
+    }
+
+    // Kapsel: Inhalt des Elements in ein Shadow DOM verschieben, damit das CSS des Wirts ihn nicht erreicht.
+    // Das innere div erhaelt dieselbe id, so gelten die Regeln fuer #calcms_... unveraendert.
+    my.capsule = function capsule(element, css) {
+        const host = typeof element === 'string' ? document.getElementById(element) : element;
+        // ein Shadow DOM geht nur an diesen Elementen und eigenen Elementen (nicht z. B. an form)
+        if (!host || host.shadowRoot || !/^(DIV|SPAN|SECTION|ASIDE|MAIN|ARTICLE|NAV)$|-/.test(host.tagName)) return;
+        const style = document.createElement('link');
+        style.rel = 'stylesheet';
+        style.href = css || my.stylesheet();
+        const content = document.createElement('div');
+        if (host.id) content.id = host.id;
+        content.append(...host.childNodes);
+        const root = host.attachShadow({ mode: 'open' });
+        root.append(style, content);
+        roots.push(root);
+        return content;
+    }
+
     // calcms base functions
     my.updateContainer = function updateContainer(id, url, callback) {
         if (id == null) return;
-        var elem = document.getElementById(id);
-        if (elem == null) return;
+        if (my.content(id) == null) return;
         fetch( url )
             .then( response => {
                 // Fehlerseiten des Servers nicht in die Seite einsetzen
@@ -14,27 +59,15 @@ var calcms = (function() {
                 return response.text();
             })
             .then( text => {
-                // gekapselter Container: Inhalt gehoert in das Shadow DOM
-                const target = elem.shadowRoot?.getElementById(id) || elem;
+                // erst jetzt suchen: der Container kann inzwischen in eine Kapsel verschoben sein
+                const target = my.content(id);
+                if (target == null) return;
                 target.innerHTML = text;
                 if (callback != null) callback();
             })
             .catch( error => {
                 console.error('Error:', error);
             });
-    }
-
-    // Kapsel: Inhalt des Containers in ein Shadow DOM verschieben, damit das CSS des Wirts ihn nicht erreicht
-    my.capsule = function capsule(id, css) {
-        const host = document.getElementById(id);
-        if (!host || !host.attachShadow || host.shadowRoot) return;
-        const style = document.createElement('link');
-        style.rel = 'stylesheet';
-        style.href = css;
-        const content = document.createElement('div');
-        content.id = id;
-        content.append(...host.childNodes);
-        host.attachShadow({ mode: 'open' }).append(style, content);
     }
 
     my.load = function load(url) {
@@ -75,7 +108,7 @@ var calcms = (function() {
     }
 
     my.selectFirstOption = function selectFirstOption(id) {
-        const select = document.querySelector(id);
+        const select = my.find(id);
         if (select) select.selectedIndex = 0;
     }
 
@@ -92,16 +125,16 @@ var calcms = (function() {
     }
 
     my.isArchive = function isArchive() {
-        const box = document.getElementById('calcms_archive');
+        const box = my.content('calcms_archive');
         return (box && box.value == 0) ? 0 : 1;
     }
 
     my.getSearchElement = function getSearchElement() {
-        return document.querySelector("#calcms_search input[name='search']");
+        return my.find("#calcms_search input[name='search']");
     }
 
     my.resetSearch = function resetSearch() {
-        const field = document.getElementById('calcms_search_field');
+        const field = my.content('calcms_search_field');
         if (field) field.value = '';
     }
 
@@ -229,32 +262,32 @@ var calcms = (function() {
     // show current series
     my.showProjectSeriesNames = function showProjectSeriesNames(project) {
         const current = 'calcms_series_name_' + calcms.getJsName(project);
-        document.querySelectorAll('#calcmsSeriesNamesForm select').forEach(select => {
+        my.findAll('#calcmsSeriesNamesForm select').forEach(select => {
             select.style.display = select.id === current ? '' : 'none';
         });
     }
 
     // get current project
     my.getProject = function getProject() {
-        const project = document.getElementById('calcms_project');
+        const project = my.content('calcms_project');
         return project ? project.value : 'all';
     }
 
     // remove projects from form without series_names
     my.removeEmptyProjects = function removeEmptyProjects() {
-        document.querySelectorAll('#calcms_project option').forEach(option => {
-            if (!document.getElementById('calcms_series_name_' + calcms.getJsName(option.value))) option.remove();
+        my.findAll('#calcms_project option').forEach(option => {
+            if (!my.content('calcms_series_name_' + calcms.getJsName(option.value))) option.remove();
         });
     }
 
     my.clearOnChangeArchive = function clearOnChangeArchive() {
-        const box = document.getElementById('calcms_archive');
+        const box = my.content('calcms_archive');
         if (box) box.onclick = null;
     }
 
     // register action on changing archive
     my.registerOnChangeArchive = function registerOnChangeArchive(action) {
-        const box = document.getElementById('calcms_archive');
+        const box = my.content('calcms_archive');
         if (box) box.onclick = action;
     }
 
@@ -331,7 +364,7 @@ var calcms = (function() {
             var url = my.get(view) + '/' + event_id + '/';
             my.updateContainer('calcms_list', url);
         } else {
-            document.getElementById('calcms_list').innerHTML = 'keine Sendung gefunden...';
+            my.content('calcms_list').innerHTML = 'keine Sendung gefunden...';
         }
     }
 
@@ -349,9 +382,8 @@ var calcms = (function() {
                                 var back_link = '<a href="#" onclick="updateContainer(\'calcms_list\',\''
                                         + old_url
                                         + '\');return false;">zur&uuml;ck</a>';
-                                document.getElementById('calcms_list').innerHTML = back_link
-                                        + document
-                                                .getElementById('calcms_list').innerHTML
+                                my.content('calcms_list').innerHTML = back_link
+                                        + my.content('calcms_list').innerHTML
                                         + '<p><hr/>' + back_link;
                             });
         }
@@ -427,7 +459,10 @@ var calcms = (function() {
 
         url += event_id + '/' + event_start + '/';
 
-        my.updateContainer('calcms_comments', url);
+        my.updateContainer('calcms_comments', url, function() {
+            // ...#comments: der Browser springt nicht selbst in eine Kapsel
+            if (window.location.hash === '#comments') my.content('calcms_comments').scrollIntoView();
+        });
     }
 
     // add a comment to a event
@@ -435,7 +470,7 @@ var calcms = (function() {
         var url = my.get('add_comment_url');
         if (url == '') return;
 
-        var formElement = document.getElementById(id);
+        var formElement = my.content(id);
         const data = new URLSearchParams();
         for (const pair of new FormData(formElement)) {
             data.append(pair[0], pair[1]);
@@ -463,7 +498,7 @@ var calcms = (function() {
     my.showCommentForm = function showCommentForm(id, parent_id, event_id,
             event_start) {
         var response = '<div>';
-        if (parent_id != '') response += 'Deine Anwort:';
+        if (parent_id != '') response += 'Deine Antwort:';
         var html = response
         html += '<form id="add_comment_' + parent_id + '"'
         html += ' action="/agenda/kommentar_neu/?" method="post"'
@@ -471,15 +506,15 @@ var calcms = (function() {
                 + '\',this);return false;"'
         html += '>'
         html += 'Mit dem Absenden Ihres Kommentars erklären Sie sich mit der Veröffentlichung der Daten einverstanden.<br> ';
-        html += 'Die Email-Addresse ist optional, dient privaten Antworten und wird nicht veröffentlicht.<br> '
+        html += 'Die E-Mail-Adresse ist optional, dient privaten Antworten und wird nicht veröffentlicht.<br> '
         html += 'Details siehe <a href="/datenschutzerklaerung/">Datenschutzerklärung und Widerrufshinweise</a>.<br>'
         html += '<input name="author" maxlength="40" placeholder="Nickname"/><br />'
         html += '<textarea name="content" cols="60" rows="10"'
         html += ' onkeyup="javascript:if (this.value.length>1000) this.value=this.value.substr(0,1000)"'
         html += ' placeholder="Was ich sagen will, ist..."'
         html += ' ></textarea><br />'
-        html += '<input name="email" maxlength="40" placeholder="Email-Addresse f&uuml;r R&uuml;ckmeldungen"/><br />'
-        html += '<input type="submit" value="absenden!" style="color:#000"/>'
+        html += '<input name="email" maxlength="40" placeholder="E-Mail-Adresse f&uuml;r R&uuml;ckmeldungen"/><br />'
+        html += '<input type="submit" value="absenden!"/>'
         html += '<input name="event_id"    value="' + event_id
                 + '" type="hidden" />'
         html += '<input name="parent_id"    value="' + parent_id
@@ -489,9 +524,10 @@ var calcms = (function() {
         html += '</form>'
         html += '</div>';
 
-        document.getElementById(id).innerHTML = html;
-        my.show(document.getElementById(id));
-        document.getElementById(id).style.visibility = "visible";
+        const form = my.content(id);
+        form.innerHTML = html;
+        my.show(form);
+        form.style.visibility = "visible";
     }
     // end of Comment actions
 
@@ -527,9 +563,8 @@ var calcms = (function() {
     }
 
 my.loadPlayer = async function loadPlayer(sender) {
-    const meta = document.querySelector('.meta');
-    const target = document.querySelector('#calcms_details');
-	console.log(target)
+    const meta = my.find('.vevent .meta');
+    const target = my.content('calcms_details');
     if (!meta || !target) return;
     const startStr = meta.querySelector('.dtstart').innerText.trim();
     const [datePart, timePart] = startStr.split(' ');
@@ -584,7 +619,7 @@ class CalcmsAudioPlayer extends HTMLElement {
   render() {
     this.shadowRoot.innerHTML = `<style>
       :host { display: block; }
-      #container { padding: 0.5rem; display: flex; align-items: center; cursor: pointer; background: #007acc; color: white; border-radius: 2rem; font-family: Roboto, sans-serif; }
+      #container { padding: 0.5rem; display: flex; align-items: center; cursor: pointer; background: var(--plan-accent, #007acc); color: white; border-radius: 2rem; font-family: Roboto, sans-serif; }
       @media screen and (max-width: 800px) { #container { border-radius: 0; } }
       #streamTitle { max-width: 75%; padding: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       #streamIcon { width: 3rem; height: 3rem; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
@@ -663,13 +698,15 @@ customElements.define('calcms-audio-player', CalcmsAudioPlayer);
 class CalcmsHeader extends HTMLElement {
   connectedCallback() {
     if (this.firstChild) return;
-    this.innerHTML = `<div class="now"><span>Jetzt:</span> <a hidden></a><em>&ndash;</em></div>`;
+    const content = calcms.capsule(this);
+    content.className = 'calcms-header';
+    content.innerHTML = `<div class="now"><span>Jetzt:</span> <a hidden></a><em>&ndash;</em></div>`;
     const stream = this.getAttribute('stream');
     if (stream) {
       const player = document.createElement('calcms-audio-player');
       player.setAttribute('src', stream);
       player.setAttribute('label', this.getAttribute('label') || 'Livestream');
-      this.prepend(player);
+      content.prepend(player);
     }
     this.showRunning();
     this.timer = setInterval(() => this.showRunning(), 60000);
@@ -682,9 +719,9 @@ class CalcmsHeader extends HTMLElement {
       const response = await fetch('/agenda/event/running/');
       if (!response.ok) return;
       const running = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('h1.title a');
-      const link = this.querySelector('.now a');
+      const link = this.shadowRoot.querySelector('.now a');
       link.hidden = !running;
-      this.querySelector('.now em').hidden = !!running;
+      this.shadowRoot.querySelector('.now em').hidden = !!running;
       if (!running) return;
       link.href = running.getAttribute('href');
       link.textContent = running.textContent.trim();
@@ -701,7 +738,8 @@ customElements.define('calcms-header', CalcmsHeader);
     let lane = null, startX = 0, startScroll = 0, moved = false;
     document.addEventListener('mousedown', event => {
         moved = false;
-        lane = event.button === 0 ? event.target.closest('#cs .lane') : null;
+        // composedPath: am Dokument waere event.target nur der Wirt der Kapsel
+        lane = event.button === 0 ? event.composedPath()[0].closest?.('#cs .lane') : null;
         if (!lane) return;
         startX = event.clientX;
         startScroll = lane.scrollLeft;
@@ -715,7 +753,7 @@ customElements.define('calcms-header', CalcmsHeader);
     document.addEventListener('mouseup', () => lane = null);
     // nach dem Ziehen nicht die Sendung oeffnen, ueber der die Maus losgelassen wird
     document.addEventListener('click', event => {
-        if (moved && event.target.closest('#cs .lane')) event.preventDefault();
+        if (moved && event.composedPath()[0].closest?.('#cs .lane')) event.preventDefault();
         moved = false;
     }, true);
 }());

@@ -148,7 +148,7 @@ var calcms_settings = new Array();
     }
 
     function initSearch() {
-        const base = document.getElementById('calcms_search_show_details');
+        const base = calcms.content('calcms_search_show_details');
         if (!base || base.querySelector('#plus')) return;
         base.insertAdjacentHTML('beforeend', '<span id="plus"> ▼ </span>');
         base.insertAdjacentHTML('afterbegin', '<span id="plus"></span>');
@@ -180,7 +180,7 @@ var calcms_settings = new Array();
     // ?suche=... zeigt die Treffer; die Adresse kann man teilen und mit Zurück verlassen
     function initQuery() {
         const search = new URLSearchParams(location.search).get('suche');
-        if (!search || !document.getElementById('calcms_list')) return false;
+        if (!search || !calcms.content('calcms_list')) return false;
         calcms.searchEvents({ search: search });
         return true;
     }
@@ -205,7 +205,7 @@ var calcms_settings = new Array();
 
     // Link vor (first) oder hinter die Liste setzen; vorhandenen derselben Art ersetzen
     function addLink(target, kind, first, href, text) {
-        document.querySelectorAll('a.' + kind).forEach(a => a.remove());
+        calcms.findAll('a.' + kind).forEach(a => a.remove());
         const link = document.createElement('a');
         link.className = kind;
         link.href = href;
@@ -216,7 +216,7 @@ var calcms_settings = new Array();
 
     // Zeitraum in der Seite nachladen; mit Zusatztaste oder mittlerer Maustaste folgt der Browser dem Link
     function addSection(kind, first, from, till, text, insert) {
-        const lists = document.querySelectorAll('div.events-base');
+        const lists = calcms.findAll('div.events-base');
         const target = lists[first ? 0 : lists.length - 1];
         if (!target) return;
         const range = formatDate(from) + '_' + formatDate(till) + '.html';
@@ -258,11 +258,11 @@ var calcms_settings = new Array();
     function initEventScroll(){
         if (!window.location.href.match(/programm/)) return;
 
-        const list = document.querySelector('div.events-base');
+        const list = calcms.find('div.events-base');
         if (list?.dataset.firstDate) addPrevSection(parseDate(list.dataset.firstDate));
         if (list?.dataset.lastDate) addNextSection(parseDate(list.dataset.lastDate));
 
-        const event = document.querySelector('div.event-base');
+        const event = calcms.find('div.event-base');
         if (event?.dataset.prevEvent) addLink(event, 'load-prev', true, '/programm/sendung/' + event.dataset.prevEvent + '.html', 'davor');
         if (event?.dataset.nextEvent) addLink(event, 'load-next', false, '/programm/sendung/' + event.dataset.nextEvent + '.html', 'danach');
     }
@@ -271,6 +271,11 @@ var calcms_settings = new Array();
         initCalcms();
         initWordpress();
         calcms.capsule('calcms_calendar', '/agenda/css/calendar.css');
+        // die Liste zuerst: darin liegende Teile (Kommentare, kommende Sendungen) erhalten keine eigene Kapsel
+        for (const id of ['calcms_list', 'calcms_menu', 'calcms_playlist', 'calcms_search',
+                'calcms_newest_comments', 'calcms_comments', 'coming_shows']) {
+            calcms.capsule(id);
+        }
         initHeader();
         if (window.location.href.match(/\/programm\//)) scrollTo(document.querySelector('calcms-header') || document.querySelector('h1'), -16);
         calcms.showPlaylist();

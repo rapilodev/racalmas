@@ -17,14 +17,10 @@ calcms-header {
     margin: 6px;
 }
 
-#calcms_list li {
-    margin-left: 1.7rem;
-}
-
 
 :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) audio,
 :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) img {
-    border-radius: 1rem !important;
+    border-radius: var(--plan-radius) !important;
 }
 
 @font-face {
@@ -47,29 +43,96 @@ calcms-header {
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Farben des Plans: hell, darunter dunkel (dieselbe Palette wie im Kalender, calendar.css) */
+:where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows),
+:host > :where(div) {
+    --plan-bg: transparent;
+    --plan-text: #222;
+    --plan-muted: #666;
+    --plan-link: #0068ad;
+    --plan-accent: #007acc;
+    --plan-line: rgba(128, 128, 128, 0.4);
+    --plan-card: rgba(128, 128, 128, 0.08);
+    --plan-card-hover: rgba(128, 128, 128, 0.18);
+    --plan-soft: #eee;
+    --plan-field: #f3f3f3;
+    --plan-hover: #e6e6e6;
+    --plan-radius: 12px;
+    --plan-inset: 0px;
+}
+
+/* in der Kapsel: nichts vom Wirt erben. :where haelt die Spezifitaet niedrig, alle Regeln fuer den Plan gehen vor */
+:host > :where(div) {
+    all: initial;
+    display: block;
+    font-family: Roboto, sans-serif;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--plan-text);
+    border-radius: var(--plan-radius);
+}
+
+/* ohne Eintraege keine leere Flaeche. --plan-inset: seitlicher Rand, nur wo der Plan eine eigene Flaeche hat */
+:host > :where(div:not(:empty)) {
+    padding: 0.5rem var(--plan-inset);
+}
+
+:host > :where(div),
+:host > :where(div) :where(*) {
+    box-sizing: border-box;
+}
+
+:host > :where(div) :where(img) {
+    max-width: 100%;
+}
+
+:where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) a {
+    color: var(--plan-link);
+    fill: var(--plan-link);
+}
+
 @media (prefers-color-scheme: dark) {
-    /* der Kalender hat eigene Nachtfarben (calendar.css) */
-    :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) *:not(.mejs-controls *):not(a):not(span), :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows):not(.mejs-controls *):not(a):not(span) {
-        color:white !important;
-        background-color:midnightblue !important;
+    :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows),
+    :host > :where(div) {
+        --plan-bg: #121214;
+        --plan-text: #e4e4e7;
+        --plan-muted: #8e8e99;
+        --plan-link: #c4b5fd;
+        --plan-accent: #7c3aed;
+        --plan-line: #26262b;
+        --plan-card: #1c1c20;
+        --plan-card-hover: #2a2438;
+        --plan-soft: #1c1c20;
+        --plan-field: #1c1c20;
+        --plan-hover: #2a2438;
+        --plan-inset: 0.5rem;
     }
 
-    :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) a.load-prev,
-    :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) a.load-next {
-        color:#999 !important;
-        background:#333 !important;
+    :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows),
+    :host > :where(div) {
+        color: var(--plan-text);
+        background: var(--plan-bg);
     }
+}
 
-    :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) a {
-        color: #007acc !important;
-        fill: #007acc !important;
-    }
+/* auch das aeussere Element einer Kapsel: sonst schaut dort der eckige Hintergrund hervor */
+:where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) {
+    border-radius: var(--plan-radius);
+}
 
-    div#calcms_list .event.running,
-    div#calcms_list .event.running * {
-        background: #339 !important;
-        color:white !important;
-    }
+:host > .calcms-header {
+    margin-bottom: 0.5rem;
+}
+
+/* alle Links in den Kapseln, auch die der Kopfzeile: Planfarbe, nie unterstrichen */
+:host > :where(div) :where(a) {
+    color: var(--plan-link);
+    text-decoration: none;
+}
+
+/* Flaechen innerhalb des Plans sind ebenso gerundet */
+:where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) :is(a.load-prev, a.load-next, .event, .comments) {
+    border-radius: var(--plan-radius);
 }
 
 :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) a {
@@ -144,54 +207,13 @@ calcms-header {
     text-align:center;
     cursor:pointer;
     display:block ruby;
-    background:#eee;
+    background:var(--plan-soft);
     padding:1rem;
     margin:1rem 0;
 }
 
 #calcms_menu .event:hover {
-    background: #e6e6e6;
-}
-
-/* coming events*/
-#calcms_playlist {
-    clear: both;
-    text-align: left;
-}
-
-#calcms_playlist div.event {
-    padding: 0.5em;
-}
-
-#calcms_playlist div.icon {
-    width: 25px;
-    margin-right: 1em;
-    float: left;
-}
-
-#calcms_playlist img {
-    width: 25px;
-    height: 25px;
-    border: 1px solid #ccc;
-}
-
-#calcms_playlist .title {
-    padding: 0;
-    margin: 0;
-    text-align: left;
-    line-height: 120%;
-}
-
-#calcms_playlist a:hover {
-    text-decoration: none;
-}
-
-#calcms_playlist .event {
-    transition: all .1s ease-in-out;
-}
-
-#calcms_playlist .event:hover {
-    background: #e6e6e6;
+    background: var(--plan-hover);
 }
 
 /* calcms list */
@@ -231,7 +253,7 @@ calcms-header {
 
 #calcms_list .events-base .event {
     display: flex;
-    border-radius:1rem;
+    border-radius: var(--plan-radius);
     align-items: center;
     justify-content: space-between;
     padding: 1rem;
@@ -345,7 +367,7 @@ calcms-header {
 #calcms_list .event.running .location,
 #calcms_list .event.running a {
     color: #fff;
-    background: #007acc;
+    background: var(--plan-accent);
 }
 
 #calcms_list .comments.submitted {
@@ -505,7 +527,7 @@ calcms-header {
 }
 
 #calcms_comments .author {
-    color: #666;
+    color: var(--plan-muted);
     font-weight: bold;
     float: left;
 }
@@ -573,69 +595,6 @@ calcms-header {
     display: none;
 }
 
-/* calcms add comment */
-#calcms_comments input,
-#calcms_comments textarea {
-    appearance: none;
-    box-sizing: border-box;
-    width: 80%;
-    padding: 6px;
-    margin: 6px;
-    margin-left: 0;
-    border-radius: 3px;
-    border: 1px solid #ccc;
-    box-shadow: 2px 2px 2px rgba(0, 0, 0, 0.1);
-}
-
-#calcms_comments input {
-    max-width: 40rem;
-    height: 32px;
-}
-
-#calcms_comments input[type=submit] {
-    max-width: 10rem;
-    background: #ddd;
-}
-
-#calcms_comments input[type="submit"]:hover {
-    cursor: pointer;
-    background: #eee;
-    border: 1px solid #aaa;
-}
-
-#calcms_comments textarea {
-    height: 10em;
-    width: 40em;
-}
-
-/* calcms comment list */
-#calcms_newest_comments .author {
-    font-weight: bold;
-}
-
-#calcms_newest_comments div {
-    padding-left: 1rem;
-    padding-bottom: 1rem;
-    padding-top: 1rem;
-}
-
-#calcms_newest_comments a:hover {
-    text-decoration: none;
-}
-
-#calcms_newest_comments span.content {
-    text-overflow: ellipsis;
-}
-
-#calcms_newest_comments .comments {
-    transition: all .1s ease-in-out;
-}
-
-#calcms_newest_comments .comments:hover {
-    background: #e6e6e6;
-}
-
-/* end of calcms comments*/
 /* calcms_search */
 #calcms_search {
     display: flex;
@@ -646,25 +605,6 @@ calcms-header {
     padding: 0;
     z-index: 3;
     text-align: center;
-}
-
-#calcms_search input,
-#calcms_search select {
-    width: 100%;
-    height: 3rem;
-    padding: 0.5rem;
-    border: 1px solid #ddd;
-    background: #ddd;
-    border-radius: 1rem;
-}
-
-#calcms_search input[type="checkbox"] {
-    background: none;
-    width: 1rem;
-    height: 1rem;
-    border: 1px solid #ccc;
-    display: inline-block;
-    content: " ";
 }
 
 #calcms_search a#calcms_search_show_details {
@@ -693,7 +633,7 @@ a#calcms_search_show_details #plus {
 #calcms_details .vevent .excerpt {
     padding-bottom: 1rem;
     margin-bottom: 1rem;
-    border-bottom: 1px solid black;
+    border-bottom: 1px solid var(--plan-line);
     border-radius: 0;
 }
 
@@ -729,7 +669,7 @@ audio{
 :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) audio {
     width:100%;
     padding:1rem;
-    border-radius:16px;
+    border-radius: var(--plan-radius);
     background: linear-gradient(
     145deg,
     rgba(44,62,80,.6),
@@ -855,11 +795,11 @@ audio{
 #calcms_list .events-base .event {
     box-sizing: border-box;
     margin: 0.5rem 0;
-    background: rgba(128, 128, 128, 0.08);
+    background: var(--plan-card);
 }
 
 #calcms_list .events-base .event:hover {
-    background: rgba(128, 128, 128, 0.18);
+    background: var(--plan-card-hover);
 }
 
 #calcms_list .events-base .summary {
@@ -920,20 +860,13 @@ audio{
 /* laufende Sendung: ganze Zeile einfaerben; muss nach den Zeilenregeln der Programmliste stehen */
 #calcms_list .events-base .event.running,
 #calcms_list .events-base .event.running:hover {
-    background: #007acc;
+    background: var(--plan-accent);
     color: #fff;
 }
 
 #calcms_list .events-base .event.running .excerpt,
 #calcms_list .events-base .event.running .location {
     opacity: 1;
-}
-
-@media (prefers-color-scheme: dark) {
-    #calcms_list .events-base .event.running,
-    #calcms_list .events-base .event.running:hover {
-        background: #339;
-    }
 }
 
 /* Aus den Templates uebernommen. :where() zaehlt nicht zur Spezifitaet: die Regeln wirken wie bisher, aber nur
@@ -948,12 +881,12 @@ audio{
     align-items: center;
     justify-content: center;
     background: #f6f6f6;
-    border-radius: 1rem;
+    border-radius: var(--plan-radius);
     gap: 1rem;
     padding: 1rem;
 }
 :where(#calcms_list) .events-base .icon { display: flex; margin-left: auto; align-items: center; }
-:where(#calcms_list) .events-base img { border-radius: 1rem; width: 10rem; }
+:where(#calcms_list) .events-base img { border-radius: var(--plan-radius); width: 10rem; }
 @media (max-width: 600px) {
     :where(#calcms_list) .events-base .event { flex-direction: column; align-items: stretch; }
     :where(#calcms_list) .events-base .icon { margin-right: auto; }
@@ -965,25 +898,15 @@ audio{
 :where(#calcms_list) .vevent .series-nav span.nav { opacity:0.25; }
 :where(#calcms_list) .vevent .date .start { font-size:1.5rem; }
 :where(#calcms_list) .vevent .dtstart, :where(#calcms_list) .vevent .dtend { display:none; }
-:where(#calcms_list) .vevent .date {margin: 1rem 0 1rem 0;}
-:where(#calcms_list) .vevent .excerpt { padding-bottom:1rem; border-bottom:1px solid black;}
+:where(#calcms_list) .vevent .excerpt { padding-bottom:1rem; border-bottom:1px solid var(--plan-line);}
 :where(#calcms_list) .vevent .description {display: flex; flex-direction:column;}
 :where(#calcms_list) .vevent img {max-width:min(600px , 40vw); float:right; padding-left: 1rem;}
 :where(#calcms_list) .vevent table {border-collapse: collapse; margin: 1rem 0;}
 :where(#calcms_list) .vevent th, :where(#calcms_list) .vevent td {border: 1px solid #ccc; padding: 0.3rem 0.6rem; text-align: left; vertical-align: top;}
 :where(#calcms_list) .vevent th:empty {border: 0; padding: 0;}
 @media (max-width: 600px) {
-    :where(#calcms_list) .vevent img {max-width:96vw; width: 100vw; float:none; padding: 0;}
+    :where(#calcms_list) .vevent img {max-width:100%; width: 100%; height: auto; float:none; padding: 0;}
     :where(#calcms_list .vevent) figure { padding: 0; margin: 0;}
-}
-
-/* naechste Sendungen (event_playlist.html) */
-:where(#calcms_playlist) div.event div.title {
-    display: grid;
-    grid-template-columns: 3ch 5ch 1ch 1fr;
-}
-:where(#calcms_playlist) div.event div.title div {
-    display: inline;
 }
 
 /* "Kommende Sendungen": die naechste Sendung gross, die weiteren als Leiste zum seitlichen Ziehen.
@@ -995,7 +918,7 @@ audio{
 #coming_shows #cs span { display: block; }
 #coming_shows #cs .when span { display: none; }
 #coming_shows #cs a:focus-visible { outline: 3px solid #007acc; outline-offset: -3px; }
-#coming_shows #cs .img { aspect-ratio: 1; border-radius: 0.75rem; background: rgba(128, 128, 128, 0.25) center / cover no-repeat; }
+#coming_shows #cs .img { aspect-ratio: 1; border-radius: var(--plan-radius); background: rgba(128, 128, 128, 0.25) center / cover no-repeat; }
 #coming_shows #cs .when { color: #0068ad; font-size: 0.8rem; font-weight: 500; line-height: 1.4; }
 #coming_shows #cs .name { font-weight: 700; line-height: 1.25; }
 #coming_shows #cs .sub { opacity: 0.7; line-height: 1.35; }
@@ -1003,7 +926,7 @@ audio{
 
 /* die naechste Sendung */
 #coming_shows #cs .hero { display: grid; grid-template-columns: minmax(7rem, 15rem) 1fr; align-items: center; gap: 1.25rem;
-    padding: 0.875rem; border-radius: 1.125rem; background: rgba(128, 128, 128, 0.09); }
+    padding: 0.875rem; border-radius: var(--plan-radius); background: rgba(128, 128, 128, 0.09); }
 #coming_shows #cs .hero:hover { background: rgba(128, 128, 128, 0.16); }
 #coming_shows #cs .hero .when .next { display: inline; }
 #coming_shows #cs .hero .when { font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.03em; }
@@ -1028,8 +951,8 @@ audio{
     #coming_shows #cs .lane a { flex-basis: 7rem; }
 }
 @media (prefers-color-scheme: dark) {
-    #coming_shows #cs .when, #coming_shows #cs .btn { color: #6cbcf0 !important; border-color: #6cbcf0; }
-    #coming_shows #cs .name, #coming_shows #cs .sub { color: #fff; }
+    #coming_shows #cs .when, #coming_shows #cs .btn { color: var(--plan-link); border-color: var(--plan-link); }
+    #coming_shows #cs .name, #coming_shows #cs .sub { color: var(--plan-text); }
 }
 
 /* Kopf der Verwaltung (default.html) */
@@ -1037,4 +960,207 @@ audio{
     border: 0;
     padding: 0;
     margin: 0;
+}
+
+/* Formularfelder: eine Gestaltung fuer Suche und Kommentare */
+#calcms_search form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+:is(#calcms_search, #calcms_comments) :is(input, select, textarea, button) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 40rem;
+    height: 2.75rem;
+    margin: 0;
+    padding: 0 0.75rem;
+    border: 1px solid var(--plan-line);
+    border-radius: var(--plan-radius);
+    background: var(--plan-field);
+    color: var(--plan-text);
+    font: inherit;
+    box-shadow: none;
+}
+
+:is(#calcms_search, #calcms_comments) textarea {
+    height: 10rem;
+    padding: 0.5rem 0.75rem;
+    resize: vertical;
+}
+
+:is(#calcms_search, #calcms_comments) input[type="checkbox"] {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--plan-accent);
+}
+
+/* Knoepfe */
+:is(#calcms_search, #calcms_comments) :is(button, input[type="submit"]) {
+    border-color: var(--plan-accent);
+    background: var(--plan-accent);
+    color: #fff;
+    cursor: pointer;
+}
+
+:is(#calcms_search, #calcms_comments) :is(button, input[type="submit"]):hover {
+    filter: brightness(1.1);
+}
+
+#calcms_search label {
+    text-align: left;
+}
+
+/* Kommentarformular: Felder untereinander mit gleichem Abstand */
+#calcms_comments :is(input, textarea) {
+    display: block;
+    margin: 0.75rem 0;
+}
+
+#calcms_comments :is(input, textarea) + br {
+    display: none;
+}
+
+#calcms_comments input[type="submit"] {
+    width: auto;
+    min-width: 10rem;
+}
+
+/* Sendungsseite: Ueberschriften aus dem Sendungstext klein, als Block und ohne Silbentrennung */
+#calcms_list .vevent :is(h1, h2, h3, h4) {
+    display: block;
+    margin: 1.25rem 0 0.5rem;
+    line-height: 1.3;
+    hyphens: manual;
+}
+
+#calcms_list .vevent h1 {
+    font-size: 1.25rem;
+}
+
+#calcms_list .vevent h2 {
+    font-size: 1.125rem;
+}
+
+#calcms_list .vevent :is(h3, h4) {
+    font-size: 1rem;
+}
+
+#calcms_list .vevent h1.title {
+    margin: 0.25rem 0 0.5rem;
+    font-size: 1.75rem;
+}
+
+/* Abstaende: Raster aus 0.5 / 1 / 1.5rem */
+#calcms_list :is(ul, ol),
+#calcms_comments :is(ul, ol) {
+    margin: 0 0 1rem;
+    padding-left: 1.25rem;
+}
+
+#calcms_list li,
+#calcms_comments li {
+    margin: 0 0 0.25rem;
+    padding: 0;
+}
+
+#calcms_list .vevent .series-nav {
+    margin: 0 0 0.5rem;
+}
+
+#calcms_list .vevent h1.title {
+    margin: 0 0 0.5rem;
+}
+
+#calcms_list .vevent .date {
+    margin: 0 0 1rem;
+}
+
+#calcms_list .vevent .excerpt {
+    margin: 0 0 1.5rem;
+    padding: 0 0 1rem;
+}
+
+#calcms_list .vevent p {
+    margin: 0 0 1rem;
+}
+
+#calcms_list .vevent :is(h1, h2, h3, h4):not(.title) {
+    margin: 1.5rem 0 0.5rem;
+}
+
+/* der erste Absatz neben dem Bild beginnt auf dessen Oberkante */
+#calcms_list .vevent figure + :is(h1, h2, h3, h4, p):not(.title) {
+    margin-top: 0;
+}
+
+#calcms_list .vevent figure {
+    margin: 0 0 1rem 1.5rem;
+}
+
+#calcms_list .vevent figure img {
+    display: block;
+    padding: 0;
+}
+
+/* Kommentare schliessen ohne doppelten Abstand an die Sendung an */
+#calcms_comments > div {
+    margin-top: 0.5rem;
+}
+
+@media (max-width: 600px) {
+    #calcms_list .vevent figure {
+        width: 100%;
+        margin: 0 0 1rem;
+    }
+}
+
+/* die Suchfelder haben eine eigene Flaeche, kein zweiter Kasten dahinter */
+:host > #calcms_search {
+    background: transparent;
+}
+
+/* Seitenspalte: "Kommende Sendung" (event_playlist.html) und "Neue Kommentare" (comments_newest.html).
+   Der Text steht buendig mit dem uebrigen Inhalt; die Flaeche beim Ueberfahren ragt seitlich darueber hinaus */
+#calcms_playlist,
+#calcms_newest_comments {
+    text-align: left;
+    line-height: 1.4;
+}
+
+#calcms_playlist a,
+#calcms_newest_comments a {
+    display: block;
+}
+
+#calcms_playlist .event,
+#calcms_newest_comments .comments {
+    margin: 0 calc(var(--plan-inset) - 0.5rem);
+    padding: 0.375rem 0.5rem;
+}
+
+#calcms_playlist .event:hover,
+#calcms_newest_comments .comments:hover {
+    background: var(--plan-hover);
+}
+
+#calcms_playlist .title {
+    display: grid;
+    grid-template-columns: 4ch 5ch 1.5ch 1fr;
+}
+
+#calcms_newest_comments .author {
+    font-weight: bold;
+}
+
+/* unter der Ueberschrift des Wirts beginnt jedes Widget auf gleicher Hoehe wie der Kalender */
+:host > #calcms_playlist:not(:empty),
+:host > #calcms_newest_comments:not(:empty) {
+    padding: var(--plan-inset);
+}
+
+#calcms_playlist a:first-of-type .event,
+#calcms_newest_comments a:first-of-type .comments {
+    margin-top: calc(var(--plan-inset) - 0.375rem);
 }

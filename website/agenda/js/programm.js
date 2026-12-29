@@ -3,10 +3,8 @@
 document.addEventListener('DOMContentLoaded', function() {
     // ein Platzhalter enthaelt nur Text, eingesetzter Inhalt enthaelt Elemente
     function fill(id, url, callback) {
-        var elem = document.getElementById(id);
-        if (!elem) return;
-        var content = elem.shadowRoot ? elem.shadowRoot.getElementById(id) : elem;
-        if (content.children.length === 0) calcms.updateContainer(id, url, callback);
+        var content = calcms.content(id);
+        if (content && content.children.length === 0) calcms.updateContainer(id, url, callback);
     }
 
     // ohne Sendungen liefert die Liste nur den Rahmen fuer die kommenden Sendungen
@@ -20,12 +18,12 @@ document.addEventListener('DOMContentLoaded', function() {
     fill('calcms_calendar', '/agenda/calendar/' + new Date().toLocaleDateString('sv-SE') + '/');
     showComingShows();
 
-    var form = document.getElementById('calcms_search');
+    var form = calcms.find('#calcms_search form');
     if (form) form.addEventListener('submit', function(event) {
         event.preventDefault();
-        var search = document.getElementById('calcms_search_field').value.trim();
+        var search = calcms.content('calcms_search_field').value.trim();
         if (search === '') return;
-        var archive = document.getElementById('calcms_archive').checked ? 1 : 0;
+        var archive = calcms.content('calcms_archive').checked ? 1 : 0;
         calcms.searchEvents({ search: search, archive: archive });
     });
 });

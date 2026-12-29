@@ -42,7 +42,6 @@ body.calcms-page {
 
 .calcms-page .page-header a[aria-current="page"] {
     font-weight: 700;
-    border-bottom: 2px solid currentColor;
 }
 
 .calcms-page .page-grid {
@@ -65,25 +64,6 @@ body.calcms-page {
 .calcms-page h2 {
     margin: 0 0 0.75rem;
     font-size: 1rem;
-}
-
-.calcms-page #calcms_search input[type="search"],
-.calcms-page #calcms_search button {
-    box-sizing: border-box;
-    width: 100%;
-    height: 2.75rem;
-    padding: 0 0.75rem;
-    border: 1px solid #888;
-    border-radius: 0.5rem;
-    font: inherit;
-}
-
-.calcms-page #calcms_search button {
-    cursor: pointer;
-}
-
-.calcms-page #calcms_search label {
-    text-align: left;
 }
 
 .calcms-page .page-footer {
@@ -109,23 +89,20 @@ body.calcms-page {
     }
 }
 
-@media (prefers-color-scheme: dark) {
-    body.calcms-page { color: #fff; }
-}
-
-/* ohne Wirt: was bisher die allgemeinen Regeln in calcms.css geliefert haben */
+/* ohne Wirt: Links der Seite selbst */
 :where(.calcms-page) a {
+    color: #0068ad;
     text-decoration: none;
 }
 
+/* Nachtfarben wie im Plan (calcms.css) */
 @media (prefers-color-scheme: dark) {
-    body.calcms-page,
-    body.calcms-page *:not(a):not(span) {
-        color: #fff !important;
-        background-color: midnightblue !important;
+    body.calcms-page {
+        color: #e4e4e7;
+        background: #000;
     }
 
-    body.calcms-page a {
-        color: #007acc !important;
+    .calcms-page a {
+        color: #c4b5fd;
     }
 }
