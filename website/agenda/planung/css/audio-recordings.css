@@ -18,7 +18,7 @@
 #upload_result > sprite-icon { font-size: 2rem; width: 2rem; height: 2rem; color: var(--c-ok); }
 #upload_result.failed > sprite-icon { color: var(--c-danger); }
 
-#upload_selection, #progress { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-md); }
+#progress { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-md); }
 /* Fortschritt: Text links mit gleich breiten Ziffern, Abbrechen rechts - nichts verschiebt sich beim Zaehlen */
 #progress_label { flex: 1; text-align: left; font-variant-numeric: tabular-nums; }
 #progress_bar { width: 100%; height: 0.5rem; appearance: none; border: 0; background: var(--c-border); color: var(--c-accent); }

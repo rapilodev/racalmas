@@ -10,9 +10,6 @@ msgstr "Supprimer"
 msgid "button_save"
 msgstr "Enregistrer"
 
-msgid "button_upload"
-msgstr "Téléverser une préproduction"
-
 msgid "play"
 msgstr "Écouter"
 

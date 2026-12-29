@@ -8,26 +8,24 @@ function formatMegabytes(bytes) {
     return new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumFractionDigits: 1 }).format(bytes / 1e6);
 }
 
-// Datei aus Auswahl oder Ablage pruefen und zum Hochladen anbieten
+// Datei aus Auswahl oder Ablage pruefen und sofort hochladen
 function selectAudioFile(file) {
-    const allowed = document.getElementById('file').accept.split(',');
+    const input = document.getElementById('file');
+    const allowed = input.accept.split(',');
+    input.value = '';    // dieselbe Datei laesst sich nach einem Fehler erneut waehlen
+    if (!file || audioUpload.request) return;
     let problem = '';
-    if (!file) problem = null;
-    else if (!allowed.some(extension => file.name.toLowerCase().endsWith(extension))) problem = tr('error_file_type', allowed.join(', '));
+    if (!allowed.some(extension => file.name.toLowerCase().endsWith(extension))) problem = tr('error_file_type', allowed.join(', '));
     else if (file.size < UPLOAD_MIN_MB * 1e6) problem = tr('error_file_too_small', UPLOAD_MIN_MB);
     else if (file.size > UPLOAD_MAX_MB * 1e6) problem = tr('error_file_too_large', UPLOAD_MAX_MB);
-    if (problem) showError(problem);
-    audioUpload.file = problem === '' ? file : null;
-    document.getElementById('upload_selection').hidden = !audioUpload.file;
-    if (!audioUpload.file) return;
-    document.getElementById('upload_name').textContent = `${file.name} (${formatMegabytes(Math.round(file.size / 1e6) * 1e6)} MB)`;
-    document.getElementById('uploadButton').focus();
+    if (problem) return showError(problem);
+    audioUpload.file = file;
+    uploadFile();
 }
 
 // waehrend der Uebertragung: nur Fortschritt; danach wieder Ablage
 function showUploading(uploading) {
     document.getElementById('drop_zone').hidden = uploading;
-    document.getElementById('upload_selection').hidden = uploading || !audioUpload.file;
     document.getElementById('progress').hidden = !uploading;
     document.getElementById('cancelUpload').hidden = false;
     if (uploading) showUploadResult(null);
@@ -108,8 +106,6 @@ function uploadFile() {
             return showUploadResult(false, json?.error || tr('label_error'));
         }
         const name = audioUpload.file.name;
-        audioUpload.file = null;    // uebertragen: nicht noch einmal anbieten
-        document.getElementById('file').value = '';
         finish();
         showUploadResult(true, name);
         refreshRecordings().catch(() => showUploadResult(true, `${name} \u2013 ${tr('label_list_not_updated')}`));
@@ -134,7 +130,6 @@ function initUploadForm() {
     zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag'); selectAudioFile(e.dataTransfer?.files?.[0]); });
     // neben der Ablage fallen gelassene Dateien nicht im Browser oeffnen
     for (const type of ['dragover', 'drop']) document.addEventListener(type, e => e.preventDefault());
-    document.getElementById('uploadButton').addEventListener('click', uploadFile);
     document.getElementById('cancelUpload').addEventListener('click', () => audioUpload.request?.abort());
     addUnsavedCheck(() => audioUpload.request !== null);    // Warnung beim Verlassen der Seite
 }

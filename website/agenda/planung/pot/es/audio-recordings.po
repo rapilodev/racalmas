@@ -10,9 +10,6 @@ msgstr "Eliminar"
 msgid "button_save"
 msgstr "Guardar"
 
-msgid "button_upload"
-msgstr "Subir preproducción"
-
 msgid "play"
 msgstr "Reproducir"
 
