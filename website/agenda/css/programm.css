@@ -2,6 +2,8 @@
    Alles haengt an body.calcms-page, damit nichts auf andere Seiten wirkt. */
 
 body.calcms-page {
+    /* der Plan folgt dem color-scheme der Seite */
+    color-scheme: light dark;
     max-width: 90rem;
     margin: 0 auto;
     padding: 0 1rem;
