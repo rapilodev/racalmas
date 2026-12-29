@@ -106,9 +106,20 @@ Access-Control-Allow-Origin: *
 
 <body>
 <div id="playlist_container" class="dragscroll">
+<style>
+    /* Zeit und Titel liegen links buendig auf dem Bild; ohne "left" beginnen sie in der Programmliste erst in der Mitte */
+    #coming_shows div.event .top,
+    #coming_shows div.event .bottom { left: 0; box-sizing: border-box; }
+</style>
 <TMPL_LOOP NAME=events>
     <a href="<TMPL_VAR widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR event_id>.html#<TMPL_VAR event_uri escape=url>" >
-        <div id="event_playlist_<TMPL_VAR event_id>" class="eventContainer event">
+        <div id="event_playlist_<TMPL_VAR event_id>" class="eventContainer event"
+            <TMPL_IF .hide_event_images>
+                <TMPL_IF series_thumb_url>style="background-image: url('<TMPL_VAR series_thumb_url>')"</TMPL_IF>
+            <TMPL_ELSE>
+                <TMPL_IF thumb_url>style="background-image: url('<TMPL_VAR thumb_url>')"</TMPL_IF>
+            </TMPL_IF>
+        >
             <div class="top" title="<TMPL_VAR full_title><TMPL_IF excerpt>. <TMPL_VAR excerpt></TMPL_IF>">
                     <TMPL_VAR weekday_short_name> <TMPL_VAR start_time_name>
             </div>
@@ -121,4 +132,3 @@ Access-Control-Allow-Origin: *
 </div>
 </body>
 </html>
-
