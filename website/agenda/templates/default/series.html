@@ -17,30 +17,13 @@ Access-Control-Allow-Origin: *
         }
     </script>
     <link rel="stylesheet" type="text/css" href="/agenda/css/calcms.css">
+    <link rel="stylesheet" type="text/css" href="/agenda/css/series.css">
 
-    <style>
-        .series{
-            clear:both;
-        }
-        .info{
-            padding:1rem;
-            background:#cc0;
-        }
-
-        button{
-            font-size:0.8rem;
-        }
-
-        .buttons{
-            float:right;
-        }
-
-    </style>
 </head>
 
 <body>
 
-<div>
+<div class="series-page">
 <h1>aktuelle Sendereihen</h1>
 <TMPL_IF info><div class="info"><TMPL_VAR info></div></TMPL_IF>
 

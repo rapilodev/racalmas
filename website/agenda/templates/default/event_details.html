@@ -7,25 +7,6 @@ Access-Control-Allow-Origin: *
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><TMPL_VAR full_title></title>
-<style>
-body { font-family: sans-serif; }
-.vevent .series-nav { display:flex; gap:0.75rem; align-items:center; }
-.vevent .series-nav .nav { text-decoration:none; font-size:1.5rem; min-width:2rem; text-align:center; }
-.vevent .series-nav span.nav { opacity:0.25; }
-.vevent .date .start { font-size:1.5rem; }
-.vevent .dtstart, .vevent .dtend { display:none; }
-.vevent .date {margin: 1rem 0 1rem 0;}
-.vevent .excerpt { padding-bottom:1rem; border-bottom:1px solid black;}
-.vevent .description {display: flex; flex-direction:column;}
-.vevent img {max-width:min(600px , 40vw); float:right; padding-left: 1rem;}
-.vevent table {border-collapse: collapse; margin: 1rem 0;}
-.vevent th, .vevent td {border: 1px solid #ccc; padding: 0.3rem 0.6rem; text-align: left; vertical-align: top;}
-.vevent th:empty {border: 0; padding: 0;}
-@media (max-width: 600px) {
-    .vevent img {max-width:96vw; width: 100vw; float:none; padding: 0;}
-    figure { padding: 0; margin: 0;}
-}
-</style>
 </head>
 
 <body>

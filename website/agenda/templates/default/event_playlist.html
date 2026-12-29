@@ -8,16 +8,6 @@ Access-Control-Allow-Origin: *
 </head>
 
 <body>
-<style>
-
-div.event div.title{
-    display:grid;
-    grid-template-columns: 3ch 5ch 1ch 1fr;
-}
-div.event div.title div{
-    display:inline;
-}
-</style>
 
 <TMPL_LOOP NAME=events>
 <a href="<TMPL_VAR widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR event_id>.html#<TMPL_VAR event_uri escape=url>"

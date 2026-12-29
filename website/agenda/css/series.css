@@ -1,0 +1,17 @@
+/* Sendereihen (templates/default/series.html) */
+.series-page .series {
+    clear: both;
+}
+
+.series-page .info {
+    padding: 1rem;
+    background: #cc0;
+}
+
+.series-page button {
+    font-size: 0.8rem;
+}
+
+.series-page .buttons {
+    float: right;
+}

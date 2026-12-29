@@ -1032,3 +1032,106 @@ audio{
         background: #339;
     }
 }
+
+/* Aus den Templates uebernommen. :where() zaehlt nicht zur Spezifitaet: die Regeln wirken wie bisher, aber nur
+   in den Containern des Plans. Sie stehen am Ende, wie zuvor die <style>-Bloecke nach dieser Datei. */
+
+/* Programmliste (event_list.html) */
+:where(#calcms_list) .events-base .event {
+    display: flex;
+    max-width: 1000px;
+    min-height: 100px;
+    margin: 1rem 0;
+    align-items: center;
+    justify-content: center;
+    background: #f6f6f6;
+    border-radius: 1rem;
+    gap: 1rem;
+    padding: 1rem;
+}
+:where(#calcms_list) .events-base .icon { display: flex; margin-left: auto; align-items: center; }
+:where(#calcms_list) .events-base img { border-radius: 1rem; width: 10rem; }
+@media (max-width: 600px) {
+    :where(#calcms_list) .events-base .event { flex-direction: column; align-items: stretch; }
+    :where(#calcms_list) .events-base .icon { margin-right: auto; }
+}
+
+/* Seite einer Sendung (event_details.html) */
+:where(#calcms_list) .vevent .series-nav { display:flex; gap:0.75rem; align-items:center; }
+:where(#calcms_list) .vevent .series-nav .nav { text-decoration:none; font-size:1.5rem; min-width:2rem; text-align:center; }
+:where(#calcms_list) .vevent .series-nav span.nav { opacity:0.25; }
+:where(#calcms_list) .vevent .date .start { font-size:1.5rem; }
+:where(#calcms_list) .vevent .dtstart, :where(#calcms_list) .vevent .dtend { display:none; }
+:where(#calcms_list) .vevent .date {margin: 1rem 0 1rem 0;}
+:where(#calcms_list) .vevent .excerpt { padding-bottom:1rem; border-bottom:1px solid black;}
+:where(#calcms_list) .vevent .description {display: flex; flex-direction:column;}
+:where(#calcms_list) .vevent img {max-width:min(600px , 40vw); float:right; padding-left: 1rem;}
+:where(#calcms_list) .vevent table {border-collapse: collapse; margin: 1rem 0;}
+:where(#calcms_list) .vevent th, :where(#calcms_list) .vevent td {border: 1px solid #ccc; padding: 0.3rem 0.6rem; text-align: left; vertical-align: top;}
+:where(#calcms_list) .vevent th:empty {border: 0; padding: 0;}
+@media (max-width: 600px) {
+    :where(#calcms_list) .vevent img {max-width:96vw; width: 100vw; float:none; padding: 0;}
+    :where(#calcms_list .vevent) figure { padding: 0; margin: 0;}
+}
+
+/* naechste Sendungen (event_playlist.html) */
+:where(#calcms_playlist) div.event div.title {
+    display: grid;
+    grid-template-columns: 3ch 5ch 1ch 1fr;
+}
+:where(#calcms_playlist) div.event div.title div {
+    display: inline;
+}
+
+/* "Kommende Sendungen": die naechste Sendung gross, die weiteren als Leiste zum seitlichen Ziehen.
+   #coming_shows #cs, damit die aelteren Regeln fuer #coming_shows und das Thema der Seite nicht greifen */
+#coming_shows:has(> #cs) { height: auto; white-space: normal; }
+#coming_shows #cs, #coming_shows #cs * { box-sizing: border-box; }
+#coming_shows #cs { max-width: 60rem; margin: 0.75rem auto 0; hyphens: manual; }
+#coming_shows #cs a { display: block; margin: 0; padding: 0; border: 0; color: inherit; text-decoration: none; }
+#coming_shows #cs span { display: block; }
+#coming_shows #cs .when span { display: none; }
+#coming_shows #cs a:focus-visible { outline: 3px solid #007acc; outline-offset: -3px; }
+#coming_shows #cs .img { aspect-ratio: 1; border-radius: 0.75rem; background: rgba(128, 128, 128, 0.25) center / cover no-repeat; }
+#coming_shows #cs .when { color: #0068ad; font-size: 0.8rem; font-weight: 500; line-height: 1.4; }
+#coming_shows #cs .name { font-weight: 700; line-height: 1.25; }
+#coming_shows #cs .sub { opacity: 0.7; line-height: 1.35; }
+#coming_shows #cs .next, #coming_shows #cs .btn { display: none; }
+
+/* die naechste Sendung */
+#coming_shows #cs .hero { display: grid; grid-template-columns: minmax(7rem, 15rem) 1fr; align-items: center; gap: 1.25rem;
+    padding: 0.875rem; border-radius: 1.125rem; background: rgba(128, 128, 128, 0.09); }
+#coming_shows #cs .hero:hover { background: rgba(128, 128, 128, 0.16); }
+#coming_shows #cs .hero .when .next { display: inline; }
+#coming_shows #cs .hero .when { font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.03em; }
+#coming_shows #cs .hero .name { font-size: 1.75rem; margin: 0.5rem 0 0.375rem; }
+#coming_shows #cs .hero .btn { display: inline-block; margin-top: 1.125rem; padding: 0.5rem 1.125rem; border: 1px solid #0068ad;
+    border-radius: 99px; color: #0068ad; font-size: 0.875rem; font-weight: 500; }
+
+/* die weiteren */
+#coming_shows #cs .lane { display: flex; gap: 0.875rem; margin-top: 1.125rem; padding-bottom: 0.5rem; overflow-x: auto;
+    scrollbar-width: thin; cursor: grab; }
+#coming_shows #cs .lane a { flex: 0 0 8.625rem; }
+#coming_shows #cs .lane .img { margin-bottom: 0.5rem; }
+#coming_shows #cs .lane a:hover .img { filter: brightness(1.1); }
+#coming_shows #cs .lane .name { font-size: 0.875rem; }
+#coming_shows #cs .lane .sub { display: none; }
+
+@media (max-width: 600px) {
+    #coming_shows #cs .hero { grid-template-columns: 7rem 1fr; gap: 0.875rem; }
+    #coming_shows #cs .hero .name { font-size: 1.2rem; }
+    #coming_shows #cs .hero .when { font-size: 0.75rem; letter-spacing: 0; }
+    #coming_shows #cs .hero .btn { display: none; }
+    #coming_shows #cs .lane a { flex-basis: 7rem; }
+}
+@media (prefers-color-scheme: dark) {
+    #coming_shows #cs .when, #coming_shows #cs .btn { color: #6cbcf0 !important; border-color: #6cbcf0; }
+    #coming_shows #cs .name, #coming_shows #cs .sub { color: #fff; }
+}
+
+/* Kopf der Verwaltung (default.html) */
+#javascript_enabled form {
+    border: 0;
+    padding: 0;
+    margin: 0;
+}
