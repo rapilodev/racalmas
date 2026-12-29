@@ -27,7 +27,7 @@ audio, img {
 }
 
 @media (prefers-color-scheme: dark) {
-	
+
     *:not(.mejs-controls *):not(a):not(span),
     #calcms_calendar table thead a:hover,
     #calcms_calendar table thead a:link,
@@ -1179,5 +1179,24 @@ audio{
         float: none;
         width: 100%;
         margin: 1rem 0;
+    }
+}
+
+/* laufende Sendung: ganze Zeile einfaerben; muss nach den Zeilenregeln der Programmliste stehen */
+#calcms_list .events-base .event.running,
+#calcms_list .events-base .event.running:hover {
+    background: #007acc;
+    color: #fff;
+}
+
+#calcms_list .events-base .event.running .excerpt,
+#calcms_list .events-base .event.running .location {
+    opacity: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+    #calcms_list .events-base .event.running,
+    #calcms_list .events-base .event.running:hover {
+        background: #339;
     }
 }

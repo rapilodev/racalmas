@@ -1,88 +1,66 @@
 <!DOCTYPE html>
-<html>
+<html lang="de">
 <head>
-<title>calcms</title>
-<meta name="viewport" content="width=device-width; initial-scale=1; maximum-scale=1">
-<meta charset="utf-8">
-<meta http-equiv="Cache-Control" content="no-cache">
-<link rel="stylesheet" href="/css/style.css"> <!--calcms start-->
-<link rel="alternate" type="application/atom+xml" title="Sendeplan Atom" href="/agenda/feed/atom/" />
-<link rel="alternate" type="application/rss+xml" title="Sendeplan RSS" href="/agenda/feed/rss/" />
-<link rel="alternate" type="application/atom+xml" title="Sendekommentare" href="/agenda/comments/feed/" />
-<link rel="stylesheet" type="text/css" media="screen" href="/agenda/css/calcms.css" />
-<script type="text/javascript" src="/agenda/js/jquery.min.js " defer></script>
-<script type="text/javascript" src="/agenda/js/calcms.js " defer></script>
-<script type="text/javascript" src="/agenda/js/calcms.cust.js " defer></script>
-<!--calcms end-->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Cache-Control" content="no-cache">
+    <title>Programm</title>
+    <link rel="alternate" type="application/atom+xml" title="Sendeplan Atom" href="/agenda/feed/atom/">
+    <link rel="alternate" type="application/rss+xml" title="Sendeplan RSS" href="/agenda/feed/rss/">
+    <link rel="alternate" type="application/atom+xml" title="Sendekommentare" href="/agenda/comments/feed/">
+    <link rel="stylesheet" href="/agenda/css/calcms.css">
+    <link rel="stylesheet" href="/agenda/css/programm.css">
+    <script src="/agenda/js/jquery.min.js" defer></script>
+    <script src="/agenda/js/calcms.js" defer></script>
+    <script src="/agenda/js/calcms.cust.js" defer></script>
+    <script src="/agenda/js/programm.js" defer></script>
 </head>
+<body class="calcms-page">
 
-<body>
-<div id="container">
+<a class="skip-link" href="#calcms_list">Zum Inhalt</a>
 
-<header id="header">
-<nav id="nav-main">
-<ul>
-<li><a href="/">home</a></li>
-<li><a href="/agenda/programm.html">schedule</a> </li>
-<li><a href="/agenda/planung/">editor</a></li>
-</ul>
+<header class="page-header entry-header">
+    <h1>Programm</h1>
+    <nav aria-label="Seiten">
+        <a href="/">Start</a>
+        <a href="/agenda/programm.html" aria-current="page">Programm</a>
+        <a href="/agenda/planung/">Planung</a>
+    </nav>
 </header>
 
-<div id="content">
+<div class="page-grid">
+    <main>
+        <div id="calcms_list">Programm wird geladen &hellip;</div>
+    </main>
 
-<article >
-<!-- include daily schedule with excerpt -->
-<div id="calcms_list" class="content">bitte warten</div>
-</article>
+    <aside class="page-day" aria-label="Tagesplan">
+        <section>
+            <h2>Heute</h2>
+            <div id="calcms_menu">wird geladen &hellip;</div>
+        </section>
+        <section>
+            <h2>Kommende Sendungen</h2>
+            <div id="calcms_playlist">wird geladen &hellip;</div>
+        </section>
+    </aside>
 
-<aside class="left">
-<center>
-
-<h2>Programm</h2>
-<div class="content">
-<!-- include short list of schedules -->
-<div id="calcms_menu">bitte warten...</div>
+    <aside class="page-tools" aria-label="Kalender und Suche">
+        <section>
+            <h2>Kalender</h2>
+            <div id="calcms_calendar">wird geladen &hellip;</div>
+        </section>
+        <section>
+            <h2>Suche</h2>
+            <form id="calcms_search" role="search">
+                <input id="calcms_search_field" name="search" type="search" aria-label="Suchbegriff">
+                <label><input id="calcms_archive" type="checkbox"> im Archiv suchen</label>
+                <button type="submit">Suchen</button>
+            </form>
+        </section>
+    </aside>
 </div>
 
-<h2>Kommende Sendung</h2>
-<div class="content">
-<!-- show coming shows -->
-<div id="calcms_playlist">bitte warten…</div>
-</div>
+<footer class="page-footer">calcms &middot; <a href="https://radiopiloten.de">radiopiloten.de</a></footer>
 
-</center>
-</aside>
-
-<aside class="right">
-<center>
-
-<h2>Kalender</h2>
-<div class="content">
-<!-- show calendar -->
-<div id="calcms_calendar">bitte warten...</div>
-</div>
-
-<h2>Suche</h2>
-<div class="content">
-<!-- calcms search start -->
-
-<div id="calcms_search">
-<input id="calcms_search_field" name="search" value="" />
-<input value="suchen" onclick="calcms.selectSearchEventListener();return false;" type="button" />
-<a id="calcms_search_show_details" href="#" onclick="calcms.showAdvancedSearch('calcms_enhanced_search');return false;">erweitert</a><br />
-
-<div id="calcms_enhanced_search" style="display: none;">
-Archiv
-<input type="checkbox" name="calcms_archive" id="calcms_archive" /><span id="calcms_categories"></span><span id="calcms_series_names"></span><span id="calcms_programs"></span>
-</div>
-</div> <!-- calcms search end -->
-
-</div> <!-- calcms content end -->
-
-</center>
-</aside>
-
-<footer>calcms 2010 - 2027 by <a href="http://radiopiloten.de">http://radiopiloten.de</a></footer>
-</div>
 </body>
 </html>
