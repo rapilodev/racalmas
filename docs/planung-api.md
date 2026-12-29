@@ -117,6 +117,8 @@ change data.
 | | **POST** `save` | `pid` (empty = new), `name`, `title`, `subtitle`, `start_date`, `end_date`, `image`, `email` |
 | | **POST** `studios` | `pid`, `studio_ids` |
 | | **POST** `delete` | `pid` |
+| | **POST** `extend` | `pid` → `end_date`: end set to 31 December of next year. Refused if the project ended more than a year ago or already runs that long; `list` returns the target per project as `extend_to` (empty = not possible) |
+| | `edit` (HTML page) | `pid` (empty = new project) |
 | `request-password.cgi` | – | `user` (send token), `token`, `lang` (page language if the link is no longer valid); **POST** `change` with `user_password`, `user_password2` |
 | `roles.cgi` | `list` | – |
 | | **POST** `save`, `delete` | `id` (role), `role`, `permissions` |
@@ -144,6 +146,7 @@ change data.
 | `studios.cgi` | `list` | – |
 | | **POST** `save` | `sid` (empty = new), `name` (required), `description`, `location` (required, unique within the project), `stream`, `image` → `moved_events`: events that took over a changed `location` |
 | | **POST** `delete` | `sid` |
+| | `edit` (HTML page) | `sid` (empty = new studio) |
 | | `fields` | `sid` (studio admin or higher) → `{ total, fields: [{ name, fixed, visible, events }] }`; `events` = events of the studio with the field filled |
 | | `field_events` | `sid`, `field` (studio admin or higher) → `{ events: [{ event_id, series_id, start, series_name, title, value }] }`, newest 200 |
 | | **POST** `save_fields` | `sid`, `hidden` (comma separated; `title` and `content` cannot be hidden). Hidden fields stay stored but appear neither in the UI (editors, lists, history) nor in events output by `events::get`, and are not required (`save_series` keeps their stored values) |

@@ -30,6 +30,7 @@ my $r = shift;
 print uac::init($r, \&check_params, \&main, {context => 'project', post => [ 'save', 'delete', 'save_fields' ]});
 
 # GET  studios.cgi                          Seite (Geruest), Studios kommen per JSON
+# GET  studios.cgi?action=edit&sid=   Seite zum Bearbeiten eines Studios (ohne sid: neu anlegen)
 # GET  studios.cgi?action=list       Studios des aktuellen Projekts mit Rechten je Studio
 # POST studios.cgi action=save       Studio anlegen (ohne sid) oder aendern (sid); eine neue ID (location) gilt auch
 #                                           fuer die Sendungen des Studios (moved_events: Anzahl)
@@ -295,7 +296,8 @@ sub show_studios {
 
     $params->{loc} = $loc;
     uac::set_template_permissions($request->{permissions}, $params);
-    return template::process($config, $params->{template}, $params);
+    my $template = ($params->{action} // '') eq 'edit' ? template::check($config, 'studio-edit') : $params->{template};
+    return template::process($config, $template, $params);
 }
 
 sub check_params {
@@ -305,7 +307,7 @@ sub check_params {
     my $checked = {};
 
     $checked->{template} = template::check($config, $params->{template}, 'studios');
-    $checked->{action}   = entry::element_of($params->{action}, ['list', 'save', 'delete', 'fields', 'save_fields', 'field_events']);
+    $checked->{action}   = entry::element_of($params->{action}, ['list', 'edit', 'save', 'delete', 'fields', 'save_fields', 'field_events']);
 
     entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'sid' ]);
     entry::set_strings($checked, $params, [ 'name', 'description', 'location', 'stream', 'image', 'hidden', 'field' ]);

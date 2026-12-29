@@ -150,3 +150,21 @@ msgstr "Studio “{0}” cannot be removed: {1} series and {2} broadcasts in thi
 
 msgid "button_show_studios"
 msgstr "Go to studios"
+
+msgid "button_extend"
+msgstr "Extend to {0}"
+
+msgid "ask_extend_project"
+msgstr "Extend “{0}” to {1}?"
+
+msgid "label_project_extended"
+msgstr "Extended to {0}."
+
+msgid "error_extend_expired"
+msgstr "This project cannot be extended."
+
+msgid "error_save_first"
+msgstr "Please save first."
+
+msgid "tab_assignment"
+msgstr "Studio assignment"

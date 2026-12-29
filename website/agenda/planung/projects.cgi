@@ -26,12 +26,14 @@ use localization();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
-print uac::init($r, \&check_params, \&main, {context => 'project', post => [ 'save', 'studios', 'delete' ]});
+print uac::init($r, \&check_params, \&main, {context => 'project', post => [ 'save', 'studios', 'delete', 'extend' ]});
 
 # GET  projects.cgi                          Seite (Geruest), Projekte kommen per JSON
+# GET  projects.cgi?action=edit&pid=  Seite zum Bearbeiten eines Projekts (ohne pid: neu anlegen)
 # GET  projects.cgi?action=list       Projekte mit Studios und Rechten je Projekt
 # POST projects.cgi action=save       Projekt anlegen (ohne pid) oder aendern
 # POST projects.cgi action=studios    Studios eines Projekts setzen (pid, studio_ids=1,2,3)
+# POST projects.cgi action=extend     Laufzeit verlaengern (pid): Ende auf den 31.12. des Folgejahres
 # POST projects.cgi action=delete     Projekt loeschen (nur ohne Studios)
 #
 # pid ist das bearbeitete Projekt, project_id/studio_id der Kontext der Seite.
@@ -47,6 +49,7 @@ sub main {
             save    => \&save_project,
             studios => \&set_studios,
             delete  => \&delete_project,
+            extend  => \&extend_project,
         }, $config));
     }
 
@@ -126,6 +129,20 @@ sub remove_single_series {
     }
 }
 
+# Neues Ende beim Verlaengern: 31.12. des Folgejahres (bezogen auf heute).
+# Leer, wenn das Projekt seit mehr als einem Jahr beendet ist oder schon so lange laeuft.
+sub extend_to {
+    my ($end) = @_;
+    my ($day, $month, $year) = (localtime)[ 3, 4, 5 ];
+    $year += 1900;
+    my $year_ago = sprintf('%04d-%02d-%02d', $year - 1, $month + 1, $day);
+    return '' unless ($end // '') =~ /^(\d{4})-\d\d-\d\d/;
+    my $end_year = $1;
+    return '' if substr($end, 0, 10) lt $year_ago;
+    return '' if $end_year > $year;          # laeuft schon bis Ende des Folgejahres oder laenger
+    return sprintf('%04d-12-31', $year + 1);
+}
+
 # ---------------------------------------------------------------- list
 
 sub list_projects {
@@ -174,6 +191,7 @@ sub list_projects {
             current    => ($pid == ($p->{project_id} // 0)) ? 1 : 0,
             studios    => \@st,
             can_update => can_edit_project($request, $pid),
+            extend_to  => can_edit_project($request, $pid) ? extend_to($pr->{end_date}) : '',
             can_assign => $can_assign,
             can_delete => $can_delete,
         };
@@ -242,6 +260,24 @@ sub save_project {
     }
     my $id = project::insert($config, $entry);
     return { status => 'created', pid => $id };
+}
+
+# ---------------------------------------------------------------- extend
+
+sub extend_project {
+    my ($config, $request) = @_;
+    my $loc = get_loc($config, $request);
+    my $pid = $request->{params}->{checked}->{pid};
+
+    uac::deny($loc, 'error_not_allowed') unless can_edit_project($request, $pid);
+    my $project = project::get($config, { project_id => $pid })->[0];
+    uac::deny($loc, 'error_project_not_found') unless $project;
+    my $end = extend_to($project->{end_date});
+    uac::fail($loc, 'error_extend_expired') if $end eq '';
+
+    local $config->{access}->{write} = 1;
+    project::update($config, { %$project, end_date => $end });
+    return { status => 'extended', pid => $pid, end_date => $end };
 }
 
 # ---------------------------------------------------------------- studios
@@ -315,7 +351,7 @@ sub delete_project {
 
 # ---------------------------------------------------------------- html
 
-# nur das Geruest: Menue, Texte; Karten und Dialoge baut js/projects.js
+# nur das Geruest: Menue, Texte; Karten und Formular baut js/projects.js
 sub show_projects {
     my ($config, $request) = @_;
     my $params = $request->{params}->{checked};
@@ -324,7 +360,8 @@ sub show_projects {
 
     $params->{loc} = $loc;
     uac::set_template_permissions($request->{permissions}, $params);
-    return template::process($config, $params->{template}, $params);
+    my $template = ($params->{action} // '') eq 'edit' ? template::check($config, 'project-edit') : $params->{template};
+    return template::process($config, $template, $params);
 }
 
 sub check_params {
@@ -332,7 +369,7 @@ sub check_params {
     my $checked = {};
 
     $checked->{template} = template::check($config, $params->{template}, 'projects');
-    $checked->{action}   = entry::element_of($params->{action}, ['list', 'save', 'studios', 'delete']);
+    $checked->{action}   = entry::element_of($params->{action}, ['list', 'edit', 'save', 'studios', 'delete', 'extend']);
 
     entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', 'pid' ]);
     entry::set_strings($checked, $params, [ 'name', 'title', 'subtitle', 'start_date', 'end_date', 'image', 'email' ]);

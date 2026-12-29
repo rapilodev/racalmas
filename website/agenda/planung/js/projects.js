@@ -39,7 +39,7 @@ window.calcms ??= {};
             p.studios_url = 'studios.cgi?' + new URLSearchParams({ project_id: p.pid, studio_id: c?.studio_id ?? '0' });
         }
         S.data = data;
-        render();
+        if (document.getElementById('project_list')) render();
     }
 
     const post = (action, params) => postAction('projects.cgi', action, params);
@@ -71,8 +71,10 @@ window.calcms ??= {};
             + `<div class="badges studios"><sprite-icon name="home"></sprite-icon>${studios}</div>`
             + (p.email ? `<a class="email" href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : '')
             + `</div></div>`
+            + `<div class="card-actions">`
+            + (p.extend_to ? `<button type="button" class="extend-project">${esc(tr('button_extend', DTF.date(p.extend_to)))}</button>` : '')
             + (p.studios_url ? `<a class="button show-studios" href="${esc(p.studios_url)}">${esc(tr('button_show_studios'))}</a>` : '')
-            + `</article>`;
+            + `</div></article>`;
     }
 
     function render() {
@@ -86,7 +88,7 @@ window.calcms ??= {};
             + `<div class="summary">${esc(tr('label_projects_count', list.length))}${hidden ? ' · ' + esc(tr('label_projects_hidden', hidden)) : ''}</div>`;
     }
 
-    // ------------------------------------------------------------ Dialoge
+    // ------------------------------------------------------------ Bearbeitungsseite
     const projectFields = (p, ro) => (S.data.can.read_image ? imageFieldHtml(imgCtx(), 'image', tr('label_image'), p.image, p.title, ro) : '')
         + formField('title', tr('label_title'), p.title, `required maxlength="100"`)
         + formField('name', tr('label_name'), p.name, `required maxlength="32"`)
@@ -122,76 +124,96 @@ window.calcms ??= {};
         return true;
     }
 
-    async function saveAll(p, form) {
-        let ok = true;
-        let pid = p.pid;
-        if (p.can_update) {
-            const res = await post('save', { ...formValues(form, ['studio']), ...(pid ? { pid } : {}) });
-            ok = !!res;
-            if (res?.pid) pid = res.pid;
-        }
-        if (ok && p.can_assign && pid) {
-            const wanted = checkListValue(form, 'studio');
-            if (!sameIds(wanted, p.studios.map(s => s.id))) {
-                ok = !!(await post('studios', { pid, studio_ids: wanted.join(',') }));
-            }
-        }
-        await load();
-        return ok;
+    // jede Seite speichert nur, was sie zeigt
+    async function saveProject(p, form) {
+        const res = await post('save', { ...formValues(form), ...(p.pid ? { pid: p.pid } : {}) });
+        return res && (res.pid || p.pid);
+    }
+    async function saveStudios(p, form) {
+        const wanted = checkListValue(form, 'studio');
+        return sameIds(wanted, p.studios.map(s => s.id)) || !!(await post('studios', { pid: p.pid, studio_ids: wanted.join(',') }));
     }
 
-    function openProject(id) {
-        const p = S.data.projects.find(x => idKey(x.pid) === idKey(id));
-        if (!p) return;
-        const ro = !p.can_update;
-        const editable = p.can_update || p.can_assign;
+    const listUrl = () => 'projects.cgi?' + new URLSearchParams(ids());
+    const editUrl = (pid, section) => 'projects.cgi?' + new URLSearchParams({ action: 'edit', ...ids(), ...(pid ? { pid } : {}), ...(section ? { section } : {}) });
 
-        const buttons = {};
-        if (editable) buttons[tr('button_save')] = () => ui.submit();
-        if (p.can_delete) buttons[tr('button_delete')] = () => askDeleteProject(p);
-        buttons[tr(editable ? 'button_cancel' : 'button_close')] = closeDialog;
+    // Unterseiten eines Projekts in der linken Leiste, wie bei den Seiten einer Sendereihe
+    function showPages(pid, studios) {
+        const pages = [['', 'label_tab_project', 'edit', !studios], ['studios', 'tab_assignment', 'home', studios]];
+        document.getElementById('record_pages').innerHTML = pid ? pages.map(([section, label, icon, current], i) =>
+            `<a class="button" data-shortcut="${i + 1}" href="${esc(editUrl(pid, section))}"${current ? ' aria-current="page"' : ''}>`
+            + `${spriteIconHtml(icon)} <span>${esc(tr(label))}</span></a>`).join('') : '';
+    }
 
-        const ui = showFormDialog({
-            title: esc(tr(ro ? 'title_view_project' : 'title_edit_project', p.title || p.name)), limits: 'calcms_projects',
-            width: 'min(36rem, 94vw)', buttons, danger: [tr('button_delete')],
-            tabs: [
-                { key: 'project', label: tr('label_tab_project'), content: projectFields(p, ro) },
-                { key: 'studios', label: tr('label_studios'), content: studiosHtml(p) },
-            ],
-        }, async form => {
-            if (p.can_update && !datesValid(form)) return;
-            if (await saveFromDialog(() => saveAll(p, form))) showInfo(tr('label_saved'));
+    function askExtend(p, done) {
+        const extend = tr('button_extend', DTF.date(p.extend_to));
+        showDialog({
+            title: esc(tr('ask_extend_project', p.title || p.name, DTF.date(p.extend_to))),
+            buttons: {
+                [extend]: async () => {
+                    closeDialog();
+                    if (!await post('extend', { pid: p.pid })) return;
+                    await done();
+                    showInfo(tr('label_project_extended', DTF.date(p.extend_to)));
+                },
+                [tr('button_cancel')]: closeDialog,
+            },
         });
-        // nur lesbare Felder sperren; die Studio-Liste bleibt bedienbar, wenn Zuordnen erlaubt ist
-        if (ro) ui.form.querySelectorAll('.tab-body[data-tab=project] :is(input, textarea)').forEach(el => { el.disabled = true; });
-        else { bindDates(ui.form); bindImageField(ui, imgCtx(), { target: 'project', titleField: 'title' }); }
+    }
+
+    // Seite projects.cgi?action=edit: ein Projekt bearbeiten (ohne pid neu anlegen), mit section=studios seine Studiozuordnung
+    function showProject() {
+        const pid = getUrlParameter('pid');
+        const p = pid
+            ? S.data.projects.find(x => idKey(x.pid) === idKey(pid))
+            : S.data.can.create_project && { pid: null, name: '', title: '', subtitle: '', start_date: today(), end_date: '', email: '',
+                image: '', studios: [], can_update: 1, can_assign: !!(S.data.studios.length && S.data.can.assign_project_studio) };
+        if (!p) return showError(tr('error_project_not_found'));
+        const studios = !!pid && getUrlParameter('section') === 'studios';
+        const editable = studios ? p.can_assign : p.can_update;
+        const name = pid ? p.title || p.name : tr('title_new_project');
+        setCrumb({ page: studios ? `${name}: ${tr('tab_assignment')}` : name });
+        setTabTitle(studios ? `${tr('tab_assignment')}: ${name}` : name);
+        showPages(p.pid, studios);
+
+        const page = showRecordPage({
+            table: 'calcms_projects', readonly: !editable,
+            content: studios ? `<h2>${esc(tr('tab_assignment'))}</h2>${studiosHtml(p)}` : projectFields(p, !p.can_update),
+            onSubmit: async form => {
+                if (!studios) {
+                    if (!datesValid(form)) return;
+                    const id = await saveProject(p, form);
+                    if (!id) return;
+                    // neues Projekt: als Nächstes die Studios zuordnen
+                    if (!pid) return flashInfo(tr('label_project_created'), editUrl(id, p.can_assign ? 'studios' : ''));
+                } else if (!await saveStudios(p, form)) return;
+                await load();
+                showProject();
+                showInfo(tr('label_saved'));
+            },
+            actions: [
+                editable && { label: tr(pid ? 'button_save' : 'button_create'), icon: 'save', run: 'submit', shortcut: 'mod+s' },
+                !studios && p.extend_to && { label: tr('button_extend', DTF.date(p.extend_to)), icon: 'calendar', run: () => {
+                    if (page.dirty()) return showError(tr('error_save_first'));
+                    askExtend(p, async () => { await load(); showProject(); });
+                } },
+                p.studios_url && { label: tr('button_show_studios'), icon: 'home', href: p.studios_url },
+                !studios && p.can_delete && pid && { label: tr('button_delete'), icon: 'delete', danger: true, run: () => askDeleteProject(p) },
+            ],
+        });
+        if (!studios) {
+            if (!p.can_update) page.form.querySelectorAll('input, textarea, .image-field button').forEach(el => { el.disabled = true; });
+            else { bindDates(page.form); bindImageField(page, imgCtx(), { target: 'project', titleField: 'title' }); }
+        }
+        page.markSaved();
     }
 
     function askDeleteProject(p) {
         if (p.current) { showError(tr('error_delete_current')); return; }
         if (p.studios.length) { showError(tr('error_project_has_studios')); return; }
         confirmDelete(tr('ask_delete_project', p.title || p.name), async () => {
-            if (await post('delete', { pid: p.pid })) { await load(); showInfo(tr('label_project_deleted')); }
+            if (await post('delete', { pid: p.pid })) flashInfo(tr('label_project_deleted'), listUrl());
         });
-    }
-
-    function addProject() {
-        if (!S.data?.can.create_project) return;
-        const p = { pid: null, name: '', title: '', subtitle: '', start_date: today(), end_date: '', email: '', image: '',
-                    studios: [], can_update: 1, can_assign: !!(S.data.studios.length && S.data.can.assign_project_studio) };
-        const ui = showFormDialog({
-            title: esc(tr('title_new_project')), width: 'min(36rem, 94vw)', limits: 'calcms_projects',
-            tabs: [
-                { key: 'project', label: tr('label_tab_project'), content: projectFields(p, false) },
-                ...(p.can_assign ? [{ key: 'studios', label: tr('label_studios'), content: studiosHtml(p) }] : []),
-            ],
-            buttons: { [tr('button_create')]: () => ui.submit(), [tr('button_cancel')]: closeDialog },
-        }, async form => {
-            if (!datesValid(form)) return;
-            if (await saveFromDialog(() => saveAll(p, form))) showInfo(tr('label_project_created'));
-        });
-        bindDates(ui.form);
-        bindImageField(ui, imgCtx(), { target: 'project', titleField: 'title' });
     }
 
     // ------------------------------------------------------------ Init
@@ -210,20 +232,31 @@ window.calcms ??= {};
             search.onInput = q => { S.query = q.trim().toLowerCase(); render(); };
             search.onClear = () => { S.query = ''; render(); };
         }
-        document.getElementById('add_project')?.addEventListener('click', addProject);
+        document.getElementById('add_project')?.addEventListener('click', () => { location.href = editUrl(); });
 
-        // Karte anklicken (oder Enter) öffnet den Dialog; die E-Mail-Adresse öffnet nur das Mailprogramm
+        // Karte anklicken (oder Enter) öffnet die Bearbeitungsseite; die E-Mail-Adresse öffnet nur das Mailprogramm
         const list = document.getElementById('project_list');
         list.addEventListener('click', e => {
             if (e.target.closest('a.email, a.show-studios')) return;
             const card = e.target.closest('.panel.project[data-id]');
-            if (card) openProject(card.dataset.id);
+            if (!card) return;
+            if (e.target.closest('.extend-project'))
+                return askExtend(S.data.projects.find(x => idKey(x.pid) === idKey(card.dataset.id)), load);
+            location.href = editUrl(card.dataset.id);
         });
         list.addEventListener('keydown', e => {
             if (e.key !== 'Enter' || !e.target.matches('.panel.project[data-id]')) return;
-            e.preventDefault();        // sonst löst dieselbe Taste den Knopf aus, den der Dialog fokussiert
-            openProject(e.target.dataset.id);
+            e.preventDefault();
+            location.href = editUrl(e.target.dataset.id);
         });
+        showFlashInfo();
         await load();
+    };
+
+    window.calcms.init_project_edit = async function() {
+        await loadLocalization();
+        showFlashInfo();
+        await load();
+        if (S.data) showProject();
     };
 })();

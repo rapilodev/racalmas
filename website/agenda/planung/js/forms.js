@@ -331,6 +331,59 @@ if (!window._fieldLimitsInit) {
 }
 
 // alle Felder eines Formulars als Objekt (ohne die angegebenen Namen)
+/* Bearbeitungsseite eines Datensatzes (Projekt, Studio): Formular in #record-edit, Aktionen rechts in #record_actions.
+   actions: [{ label, icon, run, shortcut, danger, href }]. Speichern (Knopf, Strg+S, Enter) ruft onSubmit auf;
+   ungespeicherte Änderungen meldet die Seite über page-leave-handler.js. */
+function showRecordPage({ content, table, validate, readonly = false, onSubmit, actions }) {
+    const box = document.getElementById('record-edit');
+    box.innerHTML = `<form id="record_form" autocomplete="off" novalidate data-limits="${escapeHtml(table)}">`
+        + `<div class="editor">${content}</div><button type="submit" hidden></button></form>`;
+    const form = box.querySelector('form');
+    const snapshot = () => JSON.stringify([...new FormData(form)]);
+    let saved = '';
+    const dirty = () => !readonly && snapshot() !== saved;
+    const changed = () => setUnsaved('record', dirty());
+    let busy = false;
+    const submit = async () => {
+        if (busy) return;
+        if (!checkForm(form, validate, { all: true })) return form.querySelector('[aria-invalid], :invalid')?.focus();
+        busy = true;
+        try { await onSubmit(form); } finally { busy = false; }
+    };
+    form.addEventListener('submit', e => { e.preventDefault(); if (!readonly) submit(); });
+    liveCheck(form, validate);
+    form.addEventListener('input', changed);
+    form.addEventListener('change', changed);
+    initCheckLists(form);
+
+    document.getElementById('record_actions').replaceChildren(...actions.filter(Boolean).map(a => {
+        const el = document.createElement(a.href ? 'a' : 'button');
+        if (a.href) { el.href = a.href; el.className = 'button'; }
+        else { el.type = 'button'; el.addEventListener('click', () => a.run === 'submit' ? submit() : a.run(form)); }
+        if (a.danger) el.classList.add('danger');
+        if (a.shortcut) el.dataset.shortcut = a.shortcut;
+        el.innerHTML = `${spriteIconHtml(a.icon)} <span>${escapeHtml(a.label)}</span>`;
+        return el;
+    }));
+    return {
+        form, dirty,
+        // nach dem Aufbau (Datumsfelder, Bild) bzw. nach dem Speichern: jetziger Stand gilt als gespeichert
+        markSaved() { saved = snapshot(); changed(); },
+    };
+}
+
+/* Meldung nach einem Seitenwechsel (angelegt, gelöscht): vorher merken, auf der neuen Seite zeigen */
+function flashInfo(message, url) {
+    try { sessionStorage.setItem('calcms.flash', message); } catch { /* ohne Meldung */ }
+    clearUnsaved();
+    location.href = url;
+}
+function showFlashInfo() {
+    let message = '';
+    try { message = sessionStorage.getItem('calcms.flash'); sessionStorage.removeItem('calcms.flash'); } catch { /* */ }
+    if (message) showInfo(message);
+}
+
 function formValues(form, without = []) {
     return Object.fromEntries([...new FormData(form)].filter(([k]) => !without.includes(k)));
 }
@@ -537,6 +590,7 @@ function bindImageField(ui, ctx, { name = 'image', target, titleField = 'name' }
         input.value = filename || '';
         form.querySelector('.image-field .thumb').outerHTML = thumbHtml(ctx, filename, title(), 'images');
         if (removeBtn) removeBtn.hidden = !filename;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
     };
     form.querySelector('.select-image-field')?.addEventListener('click', () => {
         window.ImageManager.open({

@@ -150,3 +150,21 @@ msgstr "El estudio «{0}» no se puede quitar: {1} series y {2} programas de est
 
 msgid "button_show_studios"
 msgstr "Ir a los estudios"
+
+msgid "button_extend"
+msgstr "Prolongar hasta {0}"
+
+msgid "ask_extend_project"
+msgstr "¿Prolongar «{0}» hasta {1}?"
+
+msgid "label_project_extended"
+msgstr "Prolongado hasta {0}."
+
+msgid "error_extend_expired"
+msgstr "Este proyecto no se puede prolongar."
+
+msgid "error_save_first"
+msgstr "Guarda primero."
+
+msgid "tab_assignment"
+msgstr "Asignación de estudios"

@@ -28,14 +28,12 @@ window.calcms ??= {};
         for (const s of data.studios)
             s.can_enter = !s.current && !!context && Context.isValid(context, { project_id: data.project_id, studio_id: s.id });
         S.data = data;
-        render();
+        if (document.getElementById('studio_list')) render();
     }
 
-    async function send(action, params) {
-        const res = await postJson('studios.cgi', { action, ...ids(), ...params });
-        if (res) await load();
-        return res;
-    }
+    const send = (action, params) => postJson('studios.cgi', { action, ...ids(), ...params });
+    const listUrl = () => 'studios.cgi?' + new URLSearchParams(ids());
+    const editUrl = sid => 'studios.cgi?' + new URLSearchParams({ action: 'edit', ...ids(), ...(sid ? { sid } : {}) });
 
     // ------------------------------------------------------------ Karten
     function visibleStudios() {
@@ -74,7 +72,7 @@ window.calcms ??= {};
             + `<div class="summary">${esc(tr('label_studios_count', list.length))}</div>`;
     }
 
-    // ------------------------------------------------------------ Dialoge
+    // ------------------------------------------------------------ Bearbeitungsseite
     const fields = s => (S.data.can.read_image ? imageFieldHtml(imgCtx(s), 'image', tr('label_image'), s.image, s.name, !s.can_update) : '')
         + formField('name', tr('label_name'), s.name, `required maxlength="32"`)
         + formArea('description', tr('label_description'), s.description)
@@ -89,28 +87,38 @@ window.calcms ??= {};
         return { location: location && other ? tr('error_location_exists', form.elements.location.value.trim(), other.name) : '' };
     };
 
-    function openStudio(id) {
-        const s = S.data.studios.find(x => idKey(x.id) === idKey(id));
-        if (!s) return;
+    // Seite studios.cgi?action=edit: ein Studio bearbeiten, ohne sid neu anlegen
+    function showStudio() {
+        const sid = getUrlParameter('sid');
+        const s = sid
+            ? S.data.studios.find(x => idKey(x.id) === idKey(sid))
+            : S.data.can.create_studio && { name: '', description: '', location: '', stream: '', image: '', can_update: 1 };
+        if (!s) return showError(tr('error_studio_not_found'));
         const ro = !s.can_update;
+        const heading = sid ? s.name : tr('title_new_studio');
+        setCrumb({ page: heading });
+        setTabTitle(heading);
 
-        const buttons = {};
-        if (!ro) buttons[tr('button_save')] = () => ui.submit();
-        if (s.can_fields) buttons[tr('button_fields')] = () => openFields(s);
-        if (s.can_delete) buttons[tr('button_delete')] = () => askDeleteStudio(s);
-        buttons[tr(ro ? 'button_close' : 'button_cancel')] = closeDialog;
-
-        const ui = showFormDialog({
-            title: esc(tr(ro ? 'title_view_studio' : 'title_edit_studio', s.name)), limits: 'calcms_studios',
-            width: 'min(34rem, 94vw)', buttons, danger: [tr('button_delete')],
-            content: fields(s), validate: checkLocation(s.id),
-        }, async form => {
-            let res;
-            if (await saveFromDialog(async () => res = await send('save', { ...formValues(form), sid: s.id })))
+        const page = showRecordPage({
+            table: 'calcms_studios', readonly: ro, content: fields(s), validate: checkLocation(sid ? s.id : undefined),
+            onSubmit: async form => {
+                const res = await send('save', { ...formValues(form), ...(sid ? { sid: s.id } : {}) });
+                if (!res) return;
+                if (!sid) return flashInfo(tr('label_studio_created'), editUrl(res.id));
+                await load();
+                showStudio();
                 showInfo(res.moved_events ? tr('label_saved_events_moved', res.moved_events) : tr('label_saved'));
+            },
+            actions: [
+                !ro && { label: tr(sid ? 'button_save' : 'button_create'), icon: 'save', run: 'submit', shortcut: 'mod+s' },
+                s.can_fields && { label: tr('button_fields'), icon: 'list', run: () => openFields(s) },
+                s.can_enter && { label: tr('button_enter_studio'), icon: 'home', run: () => Context.setStudio(s.id) },
+                s.can_delete && sid && { label: tr('button_delete'), icon: 'delete', danger: true, run: () => askDeleteStudio(s) },
+            ],
         });
-        if (ro) disableForm(ui.form);
-        else bindImageField(ui, imgCtx(s), { target: 'studio' });
+        if (ro) disableForm(page.form);
+        else bindImageField(page, imgCtx(s), { target: 'studio' });
+        page.markSaved();
     }
 
     // Sichtbarkeit der Sendungsfelder, je Feld mit der Zahl der Sendungen, die es nutzen
@@ -162,21 +170,8 @@ window.calcms ??= {};
         // aus anderen Projekten nur entfernen, sonst löschen
         confirmDelete(what, async () => {
             const res = await send('delete', { sid: s.id });
-            if (res) showInfo(tr(res.status === 'deleted' ? 'label_studio_deleted' : 'label_studio_unassigned'));
+            if (res) flashInfo(tr(res.status === 'deleted' ? 'label_studio_deleted' : 'label_studio_unassigned'), listUrl());
         }, s.other_projects ? tr('button_unassign') : undefined);
-    }
-
-    function addStudio() {
-        if (!S.data?.can.create_studio) return;
-        const s = { name: '', description: '', location: '', stream: '', image: '', can_update: 1 };
-        const ui = showFormDialog({
-            title: esc(tr('title_new_studio')), width: 'min(34rem, 94vw)', limits: 'calcms_studios',
-            content: fields(s), validate: checkLocation(),
-            buttons: { [tr('button_create')]: () => ui.submit(), [tr('button_cancel')]: closeDialog },
-        }, async form => {
-            if (await saveFromDialog(() => send('save', formValues(form)))) showInfo(tr('label_studio_created'));
-        });
-        bindImageField(ui, imgCtx(s), { target: 'studio' });
     }
 
     // ------------------------------------------------------------ Init
@@ -189,22 +184,30 @@ window.calcms ??= {};
             search.onInput = q => { S.query = q.trim().toLowerCase(); render(); };
             search.onClear = () => { S.query = ''; render(); };
         }
-        document.getElementById('add_studio')?.addEventListener('click', addStudio);
+        document.getElementById('add_studio')?.addEventListener('click', () => { location.href = editUrl(); });
 
-        // Karte anklicken (oder Enter) öffnet den Dialog; der Stream-Link öffnet nur den Stream
+        // Karte anklicken (oder Enter) öffnet die Bearbeitungsseite; der Stream-Link öffnet nur den Stream
         const list = document.getElementById('studio_list');
         list.addEventListener('click', e => {
             if (e.target.closest('a.stream')) return;
             const card = e.target.closest('.panel.studio[data-id]');
             if (!card) return;
             if (e.target.closest('.enter-studio')) return Context.setStudio(card.dataset.id);
-            openStudio(card.dataset.id);
+            location.href = editUrl(card.dataset.id);
         });
         list.addEventListener('keydown', e => {
             if (e.key !== 'Enter' || !e.target.matches('.panel.studio[data-id]')) return;
-            e.preventDefault();        // sonst löst dieselbe Taste den Knopf aus, den der Dialog fokussiert
-            openStudio(e.target.dataset.id);
+            e.preventDefault();
+            location.href = editUrl(e.target.dataset.id);
         });
+        showFlashInfo();
         await load();
+    };
+
+    window.calcms.init_studio_edit = async function() {
+        await loadLocalization();
+        showFlashInfo();
+        await load();
+        if (S.data) showStudio();
     };
 })();

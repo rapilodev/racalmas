@@ -150,3 +150,21 @@ msgstr "Studio „{0}“ kann nicht entfernt werden: {1} Sendereihen und {2} Sen
 
 msgid "button_show_studios"
 msgstr "Zu den Studios"
+
+msgid "button_extend"
+msgstr "Verlängern bis {0}"
+
+msgid "ask_extend_project"
+msgstr "„{0}“ bis {1} verlängern?"
+
+msgid "label_project_extended"
+msgstr "Verlängert bis {0}."
+
+msgid "error_extend_expired"
+msgstr "Dieses Projekt kann nicht verlängert werden."
+
+msgid "error_save_first"
+msgstr "Bitte zuerst speichern."
+
+msgid "tab_assignment"
+msgstr "Studiozuordnung"

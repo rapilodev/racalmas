@@ -8,10 +8,8 @@
 #project_list .badges.studios { align-items: center; }
 #project_list a.email { overflow: hidden; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
 
-#dialog .row.dates { flex-wrap: wrap; gap: var(--gap); }
-#dialog .row.dates > div { flex: 1 1 12rem; }
+#record-edit .row.dates { flex-wrap: wrap; gap: var(--gap); }
+#record-edit .row.dates > div { flex: 1 1 12rem; }
 
-
-
-
-#project_list .show-studios { align-self: flex-end; margin: auto var(--space-sm) var(--space-sm); white-space: normal; }
+#project_list .card-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-sm); margin: auto var(--space-sm) var(--space-sm); }
+#project_list .card-actions > * { white-space: normal; }

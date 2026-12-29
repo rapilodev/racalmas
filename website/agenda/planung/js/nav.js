@@ -39,7 +39,7 @@ window.Nav = (function () {
     else root.style.removeProperty('--editor-width');
   }
   applyEditorWidth(parseInt(store.get('editor_width'), 10));
-  const isEditorPage = () => !!main.querySelector('.event-editor, #series-template');
+  const isEditorPage = () => !!main.querySelector('.event-editor, #series-template, #record-edit');
   // Spaltenbreite getrennt gemerkt: Ziehen im Editor verstellt die anderen Seiten nicht und umgekehrt
   const actionsKey = () => isEditorPage() ? 'editor_actions_width' : 'actions_width';
 

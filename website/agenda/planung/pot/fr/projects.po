@@ -150,3 +150,21 @@ msgstr "Le studio «{0}» ne peut pas être retiré : {1} séries et {2} émissi
 
 msgid "button_show_studios"
 msgstr "Aller aux studios"
+
+msgid "button_extend"
+msgstr "Prolonger jusqu’au {0}"
+
+msgid "ask_extend_project"
+msgstr "Prolonger « {0} » jusqu’au {1} ?"
+
+msgid "label_project_extended"
+msgstr "Prolongé jusqu’au {0}."
+
+msgid "error_extend_expired"
+msgstr "Ce projet ne peut pas être prolongé."
+
+msgid "error_save_first"
+msgstr "Enregistre d’abord."
+
+msgid "tab_assignment"
+msgstr "Attribution des studios"

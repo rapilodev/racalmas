@@ -1713,3 +1713,10 @@ button.dirty:not([aria-busy="true"])::after, form.schedule-form.dirty :is(.save-
 #rebuild tr.error { background: var(--c-danger-soft); }
 #rebuild tr.warn  { background: var(--c-warn-soft); }
 #rebuild tr.ok    { background: var(--c-ok-soft); }
+
+/* Bearbeitungsseite eines Datensatzes (Projekt, Studio): Breite wie die Vorlage der Sendereihe */
+html:has(#page-actions > .sidebar > *) main#content:has(#record-edit) { flex: 1 1 0; max-width: var(--editor-width, 60rem); }
+#content #record-edit { max-width: var(--editor-width, 960px); }
+html.editor-sized #content #record-edit textarea { max-width: none; }
+#record-edit h2 { font-size: var(--fs-lg, 1.125rem); }
+#record-edit .editor :is(input:not([type=checkbox], [type=hidden], .date, .check-filter), textarea) { box-sizing: border-box; width: min(100%, 40rem) !important; }
