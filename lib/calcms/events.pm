@@ -560,26 +560,23 @@ sub getDateQueryConditions ($$$) {
     my $day_starting_hour  = $config->{date}->{day_starting_hour};
 
     my $date = ($params->{date} ne '') ? time::date_cond($params->{date}) : '';
+    # zur heutigen Liste gehoert auch die Sendung, die vor day_starting_hour begann und noch laeuft
+    my $running = '(start <= now() and end > now())';
     if ($date eq 'today') {
-        my $date = time::get_event_date($config);
-        push @$date_conds,  ' (start_date = ?) ';
-        push @$bind_values, $date;
+        push @$date_conds,  " (start_date = ? or $running) ";
+        push @$bind_values, time::get_event_date($config);
         return $date_conds;
     }
 
     # given date
     my $start = time::day_start_plus_hours($date, $day_starting_hour);
     if ($start ne '') {
-        my $end = time::add_hours_to_datetime($start, 24);
-        if ($date_range_include eq '1') {
-            push @$date_conds,  ' end > ? ';
-            push @$bind_values, $start;
-        } else {
-            push @$date_conds,  ' start >= ? ';
-            push @$bind_values, $start;
-        }
-        push @$date_conds,  ' start < ? ';
-        push @$bind_values, $end;
+        my $end  = time::add_hours_to_datetime($start, 24);
+        my $cond = ($date_range_include eq '1' ? 'end > ?' : 'start >= ?') . ' and start < ?';
+        # der heutige Tag mit seinem Datum angefragt: dieselbe Liste wie bei "today"
+        $cond = "($cond) or $running" if $date eq time::get_event_date($config);
+        push @$date_conds,  " ($cond) ";
+        push @$bind_values, $start, $end;
         return $date_conds;
     }
 
@@ -946,6 +943,12 @@ sub render($$$;$) {
         my $day_start = $config->{date}->{day_starting_hour};
         $tparams->{first_date}    = time::program_date($result->{start}, $day_start) if $result->{start};
         $tparams->{last_date}     = time::program_date($results->[-1]->{start}, $day_start) if $results->[-1]->{start};
+
+        # die heutige Liste kann mit der laufenden Sendung vom Vortag beginnen; "Fruehere" laedt trotzdem ab heute
+        my $today = time::get_event_date($config);
+        my $date  = $params->{date} // '';
+        $tparams->{first_date} = $today
+            if ($date eq 'today' || $date eq $today) && ($tparams->{first_date} // $today) lt $today;
     }
 
     #    $tparams->{print}            =1 if ($params->{print} eq '1');

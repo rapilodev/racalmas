@@ -196,6 +196,21 @@ var calcms_settings = new Array();
     // Zeitraum in der Seite nachladen; mit Zusatztaste oder mittlerer Maustaste folgt der Browser dem Link.
     // from bis till (ausschliesslich); ist er leer, folgen die Tage dahinter, zusammen hoechstens SEARCH_DAYS
     const SEARCH_DAYS = 7;
+    // Sendungen entfernen, die schon in der Liste stehen: die heutige Liste enthaelt auch die noch laufende vom
+    // Vortag, "Fruehere" liefert sie mit ihrem Tag noch einmal
+    function withoutShown(loaded) {
+        if (!loaded) return loaded;
+        const shown = new Set([...calcms.findAll('div.events-base .event[id]')].map(event => event.id));
+        loaded.querySelectorAll('.event[id]').forEach(event => {
+            if (!shown.has(event.id)) return;
+            const heading = event.previousElementSibling;
+            event.remove();
+            // eine Tagesueberschrift ohne Sendung darunter faellt mit weg
+            if (heading?.matches('.date') && !heading.nextElementSibling?.matches('.event')) heading.remove();
+        });
+        return loaded;
+    }
+
     function addSection(kind, first, from, till, text, insert) {
         const lists = calcms.findAll('div.events-base');
         const target = lists[first ? 0 : lists.length - 1];
@@ -209,12 +224,12 @@ var calcms_settings = new Array();
             busy = true;
             try {
                 let start = from, end = till, days = 2;
-                let loaded = await fetchList(calcms.programUrl + 'events/' + rangeName(start, end));
+                let loaded = withoutShown(await fetchList(calcms.programUrl + 'events/' + rangeName(start, end)));
                 while (!loaded?.querySelector('.event') && days < SEARCH_DAYS) {
                     const step = Math.min(2, SEARCH_DAYS - days);
                     [start, end] = first ? [addDays(start, -step), start] : [end, addDays(end, step)];
                     days += step;
-                    loaded = await fetchList(calcms.programUrl + 'events/' + rangeName(start, end));
+                    loaded = withoutShown(await fetchList(calcms.programUrl + 'events/' + rangeName(start, end)));
                 }
                 if (!loaded?.querySelector('.event')) return showEnd(link, first);
                 insert(target, link, loaded, start, end);

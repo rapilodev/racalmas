@@ -1,0 +1,475 @@
+#!/usr/bin/perl
+# Tests for lib/calcms/events.pm against an own, EMPTY test database (created from install/create.sql and emptied again
+# at the end). Never point it at a database with data: the test stops if there is any table in it.
+#
+#   mysql -e "create database calcms_unittest; grant all on calcms_unittest.* to 'test'@'localhost' identified by 'test'"
+#   CALCMS_TEST_DB=calcms_unittest CALCMS_TEST_USER=test CALCMS_TEST_PASSWORD=test prove -v test/events.t
+#
+# Optional: CALCMS_TEST_HOST (localhost), CALCMS_TEST_PORT (3306). Needs the Perl modules of the calcms server.
+# Open defects are marked as TODO: they fail without failing the run. Once one is fixed, remove its TODO.
+
+use strict;
+use warnings;
+use utf8;
+
+use FindBin;
+use lib "$FindBin::Bin/../lib/calcms";
+use File::Spec ();
+use File::Temp ();
+use Test::More;
+
+BEGIN {
+    plan skip_all => 'set CALCMS_TEST_DB to an empty database' unless $ENV{CALCMS_TEST_DB};
+    # the station time zone: Perl and the database must agree
+    $ENV{TZ} = 'Europe/Berlin';
+}
+
+use events ();
+use aggregator ();
+use calendar ();
+use time ();
+use db ();
+
+# on the server config::read_config does this
+time::set_time_zone('Europe/Berlin');
+
+binmode Test::More->builder->$_, ':encoding(UTF-8)' for qw(output failure_output todo_output);
+
+my $root = "$FindBin::Bin/..";
+my %db   = (
+    database => $ENV{CALCMS_TEST_DB},
+    hostname => $ENV{CALCMS_TEST_HOST} // 'localhost',
+    port     => $ENV{CALCMS_TEST_PORT} // 3306,
+    user     => $ENV{CALCMS_TEST_USER} // '',
+    password => $ENV{CALCMS_TEST_PASSWORD} // '',
+);
+my $archive = File::Temp->newdir;
+
+# a fresh configuration per request, as on the server
+sub config {
+    my (%change) = @_;
+    my $config = {
+        access => {
+            %db{qw(database hostname port password)},
+            username       => $db{user},
+            username_write => $db{user},
+            password_write => $db{password},
+            write          => 0,
+        },
+        date      => { time_zone => 'Europe/Berlin', day_starting_hour => 6, language => 'de' },
+        locations => {
+            local_media_url   => '/media', local_archive_dir => "$archive", listen_url => '/listen',
+            base_url          => '/agenda/', base_domain => 'https://example.org',
+            widget_render_url => '/programm', theme => 'default',
+        },
+        permissions => { result_limit => 100 },
+        filter      => {},
+        mapping     => { events => {} },
+        project     => 'Testprojekt',
+        controllers => { event => 'sendung', events => 'sendungen', domain => '/agenda/' },
+    };
+    for my $section (keys %change) {
+        if (ref $change{$section}) {
+            $config->{$section}->{$_} = $change{$section}->{$_} for keys %{ $change{$section} };
+        } else {
+            $config->{$section} = $change{$section};
+        }
+    }
+    return $config;
+}
+
+# ---------- database ----------
+my $dbh;
+
+sub sql {
+    my ($query, @values) = @_;
+    return $dbh->do($query, undef, @values);
+}
+
+sub tables {
+    return map { $_->[0] } @{ $dbh->selectall_arrayref('show tables') };
+}
+
+$dbh = DBI->connect("DBI:mysql:database=$db{database};host=$db{hostname};port=$db{port}",
+    $db{user}, $db{password}, { RaiseError => 1, PrintError => 0, mysql_enable_utf8mb4 => 1 });
+BAIL_OUT("database $db{database} is not empty, refusing to use it") if tables();
+
+{
+    local $ENV{MYSQL_PWD} = $db{password};
+    open my $client, '|-', 'mysql', "-h$db{hostname}", "-P$db{port}", "-u$db{user}", $db{database}
+        or BAIL_OUT("cannot run mysql: $!");
+    open my $schema, '<:raw', "$root/install/create.sql" or BAIL_OUT("create.sql: $!");
+    print {$client} $_ while <$schema>;
+    close $client or BAIL_OUT('create.sql failed');
+}
+sql("set time_zone='Europe/Berlin'");
+sql("set names utf8mb4");
+sql('set foreign_key_checks=0');
+sql("delete from $_") for tables();    # create.sql brings example data
+sql('set foreign_key_checks=1');
+
+END {
+    if ($dbh && $dbh->{Active}) {
+        my $result = $?;
+        sql('set foreign_key_checks=0');
+        sql("drop table $_") for tables();
+        $? = $result;
+    }
+}
+
+sql(q{insert into calcms_projects (project_id, name, title, start_date, end_date, subtitle, image, email)
+      values (1, 'Testprojekt', 'Testprojekt', '2026-01-01', '2032-12-31', '', '', '')});
+sql(q{insert into calcms_studios (id, name, description, location, stream, image)
+      values (1, 'Studio Eins', '', 'eins', '', ''), (2, 'Studio Zwei', '', 'zwei', '', '')});
+
+# event(id, start, end, column => value); start and end as 'YYYY-MM-DD HH:MM' or SQL expressions (\'now()')
+sub event {
+    my ($id, $start, $end, %column) = @_;
+    %column = (project => 'Testprojekt', location => 'eins', published => 1, draft => 0,
+        series_name => 'Reihe', title => "Sendung $id", %column);
+    my @names  = sort keys %column;
+    my @values = @column{@names};
+    my @time   = map { ref $_ ? $$_ : $dbh->quote($_) } $start, $end;
+    sql("insert into calcms_events (id, start, end, start_date, end_date, " . join(',', @names) . ") values (?, "
+        . "$time[0], $time[1], date($time[0] - interval 6 hour), date($time[1] - interval 6 hour), "
+        . join(',', ('?') x @names) . ')', $id, @values);
+}
+
+# relative to now, series "Phase": ended long ago, ended just now, running, soon, later
+event(1, \'now() - interval 30 day', \'now() - interval 30 day + interval 1 hour', series_name => 'Phase');
+event(2, \'now() - interval 3 hour', \'now() - interval 2 hour',                  series_name => 'Phase');
+event(3, \'now() - interval 30 minute', \'now() + interval 30 minute',            series_name => 'Phase');
+event(4, \'now() + interval 2 hour', \'now() + interval 3 hour',                  series_name => 'Phase');
+event(5, \'now() + interval 3 day', \'now() + interval 3 day + interval 1 hour',  series_name => 'Phase');
+
+# fixed dates in March 2031 (before the change to summer time); 3 March is a Monday
+event(10, '2031-03-03 05:00', '2031-03-03 06:00', series_name => 'Nacht davor');
+event(11, '2031-03-03 06:00', '2031-03-03 07:00', series_name => 'Frueh');
+event(12, '2031-03-03 20:00', '2031-03-03 21:00', series_name => 'Abend', title => 'Folge zwölf #12b');
+event(13, '2031-03-04 02:00', '2031-03-04 03:00', series_name => 'Nacht');
+event(14, '2031-03-04 07:00', '2031-03-04 08:00', series_name => "Rock 'n' Roll", location => 'zwei',
+    title => 'Anteil 100% Vinyl', content => 'Jazz');
+event(15, '2031-03-09 05:30', '2031-03-09 06:30', series_name => 'Grenze');
+event(16, '2031-03-10 12:00', '2031-03-10 13:00', series_name => '_single_', title => 'Einzeln');
+event(17, '2031-03-31 12:00', '2031-03-31 13:00', series_name => 'Monatsende');
+event(18, '2031-03-05 12:00', '2031-03-05 13:00', series_name => 'Entwurf', draft => 1);
+event(19, '2031-03-06 12:00', '2031-03-06 13:00', series_name => 'Unveroeffentlicht', published => 0);
+sql(q{insert into calcms_tags (name, event_id) values ('jazz', 14)});
+sql(q{insert into calcms_series_events (project_id, studio_id, series_id, event_id) values (1, 2, 1, 14)});
+sql(q{insert into calcms_audio_recordings (project_id, studio_id, event_id, active, path, size, rmsLeft, rmsRight,
+      created_by) values (1, 1, 11, 1, 'intern/11.mp3', 1, 0, 0, 'redaktion')});
+
+# templates are looked up relative to the directory of the public scripts
+chdir "$root/website/agenda" or BAIL_OUT("$root/website/agenda: $!");
+
+# ---------- helpers ----------
+# the way all scripts call the module; %set overwrites checked parameters, as the planning software does
+sub fetch {
+    my ($url, %option) = @_;
+    my $config = config(%{ $option{config} // {} });
+    my $params = { template => 'no', %$url };
+    my $checked = events::check_params($config, $params);
+    $checked->{$_} = $option{set}->{$_} for keys %{ $option{set} // {} };
+    my $request = { params => { original => $params, checked => $checked }, config => $config };
+    return (events::get($config, $request), $config, $request);
+}
+
+sub ids {
+    my ($results) = fetch(@_);
+    return join ' ', map { $_->{event_id} } @$results;
+}
+
+sub is_ids {
+    my ($url, $expected, $name, %option) = @_;
+    my $got = eval { ids($url, %option) };
+    my $error = $@;
+    local $Test::Builder::Level = $Test::Builder::Level + 1;
+    return is($got, $expected, $name) || ($error && diag("died: $error")) && 0;
+}
+
+sub check {
+    my ($url, %config) = @_;
+    return events::check_params(config(%config), {%$url});
+}
+
+# invalid input must end with a message of its own, not with an internal Perl error
+sub dies_clearly {
+    my ($url, $name) = @_;
+    local $SIG{__WARN__} = sub { };
+    open my $stderr, '>&', \*STDERR;
+    close STDERR;
+    open STDERR, '>', File::Spec->devnull;
+    my $ok = eval { check($url); 1 };
+    my $error = "$@";
+    close STDERR;
+    open STDERR, '>&', $stderr;
+    local $Test::Builder::Level = $Test::Builder::Level + 1;
+    ok(!$ok && $error =~ /invalid/i && $error !~ /Can't locate|out of range/, $name)
+        or diag($ok ? 'no error at all' : "error: $error");
+}
+
+my %march = (from_date => '2031-03-01', till_date => '2031-04-02');
+
+# ---------- check_params ----------
+subtest 'check_params: defaults and limits' => sub {
+    my $checked = check({});
+    is($checked->{phase}, 'future', 'default phase is upcoming');
+    is($checked->{limit}, 100, 'default limit is result_limit');
+    is($checked->{excerpt}, 'detailed', 'default excerpt');
+    is($checked->{description}, 'text', 'default description');
+    is(check({%march})->{phase}, 'all', 'a range shows all phases');
+    is(check({ limit => 5 })->{limit}, 5, 'limit');
+    is(check({ limit => 1000 })->{limit}, 100, 'limit is capped');
+    is(check({ phase => $_ })->{phase}, 'ongoing', "phase=$_") for qw(running ongoing now);
+    is(check({ phase => $_ })->{phase}, 'past', "phase=$_") for qw(completed past);
+    is(check({ phase => $_ })->{phase}, 'future', "phase=$_") for qw(upcoming future);
+    ok(!exists $checked->{published} && !exists check({ published => 'all', draft => 'all' })->{draft},
+        'published and draft cannot be set from outside');
+};
+
+subtest 'check_params: invalid input' => sub {
+    dies_clearly({ excerpt => 'x' },     'excerpt');
+    dies_clearly({ description => 'x' }, 'description');
+    dies_clearly({ limit => 'x' },       'limit');
+    dies_clearly({ weekday => 9 },       'weekday');
+    dies_clearly({ project => 'x' },     'unknown project');
+    dies_clearly({ event_id => 'x' },    'event_id');
+    dies_clearly({ phase => 'x' },       'phase');
+    local $TODO = 'TimeCalcError is only declared in the planning scripts; invalid dates are not rejected';
+    dies_clearly({ from_time => 'x' },   'time');
+    dies_clearly({ running_at => 'x' },  'running_at');
+    dies_clearly({ date => '2031-13-01' }, 'month 13');
+    dies_clearly({ date => 'x' },        'date');
+};
+
+# ---------- phases ----------
+my %phase = (series_name => 'Phase');
+subtest 'phase' => sub {
+    is_ids({%phase}, '3 4 5', 'default: running and coming, no ended ones');
+    is_ids({ %phase, phase => 'upcoming' }, '3 4 5', 'upcoming');
+    is_ids({ %phase, limit => 1 }, '3', 'the limit counts only events not yet ended');
+    is_ids({ %phase, phase => 'completed' }, '2 1', 'completed: ended ones, newest first, also those of today');
+    is_ids({ %phase, phase => 'running' }, '3', 'running');
+    is_ids({ %phase, phase => 'all' }, '1 2 3 4 5', 'all');
+    is_ids({ %phase, time => 'now' }, '3', 'time=now');
+    local $TODO = 'with from_date and till_date phase=completed is replaced by "all"';
+    is(check({ %march, phase => 'completed' })->{phase}, 'past', 'completed within a range');
+};
+
+# ---------- dates ----------
+subtest 'date and ranges' => sub {
+    is_ids({ date => '2031-03-03' }, '11 12 13', 'broadcast day: from 06:00 to 06:00 of the next day');
+    is_ids({ date => '2031-03-02' }, '10', 'the night before belongs to the day before');
+    is_ids({ from_date => '2031-03-03', till_date => '2031-03-04' }, '11 12 13', 'till_date is not included');
+    is_ids({ from_date => '2031-03-03', from_time => '20:00', till_date => '2031-03-04', till_time => '02:00' },
+        '12', 'with times: from <= start < till');
+    is_ids({ from_date => '2031-03-09', till_date => '2031-03-10', date_range_include => 1 }, '15',
+        'date_range_include: an event running over the start is included');
+    is_ids({ %march, weekday => 2 }, '14', 'weekday (Tuesday): without the night of the broadcast day before');
+    is_ids({ %march, weekday => 1 }, '11 12 13 16 17', 'weekday (Monday) includes its night until 06:00');
+    is_ids({ %march, weekday => 7 }, '10', 'weekday (Sunday): an event on Monday before 06:00 is still Sunday');
+    is_ids({ running_at => '2031-03-03 20:30' }, '12', 'running_at');
+    is_ids({ time => '20:30', date => '2031-03-03' }, '12', 'time=HH:MM with date');
+    is_ids({ running_at => '2031-03-03 21:00' }, '', 'running_at: the end does not belong to the event');
+    {
+        local $TODO = 'date=tomorrow/yesterday are documented but ignored';
+        my ($tomorrow) = fetch({ date => 'tomorrow', series_name => 'Phase', phase => 'all' });
+        ok(@$tomorrow < 5, 'date=tomorrow filters');
+        my ($yesterday) = fetch({ date => 'yesterday', series_name => 'Phase', phase => 'all' });
+        ok(@$yesterday < 5, 'date=yesterday filters');
+    }
+    {
+        local $TODO = 'without times the boundary counts differently with date_range_include';
+        is_ids({ from_date => '2031-03-03', till_date => '2031-03-04', date_range_include => 1 }, '11 12 13',
+            'an event ending exactly at the start is not part of the range');
+    }
+};
+
+# with day_starting_hour 24 the running broadcast day is always yesterday, so it differs from the calendar day
+subtest 'today is the running broadcast day' => sub {
+    my %late = (date => { day_starting_hour => 24 });
+    my $day  = time::get_event_date(config(%late));
+    isnt($day, time::time_to_date(time()), 'broadcast day and calendar day differ here');
+    for my $case (['no date', {}], ['date=today', { date => 'today' }], ['today=1', { today => '1' }]) {
+        is(aggregator::check_params(config(%late), { %{ $case->[1] } })->{date}, $day, "aggregator: $case->[0]");
+    }
+    my ($first, $last) = time::month_range(time::find_month($day));
+    my @month = ($first, time::add_days_to_date($last, 1));
+    my $month = aggregator::check_params(config(%late), { month => 'this' });
+    is_deeply([ @$month{qw(from_date till_date)} ], \@month, 'aggregator: month=this');
+    for my $case (['no date', {}], ['date=today', { date => 'today' }]) {
+        is(calendar::check_params(config(%late), { %{ $case->[1] } })->{date}, $day, "calendar: $case->[0]");
+    }
+    is(calendar::check_params(config(%late), { date => 'tomorrow' })->{date}, time::add_days_to_date($day, 1),
+        'calendar: date=tomorrow');
+    is(calendar::check_params(config(%late), { date => '2031-03-03' })->{date}, '2031-03-03', 'calendar: a given date');
+    my $config  = config(%late);
+    my $request = { config => $config, params => { checked => calendar::check_params($config, {}) } };
+    my $page    = calendar::get($config, $request);
+    my @today   = grep { ($_->{class} // '') =~ /calcms_today/ }
+        map { @{ $_->{days} } } @{ $page->{week_and_days} };
+    is_deeply([ map { $_->{date} } @today ], [$day], 'calendar without date shows and marks the broadcast day');
+    ok(length(calendar::render($config, $request, $page)) > 0, 'calendar renders');
+};
+
+# an event which started on an earlier broadcast day and is still running
+subtest 'the list of today includes the running event of an earlier day' => sub {
+    event(30, \'now() - interval 48 hour', \'now() + interval 1 hour', series_name => 'Lang');
+    my $day = time::get_event_date(config());
+    is_ids({ date => 'today', series_name => 'Lang' }, '30', 'date=today');
+    is_ids({ date => $day, series_name => 'Lang' }, '30', 'the date of today gives the same list');
+    is_ids({ date => time::add_days_to_date($day, 1), series_name => 'Lang' }, '', 'not for another day');
+    for my $date ('today', $day) {
+        my ($results, $config, $request) = fetch({ date => $date, series_name => 'Lang', template => 'event_list.html' });
+        like(events::render($config, $request, $results), qr/data-first-date="$day"/,
+            "earlier days are loaded from today on (date=$date)");
+    }
+    sql('delete from calcms_events where id = 30');
+};
+
+subtest 'month and weekday views include their last day' => sub {
+    my $params = aggregator::check_params(config(), { month => '2031-03' });
+    my %range  = map { $_ => $params->{$_} } qw(from_date till_date);
+    like(ids({%range}), qr/\b17\b/, '/programm/sendungen/2031-03.html shows 31 March');
+
+    # the weekday links of the calendar; 31 March 2031 is a Monday
+    my $config  = config();
+    my $request = { config => $config,
+        params => { checked => calendar::check_params($config, { date => '2031-03-03' }) } };
+    my $monday = calendar::get($config, $request)->{weekdays}->[0];
+    like(ids({ from_date => $monday->{start_date}, till_date => $monday->{end_date}, weekday => 1 }), qr/\b17\b/,
+        'calendar link "Monday" includes Monday 31 March');
+};
+
+# ---------- filters ----------
+subtest 'filters' => sub {
+    is_ids({ %march, location => 'zwei' }, '14', 'location');
+    is_ids({ %march, title => 'Vinyl' }, '14', 'title');
+    is_ids({ %march, tag => 'jazz' }, '14', 'tag');
+    is_ids({ %march, search => 'jazz' }, '14', 'search in the text');
+    is_ids({ %march, series_name => "Rock 'n' Roll" }, '14', 'series_name');
+    is_ids({ %march, series_name => 'Rock n Roll' }, '14', 'series_name: special characters may differ');
+    is_ids({ %march, series_name => 'Rock ?n? Roll' }, '14', 'series_name: special characters replaced');
+    {
+        local $TODO = 'the replacement matches any text, also letters and whole words';
+        is_ids({ %march, series_name => 'Rock Roll' }, '', 'series_name: letters must not differ');
+    }
+    is_ids({ %march, studio_id => 2 }, '14', 'studio_id');
+    is_ids({ %march, project_id => 1 }, '14', 'project_id');
+    is_ids({ %march, project => 'Testprojekt', location => 'zwei' }, '14', 'project');
+    is_ids({ %march, order => 'desc', limit => 2 }, '17 16', 'order and limit');
+    is_ids({%march}, '10 11 12 13 14 15 16 17', 'drafts and unpublished events are not public');
+    is_ids({ event_id => 11 }, '11', 'event_id');
+    is_ids({ event_id => 18 }, '', 'event_id of a draft');
+    is_ids({ event_id => 19 }, '', 'event_id of an unpublished event');
+    is_ids({%march}, '10 11 12 13 14 18 19 15 16 17', 'planning software: all of them',
+        set => { published => 'all', draft => 'all' });
+    is_ids({ %march, exclude_locations => 1 }, '10 11 12 13 15 16 17', 'excluded location',
+        config => { filter => { locations_to_exclude => 'zwei' } });
+    is_ids({ %march, exclude_projects => 1 }, '', 'excluded project',
+        config => { filter => { projects_to_exclude => 'Testprojekt' } });
+    {
+        local $TODO = 'a space after the comma in the configuration disables the following names';
+        is_ids({ %march, exclude_locations => 1 }, '10 11 12 13 15 16 17', 'excluded locations "x, zwei"',
+            config => { filter => { locations_to_exclude => 'x, zwei' } });
+    }
+    {
+        local $TODO = 'a search term ending in % is cut to a wrong pattern';
+        is_ids({ %march, search => '100%' }, '14', 'search for "100%"');
+    }
+    {
+        local $TODO = 'documented filters project_name and studio_name are not applied';
+        is_ids({ %march, project_name => 'gibt es nicht' }, '', 'project_name');
+        is_ids({ %march, studio_name => 'gibt es nicht' }, '', 'studio_name');
+    }
+    {
+        local $TODO = 'unqualified column "id" is ambiguous with the recordings table';
+        is_ids({ %march, tag => 'jazz', active_recording => 1 }, '14', 'tag together with active_recording');
+    }
+};
+
+# ---------- result fields ----------
+subtest 'result fields' => sub {
+    my ($results) = fetch({ event_id => 12 });
+    my $event = $results->[0];
+    is($event->{episode}, 12, 'episode taken from the title');
+    is($event->{rerun}, 'b', 'rerun taken from the title');
+    is($event->{title}, 'Folge zwölf', 'title without the number');
+    is($event->{full_title}, 'Abend - Folge zwölf #12', 'full_title');
+    is($event->{day}, '2031-03-03', 'broadcast day');
+    is($event->{start_date}, '2031-03-03', 'calendar date');
+    ($results) = fetch({ event_id => 16 });
+    is($results->[0]->{series_name}, '', '_single_ is no series name');
+    ($results) = fetch({ event_id => 13 });
+    is($results->[0]->{day}, '2031-03-03', 'night event: broadcast day');
+    local $TODO = 'day ignores day_starting_hour and always uses 6';
+    ($results) = fetch({ event_id => 10 }, config => { date => { day_starting_hour => 4 } });
+    is($results->[0]->{day}, '2031-03-03', 'day with day_starting_hour 4');
+};
+
+subtest 'neighbours and running event' => sub {
+    my ($results) = fetch({ event_id => 12 });
+    is($results->[0]->{prev_event_id}, 11, 'previous event');
+    is($results->[0]->{next_event_id}, 13, 'next event');
+    is(events::get_next_event_of_series($dbh, config(), { event_id => 2 }), 3, 'next of the series');
+    is(events::get_previous_event_of_series($dbh, config(), { event_id => 2 }), 1, 'previous of the series');
+    is(events::get_running_event_id($dbh), 3, 'running event');
+    ($results) = fetch({%phase});
+    is($results->[0]->{is_running}, 1, 'the running event is marked');
+
+    event(30, \'now() - interval 50 minute', \'now() + interval 10 minute', draft => 1, series_name => 'Verdeckt');
+    {
+        local $TODO = 'drafts and unpublished events count as running';
+        is(events::get_running_event_id($dbh), 3, 'a draft does not hide the public running event');
+    }
+    sql('delete from calcms_events where id=30');
+};
+
+# ---------- recordings ----------
+subtest 'recordings' => sub {
+    my ($results) = fetch({ event_id => 11 }, set => { all_recordings => 1 });
+    is($results->[0]->{recordings}->[0]->{path}, 'intern/11.mp3', 'all_recordings for internal use');
+    local $TODO = 'empty result ends with a SQL error; visitors can request internal data';
+    is_ids({ date => '1999-01-01', all_recordings => 1 }, '', 'all_recordings without events');
+    ok(!check({ all_recordings => 1 })->{all_recordings}, 'all_recordings cannot be set from outside');
+};
+
+# ---------- calendar ----------
+subtest 'get_by_date_range (calendar)' => sub {
+    my $days = sub {
+        my $used = events::get_by_date_range($dbh, config(), '2031-03-03', '2031-03-10', {});
+        return join ' ', sort map { substr $_->{start_date}, 8 } @$used;
+    };
+    like($days->(), qr/^03 04 .*08/, 'broadcast days with events');
+    {
+        local $TODO = 'the last day of the range is missing';
+        like($days->(), qr/\b10\b/, 'last day');
+    }
+    {
+        local $TODO = 'drafts mark days in the public calendar';
+        unlike($days->(), qr/\b05\b/, 'a day with a draft only');
+    }
+};
+
+# ---------- render ----------
+subtest 'render' => sub {
+    my $render = sub {
+        my ($url) = @_;
+        my $config = config();
+        my $params = { template => 'event_list.html', excerpt => 'none', description => 'none', %$url };
+        my $request = { params => { original => $params, checked => events::check_params($config, $params) } };
+        return events::render($config, $request, events::get($config, $request));
+    };
+    my $html = $render->({ date => '2031-03-03' });
+    like($html, qr/data-first-date="2031-03-03"/, 'first broadcast day');
+    like($html, qr/data-last-date="2031-03-03"/, 'last broadcast day: the night still belongs to it');
+    $html = eval { $render->({ date => '1999-01-01' }) };
+    ok(defined $html, 'empty list') or diag($@);
+    {
+        local $TODO = 'a limit set by the caller is cut to result_limit without notice';
+        is_ids({ %march, limit => 500 }, '10 11 12 13 14 15 16 17', 'planning calendar asks for 500 events',
+            config => { permissions => { result_limit => 3 } }, set => { phase => 'all' });
+    }
+};
+
+done_testing;

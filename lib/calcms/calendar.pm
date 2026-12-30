@@ -240,7 +240,8 @@ sub get($$) {
 
     for my $weekday (@$weekdayResults) {
         $weekday->{start_date} = $start_date;
-        $weekday->{end_date}   = $end_date;
+        # das Ende eines Zeitraums zaehlt nicht mehr mit, der letzte Tag soll aber dabei sein
+        $weekday->{end_date}   = time::add_days_to_date($end_date, 1);
     }
 
     return {

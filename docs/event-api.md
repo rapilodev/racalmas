@@ -11,7 +11,7 @@ Routes are described in [agenda-api.md](agenda-api.md).
 
 | Parameter | Values | Meaning |
 |---|---|---|
-| `date` | `YYYY-MM-DD`, `today`, `tomorrow`, `yesterday` | events of one broadcast day (starting at `day_starting_hour` of the configuration); ignored if `from_date` or `till_date` is set |
+| `date` | `YYYY-MM-DD`, `today`, `tomorrow`, `yesterday` | events of one broadcast day (starting at `day_starting_hour` of the configuration); ignored if `from_date` or `till_date` is set. For the running broadcast day (`today` or its date) the event still running from the day before is included |
 | `from_date`, `till_date` | `YYYY-MM-DD` | date range; a day overflowing its month (`2026-02-31`) is read as the last day of the month |
 | `from_time`, `till_time` | `HH:MM` | with `from_date`/`till_date`: start and end of the range at this time instead of the start of the broadcast day |
 | `date_range_include` | `0` (default), `1` | `0`: only events starting inside the range; `1`: also events that started before and end inside the range |

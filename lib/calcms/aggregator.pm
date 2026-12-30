@@ -148,12 +148,12 @@ sub check_params($$) {
     }
 
     if (defined $params->{month}){
-        if ($params->{month} eq 'this') { # TODO:CURRENT
-            ($params->{from_date}, $params->{till_date}) = time::month_range(time::find_month($today));
-        } elsif (my ($y, $m) = time::is_month($params->{month})) {
-            if ($m) {
-                ($params->{from_date}, $params->{till_date}) = time::month_range($y, $m);
-            }
+        my ($year, $month) =
+            $params->{month} eq 'this' ? time::find_month($today) : time::is_month($params->{month});
+        if ($month) {
+            my ($first, $last) = time::month_range($year, $month);
+            # till_date zaehlt nicht mehr mit: fuer den letzten Sendetag des Monats den Folgetag uebergeben
+            ($params->{from_date}, $params->{till_date}) = ($first, time::add_days_to_date($last, 1));
         }
     }
 

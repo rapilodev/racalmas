@@ -20,6 +20,8 @@ interface under `/agenda/planung/` is described in [planung-api.md](planung-api.
 
 A day starts at `date/day_starting_hour` of the configuration. `today` means the running broadcast
 day: before that hour it is still the previous calendar day. The calendar highlights this day.
+The list of the running broadcast day, asked as `today` or by its date, also contains an event which
+began before `day_starting_hour` and is still running.
 The calendar (`cal.cgi`) uses it without a date too, and counts `date=tomorrow` and `date=yesterday`
 from it.
 
