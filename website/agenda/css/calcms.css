@@ -1003,3 +1003,10 @@ body.calcms-compact div#calcms_list > * {
 @keyframes calcms-reveal {
     to { visibility: visible; }
 }
+
+/* Angaben, die nur die schmale Darstellung zeigt (compact.css) */
+:where(#calcms_list) :is(.weekday-long, .until:not(.last)),
+:where(#calcms_calendar) .month-long,
+:where(#calcms_newest_comments) .created {
+    display: none;
+}

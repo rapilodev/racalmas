@@ -146,3 +146,8 @@ calcms-calendar#calcms_calendar {
     color: var(--cal-today-text);
     font-weight: 600;
 }
+
+/* der ausgeschriebene Monat gehoert zur kompakten Darstellung (compact.css) */
+:where(#calcms_calendar) .month-long {
+    display: none;
+}

@@ -121,6 +121,7 @@ sub get($$) {
     ($start_year, $start_month) = time::find_month($start_date);
     my $monthNames       = time::month_names_short($language);
     my $start_month_name = $monthNames->[ $start_month - 1 ];
+    my $start_month_name_long = time::month_names($language)->[ $start_month - 1 ];
 
     if ($params->{month_only} eq '1') {
         return {
@@ -175,6 +176,7 @@ sub get($$) {
                         date           => $date,
                         date_parameter => 'date=' . $date,
                         day            => $day,
+                        day_number     => int($day),
                         year           => $year,
                         month          => $month,
                     };
@@ -251,6 +253,7 @@ sub get($$) {
         start_date       => $start_date,
         end_date         => $end_date,
         start_month_name => $start_month_name,
+        start_month_name_long => $start_month_name_long,
         start_month      => $start_month,
         start_year       => $start_year,
         base_url         => $config->{locations}->{base_url},

@@ -176,7 +176,7 @@
 
         // Treffer beim Tippen in der Programmliste; ohne Liste oeffnet die Eingabetaste die Programmseite
         fillLive(content) {
-            content.innerHTML = `<input id="calcms_search_field" name="search" placeholder="\u{1F50D} Suche" aria-label="Suche">
+            content.innerHTML = `<input id="calcms_search_field" name="search" placeholder="${this.hasAttribute('compact') ? '' : '\u{1F50D} '}Suche" aria-label="Suche">
 <select id="calcms_archive" name="calcms_archive" aria-label="Zeitraum">
     <option value="1">vergangene</option>
     <option value="0" selected>zukünftige</option>

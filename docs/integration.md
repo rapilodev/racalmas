@@ -68,7 +68,9 @@ Text or a link inside a tag stays visible until the component has loaded.
   `?tag=`, `?von=&bis=`, `&wochentag=`, `?suche=&archiv=`), so it can be shared and "back" works.
   Without it, links lead to the programme pages (`/programm/…`). On a foreign domain the schedule
   is always dynamic.
-- `compact`: narrow rows (`css/compact.css`), for use inside another design.
+- `compact`: flat design (`css/compact.css`), for use inside another design. Rows show start and end,
+  the running show is labelled "LIVE NOW" and gets a play button for the first
+  `<calcms-audio-player>` of the page (no player, no button).
 - `noheader`: without the header line that shows the running show (and a player, if `calcms.cust.js`
   sets a `stream_url`).
 
@@ -142,6 +144,7 @@ light design. Set custom properties on the page to adapt it:
 | `--calcms-text`, `--calcms-muted`, `--calcms-link` | text, secondary text, links |
 | `--calcms-accent`, `--calcms-accent-text` | buttons, today, running show |
 | `--calcms-line` | borders |
+| `--calcms-live`, `--calcms-live-label` | colour and text of the "LIVE NOW" label (`compact`) |
 | `--calcms-card`, `--calcms-card-hover`, `--calcms-soft`, `--calcms-raised` | surfaces |
 | `--calcms-field`, `--calcms-hover` | form fields, hovered elements |
 | `--calcms-radius`, `--calcms-inset`, `--calcms-font` | corners, inner side padding, font |
@@ -154,7 +157,7 @@ The player offers `::part(button)`, `::part(link)` and `::part(now)`; `<calcms-n
 The theme `calcms-wordpress-theme/` (installed as `calcms-radio`) includes the scripts and offers
 one widget per component. Installation and settings: [README of the theme](../calcms-wordpress-theme/README.md).
 
-| Widget | Tag | Options | Appears |
+| Widget | Tag | Options | Appears by default |
 |---|---|---|---|
 | calcms: Programmliste | `<calcms-schedule compact noheader>` (`days` on the programme page) | title, open shows on this page (`dynamic`) | every page |
 | calcms: Kalender | `<calcms-calendar compact>` | title | programme page |
@@ -162,9 +165,12 @@ one widget per component. Installation and settings: [README of the theme](../ca
 | calcms: Neue Kommentare | `<calcms-newest-comments compact>` | title | programme page |
 | calcms: Sendungssuche | `<calcms-search compact live>` | title | programme page |
 | calcms: Jetzt läuft | `<calcms-now>` | title, studio ID, project ID | every page |
-| Audio-Stream-Player | `<calcms-audio-player>` | label, stream address, running show | every page |
+| calcms: Audio-Stream-Player | `<calcms-audio-player>` | label, stream address, running show | every page |
 
-The programme page is the WordPress page with the title `Programm`. Each calcms widget is shown once
+Every calcms widget can be set to all pages, programme page only, all but the programme page or
+selected pages. The programme page is chosen in the Customizer (section `calcms`); without a choice it
+is the page titled `Programm`. The address `/calcms/` counts as programme page. Each calcms widget is
+shown once
 per page; player widgets can be added once per stream. In posts and pages use
 `[audio_player url="https://…" label="…" now="1"]`.
 
@@ -212,8 +218,9 @@ curl -s -o index.html https://example.org/calcms/    # skeleton: a page of the w
 perl aggregate.cgi date=today > programm.html
 ```
 
-Here `/calcms/` is a page of the website (for example a WordPress page titled `Programm` or
-containing `<div id="calcms_list"></div>`) with the same design as the programme.
+Here `/calcms/` is a page of the website with the same design as the programme. The WordPress theme
+serves it itself, without a page to create. Another website needs such a page, for example one
+containing `<div id="calcms_list"></div>`.
 
 `tools/update_page.sh` does the same with `tools/get_source_page.pl`, which reads the address from
 `locations/source_url_http` of the configuration; adjust the paths in the script.

@@ -111,7 +111,7 @@ sub _local_epoch {
 }
 
 our @EXPORT_OK = qw(
-  set_time_zone time_zone get_locale durations weekday_names weekday_names_short month_names_short
+  set_time_zone time_zone get_locale durations weekday_names weekday_names_short month_names month_names_short
   datetime_to_time datetime_to_rfc822 email_date datetime_to_epoch datetime_to_rfc5545 datetime_to_rfc3339
   datetime_to_utc_datetime add_hours_to_datetime add_minutes_to_datetime add_days_to_datetime
   add_days_to_date normalize_datetime add_seconds_wallclock time_to_datetime time_to_date datetime_to_date
@@ -179,6 +179,12 @@ sub weekday_names_short(;$) {
     my ($language) = @_;
     $language ||= 'en';
     return $NAMES->{$language}->{weekdays_abbr};
+}
+
+sub month_names(;$) {
+    my ($language) = @_;
+    $language ||= 'en';
+    return $NAMES->{$language}->{months};
 }
 
 sub month_names_short(;$) {

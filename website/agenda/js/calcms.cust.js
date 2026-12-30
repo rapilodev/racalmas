@@ -198,7 +198,7 @@ var calcms_settings = new Array();
     function addPrevSection(till){
         const from = new Date(till.getTime());
         from.setDate(from.getDate() - 2);
-        addSection('load-prev', true, from, till, 'davor…', (target, link, loaded) => {
+        addSection('load-prev', true, from, till, 'Frühere Sendungen', (target, link, loaded) => {
             const offset = link.getBoundingClientRect().top;
             target.before(loaded);
             addPrevSection(from);
@@ -211,7 +211,7 @@ var calcms_settings = new Array();
         from.setDate(from.getDate() + 1);
         const till = new Date(from.getTime());
         till.setDate(till.getDate() + 2);
-        addSection('load-next', false, from, till, 'danach…', (target, link, loaded) => {
+        addSection('load-next', false, from, till, 'Spätere Sendungen', (target, link, loaded) => {
             target.after(loaded);
             till.setDate(till.getDate() - 1);
             addNextSection(till);
@@ -262,7 +262,7 @@ var calcms_settings = new Array();
             button.title = label[lang] || label.en;
             button.setAttribute('aria-label', button.title);
             button.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'
-                + '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+                + '<path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg>';
             button.addEventListener('click', () => calendar.scrollIntoView({ behavior: 'smooth', block: 'center' }));
             bar.append(button);
         }

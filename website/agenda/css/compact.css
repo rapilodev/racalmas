@@ -1,155 +1,167 @@
 /* Kompakte Darstellung: <calcms-... compact> laedt diese Datei zusaetzlich in seine Kapsel, z. B. fuer Seiten mit
-   schmaler Spalte und Seitenleiste. Farben und Schrift kommen aus den --calcms-*-Variablen. */
+   Seitenleiste. Farben und Schrift kommen aus den --calcms-*-Variablen. */
 
 /* ---------- Programmliste ---------- */
 :host > #calcms_list {
     --plan-radius: var(--calcms-radius, 4px);
-    font-size: .9rem;
-    color: var(--plan-text);
+    --live: var(--calcms-live, light-dark(#d6213c, #ff6b7d));
     padding: 0;
-    hyphens: manual;
     background: none;
+    color: var(--plan-text);
+    font-size: .9rem;
+    hyphens: manual;
+    container-type: inline-size;
 }
-:host > #calcms_list .date { margin: 1.25rem 0 .5rem; padding: 0 0 .5rem; border-bottom: 1px solid var(--plan-line); font-size: .95rem; font-weight: 600; }
+/* in Widget-Bereichen ohne die Einrückung von calcms */
+:host > #calcms_list .events-base { width: 100%; max-width: none; margin-inline: 0; padding-inline: 0; }
+/* die Trefferzahl nur bei Suche und Auswahl, nicht auf der Programmseite */
+:host > #calcms_list:has(.day-bar) .count { display: none; }
 
+/* Tagesleiste: Reiter ohne Fläche, der gewählte Tag fett und unterstrichen */
+:host > #calcms_list .day-bar { max-width: none; margin: 0; padding: 0; gap: .5rem; background: none; border: 0; border-bottom: 1px solid var(--plan-line); border-radius: 0; font-size: .9rem; }
+:host > #calcms_list .day-bar a { margin-bottom: -1px; padding: .5rem .25rem .7rem; margin-right: .5rem; border-bottom: 2px solid transparent; border-radius: 0; color: var(--plan-muted); }
+:host > #calcms_list .day-bar a[aria-current] { border-bottom-color: var(--plan-text); background: none; box-shadow: none !important; color: var(--plan-text); font-weight: 700; }
+:host > #calcms_list .day-bar button { padding: .35rem .5rem; background: var(--calcms-surface, light-dark(#fff, #121214)); border-radius: var(--plan-radius); box-shadow: none !important; }
+
+:host > #calcms_list .date { margin: 1.25rem 0 .5rem; padding: 0; border: 0; background: none; color: var(--plan-muted); font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+:host > #calcms_list :is(.weekday-short, .project) { display: none; }
+:host > #calcms_list .weekday-long { display: inline; }
+
+/* Zeile: Zeit, Sendung, Abspielknopf, Bild */
 :host > #calcms_list .event {
-    min-height: 0;
     display: grid;
-    grid-template-columns: 7.5rem minmax(0, 1fr) 2.25rem;
+    grid-template-columns: 7.5rem minmax(0, 1fr) auto 2.5rem;
     align-items: center;
-    gap: 1rem;
+    column-gap: 1rem;
     width: 100%;
+    min-height: 0;
     margin: 0;
-    padding: .5rem .75rem;
+    padding: .55rem .5rem .55rem .6rem;
     border: 0;
     border-left: 3px solid transparent;
     border-bottom: 1px solid var(--plan-line);
     border-radius: 0 !important;
     background: none;
 }
-:host > #calcms_list .event:hover { background: var(--plan-soft); }
 :host > #calcms_list .event > * { margin: 0; padding: 0; }
-:host > #calcms_list .time { display: block; grid-column: 1; grid-row: 1; width: auto; padding: 0; font-size: .85rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
-:host > #calcms_list .summary { display: block; grid-column: 2; grid-row: 1; width: auto; min-width: 0; }
-:host > #calcms_list .summary a { line-height: 1.3; color: var(--plan-text); }
+:host > #calcms_list .time { display: block; grid-column: 1; grid-row: 1; align-self: start; width: auto; padding: 0; font-size: .95rem; font-weight: 700; line-height: 1.45; white-space: nowrap; font-variant-numeric: tabular-nums; }
+:host > #calcms_list .until,
+:host > #calcms_list .until.last { display: inline; }
+:host > #calcms_list .summary { display: block; grid-column: 2; grid-row: 1; width: auto; min-width: 0; line-height: 1.45; }
+:host > #calcms_list .summary a { line-height: 1.45; color: var(--plan-text); }
 /* Sendereihe in eigener Zeile, darunter Titel und Folge */
 :host > #calcms_list .title,
-:host > #calcms_list .title a { display: block; font-weight: 600; }
-:host > #calcms_list .subtitle { display: inline; width: auto; font-weight: 400; }
+:host > #calcms_list .title a { display: block; width: auto; font-size: .95rem; font-weight: 600; }
+:host > #calcms_list .subtitle { display: inline; width: auto; font-size: .95rem; font-weight: 400; }
 :host > #calcms_list .separator { display: none; }
-:host > #calcms_list .episode { color: var(--plan-muted); font-size: .8rem; }
-:host > #calcms_list .excerpt { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--plan-muted); font-size: .8rem; opacity: 1; }
+:host > #calcms_list .episode { color: var(--plan-muted); font-size: .8rem; font-weight: 400; }
+:host > #calcms_list .excerpt { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--plan-muted); font-size: .82rem; opacity: 1; }
 :host > #calcms_list .excerpt * { display: inline; margin: 0; }
 :host > #calcms_list .location { display: none; }
 :host > #calcms_list .icon,
-:host > #calcms_list .events-base .icon { display: block; grid-column: 3; grid-row: 1; width: 2.25rem; margin: 0; order: 0; border-radius: var(--calcms-radius, 4px); }
+:host > #calcms_list .events-base .icon { display: block; grid-column: 4; grid-row: 1; width: 2.5rem; margin: 0; order: 0; }
 :host > #calcms_list .events-base img,
-:host > #calcms_list .icon img { display: block; width: 2.25rem; height: 2.25rem; margin: 0; object-fit: cover; box-sizing: border-box; border: 1px solid var(--plan-line); border-radius: var(--calcms-radius, 4px); }
+:host > #calcms_list .icon img { display: block; box-sizing: border-box; width: 2.5rem; height: 2.5rem; margin: 0; object-fit: cover; border: 1px solid var(--plan-line); border-radius: var(--plan-radius); }
 
+/* laufende Sendung: getönt, Balken links, "LIVE NOW" über dem Titel, Abspielknopf */
 :host > #calcms_list .event.running,
 :host > #calcms_list .event.running:hover { background: var(--plan-soft); border-left-color: var(--plan-accent); opacity: 1; }
 :host > #calcms_list .event.running :is(.time, .summary, .excerpt, a, .title, .subtitle) { background: none; color: var(--plan-text); }
 :host > #calcms_list .event.running .excerpt { color: var(--plan-muted); }
-:host > #calcms_list .event.running .time::after {
-    content: "● LIVE";
-    display: block;
-    width: max-content;
-    margin-top: .2rem;
-    padding: 0 .4rem;
-    border-radius: 3px;
-    background: var(--plan-accent);
-    color: var(--plan-accent-text);
-    font-size: .65rem;
-    font-weight: 700;
+:host > #calcms_list .event.running .summary::before { content: "● " var(--calcms-live-label, "LIVE NOW"); display: block; color: var(--live); font-size: .72rem; font-weight: 700; letter-spacing: .03em; }
+:host > #calcms_list button.play {
+    position: relative;
+    z-index: 2;
+    grid-column: 3;
+    grid-row: 1;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--calcms-text, light-dark(#141a26, #e4e4e7));
+    color: var(--calcms-surface, light-dark(#fff, #121214));
+    cursor: pointer;
 }
+:host > #calcms_list button.play::before { content: "▶"; padding-left: .1rem; font-size: .7rem; }
+:host > #calcms_list button.play[aria-pressed="true"]::before { content: "❚❚"; padding: 0; }
 
-/* davor und danach: kleine Knöpfe in der Mitte */
+/* Frühere Sendungen über der Liste, spätere darunter */
 :host > #calcms_list a.load-prev,
-:host > #calcms_list a.load-next { display: block; width: max-content; margin: .5rem auto; padding: .25rem 1.5rem; text-align: center; background: none; border: 1px solid var(--plan-line); border-radius: var(--plan-radius); }
-:host > #calcms_list a.load-prev:hover,
-:host > #calcms_list a.load-next:hover { background: var(--plan-soft); }
-
-/* Tagesleiste: flach, der gewählte Tag nur fett. Der Kalenderknopf bleibt deckend, weil am Handy die Tage
-   darunter durchlaufen */
-:host > #calcms_list .day-bar { max-width: none; margin-top: .25rem; padding-block: .2rem; padding-left: .2rem; background: var(--plan-soft); font-size: .8rem; }
-:host > #calcms_list .day-bar a { padding: .25rem .65rem; border-radius: var(--plan-radius); }
-:host > #calcms_list .day-bar a[aria-current] { background: none; box-shadow: none !important; }
-:host > #calcms_list .day-bar a:hover { background: var(--plan-card-hover); }
-:host > #calcms_list .day-bar button { padding-block: .25rem; background: var(--plan-soft); border-radius: var(--plan-radius); box-shadow: none !important; }
+:host > #calcms_list a.load-next { display: block; width: max-content; margin: .75rem auto 0; padding: .35rem .8rem; background: none; border: 1px solid var(--plan-line); border-radius: var(--plan-radius); color: var(--plan-text); font-size: .82rem; font-weight: 600; text-align: center; }
+:host > #calcms_list a.load-prev::before { content: "↑ "; }
+:host > #calcms_list a.load-next::before { content: "↓ "; }
 
 @media (max-width: 800px) {
-    :host > #calcms_list .event { grid-template-columns: 3.5rem minmax(0, 1fr) 2.25rem; gap: .75rem; padding: .65rem .4rem; }
-    :host > #calcms_list .excerpt { display: none; width: auto; }
+    :host > #calcms_list .event { grid-template-columns: 3.5rem minmax(0, 1fr) auto 2.5rem; column-gap: .6rem; padding: .65rem .3rem; }
+    :host > #calcms_list .time { white-space: normal; }
+    :host > #calcms_list .excerpt { display: none; }
 }
 
 /* schmaler Platz, z. B. Seitenleiste: Zeit über dem Titel, ohne Bild und Anreißer */
-:host > #calcms_list { container-type: inline-size; }
 @container (max-width: 20rem) {
-    :host > #calcms_list .event { grid-template-columns: minmax(0, 1fr); gap: .15rem; padding: .55rem .5rem; }
+    :host > #calcms_list .event { grid-template-columns: minmax(0, 1fr) auto; row-gap: .15rem; padding: .55rem .5rem; }
     :host > #calcms_list .time,
     :host > #calcms_list .summary { grid-column: 1; grid-row: auto; }
+    :host > #calcms_list button.play { grid-column: 2; }
     :host > #calcms_list .excerpt,
     :host > #calcms_list .icon,
     :host > #calcms_list .events-base .icon { display: none; }
-    :host > #calcms_list .event.running .time::after { display: inline-block; margin: 0 0 0 .5rem; }
 }
-
-/* in Widget-Bereichen ohne die Einrückung von calcms */
-:host > #calcms_list .events-base { width: 100%; max-width: none; margin-inline: 0; padding-inline: 0; }
 
 /* ---------- Kalender, kommende Sendungen, neue Kommentare, Suche ---------- */
 :host > :is(#calcms_calendar, #calcms_playlist, #calcms_newest_comments, #calcms_search) { font-family: var(--calcms-font, 'calcms-inter', system-ui, sans-serif) !important; font-size: 1rem !important; padding: 0 !important; background: none !important; color: var(--calcms-text, light-dark(#222, #e4e4e7)) !important; }
-:host > :is(#calcms_calendar, #calcms_playlist, #calcms_newest_comments, #calcms_search) a { color: var(--calcms-link, light-dark(#0068ad, #c4b5fd)) !important; }
+:host > :is(#calcms_calendar, #calcms_playlist, #calcms_newest_comments, #calcms_search) a { color: inherit !important; }
 
-:host > #calcms_calendar {
-    --cal-radius: var(--calcms-radius, 4px);
-    --cal-hover: color-mix(in srgb, var(--cal-today) 25%, transparent);
-    border: 1px solid var(--cal-border);
-    padding: .25rem !important;
-    background: var(--cal-bg) !important;
-}
-:host > #calcms_calendar a { color: inherit !important; }
-:host > #calcms_calendar td.calcms_today a { color: var(--cal-today-text) !important; }
-:host > #calcms_calendar thead tr:nth-child(2) a { font-weight: 400; }
-
-/* flächige Zellen ohne Lücken: Tage mit Programm (.selected) grau gefüllt, heute in der Akzentfarbe */
-:host > #calcms_calendar { padding: 0 !important; }
-:host > #calcms_calendar { box-shadow: 0 1px 3px rgba(15, 23, 42, .06); }
-:host > #calcms_calendar table { height: auto; table-layout: fixed; }
-:host > #calcms_calendar table a { border-radius: 0; }
-/* in den unteren Ecken runden die Zellen mit dem Kasten, auch wenn der Browser die Tabelle nicht beschneidet */
-:host > #calcms_calendar table { background: transparent; }
-:host > #calcms_calendar tbody tr:last-child td:first-child a { border-bottom-left-radius: calc(var(--cal-radius) - 1px); }
-:host > #calcms_calendar tbody tr:last-child td:last-child a { border-bottom-right-radius: calc(var(--cal-radius) - 1px); }
-:host > #calcms_calendar thead tr:nth-child(2) th { background: color-mix(in srgb, var(--cal-text) 5%, transparent); }
-:host > #calcms_calendar tbody td a { padding: .2rem 0; }
-:host > #calcms_calendar tbody td.selected:not(.other_month):not(.calcms_today) a { background: color-mix(in srgb, var(--cal-text) 11%, transparent); }
-:host > #calcms_calendar tbody td:not(.calcms_today) a:hover { background: var(--cal-hover); }
-
+/* Kalender ohne Kasten, die Zellen flächig ohne Lücken: Tage mit Programm grau, heute dunkel */
+:host > #calcms_calendar { border: 0; box-shadow: none; }
+:host > #calcms_calendar table { width: 100%; height: auto; table-layout: fixed; background: transparent; }
+:host > #calcms_calendar :is(th, td) { padding: 0; border: 0; background: none; text-align: center; }
+:host > #calcms_calendar table a { display: grid; place-items: center; width: 100%; height: 2rem; margin: 0; padding: 0; border-radius: 0; background: none; opacity: 1; font-weight: 400; }
+:host > #calcms_calendar thead tr:first-child th:not(.first, .last) a { display: block; width: auto; border-radius: var(--calcms-radius, 4px); font-size: .9rem; font-weight: 700; text-transform: uppercase; }
+:host > #calcms_calendar thead tr:nth-child(2) a { font-size: .85rem; }
+:host > #calcms_calendar .month-short { display: none; }
+:host > #calcms_calendar .month-long { display: inline; }
+:host > #calcms_calendar tbody td.other_month a { color: var(--calcms-muted, light-dark(#666, #8e8e99)) !important; opacity: .65; }
+:host > #calcms_calendar tbody td.selected:not(.other_month):not(.calcms_today) a { background: color-mix(in srgb, var(--calcms-text, light-dark(#141a26, #e4e4e7)) 10%, transparent); }
+:host > #calcms_calendar tbody td.calcms_today a { background: var(--calcms-text, light-dark(#141a26, #e4e4e7)); color: var(--calcms-surface, light-dark(#fff, #121214)) !important; font-weight: 700; opacity: 1; }
 /* schmale Winkel statt « und »; der Text bleibt für Vorleseprogramme */
-:host > #calcms_calendar thead th:is(.first, .last) a { font-size: 0 !important; line-height: 0; height: 1.6rem; display: flex; align-items: center; justify-content: center; }
-:host > #calcms_calendar thead th:is(.first, .last) a::before {
-    content: "";
-    width: .45rem;
-    height: .45rem;
-    border: solid var(--cal-arrow);
-    border-width: 0 0 1.5px 1.5px;
-    transform: rotate(45deg);
-}
+:host > #calcms_calendar thead th:is(.first, .last) a { font-size: 0 !important; line-height: 0; }
+:host > #calcms_calendar thead th:is(.first, .last) a::before { content: ""; width: .45rem; height: .45rem; border: solid var(--cal-arrow); border-width: 0 0 1.5px 1.5px; transform: rotate(45deg); }
 :host > #calcms_calendar thead th.last a::before { transform: rotate(-135deg); }
 
-#calcms_newest_comments a { display: block; }
-#calcms_newest_comments .content { color: var(--plan-muted); }
+/* kommende Sendungen: Tag, Zeit, Name in Spalten */
+:host > #calcms_playlist .title { display: grid; grid-template-columns: 2.5rem 3.1rem .6rem minmax(0, 1fr); column-gap: .3rem; font-weight: 400; line-height: 1.4; font-variant-numeric: tabular-nums; }
+:host > #calcms_playlist .title > div { width: auto; margin: 0; padding: 0; }
 
+#calcms_newest_comments a { display: block; }
+:host > #calcms_newest_comments .comments { line-height: 1.4; }
+:host > #calcms_newest_comments .author { color: var(--plan-text); font-weight: 700; }
+:host > #calcms_newest_comments .content { color: var(--plan-text); }
+:host > #calcms_newest_comments .created { display: block; color: var(--plan-muted); font-size: .78rem; }
+
+/* Suche: Feld mit Lupe; die Auswahl vergangene/zukünftige erscheint erst beim Suchen */
 :host > #calcms_search { gap: 0; }
 #calcms_search input, #calcms_search select {
-    display: block; box-sizing: border-box; width: 100% !important; margin: 0 0 .4rem !important; padding: .3rem .6rem !important; height: auto !important; min-height: 0 !important;
+    display: block; box-sizing: border-box; width: 100% !important; margin: 0 !important; padding: .4rem .7rem !important; height: auto !important; min-height: 0 !important;
     border: 1px solid var(--plan-line) !important; border-radius: var(--calcms-radius, 4px) !important;
-    background: var(--calcms-surface, light-dark(#fff, #121214)) !important; color: var(--plan-text) !important; font: inherit !important;
+    background-color: var(--calcms-surface, light-dark(#fff, #121214)) !important; color: var(--plan-text) !important; font: inherit !important;
 }
+:host > #calcms_search input {
+    padding-left: 2.2rem !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808794' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: .7rem center !important;
+    background-size: 1rem !important;
+}
+:host > #calcms_search select { margin-top: .4rem !important; }
+:host > #calcms_search:not(:focus-within):not(:has(input:not(:placeholder-shown))) select { display: none; }
 
 /* ---------- Rückmeldungen ---------- */
-/* Flächen werden getönt (--calcms-hover), gefüllte Felder heller, Textlinks unterstrichen. Fokus und Dauer überall
+/* Flächen werden getönt (--calcms-hover), gefüllte Knöpfe heller, Textlinks unterstrichen. Fokus und Dauer überall
    gleich; steht am Ende, damit es die Hover-Regeln aus calcms.css und calendar.css ablöst */
 :host > div {
     --ui-hover: var(--calcms-hover, color-mix(in srgb, var(--calcms-accent, #007acc) 12%, transparent));
@@ -178,23 +190,20 @@
 :host > #calcms_newest_comments .comments:active,
 :host > #calcms_calendar table tbody td:not(.calcms_today) a:active,
 :host > #calcms_calendar table tbody td.selected:not(.other_month):not(.calcms_today) a:active { background: var(--ui-press); }
-/* der Kalenderknopf bleibt deckend */
-:host > #calcms_list .day-bar button:hover { background: linear-gradient(var(--ui-hover), var(--ui-hover)) var(--plan-soft); }
+/* der Filterknopf bleibt deckend */
+:host > #calcms_list .day-bar button:hover { background: linear-gradient(var(--ui-hover), var(--ui-hover)) var(--calcms-surface, light-dark(#fff, #121214)); }
 
-:host > #calcms_calendar table tbody td.calcms_today a:hover { filter: brightness(1.12); }
+:host > #calcms_list button.play:hover,
+:host > #calcms_calendar table tbody td.calcms_today a:hover { filter: brightness(1.35); }
 :host > #calcms_search :is(input, select):hover { border-color: var(--ui-focus) !important; }
 :host > #calcms_list .submitted:hover { text-decoration: underline; }
 
 /* kommende Sendungen und neue Kommentare: die Tönung steht etwas über den Text hinaus */
 :host > #calcms_playlist .event,
-:host > #calcms_newest_comments .comments { margin: 0 -.4rem; padding: .3rem .4rem; border-radius: var(--calcms-radius, 4px); }
-/* Trennlinien zwischen den kommenden Sendungen */
-:host > #calcms_playlist .event { padding-block: .3rem; }
-:host > #calcms_playlist a + a .event { border-top: 1px solid var(--plan-line); }
+:host > #calcms_newest_comments .comments { margin: 0 -.4rem; padding: .2rem .4rem; border: 0; border-radius: var(--calcms-radius, 4px); }
+:host > #calcms_newest_comments .comments { padding-block: .3rem; }
 
 :host > div :is(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--ui-focus) !important; outline-offset: 2px; }
-/* die Zellen liegen am Rand des Kalenders */
-:host > #calcms_calendar table a:focus-visible { outline-offset: -2px; }
 
 @media (prefers-reduced-motion: no-preference) {
     :host > div :is(a, button, input, select, .event, .comments) { transition: background-color .15s, border-color .15s, color .15s, filter .15s; }

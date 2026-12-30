@@ -49,6 +49,8 @@
             this.dynamic = this.foreign || this.hasAttribute('dynamic');
             this.sequence = 0;
             this.timer = setInterval(() => this.markRunning(), 60000);
+            this.onPlayer = () => this.playButton();
+            document.addEventListener('calcms-player', this.onPlayer);
             if (this.foreign) {
                 new MutationObserver(() => this.absolute()).observe(this.content, { childList: true, subtree: true });
             }
@@ -85,12 +87,35 @@
                 this.content.querySelectorAll('.events-base .event').forEach(event => {
                     event.classList.toggle('running', event.id === 'event_' + id);
                 });
+                this.playButton();
             } catch (error) {
                 console.error('Error:', error);
             }
         }
 
+        // Abspielknopf der laufenden Sendung; er steuert den ersten Player der Seite, ohne Player fehlt er
+        playButton() {
+            // nur in der kompakten Darstellung, die den Knopf gestaltet
+            const player = this.hasAttribute('compact') && document.querySelector('calcms-audio-player[src]:not([src=""])');
+            const row = player && this.content.querySelector('.events-base .event.running');
+            this.content.querySelectorAll('button.play').forEach(button => {
+                if (button.parentElement !== row) button.remove();
+            });
+            if (!row) return;
+            let button = row.querySelector(':scope > button.play');
+            if (!button) {
+                button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'play';
+                button.setAttribute('aria-label', 'Livestream abspielen');
+                button.addEventListener('click', () => player.audio ? player.stop() : player.play());
+                row.append(button);
+            }
+            button.setAttribute('aria-pressed', String(!!player.audio));
+        }
+
         disconnectedCallback() {
+            document.removeEventListener('calcms-player', this.onPlayer);
             clearInterval(this.timer);
             this.timer = null;
         }

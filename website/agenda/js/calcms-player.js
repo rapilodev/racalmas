@@ -151,6 +151,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--calcms-link, li
             // Pause ueber Kopfhoerer oder Betriebssystem
             audio.addEventListener('pause', () => { if (this.audio === audio) this.stop(); });
             this.button.setAttribute('aria-busy', 'true');
+            document.dispatchEvent(new CustomEvent('calcms-player'));
             audio.play().then(() => {
                 if (this.audio !== audio) return;
                 this.button.removeAttribute('aria-busy');
@@ -169,6 +170,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--calcms-link, li
             audio.load();
             this.button.removeAttribute('aria-busy');
             this.button.setAttribute('aria-pressed', 'false');
+            document.dispatchEvent(new CustomEvent('calcms-player'));
         }
     }
 
