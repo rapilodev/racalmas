@@ -121,7 +121,7 @@ sub series_label { return join ' - ', grep { ($_ // '') ne '' } @{ $_[0] }{qw(se
 sub check_template {
     my ($config, $request, $entry, $hidden) = @_;
     my @missing = grep { !$hidden->{$_} && ($entry->{$_} // '') !~ /\S/ } qw(series_name title excerpt content) or return;
-    my $loc = localization::for_request($config, $request, 'series.po');
+    my $loc = localization::for_request($config, $request, 'series');
     my %label = (series_name => 'template_series', map { $_ => "template_$_" } qw(title excerpt content));
     uac::raise('ParamError', 'error_template_incomplete', join(', ', map { $loc->{ $label{$_} } } @missing));
 }
@@ -502,7 +502,7 @@ sub list_series {
     # Seitenleiste: Sendepläne dieses Studios verlängern (schedule-tools.html)
     $params->{extend_kind} = uac::allowed($request, 'update_schedule') ? 'series' : '';
     $params->{loc} = localization::get($config,
-        { user => $params->{presets}->{user}, file => 'all,series.po,extend-schedules.po' });
+        { user => $params->{presets}->{user}, file => 'all,series,extend-schedules' });
     return template::process($config, $params->{template}, $params);
 }
 
@@ -606,7 +606,7 @@ sub show_series {
     $params->{series_page_template} = 1;    # Navigation (series-nav.html)
     $params->{loc} = localization::get($config, {
         user => $params->{presets}->{user},
-        file => 'all,series.po'
+        file => 'all,series'
     });
     return template::process($config, $params->{template}, $params);
 }
@@ -734,7 +734,7 @@ sub create_takeover_series {
         series_id  => $entry->{source_series_id},
     }) };
     ExistError->throw(error => 'source series not found') unless $source;
-    my $loc = localization::for_request($config, $request, 'series.po');
+    my $loc = localization::for_request($config, $request, 'series');
     uac::fail($loc, 'error_import_single_events') if $source->{has_single_events};
 
     # Vorlage der Quelle (nicht: Zuordnung, Vorgänger, Einzelsendungen, Zeitstempel)

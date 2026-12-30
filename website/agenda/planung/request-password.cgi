@@ -32,7 +32,7 @@ my $entry = defined $params->{user} ? undef : password_requests::get($config, { 
 my $account = $params->{user} // ($entry ? $entry->{user} : undef);
 my $lang = $params->{lang};
 $lang = user_settings::get_language($config, $account) if ($account // '') ne '';
-$params->{loc} = localization::get($config, { language => $lang || 'en', file => 'request-password.po,all.po' });
+$params->{loc} = localization::get($config, { language => $lang || 'en', file => 'request-password,all' });
 
 # result: { info | error => Schluessel, args => Werte, form => 1, forward => 1 }
 my $result = try {

@@ -1,0 +1,13 @@
+{
+    "region": "es",
+    "title": "Elegir programas",
+    "label_project": "Proyecto",
+    "label_studio": "Estudio",
+    "label_series": "Serie",
+    "label_event": "Programa",
+    "label_filter": "Filtro",
+    "label_year": "Año",
+    "label_select": "elige...",
+    "label_all": "todos",
+    "button_cancel": "Cancelar"
+}

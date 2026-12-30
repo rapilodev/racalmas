@@ -16,7 +16,7 @@ window.calcms ??= {};
 (() => {
     const S = { data: null, query: '', showDisabled: false, showOthers: false, token: 0 };
 
-    // Texte (users.po, all.po), Dialoge und Felder kommen aus js/forms.js
+    // Texte (users.json, all.json), Dialoge und Felder kommen aus js/forms.js
     const T = tr;
     const esc = escapeHtml;
     const ids = contextIds;
@@ -263,7 +263,7 @@ window.calcms ??= {};
 
     // ------------------------------------------------------------ Init
     window.calcms.init_users = async function() {
-        await loadLocalization();     // users.po + all.po (die Seite bekommt ihre Texte nicht inline)
+        await loadLocalization();     // users.json + all.json (die Seite bekommt ihre Texte nicht inline)
         await Context.permissions();
         if (typeof set_breadcrumb === 'function') set_breadcrumb(T('title'));
 

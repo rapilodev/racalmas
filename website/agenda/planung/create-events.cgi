@@ -61,7 +61,7 @@ sub show_events {
 
     $params->{loc} = localization::get($config, {
         user => $params->{presets}->{user},
-        file => 'create-events.po'
+        file => 'create-events'
     });
     return $header . template::process($config, $params->{template}, $params);
 }

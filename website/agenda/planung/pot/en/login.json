@@ -1,0 +1,12 @@
+{
+    "login": "Login",
+    "logout": "Logout",
+    "please_login": "Please Login",
+    "user": "User",
+    "password": "Password",
+    "password_lost": "Password lost?",
+    "authentication_failed": "Authentication failed",
+    "session_expired": "Your session has expired. Please log in again.",
+    "logged_out": "You have been logged out successfully.",
+    "ldap_unavailable": "The login server is currently unavailable. Please try again later."
+}

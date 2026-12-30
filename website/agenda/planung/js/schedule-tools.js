@@ -1,7 +1,7 @@
 if (window.namespace_schedule_tools_js) throw "stop"; window.namespace_schedule_tools_js = true;
 "use strict";
 
-/* Werkzeuge für Planlisten (Sendepläne einer Sendereihe, Studiozeiten); Texte: extend-schedules.po.
+/* Werkzeuge für Planlisten (Sendepläne einer Sendereihe, Studiozeiten); Texte: extend-schedules.json.
    Markup der Seitenleiste: templates/schedule-tools.html (.sidebar.action, wird von nav.js verschoben, daher über ids):
      #schedule-sort    Sortierung: end = spätestes Enddatum zuerst, start = nach Beginn
      #show-future      Filter "Zukünftige" (Ende jetzt oder später, ohne Ende), #count-future = Anzahl

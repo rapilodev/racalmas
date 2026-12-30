@@ -1,0 +1,13 @@
+{
+    "region": "de",
+    "title": "Sendungen wählen",
+    "label_project": "Projekt",
+    "label_studio": "Studio",
+    "label_series": "Sendereihe",
+    "label_event": "Sendung",
+    "label_filter": "Filter",
+    "label_year": "Jahr",
+    "label_select": "bitte wählen...",
+    "label_all": "alle",
+    "button_cancel": "Abbrechen"
+}

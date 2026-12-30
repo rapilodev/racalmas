@@ -65,8 +65,8 @@ sub main {
 
 # ---------------------------------------------------------------- helpers
 
-# Texte dieser Seite (studios.po + all.po); Helfer: localization::text, uac::deny, uac::fail, uac::allowed
-sub get_loc { return localization::for_request($_[0], $_[1], 'studios.po') }
+# Texte dieser Seite (studios.json + all.json); Helfer: localization::text, uac::deny, uac::fail, uac::allowed
+sub get_loc { return localization::for_request($_[0], $_[1], 'studios') }
 
 sub can_edit_studio {
     my ($config, $request, $sid) = @_;

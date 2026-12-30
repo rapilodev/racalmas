@@ -161,7 +161,7 @@ function weekdayName(n) {   // 1 = Montag
     return _weekdayNames.format(new Date(2024, 0, n));   // 01.01.2024 war ein Montag
 }
 
-/* Rhythmus eines Plans in Worten, in der Sprache des Nutzers (Texte aus extend-schedules.po):
+/* Rhythmus eines Plans in Worten, in der Sprache des Nutzers (Texte aus extend-schedules.json):
    "wöchentlich", "alle 2 Wochen", "täglich", "alle 3 Tage", "2. Di", "2. Di, jeden 3. Monat"; einmalig: ''.
    s: period_type, frequency, week_of_month, weekday (1 = Montag), month. Gebraucht von der Liste der Pläne
    (describeSchedule, schedule-tools.js) und vom Kalender (Plantermine). */

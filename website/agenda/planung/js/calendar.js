@@ -7,7 +7,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
        keine Zeitzonen-/Sommerzeitfehler im Browser. */
     const esc = escapeHtml;
     const on = v => String(v) === '1';
-    const L = (k, ...a) => calText(k, ...a);          // Texte nur aus po-Dateien (calendar-tools.js)
+    const L = (k, ...a) => calText(k, ...a);          // Texte nur aus Textdateien (calendar-tools.js)
     const toMin = s => { const m = /(\d+)-(\d+)-(\d+)[ T](\d+):(\d+)/.exec(s || ''); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) / 60000 : NaN; };
     const iso = min => new Date(min * 60000).toISOString();
     const dayNo = d => toMin(d + ' 00:00') / 1440;

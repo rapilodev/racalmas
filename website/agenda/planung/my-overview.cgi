@@ -47,7 +47,7 @@ sub main {
     }
 
     my $out = uac::page_header($config, $session, $request);
-    $params->{loc} = localization::for_request($config, $request, 'my-overview.po');
+    $params->{loc} = localization::for_request($config, $request, 'my-overview');
     uac::set_template_permissions($request->{permissions}, $params);
     return $out . template::process($config, $params->{template}, $params);
 }

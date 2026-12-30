@@ -902,7 +902,7 @@ sub _throw_text {
     $e->rethrow;
 }
 
-# Fehlermeldung mit po-Schlüssel aus errors.po, wo Sprache bzw. $loc nicht bekannt sind (Bibliothek):
+# Fehlermeldung mit Textschlüssel aus errors.json, wo Sprache bzw. $loc nicht bekannt sind (Bibliothek):
 #   uac::raise('ParamError', 'error_duration_range', 1, 1440)
 # Übersetzt wird erst bei der Ausgabe (user_message); im Server-Log stehen Schlüssel und Werte.
 sub raise($$@) {
@@ -924,12 +924,12 @@ sub user_message {
     $detail =~ s/\s+\z//;
     return $detail if $object && $object->{is_translated};
 
-    my $loc = eval { localization::get($config, { user => $user, file => 'errors.po' }) } or return $detail;
+    my $loc = eval { localization::get($config, { user => $user, file => 'errors' }) } or return $detail;
     if ($object && (my $key = $object->{text_key})) {
         my @args = @{ $object->{text_args} };
         if ($key eq 'error_missing_permission') {
             # Namen der Rechte wie auf der Rollenseite; auch "recht (Projekt/Studio)" aus takeovers.pm
-            my $roles = eval { localization::get($config, { user => $user, file => 'roles.po' }) } // {};
+            my $roles = eval { localization::get($config, { user => $user, file => 'roles' }) } // {};
             @args = join ', ', map { s/^(\w+)/$roles->{"label_$1"} \/\/ $1/er } @args;
         }
         return localization::text($loc, $key, @args);
@@ -941,11 +941,11 @@ sub user_message {
 
 # ---- Seitenaufbau ----
 
-# Seitenkopf: Templates mit Menü-Texten (menu.po) und Rechten (.allow.*) ausgeben.
+# Seitenkopf: Templates mit Menü-Texten (menu.json) und Rechten (.allow.*) ausgeben.
 #   uac::page_header($config, $session, $request)                                   -> default.html
 #   uac::page_header($config, $session, $request, 'default.html', 'x-header.html')  -> beide nacheinander
 #   uac::page_header($config, $session, $request, 'series-header.html')             -> bindet default.html selbst ein
-#   erstes Argument nach $request optional { loc => 'menu.po,calendar.po' } für zusätzliche po-Dateien
+#   erstes Argument nach $request optional { loc => 'menu,calendar' } für zusätzliche Textdateien
 sub page_header($$$@) {
     my ($config, $session, $request, @templates) = @_;
     my $options = ref $templates[0] eq 'HASH' ? shift @templates : {};
@@ -956,7 +956,7 @@ sub page_header($$$@) {
     $header_params->{session_timeout} = $session->{timeout} // '';
     $header_params->{loc} = localization::get($config, {
         user => $session->{user} // $request->{user},
-        file => $options->{loc} // 'menu.po'
+        file => $options->{loc} // 'menu'
     });
     # Einstellungen der Oberflaeche (js/user-prefs.js); beim Rollenwechsel nicht, sonst aenderte man die des anderen
     my $user = $session->{user} // $request->{user};
@@ -1115,7 +1115,7 @@ sub init{
     } catch {
         my $e = $_;
         return context::error_response($e) if blessed $e && $e->isa('ContextError');
-        # Text länger als die Spalte (db::check_lengths): Meldung über po-Schlüssel
+        # Text länger als die Spalte (db::check_lengths): Meldung über Textschlüssel
         if (blessed $e && $e->isa('LengthError') && $config && $request) {
             my $loc = try { localization::for_request($config, $request) } catch { +{} };
             my $message = localization::text($loc, 'error_field_too_long', $e->column, $e->max);

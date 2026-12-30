@@ -156,7 +156,7 @@ sub show_work_schedule {
     # Vorlage für "Plan hinzufügen"
     $params->{new_schedule} = { is_new => 1, period_type_single => 1, duration => 60, type => 'service' };
 
-    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'all,work-time.po' });
+    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'all,work-time' });
     return template::process($config, $params->{template}, $params);
 }
 

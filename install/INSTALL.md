@@ -92,6 +92,7 @@ apt-get install <deb-package>
     libencode-perl
     libtime-moment-perl
     libjson-perl
+    libjson-xs-perl
     libhtml-formattext-withlinks-andtables-perl
     libhtml-parser-perl
     libhtml-template-perl
@@ -142,6 +143,7 @@ apt-get install <deb-package>
     Image::Magick
     Image::Magick::Square
     JSON
+    JSON::XS
     ModPerl::Util
     Session::Token
     Text::Diff::FormatedHtml

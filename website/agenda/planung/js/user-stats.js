@@ -5,7 +5,7 @@ if (window.namespace_user_stats_js) throw "stop"; window.namespace_user_stats_js
  * Nutzerstatistik und aktive Nutzer
  * - Daten kommen als JSON von user-stats.cgi?action=show_user_stats bzw. show_active_users
  * - Die Tabelle wird hier gebaut; Sortieren und Spaltenfilter: sortableTable (js/default.js)
- * - Texte ausschließlich aus user-stats.po / all.po
+ * - Texte ausschließlich aus user-stats.json / all.json
  */
 
 window.calcms ??= {};

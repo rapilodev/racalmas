@@ -1,2 +1,0 @@
-# Redaktion einer Sendereihe (series-members.cgi): die Texte stehen in series.po;
-# diese Datei laedt die Seite ueber ihren Namen (loadLocalization) mit.

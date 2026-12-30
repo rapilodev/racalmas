@@ -60,7 +60,7 @@ sub check_permissions {
 sub show_page {
     my ($config, $request, $action) = @_;
     my $params = $request->{params}->{checked};
-    $params->{loc} = localization::get($config, { user => $request->{user}, file => 'user-stats.po' });
+    $params->{loc} = localization::get($config, { user => $request->{user}, file => 'user-stats' });
     $params->{view} = $action eq 'show_active_users' ? 'active' : 'stats';
     $params->{ 'is_' . $params->{view} } = 1;
     uac::set_template_permissions($request->{permissions}, $params);

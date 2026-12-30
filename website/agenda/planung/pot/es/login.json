@@ -1,0 +1,12 @@
+{
+    "login": "Iniciar sesión",
+    "logout": "Cerrar sesión",
+    "please_login": "Inicia sesión",
+    "user": "Usuario",
+    "password": "Contraseña",
+    "password_lost": "¿Has olvidado la contraseña?",
+    "authentication_failed": "Error al iniciar sesión",
+    "session_expired": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
+    "logged_out": "Has cerrado la sesión correctamente.",
+    "ldap_unavailable": "El servidor de inicio de sesión no está disponible en este momento. Inténtalo de nuevo más tarde."
+}

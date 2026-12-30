@@ -4,12 +4,12 @@ if (window.namespace_forms_js) throw "stop"; window.namespace_forms_js = true;
 /* Gemeinsame Bausteine für Listen-Seiten mit Formular-Dialogen (Nutzer, Studios, Projekte).
    Wird über templates/header-head.html auf allen Seiten geladen; Aussehen kommt aus default.css. */
 
-// Text aus den po-Dateien (window.loc); {0}, {1} werden ersetzt; fehlende Schlüssel einmal melden
+// Text aus den Textdateien (window.loc); {0}, {1} werden ersetzt; fehlende Schlüssel einmal melden
 var _missingLoc = new Set();
 function tr(key, ...args) {
     const v = window.loc?.[key];
     if (v === undefined) {
-        if (!_missingLoc.has(key)) { _missingLoc.add(key); console.warn('missing po key:', key); }
+        if (!_missingLoc.has(key)) { _missingLoc.add(key); console.warn('missing text key:', key); }
         return key;
     }
     return args.length ? String(v).replace(/\{(\d+)\}/g, (m, i) => args[i] ?? m) : v;

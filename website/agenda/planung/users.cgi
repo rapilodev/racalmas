@@ -67,8 +67,8 @@ sub main {
 
 # ---------------------------------------------------------------- helpers
 
-# Texte dieser Seite (users.po + all.po); Helfer: localization::text, uac::deny, uac::fail, uac::allowed
-sub get_loc { return localization::for_request($_[0], $_[1], 'users.po') }
+# Texte dieser Seite (users.json + all.json); Helfer: localization::text, uac::deny, uac::fail, uac::allowed
+sub get_loc { return localization::for_request($_[0], $_[1], 'users') }
 
 # Mitglieder verwalten: Reichweite = hoechste Rolle mit manage_members (Admins: Admin-Rang)
 sub manage_rank {

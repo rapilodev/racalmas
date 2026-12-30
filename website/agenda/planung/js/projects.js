@@ -220,7 +220,7 @@ window.calcms ??= {};
 
     // ------------------------------------------------------------ Init
     window.calcms.init_projects = async function() {
-        await loadLocalization();     // projects.po + all.po
+        await loadLocalization();     // projects.json + all.json
         if (typeof set_breadcrumb === 'function') set_breadcrumb(tr('title'));
 
         S.showPast = loadPref();

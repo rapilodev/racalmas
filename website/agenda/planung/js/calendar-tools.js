@@ -33,7 +33,7 @@ function markCalendarActions() {
 }
 
 function setup_actions() {
-    calcms.loadCalendarLoc();      // Texte der gemeinsamen Dialoge (calendar.po), auch auf der Kalenderliste
+    calcms.loadCalendarLoc();      // Texte der gemeinsamen Dialoge (calendar.json), auch auf der Kalenderliste
     markCalendarActions();
     var base = $('#event_list, #calendar').first();
 
@@ -115,19 +115,19 @@ function handleWorktime(id, event, startDate) {
 }
 
 
-/* ============ Texte: ausschließlich aus po-Dateien ============ */
+/* ============ Texte: ausschließlich aus Textdateien ============ */
 // calText('key') oder calText('key', a, b) mit {0}, {1} im Text. Fehlt ein Schlüssel, erscheint der Schlüssel selbst und eine Warnung in der Konsole.
 function calText(key, ...args) {
     const value = window.loc?.[key];
     if (value === undefined) {
-        if (!calText.missing.has(key)) { calText.missing.add(key); console.warn('missing po key:', key); }
+        if (!calText.missing.has(key)) { calText.missing.add(key); console.warn('missing text key:', key); }
         return key;
     }
     return args.length ? String(value).replace(/\{(\d+)\}/g, (m, i) => args[i] ?? m) : value;
 }
 calText.missing = new Set();
 
-// calendar.po einmalig nachladen (Kalenderliste lädt sonst nur ihre eigenen Dateien)
+// calendar.json einmalig nachladen (Kalenderliste lädt sonst nur ihre eigenen Dateien)
 calcms.loadCalendarLoc = () => calcms._calendarLoc ??= loadLocalization('calendar');
 
 /* ============ gemeinsame Dialoge (Kalender und Kalenderliste) ============ */

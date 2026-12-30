@@ -90,8 +90,8 @@ sub set_pref {
     return { status => 'saved', name => $params->{name} };
 }
 
-# Texte dieser Seite (user-settings.po + all.po)
-sub get_loc { return localization::for_request($_[0], $_[1], 'user-settings.po') }
+# Texte dieser Seite (user-settings.json + all.json)
+sub get_loc { return localization::for_request($_[0], $_[1], 'user-settings') }
 sub get_settings {
     my ($config, $request) = @_;
     my $user = uac::get_user($config, $request->{user}) // {};

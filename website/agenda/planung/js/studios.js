@@ -181,7 +181,7 @@ window.calcms ??= {};
 
     // ------------------------------------------------------------ Init
     window.calcms.init_studios = async function() {
-        await loadLocalization();     // studios.po + all.po
+        await loadLocalization();     // studios.json + all.json
         if (typeof set_breadcrumb === 'function') set_breadcrumb(tr('title'));
 
         const search = document.getElementById('search');

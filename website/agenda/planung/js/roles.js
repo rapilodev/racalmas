@@ -301,7 +301,7 @@ window.calcms ??= {};
 
     // ------------------------------------------------------------ Init
     window.calcms.init_roles = async function() {
-        await loadLocalization();     // roles.po + all.po
+        await loadLocalization();     // roles.json + all.json
         if (typeof set_breadcrumb === 'function') set_breadcrumb(tr('title'));
 
         S.onlyDiff = store('onlyDiff') === '1';

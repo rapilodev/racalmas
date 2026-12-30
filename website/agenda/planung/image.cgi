@@ -54,8 +54,8 @@ sub main {
     return image_usage($config, $request) if $action eq 'usage';
 }
 
-# Texte der Bildverwaltung (image.po + all.po) für Meldungen (uac::fail)
-sub get_loc { return localization::for_request($_[0], $_[1], 'image.po') }
+# Texte der Bildverwaltung (image.json + all.json) für Meldungen (uac::fail)
+sub get_loc { return localization::for_request($_[0], $_[1], 'image') }
 
 sub show {
     my ($config, $request, $user, $local_media_url) = @_;

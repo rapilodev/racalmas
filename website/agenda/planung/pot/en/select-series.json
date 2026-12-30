@@ -1,0 +1,13 @@
+{
+    "region": "en",
+    "title": "select events",
+    "label_project": "project",
+    "label_studio": "studio",
+    "label_series": "series",
+    "label_event": "event",
+    "label_filter": "filter",
+    "label_year": "year",
+    "label_select": "please select...",
+    "label_all": "all",
+    "button_cancel": "cancel"
+}

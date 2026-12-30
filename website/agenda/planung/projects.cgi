@@ -59,8 +59,8 @@ sub main {
 
 # ---------------------------------------------------------------- helpers
 
-# Texte dieser Seite (projects.po + all.po); Helfer: localization::text, uac::deny, uac::fail, uac::allowed
-sub get_loc { return localization::for_request($_[0], $_[1], 'projects.po') }
+# Texte dieser Seite (projects.json + all.json); Helfer: localization::text, uac::deny, uac::fail, uac::allowed
+sub get_loc { return localization::for_request($_[0], $_[1], 'projects') }
 
 sub can_edit_project {
     my ($request, $pid) = @_;

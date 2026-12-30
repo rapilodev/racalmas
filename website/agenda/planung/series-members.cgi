@@ -125,7 +125,7 @@ sub show_members {
         if uac::allowed($request, 'assign_series_member') || uac::allowed($request, 'remove_series_member');
     $params->{series_page_members} = 1;    # Navigation (series-nav.html)
 
-    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'all,series.po' });
+    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'all,series' });
     return template::process($config, $params->{template}, $params);
 }
 

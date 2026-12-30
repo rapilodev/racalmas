@@ -34,7 +34,7 @@ sub main {
     if ($params->{action} eq 'upload') {
         uac::require_permission($request, 'create_image');
         # Titel ist Pflicht (gleiche Regel wie im Browser), vor der Verarbeitung der Datei prüfen
-        uac::fail(localization::for_request($config, $request, 'image.po'), 'error_title_missing')
+        uac::fail(localization::for_request($config, $request, 'image'), 'error_title_missing')
             unless ($params->{name} // '') =~ /\S/;
         my $file_info= upload_file($config, $request, $session->{user}, $fh);
         my $result = update_database($config, $params, $file_info, $session->{user});

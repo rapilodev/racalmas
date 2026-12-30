@@ -1251,7 +1251,7 @@ function commitAction(title, action) {
    Fokus wird im Dialog gehalten (Tab), Esc schließt, danach geht der Fokus zurück.
    Rückgabe: jQuery-Objekt (wie bisher). options: title (HTML), content (HTML), buttons {Text: fn},
    danger [Texte], icons {Text: Symbolname|null}, width, height, role, onOpen
-   Knöpfe bekommen ein Symbol nach ihrem po-Schlüssel (dialogButtonIcon); Abbrechen/Schließen erscheint
+   Knöpfe bekommen ein Symbol nach ihrem Textschlüssel (dialogButtonIcon); Abbrechen/Schließen erscheint
    schwach (Textknopf). */
 var DIALOG_ICONS = [
     [/^button_(cancel|close)$/, 'cancel'],
@@ -1267,7 +1267,7 @@ var DIALOG_ICONS = [
     [/^button_(apply|sync)_takeovers?$/, 'rerun'],
     [/^button_import_series$/, 'rerun'],
 ];
-// po-Schlüssel zum Knopftext (window.loc) -> Symbolname bzw. null
+// Textschlüssel zum Knopftext (window.loc) -> Symbolname bzw. null
 function dialogButtonIcon(label) {
     const key = Object.keys(window.loc ?? {}).find(k => window.loc[k] === label);
     return key ? DIALOG_ICONS.find(([re]) => re.test(key))?.[1] ?? null : null;

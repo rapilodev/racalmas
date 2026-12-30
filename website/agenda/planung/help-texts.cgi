@@ -24,10 +24,10 @@ binmode STDOUT, ":utf8";
 our $MAX_LENGTH = 1000;
 
 # Bereiche (Tabellen) mit ihren Feldern in Anzeigereihenfolge.
-# po: Datei mit den Bezeichnungen wie im jeweiligen Editor; [feld => schluessel]
+# file: Textdatei mit den Bezeichnungen wie im jeweiligen Editor; [feld => schluessel]
 our @SECTIONS = (
     {   table  => 'calcms_events',
-        po     => 'broadcast.po',
+        file     => 'broadcast',
         fields => [
             [ title          => 'label_title' ],
             [ user_title     => 'label_title_extension' ],
@@ -50,7 +50,7 @@ our @SECTIONS = (
         ],
     },
     {   table  => 'calcms_series',
-        po     => 'series.po',
+        file     => 'series',
         fields => [
             [ series_name      => 'template_series' ],
             [ title            => 'template_title' ],
@@ -68,7 +68,7 @@ our @SECTIONS = (
         ],
     },
     {   table  => 'calcms_series_schedule',
-        po     => 'series.po',
+        file     => 'series',
         fields => [
             [ exclude       => 'exception' ],
             [ start         => 'schedule_start' ],
@@ -124,8 +124,8 @@ sub main {
 
 # ---------------------------------------------------------------- helpers
 
-# Texte dieser Seite (help-texts.po + all.po); Helfer: localization::text, uac::deny, uac::fail, uac::allowed
-sub get_loc { return localization::for_request($_[0], $_[1], 'help-texts.po') }
+# Texte dieser Seite (help-texts.json + all.json); Helfer: localization::text, uac::deny, uac::fail, uac::allowed
+sub get_loc { return localization::for_request($_[0], $_[1], 'help-texts') }
 
 # Hilfetexte gelten global, daher bearbeiten sie nur globale Admins
 sub assert_editor {
@@ -198,7 +198,7 @@ sub list_texts {
     for my $section (@SECTIONS) {
         my $table  = $section->{table};
         my $texts  = texts_by_column($config, $table);
-        my $labels = $labels_of{ $section->{po} } //= localization::get($config, { user => $request->{user}, file => $section->{po} });
+        my $labels = $labels_of{ $section->{file} } //= localization::get($config, { user => $request->{user}, file => $section->{file} });
         my @fields;
         for my $f (@{ $section->{fields} }) {
             my ($column, $label) = @$f;

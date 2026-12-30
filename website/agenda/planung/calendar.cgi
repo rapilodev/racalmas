@@ -46,7 +46,7 @@ sub main {
     my $headerParams =
       uac::set_template_permissions($request->{permissions}, $params);
     $headerParams->{loc} =
-      localization::get($config, {user => $session->{user}, file => 'menu.po'});
+      localization::get($config, {user => $session->{user}, file => 'menu'});
 
     my $orig = $request->{params}->{original};
     unless (defined $orig->{day_start} && $orig->{day_start} ne '') {
@@ -107,7 +107,7 @@ sub showCalendar {
 
     $params->{loc} =
       localization::get($config,
-        {user => $params->{presets}->{user}, file => 'all,calendar.po'});
+        {user => $params->{presets}->{user}, file => 'all,calendar'});
     my $language = $user_settings->{language} || 'en';
     $params->{language} = $language;
     $out .= localization::getJavascript($params->{loc});
@@ -158,5 +158,3 @@ sub check_params {
 
     return $checked;
 }
-
-

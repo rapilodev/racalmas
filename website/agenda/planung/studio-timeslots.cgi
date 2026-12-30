@@ -239,7 +239,7 @@ sub show_schedules {
     $params->{years} = [ map { { year => $_, selected => ($_ == $params->{year} ? 1 : 0) } } ($year - 5 .. $year + 5) ];
 
     $params->{loc} = localization::get($config,
-        { user => $params->{presets}->{user}, file => 'all,studio-timeslots.po,extend-schedules.po' });
+        { user => $params->{presets}->{user}, file => 'all,studio-timeslots,extend-schedules' });
     return template::process($config, $params->{template}, $params);
 }
 

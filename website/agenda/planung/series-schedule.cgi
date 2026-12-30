@@ -142,7 +142,7 @@ sub check_timeslots {
     my $count = series_dates::count_outside([ grep { $_->{series_schedule_id} == $id } @{ $plan->{dates} } ]);
     return undef unless $count->{outside};
     if ($count->{outside} == $count->{upcoming}) {
-        uac::fail(localization::for_request($config, $request, 'series.po'),
+        uac::fail(localization::for_request($config, $request, 'series'),
             $count->{after_end} == $count->{outside} ? 'error_schedule_after_timeslots' : 'error_schedule_outside');
     }
     return undef if $params->{confirm_outside};
@@ -227,7 +227,7 @@ sub show_schedule {
     $params->{hide_episode} = event_fields::get_hidden($config, $params->{project_id}, $params->{studio_id})->{episode};
 
     $params->{loc} = localization::get($config,
-        { user => $params->{presets}->{user}, file => 'all,series.po,extend-schedules.po' });
+        { user => $params->{presets}->{user}, file => 'all,series,extend-schedules' });
 
     my $schedules = series_schedule::get($config, { uac::set($params, 'project_id', 'studio_id', 'series_id') });
     for my $schedule (@$schedules) {

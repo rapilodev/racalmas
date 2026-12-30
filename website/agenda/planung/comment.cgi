@@ -118,7 +118,7 @@ sub show {
     $template_parameters->{allow}         = $event_only ? { %$permissions, read_comment => 1 } : $permissions;
     $template_parameters->{fragment}      = $params->{fragment};
     $template_parameters->{loc} =
-      localization::get($config, { user => $params->{presets}->{user}, file => 'comment.po' });
+      localization::get($config, { user => $params->{presets}->{user}, file => 'comment' });
 
     #print STDERR Dumper($template_parameters);
     return template::process($config, $params->{template}, $template_parameters);

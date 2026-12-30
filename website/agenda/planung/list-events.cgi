@@ -166,7 +166,7 @@ sub list_events {
     $params->{event_list_prefs} = JSON->new->canonical->encode(user_settings::get_pref($config, $request->{user}, 'event_list'));
 
     # Seite; die Tabelle baut js/list-events.js aus dem JSON (list-events.cgi?json=1)
-    return uac::page_header($config, $session, $request, { loc => 'all.po,menu.po,calendar.po,series.po,list-events.po' }, 'list-events.html');
+    return uac::page_header($config, $session, $request, { loc => 'all,menu,calendar,series,list-events' }, 'list-events.html');
 }
 
 sub get_items_json {

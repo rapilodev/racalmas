@@ -70,7 +70,7 @@ sub show_history {
     $_->{full_title} = events::get_keys($_)->{full_title} for @$events;
 
     # je Fassung: was hat sich gegenueber der vorigen Fassung derselben Sendung geaendert (Liste ist neueste zuerst)
-    my $loc = localization::for_request($config, $request, 'series.po', 'event-history.po');
+    my $loc = localization::for_request($config, $request, 'series', 'event-history');
     my %newer;
     for my $event (@$events) {
         my $next = $newer{ $event->{event_id} };
@@ -95,7 +95,7 @@ sub show_history {
     set_series_navigation($config, $params);
 
     uac::set_template_permissions($permissions, $params);
-    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'all,series.po,event-history.po' });
+    $params->{loc} = localization::get($config, { user => $params->{presets}->{user}, file => 'all,series,event-history' });
 
     return template::process( $config, template::check( $config, 'event-history' ), $params );
 }
@@ -130,7 +130,7 @@ sub compare {
     event_fields::strip($_, $hidden) for @$versions;
     my ($v1, $v2) = map { $versions->[ $index{ $params->{$_} } ] } qw(v1 v2);
 
-    my $loc = localization::for_request($config, $request, 'series.po', 'event-history.po');
+    my $loc = localization::for_request($config, $request, 'series', 'event-history');
     my @changes;
     for my $field (version_fields($loc)) {
         my ($label, $get) = @$field;

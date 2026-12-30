@@ -43,7 +43,7 @@ sub main {
     }, $config));
 }
 
-sub get_loc { return localization::for_request($_[0], $_[1], 'extend-schedules.po') }
+sub get_loc { return localization::for_request($_[0], $_[1], 'extend-schedules') }
 
 # Studios, deren Pläne verlängert werden dürfen
 sub scope {

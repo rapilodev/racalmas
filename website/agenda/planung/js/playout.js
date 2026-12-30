@@ -1,7 +1,7 @@
 if (window.namespace_playout_js) throw "stop"; window.namespace_playout_js = true;
 "use strict";
 
-/* Audio und Playout einer Sendung, gemeinsam für Kalender, Sendungsliste, Editor und Leseansicht. Texte: playout.po,
+/* Audio und Playout einer Sendung, gemeinsam für Kalender, Sendungsliste, Editor und Leseansicht. Texte: playout.json,
    die Seite lädt sie mit loadLocalization('playout').
      kindChip(live)          "live" oder "vorproduziert"
      statusChip(event, play) ein Badge mit dem Ergebnis: "im Playout", "Playout: zu kurz, zu leise", "Playout fehlt",
@@ -14,7 +14,7 @@ if (window.namespace_playout_js) throw "stop"; window.namespace_playout_js = tru
 window.calcms ??= {};
 window.calcms.playout = (() => {
     const esc = s => escapeHtml(s);
-    const L = (k, ...a) => tr(k, ...a);          // Texte: playout.po
+    const L = (k, ...a) => tr(k, ...a);          // Texte: playout.json
     const on = v => String(v) === '1';
     // Badge aus default.css; c = ok|warn|error (error -> badge-danger)
     const badge = (c, txt, title) => `<span class="badge badge-${c === 'error' ? 'danger' : c}"${title ? ` title="${esc(title)}"` : ''}>${txt}</span>`;

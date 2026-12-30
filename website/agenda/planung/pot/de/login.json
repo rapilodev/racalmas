@@ -1,0 +1,12 @@
+{
+    "login": "Anmelden",
+    "logout": "Abmelden",
+    "please_login": "Bitte anmelden",
+    "user": "Nutzer",
+    "password": "Passwort",
+    "password_lost": "Passwort vergessen?",
+    "authentication_failed": "Anmeldung fehlgeschlagen",
+    "session_expired": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
+    "logged_out": "Du wurdest erfolgreich abgemeldet.",
+    "ldap_unavailable": "Der Anmeldeserver ist gerade nicht erreichbar. Bitte später noch einmal versuchen."
+}

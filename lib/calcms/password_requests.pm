@@ -141,7 +141,7 @@ sub sendToken ($$) {
 
     # E-Mail in der Sprache des Nutzers; lang im Link: Sprache der Seite, auch wenn der Link nicht mehr gilt
     my $lang    = user_settings::get_language($config, $user->{name});
-    my $loc     = localization::get($config, { language => $lang, file => 'request-password.po' });
+    my $loc     = localization::get($config, { language => $lang, file => 'request-password' });
     my $text    = sub { my ($key, @args) = @_; localization::text($loc, $key, @args) };
     my $minutes = $VALID_SECONDS / 60;
     my $url     = email_changes::editor_url($config, "request-password.cgi?token=$entry->{token}&lang=$lang");
@@ -160,7 +160,7 @@ sub sendToken ($$) {
 }
 
 # neues Passwort setzen; Rueckgabe { success => 1 } oder { error => Schluessel }
-# (error_password_* der Regeln in all.po, error_password_mismatch in der po-Datei der Seite)
+# (error_password_* der Regeln in all.json, error_password_mismatch in der Textdatei der Seite)
 sub changePassword ($$$) {
     my ($config, $request, $userName) = @_;
 
@@ -183,7 +183,7 @@ sub changePassword ($$$) {
     return { success => 1 };
 }
 
-# Regel, gegen die ein Passwort verstoesst, als Schluessel fuer die po-Dateien (all.po: error_password_*),
+# Regel, gegen die ein Passwort verstoesst, als Schluessel fuer die Textdateien (all.json: error_password_*),
 # '' wenn es gut ist. Dieselben Regeln prueft der Browser (js/forms.js passwordProblem).
 sub password_problem($) {
     my ($password) = @_;

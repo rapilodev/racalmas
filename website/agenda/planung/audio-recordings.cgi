@@ -46,14 +46,14 @@ sub main {
     $params = $request->{params}->{checked};
 
     if ($params->{action} eq 'show') {
-        my $out = uac::page_header($config, $session, $request, { loc => 'menu.po,audio-recordings.po' },
+        my $out = uac::page_header($config, $session, $request, { loc => 'menu,audio-recordings' },
             'default.html', params::is_json() ? () : 'audio-recordings-header.html');
         $params = show_audio_recording($config, $request);
         print STDERR "$0 ERROR: " . $params->{error} . "\n"
             if $params->{error} ne '';
-        # series.po: Texte des Untermenues der Sendereihe (series-nav.html)
+        # series.json: Texte des Untermenues der Sendereihe (series-nav.html)
         $params->{loc} = localization::get($config,
-            {user => $params->{presets}->{user}, file => 'all,series.po,audio-recordings.po'});
+            {user => $params->{presets}->{user}, file => 'all,series,audio-recordings'});
         $out .= template::process($config, $params->{template}, $params);
         print STDERR "$0 ERROR2: " . $params->{action} . "\n$out";
         return $out;
@@ -107,7 +107,7 @@ sub require_upload_access {
         uac::set($params,'project_id','studio_id','series_id','event_id'),
     });
     # nur Redaktion der Sendereihe oder Planung (series::can_user_upload_audio)
-    uac::deny(localization::for_request($config, $request, 'audio-recordings.po'), 'error_upload_not_allowed')
+    uac::deny(localization::for_request($config, $request, 'audio-recordings'), 'error_upload_not_allowed')
         unless series::can_user_upload_audio($request, { uac::set($params, 'project_id', 'studio_id', 'series_id') });
 }
 
@@ -280,7 +280,7 @@ sub copy_recording {
         check_for  => ['studio','user','events'],
         uac::set($params,'project_id','studio_id','series_id','event_id'),
     });
-    uac::deny(localization::for_request($config, $request, 'audio-recordings.po'), 'error_upload_not_allowed')
+    uac::deny(localization::for_request($config, $request, 'audio-recordings'), 'error_upload_not_allowed')
         unless series::can_user_upload_audio($request, { uac::set($params, 'project_id', 'studio_id', 'series_id') });
 
     my $source = { map { $_ => $params->{"source_$_"} } 'project_id', 'studio_id', 'series_id', 'event_id' };
@@ -399,7 +399,7 @@ sub show_audio_recording {
     }
 
     # Liste lesen: read_event genuegt (Lesende sehen alles zur Sendung); Hochladen/Loeschen pruefen upload/delete
-    my $loc = localization::for_request($config, $request, 'audio-recordings.po');
+    my $loc = localization::for_request($config, $request, 'audio-recordings');
     uac::deny($loc, 'error_read_event') unless uac::allowed($request, 'read_event');
     uac::deny($loc, 'error_event_not_in_series')
         unless series_events::is_event_assigned($config, { uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id') });

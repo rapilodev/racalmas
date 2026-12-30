@@ -393,7 +393,7 @@ async function previewRebuildEpisodes() {
 }
 
 window.calcms.init_series_schedule = async function(el) {
-    await loadLocalization('series,extend-schedules');   // Texte der Sendereihen (series.po)
+    await loadLocalization('series,extend-schedules');   // Texte der Sendereihen (series.json)
     document.getElementById('rebuild-episodes')?.addEventListener('click', previewRebuildEpisodes);
 
     document.querySelectorAll('#schedules form.schedule-form').forEach(initSeriesScheduleForm);

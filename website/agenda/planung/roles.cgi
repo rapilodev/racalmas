@@ -58,8 +58,8 @@ sub main {
 
 # ---------------------------------------------------------------- helpers
 
-# Texte dieser Seite (roles.po + all.po); Helfer: localization::text, uac::deny, uac::fail, uac::allowed
-sub get_loc { return localization::for_request($_[0], $_[1], 'roles.po') }
+# Texte dieser Seite (roles.json + all.json); Helfer: localization::text, uac::deny, uac::fail, uac::allowed
+sub get_loc { return localization::for_request($_[0], $_[1], 'roles') }
 
 sub assert_admin {
     my ($loc, $request) = @_;

@@ -204,7 +204,7 @@ sub show_login_form ($$$) {
     my ($config, $user, $message) = @_;
     my $uri = params::get_uri() // '';
     my ($lang) = $uri =~ /[?&]login_lang=(\w+)/;      # gueltige Sprachen prueft localization::get
-    my $loc = localization::get($config, { user => $user, file => 'login.po', $lang ? (language => $lang) : () });
+    my $loc = localization::get($config, { user => $user, file => 'login', $lang ? (language => $lang) : () });
     my ($hint) = $uri =~ /[?&]login_message=(\w+)/;
     $message = $hint if defined $hint && $LOGIN_MESSAGES{$hint} && ($message // 'please_login') eq 'please_login';
     my $message_class = $LOGIN_MESSAGES{$message // ''} // '';

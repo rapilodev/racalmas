@@ -217,7 +217,7 @@ sub show_event {
 
     $params->{loc} =
         localization::get($config,
-        { user => $params->{presets}->{user}, file => 'all,broadcast.po,image.po' });
+        { user => $params->{presets}->{user}, file => 'all,broadcast,image' });
 
     # Übernahme (lib/calcms/takeovers.pm): Hinweis auf die Quelle; Speichern beendet den automatischen Abgleich
     if (my $takeover = takeovers::get($config, { event_id => $params->{event_id} })->[0]) {
@@ -290,7 +290,7 @@ sub can_update_event {
 # Lesende sehen alles, was zur Sendung gehoert, und aendern nichts.
 sub assert_read_event {
     my ($config, $request, $params) = @_;
-    my $loc = localization::for_request($config, $request, 'broadcast.po');
+    my $loc = localization::for_request($config, $request, 'broadcast');
     uac::deny($loc, 'error_read_event') unless uac::allowed($request, 'read_event');
     uac::deny($loc, 'error_event_not_in_series')
         unless series_events::is_event_assigned($config, { uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id') });
@@ -309,7 +309,7 @@ sub list_events {
     my ($till_date, $till_time) = ($params->{till_date}, $params->{till_time} // '00:00');
     my $details  = $params->{details} ? 1 : 0;
     # Ohne ID des Studios gaebe es keinen Filter und der Kalender zeigte die Sendungen aller Studios
-    uac::fail(localization::for_request($config, $request, 'broadcast.po'), 'error_location_missing')
+    uac::fail(localization::for_request($config, $request, 'broadcast'), 'error_location_missing')
         unless studios::has_location($request->{studio});
 
     my $options = {
@@ -477,7 +477,7 @@ sub show_new_event {
 
     $params->{loc} =
         localization::get($config,
-        { user => $params->{presets}->{user}, file => 'all,broadcast.po,comment.po,image.po' });
+        { user => $params->{presets}->{user}, file => 'all,broadcast,comment,image' });
     $params->{series_page_events} = 1;    # Navigation (series-nav.html): die Sendung gehört zu "Sendungen"
     set_next_episode($config, $params);
     return template::process($config, template::check($config, 'edit-event'),

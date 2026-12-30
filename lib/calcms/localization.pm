@@ -8,6 +8,7 @@ use Data::Dumper;
 use Try::Tiny;
 use Scalar::Util qw(blessed);
 use JSON();
+use JSON::XS();
 
 use uac();
 use user_settings();
@@ -15,7 +16,7 @@ use user_settings();
 our @EXPORT_OK = qw(get getJavascript);
 
 # get localisation
-#    file     : po file
+#    file     : name(s) of the text files pot/<language>/<name>.json, comma separated
 #    language : get for selected language
 #    user     : get from user settings
 #    loc      : add to existing localization, optional
@@ -24,7 +25,7 @@ sub get($$) {
 
     #get pot file
     unless (defined $options->{file}) {
-        LocalizationError->throw(error=> "missing po file\n");
+        LocalizationError->throw(error=> "missing localization file\n");
     }
 
     my $language = undef;
@@ -46,15 +47,15 @@ sub get($$) {
     my $files = $options->{file};
     $files =~ s/[^a-zA-Z\,\_\-\.]//g;
 
-    #get all comma separated po files
+    #get all comma separated files, later ones override
     for my $file (split /\,+/, $files) {
-        my $po_file = $file =~ /\.po$/ ? $file : "$file.po";
-        $loc = read_po_file("$config->{locations}->{admin_pot_dir}/$language/$po_file", $loc);
+        $file =~ s/\.json$//;
+        $loc = read_file("$config->{locations}->{admin_pot_dir}/$language/$file.json", $loc);
     }
     return $loc;
 }
 
-# Text aus einer po-Tabelle, {0}, {1} … werden durch @args ersetzt; fehlt der Schlüssel, der Schlüssel selbst
+# Text aus einer Texttabelle, {0}, {1} … werden durch @args ersetzt; fehlt der Schlüssel, der Schlüssel selbst
 sub text($$@) {
     my ($loc, $key, @args) = @_;
     my $text = $loc->{$key} // $key;
@@ -62,43 +63,26 @@ sub text($$@) {
     return $text;
 }
 
-# po-Datei(en) einer Seite plus all.po in der Sprache des angemeldeten Nutzers
+# Textdatei(en) einer Seite plus all in der Sprache des angemeldeten Nutzers
 sub for_request($$@) {
     my ($config, $request, @files) = @_;
-    return get($config, { user => $request->{user} // $request->{params}->{checked}->{presets}->{user}, file => join(',', @files, 'all.po') });
+    return get($config, { user => $request->{user} // $request->{params}->{checked}->{presets}->{user}, file => join(',', @files, 'all') });
 }
 
-sub read_po_file($$) {
-    my ($po_file, $loc) = @_;
+# Textdatei (flaches JSON-Objekt Schluessel -> Text, UTF-8) in die Tabelle $loc einlesen
+sub read_file($$) {
+    my ($path, $loc) = @_;
 
-    unless (-e $po_file) {
-        LocalizationError->throw(error=> "po file $po_file does not exist\n");
-        return $loc;
-    }
-    unless (-r $po_file) {
-        LocalizationError->throw(error=> "cannot read po file $po_file\n");
-        return $loc;
-    }
+    LocalizationError->throw(error=> "localization file $path does not exist\n") unless -e $path;
+    open my $handle, '<:raw', $path
+        or LocalizationError->throw(error=> "cannot read localization file $path\n");
+    my $content = do { local $/; <$handle> };
+    close $handle;
 
-    my $key = '';
-    open my $file, '<:encoding(UTF-8)', $po_file;
-    return $loc unless defined $file;
-    while (<$file>) {
-        my $line = $_;
-
-        if ($line =~ /^msgid\s*\"(.*)\"\s*$/) {
-            $key = $1;
-            $key =~ s/\'//g;
-            $key =~ s/\"//g;
-        }
-        if ($line =~ /^msgstr\s*\"(.*)\"\s*$/) {
-            my $val = $1;
-            $val =~ s/\'//g;
-            $val =~ s/\"//g;
-            $loc->{$key} = $val;
-        }
-    }
-    close $file;
+    my $texts = eval { JSON::XS->new->utf8->decode($content) };
+    LocalizationError->throw(error=> "invalid localization file $path: " . ($@ || "not an object\n"))
+        unless ref $texts eq 'HASH';
+    @{$loc}{ keys %$texts } = values %$texts;
     return $loc;
 }
 

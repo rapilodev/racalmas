@@ -1,2 +1,0 @@
-# series planning page (series-schedule.cgi): texts are in series.po and extend-schedules.po;
-# this file is loaded by page name (loadLocalization).

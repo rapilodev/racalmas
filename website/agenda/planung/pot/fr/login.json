@@ -1,0 +1,12 @@
+{
+    "login": "Connexion",
+    "logout": "Déconnexion",
+    "please_login": "Veuillez vous connecter",
+    "user": "Utilisateur",
+    "password": "Mot de passe",
+    "password_lost": "Mot de passe oublié ?",
+    "authentication_failed": "Échec de la connexion",
+    "session_expired": "Ta session a expiré. Merci de te reconnecter.",
+    "logged_out": "Tu as été déconnecté avec succès.",
+    "ldap_unavailable": "Le serveur de connexion est actuellement indisponible. Merci de réessayer plus tard."
+}

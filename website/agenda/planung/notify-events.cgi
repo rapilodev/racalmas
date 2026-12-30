@@ -62,8 +62,8 @@ sub main {
 
 # ---------------------------------------------------------------- helpers
 
-# Texte dieser Seite (notify-events.po + all.po); Helfer: localization::text, uac::deny, uac::fail, uac::allowed
-sub get_loc { return localization::for_request($_[0], $_[1], 'notify-events.po') }
+# Texte dieser Seite (notify-events.json + all.json); Helfer: localization::text, uac::deny, uac::fail, uac::allowed
+sub get_loc { return localization::for_request($_[0], $_[1], 'notify-events') }
 
 sub assert_allowed {
     my ($config, $request) = @_;

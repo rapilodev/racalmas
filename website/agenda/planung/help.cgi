@@ -30,7 +30,7 @@ sub main {
     $params = $request->{params}->{checked};
 
     my $out = uac::page_header($config, $session, $request);
-    my $loc = $params->{loc};      # menu.po (page_header)
+    my $loc = $params->{loc};      # menu.json (page_header)
     my $title = markup::escapeHtml($loc->{help} // 'Help');
 
     # Kapitel als Untermenue (#help-toc) und Markierung beim Scrollen: js/help.js
