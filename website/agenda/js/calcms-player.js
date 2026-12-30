@@ -1,7 +1,7 @@
 // <calcms-audio-player src="https://..." label="Radio" now-url="/agenda/event/running/rds/">
 // Eigenstaendig: braucht weder calcms.js noch CSS des Wirts und darf beliebig oft auf einer Seite stehen.
 // src: der Stream (ohne: nichts). label: Beschriftung. now-url (wahlweise): liefert die laufende Sendung als Text.
-// icon="broadcast": Sende-Symbol im Knopf. Gestaltung ueber --calcms-accent, --calcms-accent-text, --calcms-muted, --calcms-font, --calcms-radius und
+// icon="circle": Abspielzeichen im Kreis. Gestaltung ueber --calcms-accent, --calcms-accent-text, --calcms-muted, --calcms-font, --calcms-radius und
 // ::part(button), ::part(link), ::part(now). Was angezeigt wird, bestimmt die Breite des Elements.
 (function () {
     'use strict';
@@ -60,14 +60,18 @@ button {
 }
 button::before { content: "▶"; font-size: 0.7rem; }
 button[aria-pressed="true"]::before { content: "❚❚"; }
-/* icon="broadcast": Sende-Symbol statt des Dreiecks */
-:host([icon="broadcast"]) button[aria-pressed="false"]:not([aria-busy="true"])::before {
+/* icon="circle": Abspielzeichen im gefuellten Kreis, gross genug, um auch umrandet als Player erkannt zu werden */
+:host([icon="circle"]) button:not([aria-busy="true"])::before {
     content: "";
-    width: 1.3em;
-    height: 1.3em;
+    width: 1.75rem;
+    height: 1.75rem;
     background: currentColor;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2'/%3E%3C/svg%3E") center / contain no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2'/%3E%3C/svg%3E") center / contain no-repeat;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22ZM9.5 7v10l8-5Z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22ZM9.5 7v10l8-5Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+:host([icon="circle"]) button[aria-pressed="true"]:not([aria-busy="true"])::before {
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22ZM8.5 7.5h2.5v9H8.5ZM13 7.5h2.5v9H13Z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22ZM8.5 7.5h2.5v9H8.5ZM13 7.5h2.5v9H13Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 button[aria-busy="true"]::before { content: "…"; }
 /* im Knopf: Beschriftung, darunter die laufende Sendung */

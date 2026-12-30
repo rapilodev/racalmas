@@ -943,10 +943,11 @@ sub render($$$;$) {
         my $result = $results->[0];
         $tparams->{event_id}      = $result->{event_id};
         $tparams->{event_dtstart} = $result->{dtstart};
-        # Sendetag, nicht Kalendertag: sonst ueberspringt "danach" nach Nachtsendungen einen Tag
+        # Sendetag, nicht Kalendertag: sonst ueberspringt "danach" nach Nachtsendungen einen Tag.
+        # Ohne Treffer kann die Liste einen leeren Eintrag enthalten (aggregator::get_list), dann ohne Datum
         my $day_start = $config->{date}->{day_starting_hour};
-        $tparams->{first_date}    = time::program_date($result->{start}, $day_start);
-        $tparams->{last_date}     = time::program_date($results->[-1]->{start}, $day_start);
+        $tparams->{first_date}    = time::program_date($result->{start}, $day_start) if $result->{start};
+        $tparams->{last_date}     = time::program_date($results->[-1]->{start}, $day_start) if $results->[-1]->{start};
     }
 
     #    $tparams->{print}            =1 if ($params->{print} eq '1');

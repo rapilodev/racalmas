@@ -159,6 +159,12 @@ var calcms_settings = new Array();
         if (elem) window.scrollTo(0, elem.getBoundingClientRect().top + window.scrollY + (offset || 0));
     }
 
+    // nachgeladenen Abschnitt nach oben ins Fenster rollen, bei reduzierter Bewegung ohne Animation
+    function showSection(section) {
+        const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: section.getBoundingClientRect().top + window.scrollY - 16, behavior: smooth ? 'smooth' : 'auto' });
+    }
+
     // der laufende Sendetag in der Zeitzone des Senders: er beginnt erst um data-day-start Uhr
     function programDay(list) {
         const start = new Date(Date.now() - (Number(list.dataset.dayStart) || 0) * 3600000);
@@ -234,7 +240,9 @@ var calcms_settings = new Array();
             const offset = link.getBoundingClientRect().top;
             target.before(loaded);
             addPrevSection(from);
+            // erst die gewohnte Stelle halten, dann sichtbar nach oben zum Neuen
             scrollTo(target.querySelector('.date') || target, -offset);
+            showSection(loaded);
         });
     }
 
@@ -243,6 +251,7 @@ var calcms_settings = new Array();
         addSection('load-next', false, from, addDays(from, 2), 'Spätere Sendungen', (target, link, loaded, start, end) => {
             target.after(loaded);
             addNextSection(addDays(end, -1));
+            showSection(loaded);
         });
     }
 
@@ -289,7 +298,7 @@ var calcms_settings = new Array();
             button.title = label[lang] || label.en;
             button.setAttribute('aria-label', button.title);
             button.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'
-                + '<path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg>';
+                + '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
             button.addEventListener('click', () => calendar.scrollIntoView({ behavior: 'smooth', block: 'center' }));
             bar.append(button);
         }
