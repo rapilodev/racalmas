@@ -318,6 +318,14 @@ sub check_params($$) {
     my $start_date = $range->{start_date};
     my $end_date   = $range->{end_date};
 
+    for my $name (qw(date from_date till_date)) {
+        my $value = $params->{$name} // '';
+        events::invalid_params("invalid $name")
+          unless $value =~ /\A(?:today|tomorrow|yesterday)?\z/ || time::parse_date($value);
+    }
+    events::invalid_params('invalid time')
+      unless ($params->{time} // '') =~ /\A(?:now|future)?\z/ || time::parse_time($params->{time});
+
     #switch off limiting end date by project
     my $open_end = 0;
     if ((defined $params->{'open_end'}) && ($params->{'open_end'} =~ /(\d+)/)) {
@@ -338,22 +346,30 @@ sub check_params($$) {
 
     $date = $start_date if ($date lt $start_date);
     $date = $end_date   if ($date gt $end_date);
-    log::error($config, "no valid year-month format given!") if ($date eq "-1");
 
-    my $time = time::check_time($params->{time});
-    log::error($config, "no valid time format given!") if ($time eq "-1");
+    my %range;
+    for my $name (qw(from_date till_date)) {
+        my $value = $params->{$name} // '';
+        if (($value ne '') && exists $offset{$value}) {
+            $value = time::add_days_to_date(time::get_event_date($config), $offset{$value});
+        }
+        $value = time::parse_date($value) // '';
+        $range{$name} = $value;
+    }
+    my ($from_date, $till_date) = @range{qw(from_date till_date)};
+    events::invalid_params('from_date is after till_date') if $from_date ne '' && $till_date ne '' && $from_date gt $till_date;
 
-    my $from_date = time::check_date($params->{from_date}) || '';
-    log::error($config, "no valid date format given!") if (defined $from_date && $from_date eq "-1");
-    $from_date = $start_date if ($from_date lt $start_date);
-    $from_date = $end_date   if ($from_date gt $end_date);
+    # auf den Zeitraum der Projekte begrenzen; ohne Angabe bleibt es beim Beginn
+    for my $value ($from_date, $till_date) {
+        $value = $start_date if ($value lt $start_date);
+        $value = $end_date   if ($value gt $end_date);
+    }
 
-    my $till_date = time::check_date($params->{till_date} || '');
-    log::error($config, "no valid date format given!") if (defined $till_date && $till_date eq "-1");
-    $till_date = $start_date if ($till_date lt $start_date);
-    $till_date = $end_date   if ($till_date gt $end_date);
-
-    my $template = template::check($config, $params->{template}, 'calendar.html');
+    my $template = eval { template::check($config, $params->{template}, 'calendar.html') };
+    unless (defined $template) {
+        die $@ unless ($params->{template} // '') ne '';
+        events::invalid_params('invalid template');
+    }
 
     return {
         template   => $template,

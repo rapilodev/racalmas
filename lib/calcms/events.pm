@@ -8,6 +8,7 @@ use Data::Dumper;
 $Data::Dumper::Sortkeys=1;
 use Session::Token();
 use Encode();
+use Exception::Class ('ParamError');
 use Storable 'dclone';
 use DBI();
 use template();
@@ -570,90 +571,84 @@ sub getDateQueryConditions ($$$) {
     if ($date eq 'today') {
         push @$date_conds,  " (start_date = ? or $running) ";
         push @$bind_values, time::get_event_date($config);
-        return $date_conds;
-    }
-
-    # given date
-    my $start = time::day_start_plus_hours($date, $day_starting_hour);
-    if ($start ne '') {
-        my $end  = time::add_hours_to_datetime($start, 24);
-        my $cond = ($date_range_include eq '1' ? 'end > ?' : 'start >= ?') . ' and start < ?';
+    } elsif ($date ne '') {
+        # given date
+        my $start = time::day_start_plus_hours($date, $day_starting_hour);
+        my $end   = time::add_hours_to_datetime($start, 24);
+        my $cond  = ($date_range_include eq '1' ? 'end > ?' : 'start >= ?') . ' and start < ?';
         # der heutige Tag mit seinem Datum angefragt: dieselbe Liste wie bei "today"
         $cond = "($cond) or $running" if $date eq time::get_event_date($config);
         push @$date_conds,  " ($cond) ";
         push @$bind_values, $start, $end;
-        return $date_conds;
+    } else {
+        my $from_date = ($params->{from_date} ne '') ? time::date_cond($params->{from_date}) : '';
+        my $from_time = ($params->{from_time} ne '') ? time::time_cond($params->{from_time}) : '';
+        if ($from_date ne '' && $from_time ne '') {
+            if ((my $datetime = time::datetime_cond($from_date . 'T' . $from_time)) ne '') {
+                if ($date_range_include eq '1') {
+                    push @$date_conds,  ' end > ? ';
+                    push @$bind_values, $datetime;
+                    $from_date = '';
+                } else {
+                    push @$date_conds,  ' start >= ? ';
+                    push @$bind_values, $datetime;
+                    $from_date = '';
+                }
+            }
+        }
+
+        # after start of daily broadcast
+        if ($from_date ne '' && $from_time eq '') {
+            my $start = time::day_start_plus_hours($from_date, $day_starting_hour);
+            if ($date_range_include eq '1') {
+                ## end is after start
+                push @$date_conds,  ' (end >= ?)';
+                push @$bind_values, $start;
+            } else {
+                push @$date_conds,  ' (start >= ?) ';
+                push @$bind_values, $start;
+            }
+        }
+
+        my $till_date = ($params->{till_date} ne '') ? time::date_cond($params->{till_date}) : '';
+        my $till_time = ($params->{till_time} ne '') ? time::time_cond($params->{till_time}) : '';
+        #till_date and till_time is defined
+        if ($till_date ne '' && $till_time ne '') {
+            if ((my $datetime = time::datetime_cond($till_date . 'T' . $till_time)) ne '') {
+                push @$date_conds,  ' start < ? ';
+                push @$bind_values, $datetime;
+                $till_date = '';
+            }
+        }
+
+        # before end of daily broadcast
+        if ($till_date ne '' && $till_time eq '') {
+            my $end = time::day_start_plus_hours($till_date, $day_starting_hour);
+            if ($date_range_include eq '1') {
+                ## start is before end
+                push @$date_conds,  ' (start <= ?)';
+                push @$bind_values, $end;
+            } else {
+                push @$date_conds,  ' (end <= ?) ';
+                push @$bind_values, $end;
+            }
+        }
+
+        if ($params->{weekday} ne '') {
+            my $weekday = int($params->{weekday});
+            $weekday += 1;
+            $weekday -= 7 if $weekday > 7;
+            # Wochentag des Sendetags: vor day_starting_hour zaehlt der Vortag
+            my $offset = int($day_starting_hour // 0);
+            push @$date_conds,  qq{ (dayofweek(date_sub(start, interval $offset hour))= ?) };
+            push @$bind_values, $weekday;
+        }
     }
 
     if ($params->{phase} eq 'ongoing') {
         # direkt vergleichen (start/end und now() in der Zeitzone der Verbindung), damit der Index auf end greift
         push @$date_conds, ' (end > now() and start <= now()) ';
-        return $date_conds;
     }
-
-    my $from_date = ($params->{from_date} ne '') ? time::date_cond($params->{from_date}) : '';
-    my $from_time = ($params->{from_time} ne '') ? time::time_cond($params->{from_time}) : '';
-    if ($from_date ne '' && $from_time ne '') {
-        if ((my $datetime = time::datetime_cond($from_date . 'T' . $from_time)) ne '') {
-            if ($date_range_include eq '1') {
-                push @$date_conds,  ' end > ? ';
-                push @$bind_values, $datetime;
-                $from_date = '';
-            } else {
-                push @$date_conds,  ' start >= ? ';
-                push @$bind_values, $datetime;
-                $from_date = '';
-            }
-        }
-    }
-
-    # after start of daily broadcast
-    if ($from_date ne '' && $from_time eq '') {
-        my $start = time::day_start_plus_hours($from_date, $day_starting_hour);
-        if ($date_range_include eq '1') {
-            ## end is after start
-            push @$date_conds,  ' (end >= ?)';
-            push @$bind_values, $start;
-        } else {
-            push @$date_conds,  ' (start >= ?) ';
-            push @$bind_values, $start;
-        }
-    }
-
-    my $till_date = ($params->{till_date} ne '') ? time::date_cond($params->{till_date}) : '';
-    my $till_time = ($params->{till_time} ne '') ? time::time_cond($params->{till_time}) : '';
-    #till_date and till_time is defined
-    if ($till_date ne '' && $till_time ne '') {
-        if ((my $datetime = time::datetime_cond($till_date . 'T' . $till_time)) ne '') {
-            push @$date_conds,  ' start < ? ';
-            push @$bind_values, $datetime;
-            $till_date = '';
-        }
-    }
-
-    # before end of daily broadcast
-    if ($till_date ne '' && $till_time eq '') {
-        my $end = time::day_start_plus_hours($till_date, $day_starting_hour);
-        if ($date_range_include eq '1') {
-            ## start is before end
-            push @$date_conds,  ' (start <= ?)';
-            push @$bind_values, $end;
-        } else {
-            push @$date_conds,  ' (end <= ?) ';
-            push @$bind_values, $end;
-        }
-    }
-
-    if ($params->{weekday} ne '') {
-        my $weekday = int($params->{weekday});
-        $weekday += 1;
-        $weekday -= 7 if $weekday > 7;
-        # Wochentag des Sendetags: vor day_starting_hour zaehlt der Vortag
-        my $offset = int($day_starting_hour // 0);
-        push @$date_conds,  qq{ (dayofweek(date_sub(start, interval $offset hour))= ?) };
-        push @$bind_values, $weekday;
-    }
-
     if ($params->{last_days}) {
         my $d = int $params->{last_days};
         push @$date_conds,  qq{ (end between date_sub(now(),INTERVAL $d DAY) and now()) };
@@ -670,10 +665,15 @@ sub getDateQueryConditions ($$$) {
     return $date_conds;
 }
 
+# Liste aus der Konfiguration: durch Komma getrennt, Leerzeichen um die Namen zählen nicht
+sub split_list($) {
+    my ($list) = @_;
+    return grep { $_ ne '' } split /\s*,\s*/, (($list // '') =~ s/^\s+|\s+$//gr);
+}
+
+sub find_series_names($$);
 # if "all_recordings" is set in params, all event recordings will be included
 # if "active_recording" is set in params, recordings date and path will be included
-my $invalid = qr/[^a-zA-Z0-9\-\_,]/;
-sub find_series_names($$);
 sub get_query($$$) {
     my ($dbh, $config, $request) = @_;
 
@@ -717,8 +717,8 @@ sub get_query($$$) {
 
     # exclude location
     my $exclude_location_cond = '';
-    if ($params->{exclude_locations} eq '1' &&
-        (my @locations = grep {$_ ne ''} split /,/, $params->{locations_to_exclude} =~ s/$invalid/%/gr)
+    if ($params->{exclude_locations} eq '1'
+        && (my @locations = split_list($params->{locations_to_exclude}))
     ) {
         $exclude_location_cond = 'location not in (' . join(',', ('?')x @locations) . ')';
         push @$bind_values, @locations;
@@ -726,10 +726,11 @@ sub get_query($$$) {
 
     # exclude project
     my $exclude_project_cond = '';
-    if ($params->{exclude_projects} eq '1' &&  $params->{projects_to_exclude} ne '') {
-        my @projects_to_exclude = split /,/, $params->{projects_to_exclude} =~s/$invalid/%/gr;
-        $exclude_project_cond = 'project not in (' . join(",", ('?') x @projects_to_exclude) . ')';
-        push @$bind_values, @projects_to_exclude;
+    if ($params->{exclude_projects} eq '1'
+        && (my @projects = split_list($params->{projects_to_exclude}))
+    ) {
+        $exclude_project_cond = 'project not in (' . join(",", ('?') x @projects) . ')';
+        push @$bind_values, @projects;
     }
 
     my $series_name_cond = '';
@@ -746,7 +747,7 @@ sub get_query($$$) {
         my $tags = join ",", (map { '?' } @tags);
         push @$bind_values, @tags;
         $tag_cond = qq{
-            id in(
+            e.id in(
                 select event_id from calcms_tags
                 where name in($tags)
             )
@@ -755,22 +756,17 @@ sub get_query($$$) {
 
     my $title_cond = '';
     if ($params->{title}) {
-        my $title = $params->{title};
-        $title = (split /,/, $title)[0];
-        $title =~ s/[^a-zA-Z0-9]+/%/g;
-        $title =~ s/^%|%$//g;
-        if ($title) {
-            $title_cond = ' title LIKE ? ';
-            push @$bind_values, "%$title%";
-        }
+        # Satz- und Sonderzeichen stehen für beliebigen Text; bleibt nichts anderes übrig, gilt der Titel wörtlich
+        my $pattern = $params->{title} =~ s/[^a-zA-Z0-9]+/%/gr =~ s/^%|%$//gr;
+        $pattern = $pattern ne '' ? "%$pattern%" : $params->{title} =~ s/([\\%_])/\\$1/gr;
+        $title_cond = ' title LIKE ? ';
+        push @$bind_values, $pattern;
     }
 
     my $search_cond = '';
     if ($params->{search} ne '') {
-        my $search = lc $params->{search};
-        $search =~ s/([\\%_])/\\$1/g;
-        $search =~ s/^[\%\s]+|[\%\s]+$//g;
-        $search = "%$search%";
+        # % und _ sind Text, keine Platzhalter
+        my $search = '%' . (lc($params->{search}) =~ s/([\\%_])/\\$1/gr) . '%';
         my @attributes = qw(title series_name excerpt content topic);
         my %optional = map { $_ => 1 } @event_fields::FIELDS;
         $search_cond = '(' . join(' OR ', map {
@@ -809,7 +805,10 @@ sub get_query($$$) {
     } elsif ($params->{order} eq 'desc') {
         $order_cond = 'order by start desc';
     } else {
-        if ($params->{phase} eq 'past') {
+        # beendete Sendungen zuletzt zuerst; ein Tag oder Zeitraum bleibt in seiner Reihenfolge
+        if ($params->{phase} eq 'past' && ($params->{date} // '') eq ''
+            && !(($params->{from_date} // '') ne '' && ($params->{till_date} // '') ne ''))
+        {
             $order_cond = 'order by start desc';
         } else {
             $order_cond = 'order by start';
@@ -912,15 +911,17 @@ sub get_query($$$) {
 sub find_series_names($$) {
     my ($dbh, $name) = @_;
 
-    my ($first) = split /,/, $name;
-    for my $exact ($name, $first // ()) {
-        my $events = db::get($dbh, 'select series_name from calcms_events where series_name=? limit 1', [$exact]);
-        return [$exact] if @$events;
-    }
-    my $pattern = ($first // '') =~ s/$invalid/%/gr;
-    return [$name] unless $pattern =~ /[^%]/;
-    my $events = db::get($dbh, 'select distinct series_name from calcms_events where series_name like ?', [$pattern]);
-    return @$events ? [ map { $_->{series_name} } @$events ] : [$name];
+    my $exact = db::get($dbh, 'select series_name from calcms_events where series_name=? limit 1', [$name]);
+    return [$name] if @$exact;
+
+    # sonst alle Namen, die sich nur in Leer-, Satz- und Sonderzeichen unterscheiden
+    my $plain  = sub { return lc($_[0] // '') =~ s/[^a-z0-9]//gr };
+    my $wanted = $plain->($name);
+    return [$name] if $wanted eq '';
+    my $events = db::get($dbh, 'select distinct series_name from calcms_events where series_name like ?',
+        [ '%' . join('%', split //, $wanted) . '%' ]);
+    my @names = grep { $plain->($_) eq $wanted } map { $_->{series_name} } @$events;
+    return @names ? \@names : [$name];
 }
 
 # Sendung fuer playlist/utc: Beginn und Ende als Unix-Zeit (Sekunden seit 1970, UTC)
@@ -1275,98 +1276,194 @@ sub get_duration_min ($$) {
     return defined $d ? $d/60 : undef;
 }
 
-sub check_params ($$) {
-    my ($config, $params) = @_;
+# ============ Prüfung der Parameter ============
+# Ungültige Werte und widersprüchliche Angaben brechen mit ParamError ab, die öffentlichen Skripte antworten dann
+# mit Status 400 (params::or_bad_request). Unbekannte Namen bleiben unbeachtet, leere Werte gelten als nicht angegeben.
 
-    # time (Altform): now = laeuft gerade, future = kommend,
-    # HH:MM = laeuft um diese Uhrzeit (am Tag aus date, sonst heute)
-    my $time = $params->{time} // '';
-    if ($time ne '' && !defined $params->{phase}) {
-        if ($time eq 'now') {
-            $params->{phase} = 'running';
-        } elsif ($time eq 'future') {
-            $params->{phase} = 'upcoming';
-        } elsif (defined(my $hm = time::is_time_hm($time)) && !$params->{running_at}) {
-            my $day = time::check_date($params->{date} // '');
-            $day = time::time_to_date() if $day !~ /^\d/;
-            $params->{running_at} = "$day $hm";
-        }
+my %PHASES = (
+    future => 'future', upcoming => 'future', ongoing => 'ongoing', running => 'ongoing', now => 'ongoing',
+    all    => 'all',    past     => 'past',   completed => 'past'
+);
+my %WORD_DAYS = (today => 0, tomorrow => 1, yesterday => -1);
+my %FLAGS = map { $_ => 1 } qw(date_range_include exclude_locations exclude_projects extern ro json all_recordings
+    active_recording only_active_recording);
+my %PATTERNS = (
+    (map { $_ => qr/\A[1-9]\d*\z/ } qw(event_id limit last_days next_days project_id studio_id)),
+    weekday     => qr/\A[1-7]\z/,
+    order       => qr/\A(?:asc|desc)\z/,
+    excerpt     => qr/\A(?:none|summary|detailed)\z/,
+    description => qr/\A(?:none|text|html)\z/,
+    tag         => qr/\A[^\s;]+\z/,
+    series_name => qr/\A[^;]+\z/,
+    title       => qr/\A[^;]+\z/,
+    location    => qr/\A[^;]+\z/,
+);
+
+sub invalid_params($) {
+    my ($message) = @_;
+    ParamError->throw(error => "$message\n");
+}
+
+sub exclude_params($$@) {
+    my ($params, $name, @others) = @_;
+    for my $other (@others) {
+        invalid_params("$name cannot be combined with $other") if defined $params->{$other};
     }
+}
+
+# phase ist zusammen mit $name nur in einer dieser Bedeutungen möglich
+sub require_phase($$@) {
+    my ($params, $name, @allowed) = @_;
+    return unless defined $params->{phase};
+    my $phase = $PHASES{ $params->{phase} };
+    invalid_params("$name cannot be combined with phase=$params->{phase}") unless grep { $_ eq $phase } @allowed;
+}
+
+# Geprüfte Kopie der Anfrage: leere Werte entfernt, Datum und Uhrzeit vereinheitlicht, time, month und die
+# Wortformen (tomorrow, yesterday) aufgelöst. Die Anfrage selbst bleibt unverändert.
+sub validate_params($$) {
+    my ($config, $original) = @_;
+    my $params = { map { $_ => $original->{$_} } grep { ($original->{$_} // '') ne '' } keys %$original };
+
+    for my $name (sort keys %$params) {
+        invalid_params("invalid $name")
+          if ($FLAGS{$name}    && $params->{$name} !~ /\A[01]\z/)
+          || ($PATTERNS{$name} && $params->{$name} !~ $PATTERNS{$name});
+    }
+    invalid_params('project_name is not supported, use project')  if defined $params->{project_name};
+    invalid_params('studio_name is not supported, use studio_id') if defined $params->{studio_name};
+    invalid_params('invalid phase') if defined $params->{phase} && !$PHASES{ $params->{phase} };
+
+    for my $name (qw(date from_date till_date)) {
+        next unless defined $params->{$name};
+        next if exists $WORD_DAYS{ $params->{$name} };
+        $params->{$name} = time::parse_date($params->{$name}) // invalid_params("invalid $name");
+    }
+    for my $name (qw(from_time till_time)) {
+        next unless defined $params->{$name};
+        $params->{$name} = time::parse_time($params->{$name}) // invalid_params("invalid $name");
+    }
+    if (defined $params->{running_at}) {
+        my ($day, $time) = $params->{running_at} =~ /\A([^T ]+)[T ]([^T ]+)\z/;
+        $day  = time::parse_date($day)  // invalid_params('invalid running_at');
+        $time = time::parse_time($time) // invalid_params('invalid running_at');
+        $params->{running_at} = $day . 'T' . $time;
+    }
+    my $clock;
+    if (defined $params->{time} && $params->{time} !~ /\A(?:now|future)\z/) {
+        $clock = time::parse_time($params->{time}) // invalid_params('invalid time');
+    }
+    my ($year, $month);
+    if (defined $params->{month}) {
+        ($year, $month) = $params->{month} eq 'this'
+          ? time::find_month(time::get_event_date($config))
+          : time::is_month($params->{month});
+        invalid_params('invalid month') unless $month && $month >= 1 && $month <= 12;
+    }
+
+    # Widersprüche
+    my @range = qw(from_date till_date from_time till_time);
+    if (defined $params->{event_id}) {
+        exclude_params($params, 'event_id', 'date', @range, qw(month weekday time running_at last_days next_days));
+        require_phase($params, 'event_id', 'all');
+    }
+    exclude_params($params, 'date', @range, qw(month weekday)) if defined $params->{date};
+    exclude_params($params, 'month', @range) if defined $params->{month};
+    for my $name (qw(running_at time)) {
+        next unless defined $params->{$name};
+        my $value = $params->{$name};
+        exclude_params($params, $name, @range, qw(month weekday last_days next_days));
+        exclude_params($params, $name, 'running_at') if $name eq 'time';
+        if ($name eq 'time' && !defined $clock) {
+            exclude_params($params, "time=$value", 'date');
+            require_phase($params, "time=$value", $value eq 'now' ? 'ongoing' : 'future');
+            next;
+        }
+        exclude_params($params, $name, 'date') if $name eq 'running_at';
+        require_phase($params, $name, 'all');
+        invalid_params("$name cannot be combined with limit=$params->{limit}")
+          if defined $params->{limit} && $params->{limit} != 1;
+        invalid_params("$name cannot be combined with order=desc") if ($params->{order} // '') eq 'desc';
+        invalid_params("$name cannot be combined with date_range_include=0")
+          if ($params->{date_range_include} // '1') eq '0';
+    }
+    invalid_params('from_time needs from_date') if defined $params->{from_time} && !defined $params->{from_date};
+    invalid_params('till_time needs till_date') if defined $params->{till_time} && !defined $params->{till_date};
+    if (defined $params->{last_days}) {
+        exclude_params($params, 'last_days', 'next_days');
+        require_phase($params, 'last_days', 'all', 'past');
+    }
+    require_phase($params, 'next_days', 'all', 'future', 'ongoing') if defined $params->{next_days};
+
+    # Kurzform time: Zustand oder Uhrzeit am Kalendertag aus date (sonst heute)
+    if (defined $params->{time}) {
+        if (defined $clock) {
+            my $day = delete $params->{date} // 'today';
+            $day = time::add_days_to_date(time::time_to_date(), $WORD_DAYS{$day}) if exists $WORD_DAYS{$day};
+            $params->{running_at} = $day . 'T' . $clock;
+        } else {
+            $params->{phase} = $params->{time} eq 'now' ? 'running' : 'upcoming';
+        }
+        delete $params->{time};
+    }
+
+    # die Wortformen zählen vom laufenden Sendetag aus; date=today bleibt (mit der noch laufenden Sendung)
+    for my $name (qw(date from_date till_date)) {
+        my $word = $params->{$name} // next;
+        next unless exists $WORD_DAYS{$word};
+        next if $name eq 'date' && $word eq 'today';
+        $params->{$name} = time::add_days_to_date(time::get_event_date($config), $WORD_DAYS{$word});
+    }
+
+    # Monat als Zeitraum; till_date zählt nicht mit, daher der Folgetag des Monatsletzten
+    if (defined delete $params->{month}) {
+        my ($first, $last) = time::month_range($year, $month);
+        ($params->{from_date}, $params->{till_date}) = ($first, time::add_days_to_date($last, 1));
+    }
+
+    if (defined $params->{from_date} && defined $params->{till_date}) {
+        my $start = sprintf('%02d:00', $config->{date}->{day_starting_hour} // 0);
+        invalid_params('from_date is after till_date')
+          if "$params->{from_date} " . ($params->{from_time} // $start) gt
+          "$params->{till_date} " . ($params->{till_time} // $start);
+    }
+    return $params;
+}
+
+sub check_params ($$) {
+    my ($config, $original) = @_;
+    my $params = validate_params($config, $original);
 
     # running_at: die Sendung, die zu diesem Zeitpunkt laeuft (start <= running_at < end)
-    my $running_at = $params->{running_at} // '';
-    if ($running_at) {
-        my $run = time::check_datetime($running_at);
-        if ($run ne '') {
-            my $next = time::add_minutes_to_datetime($run, 1);
-            ($params->{from_date}, $params->{from_time}) = time::split_datetime($run);
-            $params->{till_date} = time::date_part($next);
-            $params->{till_time} = time::time_part($next);
-            $params->{date_range_include} = 1;
-            $params->{order}     = 'asc';
-            $params->{limit}     = 1;
-            $params->{phase}     = 'all';
-        }
+    if (my $run = $params->{running_at}) {
+        my $next = time::add_minutes_to_datetime($run, 1);
+        ($params->{from_date}, $params->{from_time}) = time::split_datetime($run);
+        $params->{till_date} = time::date_part($next);
+        $params->{till_time} = time::time_part($next);
+        $params->{date_range_include} = 1;
+        $params->{order}     = 'asc';
+        $params->{limit}     = 1;
+        $params->{phase}     = 'all';
     }
 
-    #set time
-    my $from_time = time::check_time($params->{from_time});
-    my $till_time = time::check_time($params->{till_time});
-
-    #set date
-    my $from_date = time::check_date($params->{from_date});
-    my $till_date = time::check_date($params->{till_date});
-    my $date = ($from_date eq '' && $till_date eq '') ? time::check_date($params->{date}) : '';
+    my $date      = $params->{date}      // '';
+    my $from_date = $params->{from_date} // '';
+    my $till_date = $params->{till_date} // '';
+    my $from_time = $params->{from_time} // '';
+    my $till_time = $params->{till_time} // '';
 
     #set date interval (including)
-    my $date_range_include = ($params->{date_range_include}//'') eq '1' ? 1 : 0;
+    my $date_range_include = $params->{date_range_include} ? 1 : 0;
+    my $order     = $params->{order}     // '';
+    my $weekday   = $params->{weekday}   // '';
+    my $last_days = $params->{last_days} // 0;
+    my $next_days = $params->{next_days} // 0;
+    my $event_id  = $params->{event_id}  // '';
 
-    my $order = '';
-    if (defined $params->{order}) {
-        $order = 'desc' if $params->{order} eq 'desc';
-        $order = 'asc'  if $params->{order} eq 'asc';
-    }
-
-    my $weekday = $params->{weekday} // '';
-    if ($weekday) {
-        if ($weekday =~ /\d/) {
-            $weekday = int($weekday);
-            log::error($config, 'invalid weekday') if $weekday < 1 or $weekday > 7;
-        } else {
-            log::error($config, 'invalid weekday');
-        }
-    }
-
-    my $tag = $params->{tag} // '';
-    if ($tag) {
-        log::error($config, "invalid tag") if $tag =~ /\s/;
-        log::error($config, "invalid tag") if $tag =~ /\;/;
-        $tag =~ s/\'//gi;
-    }
-
-    my $series_name = $params->{series_name} // '';
-    if ($series_name) {
-        log::error($config, "invalid series_name")
-          if ($series_name =~ /\;/);
-        $series_name =~ s/^\s+//gi;
-        $series_name =~ s/\s+$//gi;
-    }
-
-    my $title = $params->{title} // '';
-    if ($title) {
-        log::error($config, "invalid title") if $title =~ /\;/;
-        $title =~ s/^\s+//gi;
-        $title =~ s/\s+$//gi;
-        $title =~ s/\'//gi;
-    }
-
-    my $location = $params->{location} // '';
-    if ($location) {
-        log::error($config, "invalid location") if $location =~ /\;/;
-        $location =~ s/^\s+//gi;
-        $location =~ s/\s+$//gi;
-        $location =~ s/\'//gi;
-    }
+    my $tag = ($params->{tag} // '') =~ s/\'//gr;
+    my $series_name = ($params->{series_name} // '') =~ s/^\s+|\s+$//gr;
+    my $title    = ($params->{title}    // '') =~ s/^\s+|\s+$|\'//gr;
+    my $location = ($params->{location} // '') =~ s/^\s+|\s+$|\'//gr;
 
     #if no location is set, use exclude location filter from default config
     my $locations_to_exclude = '';
@@ -1387,49 +1484,16 @@ sub check_params ($$) {
     }
 
     #enable exclude locations filter
-    my $exclude_locations = (($params->{exclude_locations}//'') eq '1') ?1:0;
-    my $exclude_projects = (($params->{exclude_projects}//'') eq '1') ?1:0;
+    my $exclude_locations = $params->{exclude_locations} ? 1 : 0;
+    my $exclude_projects  = $params->{exclude_projects}  ? 1 : 0;
 
-    #show future events by default
-    # Standard: kommende Sendungen, bei einem Zeitraum (from_date und till_date) alle
-    my $phase = $params->{phase} // (($from_date ne '' && $till_date ne '') ? 'all' : 'future');
-    if ($phase =~ /^(?:future|upcoming)$/) {
-        $phase = 'future';
-    } elsif ($phase =~/^(?:ongoing|running|now)$/) {
-        $phase = 'ongoing';
-    } elsif ($phase eq 'all' or ($from_date ne '' && $till_date ne '')) {
-        $phase = 'all';
-    } elsif ($phase =~ /^(?:past|completed)$/) {
-        $phase = 'past'    ;
-    } else {
-        die "invalid phase";
-    }
-    #show all on defined timespans
+    # Standard: kommende Sendungen; bei einem Tag, Zeitraum oder last_days/next_days alle
+    my $bounded = $date ne '' || ($from_date ne '' && $till_date ne '') || $last_days || $next_days;
+    my $phase = $PHASES{ $params->{phase} // ($bounded ? 'all' : 'future') };
 
-    my $last_days = defined $params->{last_days} ? int($params->{last_days}) : 0;
-    my $next_days = defined $params->{next_days} ? int($params->{next_days}) : 0;
-
-    my $event_id = '';
-    if ($params->{event_id}) {
-        if (($params->{event_id} // '') =~ /(\d+)/)  {
-            $event_id = $1;
-        } else {
-            log::error($config, "invalid event_id");
-        }
-    }
-
-    my $excerpt = $params->{excerpt}//'detailed';
-    die "invalid excerpt" unless $excerpt =~ /^(?:none|summary|detailed)$/;
-
-    my $description = $params->{description}//'text';
-    die "invalid description" unless $description =~ /^(?:none|text|html)$/;
-
-    my $search = $params->{search} // '';
-    if ($search) {
-        $search = substr $search, 0, 100;
-        $search =~ s/^\s+//gi;
-        $search =~ s/\s+$//gi;
-    }
+    my $excerpt     = $params->{excerpt}     // 'detailed';
+    my $description = $params->{description} // 'text';
+    my $search = (substr $params->{search} // '', 0, 100) =~ s/^\s+|\s+$//gr;
 
     my $template = '.html';
     if (($params->{template}//'') eq 'no') {
@@ -1437,12 +1501,15 @@ sub check_params ($$) {
     } elsif (($params->{template}//'') eq 'html') {
         $template = 'html';
     } else {
-        $template = template::check($config, $params->{template}, 'event_list.html');
+        $template = eval { template::check($config, $params->{template}, 'event_list.html') };
+        unless (defined $template) {
+            die $@ unless defined $params->{template};    # fehlt die Standardvorlage, liegt es am Server
+            invalid_params('invalid template');
+        }
     }
 
     my $limit_config = $config->{permissions}->{result_limit} || 100;
-    my $limit = $params->{limit} || $limit_config;
-    log::error($config, "invalid limit $limit.") if ($limit =~ /\D/);
+    my $limit = $params->{limit} // $limit_config;
     $limit = $limit_config if ($limit_config < $limit);
 
     #read project from configuration file
@@ -1456,25 +1523,22 @@ sub check_params ($$) {
       unless scalar(@$projects) == 1;
     $default_project = $projects->[0];
 
+    my $project_id = $params->{project_id} // '';
+    my $studio_id  = $params->{studio_id}  // '';
+
     # get project from parameter (by name)
     my $project = '';
-    if ((defined $params->{project})
-        && ($params->{project} =~ /\w+/)
-        && ($params->{project} ne 'all')
-    ) {
-        my $project_name = $params->{project};
-        my $projects = project::get_cached($config, { name => $project_name });
-        log::error($config, 'invalid project ' . $project_name) unless scalar(@$projects) == 1;
+    if (($params->{project} // 'all') ne 'all') {
+        my $projects = project::get_cached($config, { name => $params->{project} });
+        invalid_params('unknown project') unless scalar(@$projects) == 1;
         $project = $projects->[0];
+        invalid_params('project and project_id differ')
+          if $project_id ne '' && $project->{project_id} != $project_id;
     }
-    $project_name = $params->{project_name} || '';
-    my $studio_name = $params->{studio_name} || '';
-    my $project_id = $params->{project_id} || '';
-    my $studio_id  = $params->{studio_id}  || '';
     my $json_callback = ($params->{json_callback}//'') =~ s/[^a-zA-Z0-9\_]//gr;
 
     # use relative links
-    my $extern = (($params->{extern}//'') eq '1') ? 1:0;
+    my $extern = $params->{extern} ? 1 : 0;
 
     my $all_recordings = $params->{all_recordings};
     my $active_recording = $params->{active_recording} // '';
@@ -1504,9 +1568,7 @@ sub check_params ($$) {
         order                => $order,
         project              => $project,
         default_project      => $default_project,
-        project_name         => $project_name,
         project_id           => $project_id,
-        studio_name          => $studio_name,
         studio_id            => $studio_id,
         json_callback        => $json_callback,
         excerpt              => $excerpt,
@@ -1520,7 +1582,7 @@ sub check_params ($$) {
         active_recording     => $active_recording,
         only_active_recording => $only_active_recording,
         set_no_listen_keys   => $set_no_listen_keys,
-        ro                   => ($params->{ro}//'') ? 1 : 0
+        ro                   => $params->{ro} ? 1 : 0
     };
     return $checked;
 }

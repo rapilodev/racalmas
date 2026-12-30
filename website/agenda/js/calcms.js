@@ -319,31 +319,18 @@ var calcms = (function() {
         if (box) box.onclick = action;
     }
 
-    function escapeString(s){
-        return encodeURIComponent(s.replaceAll(" ","+"));
-    }
-
     // show all events for a given project
     my.searchEvents = function searchEvents(filter) {
-        console.log(filter);
-        var url = my.get('search_url');
-        if (filter.search != null && filter.search != "all"){
-            url += 'search/' + escapeString(filter.search) + '/';
-            if (filter.project != '' && filter.project != null  && filter.project != 'all')
-                url += 'project/' + escapeString(filter.project) + '/';
-            if (filter.series != '' && filter.series != null)
-                url += 'series/' + escapeString(filter.series) + '/';
-        } else {
-            if (filter.project != '' && filter.project != null && filter.project != 'all')
-                url += 'project/' + escapeString(filter.project) + '/';
-            if (filter.series != '' && filter.series != null)
-                url += 'series/' + escapeString(filter.series) + '/';
-        }
+        // als Abfrage statt im Pfad: Namen mit &, + und / kommen unveraendert an
+        const query = new URLSearchParams({ template: 'event_list.html' });
+        if (filter.search && filter.search != 'all') query.set('search', filter.search);
+        if (filter.project && filter.project != 'all') query.set('project', filter.project);
+        if (filter.series) query.set('series_name', filter.series);
         if (filter.archive != null) {
-            if (filter.archive == 0) url += 'phase/upcoming/';
-            if (filter.archive == 1) url += 'phase/completed/';
+            if (filter.archive == 0) query.set('phase', 'upcoming');
+            if (filter.archive == 1) query.set('phase', 'completed');
         }
-        my.updateContainer('calcms_list', url);
+        my.updateContainer('calcms_list', my.get('search_url') + 'events/?' + query);
     }
 
     // show next event of a given series

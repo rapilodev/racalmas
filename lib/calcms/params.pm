@@ -5,6 +5,8 @@ no warnings 'redefine';
 
 use Data::Dumper;
 use CGI::Simple();
+use JSON ();
+use Scalar::Util qw(blessed);
 use Apache2::Request();
 use Apache2::Upload (); # for $req->upload
 use Exception::Class('ParamError');
@@ -37,6 +39,11 @@ sub get($;$) {
 
     # fallback to CGI::Simple if uploads can take more than 64 MB
     if (defined $r && ($upload_limit) < 64 * $MB) {
+        # apreq verwirft ab einem rohen Byte (Umlaut aus einer Umschreibregel) alle weiteren Parameter
+        my $args = $r->args;
+        if (defined $args && $args =~ /[^\x20-\x7e]/) {
+            $r->args($args =~ s/([^\x21-\x7e])/sprintf('%%%02X', ord $1)/ger);
+        }
         my $req = Apache2::Request->new($r,
             POST_MAX => $upload_limit,
             TEMP_DIR => $tmp_dir
@@ -86,6 +93,22 @@ sub method($) {
     my ($r) = @_;
     my $method = defined $r ? eval { $r->method } : undef;
     return uc($method // $ENV{REQUEST_METHOD} // 'GET');
+}
+
+# fuehrt $code aus; bei ungueltigen Parametern (ParamError) Antwort mit Status 400 und falsch als Ergebnis
+sub or_bad_request($) {
+    my ($code) = @_;
+    return 1 if eval { $code->(); 1 };
+    my $error = $@;
+    # ausserhalb des Webservers (cron) bleibt es beim Abbruch
+    die $error unless blessed($error) && $error->isa('ParamError') && $ENV{REQUEST_METHOD};
+    my $message = $error->message =~ s/\s+\z//r;
+    my ($type, $body) = is_json()
+      ? ('application/json', JSON->new->encode({ error => $message }))
+      : ('text/plain', $message);
+    print "Status: 400\nContent-type: $type; charset=UTF-8\nX-Content-Type-Options: nosniff\n"
+      . "Access-Control-Allow-Origin: *\n\n$body\n";
+    return 0;
 }
 
 #do not delete last line!

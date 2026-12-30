@@ -43,11 +43,13 @@ if ($0 =~ /aggregate.*?\.cgi$/) {
     $params->{ro} = 1;
     $params->{active_recording}    = 1;
 
+    my $checked;
+    params::or_bad_request(sub { $checked = aggregator::check_params($config, $params) }) or exit 0;
     my $request = {
         url    => $ENV{QUERY_STRING},
         params => {
             original => $params,
-            checked  => aggregator::check_params($config, $params),
+            checked  => $checked,
         },
     };
     $params = $request->{params}->{checked};

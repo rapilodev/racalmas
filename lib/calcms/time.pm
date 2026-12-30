@@ -4,6 +4,7 @@ use strict;
 use warnings;
 use utf8;
 
+use Exception::Class ('TimeCalcError');
 use Time::Moment;          # Rechnen und Formatieren
 use DateTime::TimeZone;    # nur Versatz zu UTC je Zeitzone (Time::Moment kennt keine Zeitzonen-Datenbank)
 
@@ -629,6 +630,21 @@ sub is_valid_date($) {
     return eval { _date_moment($1) } ? $1 : undef;
 }
 # genau ein Monat YYYY-MM: (Jahr, Monat), sonst leere Liste
+# Datum aus einer Anfrage (JJJJ-MM-TT, JJJJ-M-T oder TT.MM.JJJJ) als "JJJJ-MM-TT"; sonst undef, auch beim 30.2.
+sub parse_date($) {
+    my ($s) = @_;
+    my ($year, $month, $day) = ($s // '') =~ /\A(\d{4})-(\d\d?)-(\d\d?)\z/;
+    ($day, $month, $year) = ($s // '') =~ /\A(\d\d?)\.(\d\d?)\.(\d{4})\z/ unless defined $year;
+    return undef unless defined $year;
+    my $moment = eval { Time::Moment->new(year => $year, month => $month, day => $day) } // return undef;
+    return $moment->strftime('%Y-%m-%d');
+}
+# Uhrzeit aus einer Anfrage (H:MM, auch mit Sekunden) als "HH:MM"; sonst undef
+sub parse_time($) {
+    my ($s) = @_;
+    return undef unless ($s // '') =~ /\A([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\z/;
+    return sprintf('%02d:%02d', $1, $2);
+}
 sub is_month($) {
     my ($s) = @_;
     return ($s // '') =~ /^(\d{4})-(\d\d)$/ ? ($1, $2) : ();

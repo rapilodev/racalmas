@@ -7,16 +7,36 @@ Routes are described in [agenda-api.md](agenda-api.md).
 `events.cgi` always sets `exclude_locations=1` and `exclude_projects=1` (see below);
 `all-events.cgi` does not.
 
+**Checks.** Invalid values and contradictory combinations are answered with status `400` and a
+message naming the parameter (plain text, or `{"error": "…"}` for JSON requests); `cal.cgi` and
+`aggregate.cgi` do the same. Unknown parameter names are ignored, empty values count as not given.
+These combinations are contradictory:
+
+| Parameter | Cannot be combined with |
+|---|---|
+| `event_id` | `date`, `from_date`, `till_date`, `from_time`, `till_time`, `month`, `weekday`, `time`, `running_at`, `last_days`, `next_days`, a `phase` other than `all` |
+| `date` | `from_date`, `till_date`, `from_time`, `till_time`, `month`, `weekday` |
+| `month` | `from_date`, `till_date`, `from_time`, `till_time` |
+| `running_at`, `time=HH:MM` | each other, a range, `month`, `weekday`, `last_days`, `next_days`, a `phase` other than `all`, a `limit` other than 1, `order=desc`; `running_at` also `date` |
+| `time=now`, `time=future` | `date`, a range, `month`, `weekday`, `last_days`, `next_days`, a `phase` with another meaning |
+| `last_days` | `next_days`, `phase=upcoming` or `running` |
+| `next_days` | `phase=completed` |
+| `project` | a `project_id` of another project |
+
+`from_time` needs `from_date`, `till_time` needs `till_date`, and the start of a range must not be
+after its end.
+
 **Time**
 
 | Parameter | Values | Meaning |
 |---|---|---|
-| `date` | `YYYY-MM-DD`, `today`, `tomorrow`, `yesterday` | events of one broadcast day (starting at `day_starting_hour` of the configuration); ignored if `from_date` or `till_date` is set. For the running broadcast day (`today` or its date) the event still running from the day before is included |
-| `from_date`, `till_date` | `YYYY-MM-DD` | date range; a day overflowing its month (`2026-02-31`) is read as the last day of the month |
+| `date` | `YYYY-MM-DD`, `today`, `tomorrow`, `yesterday` | events of one broadcast day (starting at `day_starting_hour` of the configuration); the words count from the running broadcast day. For the running broadcast day (`today` or its date) the event still running from the day before is included |
+| `from_date`, `till_date` | `YYYY-MM-DD` | date range (`DD.MM.YYYY` is accepted too); a day which does not exist (`2026-02-30`) is an error |
 | `from_time`, `till_time` | `HH:MM` | with `from_date`/`till_date`: start and end of the range at this time instead of the start of the broadcast day |
 | `date_range_include` | `0` (default), `1` | `0`: only events starting inside the range; `1`: also events that started before and end inside the range |
-| `phase` | `upcoming` (also `future`, default), `running` (also `ongoing`, `now`), `completed` (also `past`), `all` | `upcoming`: not yet ended (including the running one), `completed`: ended, `running` or all events; default `upcoming`, with `from_date` and `till_date` `all` |
-| `time` | `now`, `future`, `HH:MM` | short form: `now` = `phase=running`, `future` = `phase=upcoming`, `HH:MM` = `running_at` at this time on `date` (a calendar date, default the current one); ignored if `phase` is set |
+| `month` | `YYYY-MM`, `this` | the broadcast days of one month |
+| `phase` | `upcoming` (also `future`), `running` (also `ongoing`, `now`), `completed` (also `past`), `all` | `upcoming`: not yet ended (including the running one), `completed`: ended; applies to days and ranges too. Default: `all` with `date`, `month`, `from_date` together with `till_date`, `last_days` or `next_days`, else `upcoming` |
+| `time` | `now`, `future`, `HH:MM` | short form: `now` = `phase=running`, `future` = `phase=upcoming`, `HH:MM` = `running_at` at this time on `date` (a calendar date, default the current one) |
 | `running_at` | `YYYY-MM-DD HH:MM` or `YYYY-MM-DDTHH:MM` | the event running at this moment (start ≤ time < end) |
 | `last_days` | number | events of the last N days |
 | `next_days` | number | events of the next N days |
@@ -31,13 +51,12 @@ The end of a range: without `till_time` the range ends at the start of the broad
 |---|---|---|
 | `event_id` | number | one event |
 | `project` | project name | events of a project (`all` = no filter) |
-| `project_name`, `studio_name` | text | filter by name |
 | `project_id`, `studio_id` | number | filter by id |
-| `series_name` | text | events of the series with exactly this name; if there is none, of all series whose name differs only in special characters |
-| `title` | text | events with this title |
+| `series_name` | text | events of the series with this name; if there is none, of all series whose name differs only in blanks, punctuation and special characters |
+| `title` | text | events whose title contains this text; punctuation stands for any text |
 | `location` | text | events of a location |
 | `tag` | text without spaces | events with this tag |
-| `search` | text, up to 100 characters | full text search |
+| `search` | text, up to 100 characters | full text search; `%` and `_` are ordinary characters |
 | `active_recording` | `1` | with the path of the active audio recording |
 | `only_active_recording` | `1` | only events with an active audio recording |
 | `exclude_locations` | `1` | exclude the locations of `filter/locations_to_exclude` (configuration) unless `location` is set |
@@ -83,7 +102,8 @@ New comments are accepted only within `permissions/no_new_comments_before` and
 
 `date` (also `today`), `from_date`, `till_date`, `month` (`YYYY-MM` or `this`), `today=1`,
 `event_id`, `next_series`, `previous_series` (event id: the next or previous event of its
-series), `time`.
+series), `time`. `next_series` and `previous_series` cannot be combined with each other or with a
+choice of date or event, `today=1` not with another date.
 
 #### `series.cgi`, `series_names.cgi`
 

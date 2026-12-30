@@ -16,8 +16,13 @@ interface under `/agenda/planung/` is described in [planung-api.md](planung-api.
 - `json=1` or the request header `Accept: application/json` returns the data of the page as JSON
   instead of the rendered template (also for errors).
 
-Series names, project names and search terms may contain spaces (`%20`). The rules for these routes
-use the `RewriteRule` flags `B= ?` and `BNP` and need Apache 2.4.26 or newer.
+Series names, project names and search terms may contain spaces, `&`, `%` and umlauts. The rules
+for these routes use the `RewriteRule` flags `B= ?&%` and `BNP` and need Apache 2.4.26 or newer.
+Apache does not let an encoded `/` through in a path: pass such a name as query
+(`/agenda/events/?template=event_list.html&series_name=AC%2FDC`).
+
+Invalid values and contradictory parameters are answered with status `400`, see
+[event-api.md](event-api.md).
 
 #### Broadcast day
 
@@ -53,8 +58,7 @@ Event lists carry these values, as fields in JSON and as `data-` attributes of
 | `day_start` | `data-day-start` | hour at which a broadcast day starts |
 | `time_zone` | `data-time-zone` | time zone of the station |
 
-Dates are `YYYY-MM-DD`. A day overflowing its month (`2026-02-31`) is read as the last day of
-the month.
+Dates are `YYYY-MM-DD`. A day which does not exist (`2026-02-31`) is an error.
 
 #### Playlists and menus
 

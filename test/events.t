@@ -25,6 +25,7 @@ BEGIN {
 }
 
 use events ();
+use params ();
 use aggregator ();
 use calendar ();
 use time ();
@@ -192,19 +193,15 @@ sub check {
     return events::check_params(config(%config), {%$url});
 }
 
-# invalid input must end with a message of its own, not with an internal Perl error
-sub dies_clearly {
-    my ($url, $name) = @_;
+# invalid and contradictory input must end with ParamError and a message naming the parameter
+sub rejected {
+    my ($url, $message, $name) = @_;
+    $name //= join '&', map { "$_=$url->{$_}" } sort keys %$url;
     local $SIG{__WARN__} = sub { };
-    open my $stderr, '>&', \*STDERR;
-    close STDERR;
-    open STDERR, '>', File::Spec->devnull;
     my $ok = eval { check($url); 1 };
-    my $error = "$@";
-    close STDERR;
-    open STDERR, '>&', $stderr;
+    my $error = $@;
     local $Test::Builder::Level = $Test::Builder::Level + 1;
-    ok(!$ok && $error =~ /invalid/i && $error !~ /Can't locate|out of range/, $name)
+    ok(!$ok && ref $error && $error->isa('ParamError') && index($error->message, $message) >= 0, $name)
         or diag($ok ? 'no error at all' : "error: $error");
 }
 
@@ -227,19 +224,92 @@ subtest 'check_params: defaults and limits' => sub {
         'published and draft cannot be set from outside');
 };
 
-subtest 'check_params: invalid input' => sub {
-    dies_clearly({ excerpt => 'x' },     'excerpt');
-    dies_clearly({ description => 'x' }, 'description');
-    dies_clearly({ limit => 'x' },       'limit');
-    dies_clearly({ weekday => 9 },       'weekday');
-    dies_clearly({ project => 'x' },     'unknown project');
-    dies_clearly({ event_id => 'x' },    'event_id');
-    dies_clearly({ phase => 'x' },       'phase');
-    local $TODO = 'TimeCalcError is only declared in the planning scripts; invalid dates are not rejected';
-    dies_clearly({ from_time => 'x' },   'time');
-    dies_clearly({ running_at => 'x' },  'running_at');
-    dies_clearly({ date => '2031-13-01' }, 'month 13');
-    dies_clearly({ date => 'x' },        'date');
+subtest 'check_params: invalid values' => sub {
+    rejected({ $_->[0] => $_->[1] }, $_->[0]) for
+        [ excerpt => 'x' ], [ description => 'x' ], [ limit => 'x' ], [ limit => '0' ], [ weekday => 9 ],
+        [ weekday => '0' ], [ event_id => 'x' ], [ event_id => '100abc' ], [ phase => 'x' ], [ order => 'x' ],
+        [ from_time => 'x' ], [ till_time => '24:00' ], [ running_at => 'x' ], [ running_at => '2031-03-03' ],
+        [ time => 'x' ], [ date => 'x' ], [ date => '2031-13-01' ], [ date => '2031-02-30' ], [ date => '2031-03-03x' ],
+        [ from_date => 'abc' ], [ till_date => '2031-02-31' ], [ month => '2031-13' ], [ last_days => '-1' ],
+        [ next_days => 'x' ], [ project_id => 'abc' ], [ studio_id => '1x' ], [ date_range_include => 'x' ],
+        [ all_recordings => 'x' ], [ tag => 'a b' ], [ series_name => 'a;b' ], [ template => 'gibtsnicht' ];
+    rejected({ project => 'x' }, 'unknown project');
+    rejected({ project_name => 'x' }, 'project_name');
+    rejected({ studio_name => 'x' }, 'studio_name');
+    rejected({ project => 'Testprojekt', project_id => 2 }, 'project_id');
+};
+
+subtest 'check_params: contradictions' => sub {
+    my %range = (from_date => '2031-03-01', till_date => '2031-03-05');
+    rejected({ date => '2031-03-03', %$_ }, 'date cannot be combined') for
+        { from_date => '2031-03-01' }, { till_date => '2031-03-05' }, { from_time => '10:00' }, { weekday => 1 },
+        { month => '2031-03' };
+    rejected({ month => '2031-03', from_date => '2031-03-01' }, 'month cannot be combined');
+    rejected({ event_id => 11, %$_ }, 'event_id cannot be combined') for
+        { date => '2031-03-03' }, {%range}, { weekday => 1 }, { time => 'now' }, { last_days => 3 };
+    rejected({ event_id => 11, phase => 'completed' }, 'event_id cannot be combined');
+    rejected({ running_at => '2031-03-03 20:00', %$_ }, 'running_at cannot be combined') for
+        { date => '2031-03-03' }, {%range}, { phase => 'completed' }, { phase => 'running' }, { limit => 5 },
+        { order => 'desc' }, { date_range_include => '0' };
+    rejected({ running_at => '2031-03-03 20:00', time => 'now' }, 'time cannot be combined');
+    rejected({ time => '20:00', %$_ }, 'time cannot be combined') for
+        {%range}, { phase => 'upcoming' }, { limit => 2 };
+    rejected({ time => 'now', phase => 'completed' }, 'time=now cannot be combined');
+    rejected({ time => 'now', date => 'today' }, 'time=now cannot be combined');
+    rejected({ time => 'future', phase => 'running' }, 'time=future cannot be combined');
+    rejected({ from_time => '10:00' }, 'from_time needs from_date');
+    rejected({ till_time => '10:00' }, 'till_time needs till_date');
+    rejected({ from_date => '2031-03-05', till_date => '2031-03-01' }, 'after till_date');
+    rejected({ from_date => '2031-03-05', till_date => '2031-03-05', till_time => '03:00' }, 'after till_date');
+    rejected({ last_days => 3, next_days => 3 }, 'last_days cannot be combined');
+    rejected({ last_days => 3, phase => 'upcoming' }, 'last_days cannot be combined');
+    rejected({ next_days => 3, phase => 'completed' }, 'next_days cannot be combined');
+};
+
+subtest 'check_params: accepted forms' => sub {
+    ok(eval { check($_->[1]); 1 }, $_->[0]) || diag($@) for
+        [ 'empty values count as not given', { date => '', phase => '', limit => '', weekday => '', event_id => '' } ],
+        [ 'unknown names are ignored', { seires_name => 'x', utm_source => 'x', print => '1' } ],
+        [ 'event_id with phase=all', { event_id => 11, phase => 'all' } ],
+        [ 'running_at as the route event/running/ adds it', { running_at => '2031-03-03 20:00', limit => 1 } ],
+        [ 'time=now with phase=running', { time => 'now', phase => 'running' } ],
+        [ 'an empty range', { from_date => '2031-03-03', from_time => '06:00', till_date => '2031-03-03', till_time => '06:00' } ],
+        [ 'last_days with phase=completed', { last_days => 3, phase => 'completed' } ];
+    my $url = { time => '20:30', date => '2031-03-03' };
+    check($url);
+    is_deeply($url, { time => '20:30', date => '2031-03-03' }, 'the request itself is not changed');
+    is(check({ date => '3.3.2031' })->{date}, '2031-03-03', 'DD.MM.YYYY');
+    my $march = check({ month => '2031-03' });
+    is("$march->{from_date} $march->{till_date} $march->{phase}", '2031-03-01 2031-04-01 all', 'month');
+    my $today = time::get_event_date(config());
+    is(check({ date => 'tomorrow' })->{date}, time::add_days_to_date($today, 1), 'date=tomorrow');
+    is(check({ date => 'yesterday' })->{date}, time::add_days_to_date($today, -1), 'date=yesterday');
+    is(check({ date => 'today' })->{date}, 'today', 'date=today stays');
+    is(check({ date => '2031-03-03' })->{phase}, 'all', 'a day shows all phases');
+};
+
+subtest 'aggregator: invalid and contradictory requests' => sub {
+    for my $url ({ from_date => 'abc' }, { month => '2031-03', date => '2031-03-03' },
+        { previous_series => 11, event_id => 12 }, { previous_series => 11, next_series => 11 },
+        { today => '1', date => '2031-03-03' }, { event_id => 11, date => '2031-03-03' })
+    {
+        my $name = join '&', map { "$_=$url->{$_}" } sort keys %$url;
+        ok(!eval { aggregator::check_params(config(), {%$url}); 1 } && ref $@ && $@->isa('ParamError'), $name);
+    }
+};
+
+subtest 'status 400' => sub {
+    local $ENV{REQUEST_METHOD} = 'GET';
+    my $out = '';
+    {
+        local *STDOUT;
+        open STDOUT, '>', \$out;
+        ok(!params::or_bad_request(sub { check({ date => 'x' }) }), 'reports the failure');
+    }
+    like($out, qr/\AStatus: 400\n.*text\/plain.*\n\ninvalid date\n\z/s, 'status, type and message');
+    delete $ENV{REQUEST_METHOD};
+    ok(!eval { params::or_bad_request(sub { check({ date => 'x' }) }); 1 }, 'outside the web server (cron) it dies');
+    ok(params::or_bad_request(sub { check({}) }), 'valid input passes');
 };
 
 # ---------- phases ----------
@@ -252,8 +322,10 @@ subtest 'phase' => sub {
     is_ids({ %phase, phase => 'running' }, '3', 'running');
     is_ids({ %phase, phase => 'all' }, '1 2 3 4 5', 'all');
     is_ids({ %phase, time => 'now' }, '3', 'time=now');
-    local $TODO = 'with from_date and till_date phase=completed is replaced by "all"';
     is(check({ %march, phase => 'completed' })->{phase}, 'past', 'completed within a range');
+    is_ids({ %march, phase => 'completed' }, '', 'completed within a future range: nothing');
+    is_ids({ date => '2031-03-03', phase => 'upcoming' }, '11 12 13', 'upcoming applies to a day too');
+    is_ids({ date => '2031-03-03', phase => 'completed' }, '', 'completed applies to a day too');
 };
 
 # ---------- dates ----------
@@ -271,13 +343,7 @@ subtest 'date and ranges' => sub {
     is_ids({ running_at => '2031-03-03 20:30' }, '12', 'running_at');
     is_ids({ time => '20:30', date => '2031-03-03' }, '12', 'time=HH:MM with date');
     is_ids({ running_at => '2031-03-03 21:00' }, '', 'running_at: the end does not belong to the event');
-    {
-        local $TODO = 'date=tomorrow/yesterday are documented but ignored';
-        my ($tomorrow) = fetch({ date => 'tomorrow', series_name => 'Phase', phase => 'all' });
-        ok(@$tomorrow < 5, 'date=tomorrow filters');
-        my ($yesterday) = fetch({ date => 'yesterday', series_name => 'Phase', phase => 'all' });
-        ok(@$yesterday < 5, 'date=yesterday filters');
-    }
+    is_ids({ date => 'tomorrow', series_name => 'Phase' }, '', 'date=tomorrow filters');
     {
         local $TODO = 'without times the boundary counts differently with date_range_include';
         is_ids({ from_date => '2031-03-03', till_date => '2031-03-04', date_range_include => 1 }, '11 12 13',
@@ -370,10 +436,8 @@ subtest 'filters' => sub {
     is_ids({ %march, series_name => "Rock 'n' Roll" }, '14', 'series_name');
     is_ids({ %march, series_name => 'Rock n Roll' }, '14', 'series_name: special characters may differ');
     is_ids({ %march, series_name => 'Rock ?n? Roll' }, '14', 'series_name: special characters replaced');
-    {
-        local $TODO = 'the replacement matches any text, also letters and whole words';
-        is_ids({ %march, series_name => 'Rock Roll' }, '', 'series_name: letters must not differ');
-    }
+    is_ids({ %march, series_name => 'Rock Roll' }, '', 'series_name: letters must not differ');
+    is_ids({ %march, series_name => 'R ck n R ll' }, '', 'series_name: a blank does not stand for a letter');
     is_ids({ %march, studio_id => 2 }, '14', 'studio_id');
     is_ids({ %march, project_id => 1 }, '14', 'project_id');
     is_ids({ %march, project => 'Testprojekt', location => 'zwei' }, '14', 'project');
@@ -388,24 +452,12 @@ subtest 'filters' => sub {
         config => { filter => { locations_to_exclude => 'zwei' } });
     is_ids({ %march, exclude_projects => 1 }, '', 'excluded project',
         config => { filter => { projects_to_exclude => 'Testprojekt' } });
-    {
-        local $TODO = 'a space after the comma in the configuration disables the following names';
-        is_ids({ %march, exclude_locations => 1 }, '10 11 12 13 15 16 17', 'excluded locations "x, zwei"',
-            config => { filter => { locations_to_exclude => 'x, zwei' } });
-    }
-    {
-        local $TODO = 'a search term ending in % is cut to a wrong pattern';
-        is_ids({ %march, search => '100%' }, '14', 'search for "100%"');
-    }
-    {
-        local $TODO = 'documented filters project_name and studio_name are not applied';
-        is_ids({ %march, project_name => 'gibt es nicht' }, '', 'project_name');
-        is_ids({ %march, studio_name => 'gibt es nicht' }, '', 'studio_name');
-    }
-    {
-        local $TODO = 'unqualified column "id" is ambiguous with the recordings table';
-        is_ids({ %march, tag => 'jazz', active_recording => 1 }, '14', 'tag together with active_recording');
-    }
+    is_ids({ %march, exclude_locations => 1 }, '10 11 12 13 15 16 17', 'excluded locations "x, zwei"',
+        config => { filter => { locations_to_exclude => 'x, zwei' } });
+    is_ids({ %march, tag => 'jazz', active_recording => 1 }, '14', 'tag together with active_recording');
+    is_ids({ %march, search => '100%' }, '14', 'search for "100%"');
+    is_ids({ %march, search => '100% vinyl' }, '14', 'search: % inside a text');
+    is_ids({ %march, search => '1_0' }, '', 'search: _ is no wildcard');
 };
 
 # ---------- result fields ----------

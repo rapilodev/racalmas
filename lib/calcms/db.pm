@@ -9,7 +9,7 @@ use DBD::mysql();
 use Digest::MD5 qw();
 use Try::Tiny;
 use Scalar::Util qw(blessed);
-use Exception::Class ('LengthError' => { fields => [ 'table', 'column', 'max' ] });
+use Exception::Class ('DatabaseError', 'LengthError' => { fields => [ 'table', 'column', 'max' ] });
 
 our @EXPORT_OK = qw(
   connect

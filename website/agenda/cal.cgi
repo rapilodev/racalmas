@@ -18,15 +18,17 @@ if ($0 =~ /cal.*?\.cgi$/) {
     my ($params, $error) = params::get($r);
 
     my $config = config::getFromScriptLocation();
-    my $request = {
-        url    => $ENV{QUERY_STRING},
-        params => {
-            original => $params,
-            checked  => calendar::check_params($config, $params),
-        },
-    };
-    $params = $request->{params}->{checked};
-    print calendar::get_cached_or_render($config, $request);
+    my $checked;
+    if (params::or_bad_request(sub { $checked = calendar::check_params($config, $params) })) {
+        my $request = {
+            url    => $ENV{QUERY_STRING},
+            params => {
+                original => $params,
+                checked  => $checked,
+            },
+        };
+        print calendar::get_cached_or_render($config, $request);
+    }
 }
 
 1;

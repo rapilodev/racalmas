@@ -17,7 +17,13 @@ sub get_list($$) {
     my $params = $request->{params}->{checked};
 
     #customize prefiltered request parameters
-    $request->{params}->{original}->{date} = $request->{params}->{checked}->{date};
+    # date nur ergaenzen, wenn die Anfrage den Zeitraum nicht selbst bestimmt
+    my $original = $request->{params}->{original};
+    if ($params->{event_id} ne '') {
+        delete $original->{date};
+    } elsif (!grep { ($original->{$_} // '') ne '' } qw(from_date till_date time running_at weekday last_days next_days)) {
+        $original->{date} = $request->{params}->{checked}->{date};
+    }
     if ($params->{event_id} ne '') {
         $request->{params}->{original}->{description} = 'html';
         $request->{params}->{original}->{template} = 'event_details.html';
@@ -122,8 +128,36 @@ sub get_newest_comments($$) {
     return { content => comments::get_cached_or_render($config, $request) };
 }
 
+# Parameter, die nur die Programmseite kennt
+sub check_navigation_params($) {
+    my ($params) = @_;
+    my $given = sub { return ($params->{ $_[0] } // '') ne '' };
+
+    my @neighbours = grep { $given->($_) } qw(previous_series next_series);
+    events::invalid_params('previous_series cannot be combined with next_series') if @neighbours > 1;
+    for my $name (@neighbours) {
+        events::invalid_params("invalid $name") unless $params->{$name} =~ /\A\d+\z/;
+        for my $other (qw(event_id date from_date till_date month weekday time today)) {
+            events::invalid_params("$name cannot be combined with $other") if $given->($other);
+        }
+    }
+
+    return unless $given->('today');
+    events::invalid_params('invalid today') unless $params->{today} =~ /\A[01]\z/;
+    return unless $params->{today};
+    events::invalid_params('today cannot be combined with date')
+      if $given->('date') && $params->{date} ne 'today';
+    for my $other (qw(from_date till_date month event_id)) {
+        events::invalid_params("today cannot be combined with $other") if $given->($other);
+    }
+}
+
 sub check_params($$) {
     my ($config, $params) = @_;
+
+    # erst die Anfrage selbst pruefen, bevor unten date, from_date usw. ergaenzt werden
+    my $request = events::check_params($config, $params);
+    check_navigation_params($params);
 
     #get start and stop from projects
     my $range      = project::get_date_range($config);
@@ -147,14 +181,10 @@ sub check_params($$) {
         $params->{date} = $date;
     }
 
-    if (defined $params->{month}){
-        my ($year, $month) =
-            $params->{month} eq 'this' ? time::find_month($today) : time::is_month($params->{month});
-        if ($month) {
-            my ($first, $last) = time::month_range($year, $month);
-            # till_date zaehlt nicht mehr mit: fuer den letzten Sendetag des Monats den Folgetag uebergeben
-            ($params->{from_date}, $params->{till_date}) = ($first, time::add_days_to_date($last, 1));
-        }
+    # Monat als Zeitraum (events::check_params hat ihn umgerechnet)
+    if (($params->{month} // '') ne '') {
+        ($params->{from_date}, $params->{till_date}) = @{$request}{qw(from_date till_date)};
+        delete $params->{month};
     }
 
     my $from_date = time::check_date($params->{from_date});
