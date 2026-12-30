@@ -86,12 +86,6 @@ $html_page=~s/(href\=\"\/)$source_base_url_https/$1/g;
 $html_page=~s/(src\=\"\/)$source_base_url_https/$1/g;
 $html_page=~s/(src\=\"\/)$source_base_url_https/$1/g;
 
-#replace link to uncompressed or compressed drupal (first link in <head>)
-my @parts=split(/<\/head>/,$html_page);
-$parts[0]=~s|/misc/jquery.js|/agenda_files/js/jquery.js|;
-$parts[0]=~s|/sites/default/files/js/[a-z0-9\_]+\.js|/agenda_files/js/jquery.js|;
-$html_page=join('</head>',@parts);
-
 #compress output
 markup::compress($html_page);
 
