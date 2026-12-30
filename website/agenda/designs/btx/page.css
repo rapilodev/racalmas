@@ -1,0 +1,410 @@
+/* Demo-Design "BTX": die Programmseite als Bildschirmtext-Seite. Schwarzer Grund, die acht Teletext-Farben, die
+   Festbreitenschrift des Geraets mit Bildzeilen und doppelter Hoehe (keine eigene Schriftdatei). design.js ergaenzt Kopfzeile, Tagesangabe und Befehlszeilen und setzt das Menue neben den
+   Kalender; die Gestaltung innerhalb der Bausteine steht in components.css. */
+
+/* Teile des Geruests, die dieses Design nicht zeigt */
+.calcms-page :is([data-part="search-side"], [data-part="now-line"], [data-part="upcoming"], [data-part="today"],
+        [data-part="live-button"]) {
+    display: none !important;
+}
+
+/* alle Masse haengen an der Grundschrift: sie waechst mit dem Fenster wie ein Bildschirm */
+html:has(> body.calcms-page) {
+    font-size: clamp(11px, 1.39vw, 16px);
+    background: #000;
+}
+
+body.calcms-page {
+    color-scheme: dark;
+
+    --btx-white: #fff;
+    --btx-yellow: #fe3;
+    --btx-cyan: #3ee;
+    --btx-green: #3e3;
+    --btx-pink: #f9f;
+    --btx-red: #e11;
+    --btx-blue: #11e;
+
+    --calcms-text: var(--btx-white);
+    --calcms-muted: var(--btx-cyan);
+    --calcms-line: var(--btx-blue);
+    --calcms-surface: #000;
+    --calcms-bg: transparent;
+    --calcms-soft: #000;
+    --calcms-card: transparent;
+    --calcms-hover: #115;
+    --calcms-card-hover: #115;
+    --calcms-field: #000;
+    --calcms-raised: #000;
+    --calcms-accent: var(--btx-yellow);
+    --calcms-accent-text: #000;
+    --calcms-link: var(--btx-cyan);
+    --calcms-live: #f55;
+    --calcms-radius: 0;
+    --calcms-live-label: "LIVE";
+
+    --btx-font: ui-monospace, 'Cascadia Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+
+    margin: 0;
+    padding: 0;
+    font-family: var(--btx-font);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-ligatures: none;
+    color: var(--btx-white);
+    background: #000;
+}
+
+/* Bildroehre: feine Zeilen ueber allem und ein leichtes Nachleuchten */
+body.calcms-page::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    pointer-events: none;
+    background: repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / 0.28) 2px 3px);
+}
+
+body.calcms-page .page-width {
+    text-shadow: 0 0 0.3em color-mix(in srgb, currentColor 45%, transparent);
+}
+
+.calcms-page .page-width {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 68rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+}
+
+.calcms-page a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.calcms-page :is(a, button):focus-visible {
+    outline: 3px solid var(--btx-yellow);
+    outline-offset: 2px;
+}
+
+.calcms-page .skip-link {
+    position: absolute;
+    left: -100rem;
+}
+
+.calcms-page .skip-link:focus {
+    left: 1rem;
+    top: 1rem;
+    z-index: 10;
+    padding: 0.25rem 0.5rem;
+    background: var(--btx-yellow);
+    color: #000;
+}
+
+.calcms-page .design-switch {
+    font-size: 0.9rem;
+}
+
+.calcms-page .design-switch button {
+    border-radius: 0;
+}
+
+/* ---------- Kopf ---------- */
+.calcms-page .page-header > div {
+    position: relative;
+    padding-bottom: 0.9rem;
+    border-bottom: 0.55rem solid var(--btx-blue);
+}
+
+.calcms-page .btx-status {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1.5rem;
+    font-size: 1.45rem;
+    text-transform: uppercase;
+}
+
+.calcms-page .btx-name { color: var(--btx-green); }
+.calcms-page .btx-clock { flex: 1; color: var(--btx-cyan); text-align: center; white-space: pre; }
+
+.calcms-page h1 {
+    margin: 0;
+    font-size: 0;
+}
+
+.calcms-page h1 svg {
+    display: none;
+}
+
+.calcms-page h1::before,
+.calcms-page h1::after {
+    display: inline-block;
+    color: var(--btx-yellow);
+    font-weight: 400;
+}
+
+.calcms-page h1::before {
+    content: "BILDSCHIRMTEXT";
+    content: "BILDSCHIRMTEXT" / "";
+    font-size: min(4.1rem, 9.5vw);
+    font-weight: 900;
+    line-height: 1.1;
+    /* wie auf dem Bildschirmtext: doppelte Hoehe, sichtbare Bildzeilen */
+    transform: scaleY(1.5);
+    transform-origin: top left;
+    margin-bottom: 0.5em;
+    -webkit-text-stroke: 0.035em currentColor;
+    -webkit-mask-image: repeating-linear-gradient(#000 0 0.085em, transparent 0.085em 0.11em);
+    mask-image: repeating-linear-gradient(#000 0 0.085em, transparent 0.085em 0.11em);
+}
+
+.calcms-page h1::after {
+    content: "[\260E\FE0E]";
+    content: "[\260E\FE0E]" / "";
+    margin-left: 0.4rem;
+    font-size: min(1.7rem, 4vw);
+}
+
+.calcms-page .btx-subpage {
+    position: absolute;
+    top: 2rem;
+    right: 1rem;
+}
+
+.calcms-page .brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 2.5rem;
+}
+
+.calcms-page .brand h1 {
+    flex-basis: 100%;
+}
+
+.calcms-page .brand p {
+    margin: 0.6rem 0 0;
+    font-size: 0;
+    color: var(--btx-cyan);
+}
+
+.calcms-page .brand p::before {
+    content: "\2605 RADIO PROGRAMM \2605";
+    content: "\2605 RADIO PROGRAMM \2605" / "Radioprogramm";
+    font-size: 1.45rem;
+    letter-spacing: 0.45em;
+}
+
+.calcms-page .brand p.btx-when {
+    font-size: 1.45rem;
+}
+
+.calcms-page .brand p.btx-when::before {
+    content: none;
+}
+
+/* das Menue steht neben dem Kalender; bis design.js es verschoben hat */
+.calcms-page .page-header nav {
+    display: none;
+}
+
+/* die Suche erscheint mit *300# */
+.calcms-page [data-part="search-top"] {
+    display: none;
+    margin-top: 0.75rem;
+}
+
+.calcms-page.btx-search [data-part="search-top"] {
+    display: block;
+}
+
+/* ---------- Programm links, rechts Kalender und Menue ---------- */
+.calcms-page .page-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 15.5rem;
+    gap: 2rem;
+    align-items: start;
+    padding-block: 0.9rem 1rem;
+}
+
+.calcms-page main {
+    min-width: 0;
+}
+
+.calcms-page .page-side {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+    margin-top: 11rem;
+}
+
+.calcms-page .hidden-title {
+    position: absolute;
+    left: -100rem;
+}
+
+.calcms-page calcms-schedule,
+.calcms-page calcms-calendar,
+.calcms-page calcms-search {
+    display: block;
+}
+
+/* Jetzt live: roter Balken, das Dreieck schaltet den Stream */
+.calcms-page .live-card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding: 0.15rem 0.6rem;
+    background: var(--btx-red);
+}
+
+.calcms-page .live-show {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.75rem;
+    min-width: 0;
+    text-transform: uppercase;
+}
+
+.calcms-page .live-badge::after {
+    content: ":";
+}
+
+.calcms-page .live-card h2 {
+    margin: 0;
+    font: inherit;
+}
+
+.calcms-page .live-card .progress {
+    display: none;
+}
+
+.calcms-page .live-card button {
+    order: -1;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.6rem;
+    height: 1.6rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.calcms-page .live-card button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.calcms-page .live-card button svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: currentColor;
+}
+
+.calcms-page .live-card button span {
+    position: absolute;
+    left: -100rem;
+}
+
+/* Menue mit Nummern */
+.calcms-page .page-side nav {
+    display: grid;
+    gap: 0.1rem;
+    padding-top: 1rem;
+    border-top: 0.2rem solid var(--btx-yellow);
+    counter-reset: btx-menu;
+}
+
+.calcms-page .page-side nav a {
+    counter-increment: btx-menu;
+    white-space: pre;
+}
+
+.calcms-page .page-side nav a::before {
+    content: "*" counter(btx-menu) "  ";
+}
+
+.calcms-page .page-side nav a:hover,
+.calcms-page .page-side nav a[aria-current="page"] {
+    color: var(--btx-cyan);
+}
+
+/* ---------- Befehlszeilen ---------- */
+.calcms-page .btx-commands {
+    padding-top: 0.75rem;
+    border-top: 0.55rem solid var(--btx-blue);
+}
+
+.calcms-page .btx-keys {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem 1.75rem;
+    color: var(--btx-yellow);
+}
+
+.calcms-page .btx-keys button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.calcms-page .btx-keys :is(button, a):hover {
+    color: var(--btx-white);
+}
+
+.calcms-page .btx-prompt {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    margin-top: 0.25rem;
+}
+
+.calcms-page .btx-input {
+    white-space: pre;
+}
+
+.calcms-page .page-footer {
+    padding-block: 1rem 2rem;
+    color: var(--btx-cyan);
+    font-size: 1rem;
+}
+
+@media (max-width: 800px) {
+    .calcms-page .page-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .calcms-page .page-side {
+        margin-top: 0;
+    }
+
+    .calcms-page .btx-status {
+        font-size: 1.15rem;
+    }
+
+    .calcms-page .btx-subpage {
+        display: none;
+    }
+
+    .calcms-page .brand p::before,
+    .calcms-page .brand p.btx-when {
+        font-size: 1.1rem;
+        letter-spacing: 0.2em;
+    }
+
+    .calcms-page .brand p.btx-when {
+        letter-spacing: 0;
+    }
+}

@@ -1,0 +1,185 @@
+/* Demo-Design "BTX" innerhalb der Bausteine: js/programm.js laedt diese Datei in ihre Kapseln, nach calcms.css und
+   compact.css. WordPress und andere Wirte bekommen sie nicht. */
+
+:host > div,
+:host > div *,
+:host input,
+:host button,
+:host select,
+:host table { font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace !important; font-variant-ligatures: none; }
+:host > div { text-shadow: 0 0 .3em color-mix(in srgb, currentColor 45%, transparent); }
+
+:host a { text-decoration: none; }
+
+/* ---------- Programmliste ---------- */
+/* Tage waehlt man im Kalender oder mit "Weiter mit #" */
+:host > #calcms_list .day-bar { display: none; }
+
+:host > #calcms_list .date {
+    margin: .75rem 0 .5rem;
+    color: var(--btx-yellow);
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: uppercase;
+}
+/* bei nur einem Tag steht das Datum schon im Kopf */
+:host > #calcms_list:has(.day-bar) .events-base:not(:has(> .date ~ .date)) > .date { display: none; }
+
+:host > #calcms_list .events-base .event,
+:host > #calcms_list .events-base .event:hover,
+:host > #calcms_list .events-base .event.running,
+:host > #calcms_list .events-base .event.running:hover {
+    display: grid;
+    grid-template-columns: 6.6rem minmax(0, 1fr) 6rem;
+    align-items: start;
+    column-gap: 1rem;
+    margin: 0 0 .85rem;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0 !important;
+    box-shadow: none;
+}
+:host > #calcms_list .events-base .event:hover,
+:host > #calcms_list .events-base .event:focus-within { background: #115; box-shadow: none; }
+
+:host > #calcms_list .events-base .time,
+:host > #calcms_list .events-base .event.running .time {
+    grid-column: 1;
+    grid-row: 1;
+    color: var(--btx-yellow);
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+:host > #calcms_list .events-base .time .location { display: none; }
+
+:host > #calcms_list .events-base .summary { grid-column: 2; grid-row: 1; line-height: 1.15; }
+:host > #calcms_list .events-base .summary a { color: var(--btx-white); }
+:host > #calcms_list .events-base .title,
+:host > #calcms_list .events-base .title a {
+    display: block;
+    color: var(--btx-cyan);
+    font-size: 1.7rem;
+    font-weight: 800;
+    line-height: 1.1;
+    text-transform: uppercase;
+}
+/* Farben der Sendungen im Wechsel */
+:host > #calcms_list .events-base .event:nth-child(3n+2) .title,
+:host > #calcms_list .events-base .event:nth-child(3n+2) .title a { color: var(--btx-pink); }
+:host > #calcms_list .events-base .event:nth-child(3n) .title,
+:host > #calcms_list .events-base .event:nth-child(3n) .title a { color: var(--btx-green); }
+
+:host > #calcms_list .events-base .subtitle,
+:host > #calcms_list .events-base .episode { display: inline; color: var(--btx-white); font-size: 1.05rem; font-weight: 700; }
+:host > #calcms_list .events-base .separator { display: none; }
+:host > #calcms_list .events-base .excerpt {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    width: 100%;
+    margin: 0;
+    overflow: hidden;
+    white-space: normal;
+    color: var(--btx-white);
+    font-size: 1.05rem;
+    font-weight: 400;
+    line-height: 1.2;
+}
+:host > #calcms_list .events-base .excerpt:not(:has(*)):empty { display: none; }
+:host > #calcms_list .events-base .event.running .excerpt { color: var(--btx-white); }
+:host > #calcms_list .events-base .event.running .summary::before { margin: 0; font-size: 1.1rem; }
+
+:host > #calcms_list .events-base .icon { display: block; grid-column: 3; grid-row: 1; width: 6rem; }
+:host > #calcms_list .events-base .icon img { width: 6rem; height: 6rem; border: 0; border-radius: 0; image-rendering: pixelated; }
+/* den Stream schaltet das Dreieck im roten Balken */
+:host > #calcms_list button.play { display: none; }
+
+:host > #calcms_list a.load-prev,
+:host > #calcms_list a.load-next,
+:host > #calcms_list .event-nav a {
+    background: none;
+    border: 0;
+    border-radius: 0;
+    color: var(--btx-yellow);
+    text-transform: uppercase;
+}
+
+/* ---------- Seite einer Sendung ---------- */
+:host > #calcms_list .event-base {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    font-size: 1.25rem;
+}
+:host > #calcms_list .event-base :is(h1, h2, h3) { color: var(--btx-cyan); font-weight: 800; text-transform: uppercase; }
+:host > #calcms_list .event-base img { border-radius: 0; }
+
+@container (max-width: 34rem) {
+    :host > #calcms_list .events-base .event,
+    :host > #calcms_list .events-base .event.running { grid-template-columns: 4.9rem minmax(0, 1fr) 3.5rem; column-gap: .6rem; }
+    :host > #calcms_list .events-base .time,
+    :host > #calcms_list .events-base .event.running .time { font-size: 1.35rem; }
+    :host > #calcms_list .events-base .title,
+    :host > #calcms_list .events-base .title a { font-size: 1.5rem; overflow-wrap: anywhere; }
+    :host > #calcms_list .events-base .icon { width: 3.5rem; }
+    :host > #calcms_list .events-base .icon img { width: 3.5rem; height: 3.5rem; }
+}
+
+/* ---------- Kalender ---------- */
+:host > #calcms_calendar {
+    padding: 0 !important;
+    background: #000 !important;
+    border: 0;
+    border-radius: 0;
+    color: var(--btx-yellow);
+}
+:host > #calcms_calendar table { width: 100%; }
+:host > #calcms_calendar table a,
+:host > #calcms_calendar thead tr:nth-child(2) a,
+:host > #calcms_calendar tbody td a { height: 1.5rem; color: var(--btx-yellow) !important; font-size: 1rem; font-weight: 700; border-radius: 0; }
+:host > #calcms_calendar thead tr:first-child a { font-size: 1.15rem; text-transform: uppercase; }
+:host > #calcms_calendar thead tr:nth-child(2) a { text-transform: uppercase; }
+/* der Monat zwischen zwei Strichen */
+:host > #calcms_calendar thead tr:first-child th:not(.first, .last) a { display: flex; align-items: center; justify-content: center; gap: .5ch; white-space: nowrap; }
+:host > #calcms_calendar thead tr:first-child th:not(.first, .last) a::before,
+:host > #calcms_calendar thead tr:first-child th:not(.first, .last) a::after { content: ""; flex: 1; border-top: .15rem solid var(--btx-yellow); }
+:host > #calcms_calendar thead th .month-short { display: inline; }
+:host > #calcms_calendar thead th .month-long { display: none; }
+:host > #calcms_calendar thead th:is(.first, .last) a { color: var(--btx-yellow) !important; }
+/* Tage ohne Sendungen etwas blasser */
+:host > #calcms_calendar tbody td:not(.selected):not(.other_month):not(.calcms_today) a { opacity: .6; }
+:host > #calcms_calendar tbody td,
+:host > #calcms_calendar tbody td.selected,
+:host > #calcms_calendar tbody td a,
+:host > #calcms_calendar tbody td.selected a { background: none !important; border-radius: 0 !important; box-shadow: none !important; }
+:host > #calcms_calendar tbody td.other_month a { opacity: .45; }
+:host > #calcms_calendar tbody td a:hover { background: #115 !important; }
+/* heute: eckig in Cyan */
+:host > #calcms_calendar tbody td.calcms_today.calcms_today:not(.other_month) a { background: var(--btx-cyan) !important; color: #000 !important; text-shadow: none; }
+
+/* ---------- Suche ---------- */
+:host > #calcms_search { display: block; width: auto; max-width: 34rem; margin: 0 !important; padding: 0; background: none; border: 0; box-shadow: none; text-align: left; }
+:host > #calcms_search form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin: 0; padding: 0; }
+:host > #calcms_search input[type="search"] {
+    box-sizing: border-box;
+    flex: 1;
+    min-width: 12rem;
+    height: 2.2rem;
+    margin: 0;
+    padding: 0 .5rem;
+    border: 0;
+    border-radius: 0;
+    background: var(--btx-blue);
+    color: var(--btx-yellow);
+    font-size: 1.25rem;
+}
+:host > #calcms_search label { display: flex; justify-content: flex-start; align-items: center; gap: .4rem; margin: 0; color: var(--btx-cyan); font-size: 1.1rem; }
+:host > #calcms_search button { display: none; }
+:host > #calcms_search input:focus-visible { outline: 3px solid var(--btx-yellow); outline-offset: 1px; }

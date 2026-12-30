@@ -1,39 +1,10 @@
 // Verhalten des Designs "Karten": Anreisser, Kennzeichen, "Anhoeren" und Zahl der Sendungen in der Programmliste.
-// activate/deactivate bekommen die Seite von js/programm.js: schedule, player, toggleLive, json, plain.
+// activate/deactivate bekommen die Seite von js/programm.js: schedule, player, toggleLive, json, plain, details,
+// loadDetails.
 (function () {
     'use strict';
 
-    // Angaben je Sendung; die Liste selbst liefert nicht alle
-    const details = new Map();
-    let loadedRange = '', page = null, observer = null;
-
-    async function loadDetails(list) {
-        const { firstDate, lastDate } = list.dataset;
-        if (!firstDate || !lastDate) return;
-        const day = (date, add) => {
-            const value = new Date(date + 'T12:00:00Z');
-            value.setUTCDate(value.getUTCDate() + add);
-            return value.toISOString().slice(0, 10);
-        };
-        let [from, till] = [firstDate, lastDate].sort();
-        // weit gestreute Treffer (Suche, Archiv): Mitschnitte gibt es nur aus den letzten Tagen
-        if (new Date(till) - new Date(from) > 31 * 86400000) {
-            till = new Date().toISOString().slice(0, 10);
-            from = day(till, -8);
-        }
-        const range = from + '/' + till;
-        if (range === loadedRange) return;
-        loadedRange = range;
-        try {
-            // till_date zaehlt selbst nicht mehr mit
-            const data = await page.json('events/json/?active_recording=1&from_date=' + from + '&till_date=' + day(till, 1));
-            (data.events || []).forEach(show => details.set('event_' + show.event_id, show));
-            if (observer) decorate();
-        } catch (error) {
-            loadedRange = '';
-            console.error('Error:', error);
-        }
-    }
+    let page = null, observer = null;
 
     function element(tag, className, text) {
         const node = document.createElement(tag);
@@ -66,7 +37,7 @@
                 if (!audio) {
                     audio = element('audio', 'recording');
                     audio.controls = true;
-                    audio.src = details.get(event.id).listen_url;
+                    audio.src = page.details.get(event.id).listen_url;
                     for (const type of ['play', 'pause']) audio.addEventListener(type, () => observer && decorate());
                     audio.addEventListener('play', () => {
                         page.player?.stop();
@@ -91,7 +62,7 @@
         const content = page.schedule.content;
         const list = content?.querySelector('.events-base');
         if (!list) return;
-        loadDetails(list);
+        page.loadDetails(list).then(fresh => fresh && observer && decorate());
 
         // in der Tagesleiste steht auch beim heutigen Tag nur das Datum
         content.querySelectorAll('.day-bar a').forEach(link => {
@@ -116,7 +87,7 @@
         });
 
         list.querySelectorAll(':scope > .event').forEach(event => {
-            const show = details.get(event.id);
+            const show = page.details.get(event.id);
             const summary = event.querySelector('.summary');
             if (show && summary) {
                 const excerpt = summary.querySelector('.excerpt');

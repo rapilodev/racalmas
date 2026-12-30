@@ -8,4 +8,5 @@
 window.calcmsDesignList = [
     { name: 'karten', title: 'Karten', components: true, script: true, keepTop: true },
     { name: 'klar', title: 'Klar' },
+    { name: 'btx', title: 'BTX', components: true, script: true, keepTop: true },
 ];

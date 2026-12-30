@@ -30,6 +30,41 @@
             return response.json();
         }
 
+        // ---------- Angaben je Sendung (Anreisser, Kennzeichen, Mitschnitt) fuer die Designs ----------
+        // die Liste selbst liefert nicht alle
+        const details = new Map();
+        let loadedRange = '';
+
+        // liefert true, wenn neue Angaben in details stehen
+        async function loadDetails(list) {
+            const { firstDate, lastDate } = list.dataset;
+            if (!firstDate || !lastDate) return false;
+            const day = (date, add) => {
+                const value = new Date(date + 'T12:00:00Z');
+                value.setUTCDate(value.getUTCDate() + add);
+                return value.toISOString().slice(0, 10);
+            };
+            let [from, till] = [firstDate, lastDate].sort();
+            // weit gestreute Treffer (Suche, Archiv): Mitschnitte gibt es nur aus den letzten Tagen
+            if (new Date(till) - new Date(from) > 31 * 86400000) {
+                till = new Date().toISOString().slice(0, 10);
+                from = day(till, -8);
+            }
+            const range = from + '/' + till;
+            if (range === loadedRange) return false;
+            loadedRange = range;
+            try {
+                // till_date zaehlt selbst nicht mehr mit
+                const data = await json('events/json/?active_recording=1&from_date=' + from + '&till_date=' + day(till, 1));
+                (data.events || []).forEach(show => details.set('event_' + show.event_id, show));
+                return true;
+            } catch (error) {
+                loadedRange = '';
+                console.error('Error:', error);
+                return false;
+            }
+        }
+
         // ---------- Livestream ----------
         let player = null;
         if (STREAM) {
@@ -178,7 +213,7 @@
         showPart();
 
         // ---------- Design: Gestaltung der Bausteine und eigenes Verhalten ----------
-        const page = { schedule, player, toggleLive, json, plain };
+        const page = { schedule, player, toggleLive, json, plain, details, loadDetails };
         const hosts = [...document.querySelectorAll('calcms-schedule, calcms-calendar, calcms-search, calcms-upcoming, calcms-header')]
             .filter(host => host.shadowRoot);
         const componentStyles = new Map();

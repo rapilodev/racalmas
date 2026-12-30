@@ -188,11 +188,11 @@ calcms-header {
 }
 
 #calcms_menu .event {
-    transition: all .1s ease-in-out;
+    atransition: all .1s ease-in-out;
 }
 
 :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) .event .excerpt {
-    transition: all .2s ease-in-out;
+    atransition: all .2s ease-in-out;
 }
 
 :where(#calcms_list, #calcms_menu, #calcms_playlist, #calcms_calendar, #calcms_search, #calcms_newest_comments, #calcms_comments, #coming_shows) a.load-prev,
@@ -224,7 +224,7 @@ calcms-header {
     cursor: pointer;
     overflow: hidden;
     text-overflow: ellipsis;
-    transition: all .1s ease-in-out;
+    atransition: all .1s ease-in-out;
 }
 
 #calcms_list .event:hover {
