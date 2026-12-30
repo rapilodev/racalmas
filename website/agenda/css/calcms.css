@@ -290,11 +290,13 @@ calcms-header {
     line-height: 1.8rem;
 }
 
-#calcms_list .location {
-    width: 15%;
-    font-weight: 100;
-    font-size: 1.0rem;
-    opacity:0.5;
+#calcms_list .time .location {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 400;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    opacity: 0.6;
 }
 
 #calcms_list .excerpt {
@@ -310,15 +312,14 @@ calcms-header {
 
     #calcms_list .time {
         padding: 0;
-        width: 4rem;
+        width: 5.5rem;
+    }
+
+    #calcms_list .time .location {
+        font-size: 0.75rem;
     }
 
     #calcms_list .excerpt {
-        width: 0;
-        display: none;
-    }
-
-    #calcms_list .location {
         width: 0;
         display: none;
     }
@@ -949,8 +950,7 @@ a#calcms_search_show_details #plus {
     gap: 0.25rem;
     max-width: 60rem;
     margin: 0.5rem auto 1rem;
-    padding: 0.3rem 0 0.3rem 0.3rem;
-    overflow-x: auto;
+    padding: 0.3rem;
     border: 1px solid var(--plan-line);
     border-radius: var(--plan-radius);
     background: var(--plan-card);
@@ -958,7 +958,22 @@ a#calcms_search_show_details #plus {
     white-space: nowrap;
 }
 
+/* die Tage rollen waagerecht (Pfeile, Wischen, Ziehen mit der Maus), die Knoepfe bleiben stehen */
+#calcms_list .day-bar .days {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+    padding: 2px 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
 #calcms_list .day-bar a {
+    flex: none;
     padding: 0.35rem 0.7rem;
     border-radius: 8px;
     color: var(--plan-text);
@@ -976,19 +991,26 @@ a#calcms_search_show_details #plus {
 
 #calcms_list .day-bar button {
     display: flex;
-    /* bleibt am Handy rechts stehen, waehrend die Tage darunter durchlaufen */
-    position: sticky;
-    right: 0;
+    flex: none;
     align-self: stretch;
     align-items: center;
-    margin-left: auto;
-    padding: 0.35rem 0.7rem;
+    padding: 0.35rem 0.4rem;
     border: 0;
     border-radius: 8px;
-    background: var(--plan-raised);
-    box-shadow: -4px 0 6px rgba(0, 0, 0, 0.08) !important;
+    background: transparent;
+    box-shadow: none !important;
     color: var(--plan-text);
     cursor: pointer;
+}
+
+#calcms_list .day-bar button.day-calendar {
+    padding: 0.35rem 0.7rem;
+    background: var(--plan-raised);
+}
+
+/* mit dem Finger wird gewischt */
+@media (hover: none) and (pointer: coarse) {
+    #calcms_list .day-bar button.day-scroll { display: none; }
 }
 
 /* Vorgerenderter Inhalt der schmalen Darstellung, bevor die Skripte ihn in seine Kapsel holen: nicht in der breiten
@@ -1005,7 +1027,7 @@ body.calcms-compact div#calcms_list > * {
 }
 
 /* Angaben, die nur die schmale Darstellung zeigt (compact.css) */
-:where(#calcms_list) :is(.weekday-long, .until:not(.last)),
+:where(#calcms_list) .weekday-long,
 :where(#calcms_calendar) .month-long,
 :where(#calcms_newest_comments) .created {
     display: none;

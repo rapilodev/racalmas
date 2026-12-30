@@ -159,6 +159,9 @@ var calcms_settings = new Array();
         if (elem) window.scrollTo(0, elem.getBoundingClientRect().top + window.scrollY + (offset || 0));
     }
 
+    // Tage der Tagesleiste vor und nach heute
+    const DAYS_BACK = 30, DAYS_AHEAD = 60;
+
     // nachgeladenen Abschnitt nach oben ins Fenster rollen, bei reduzierter Bewegung ohne Animation
     function showSection(section) {
         const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -270,8 +273,8 @@ var calcms_settings = new Array();
         });
     }
 
-    // Tagesleiste ueber der Programmliste: heute und die fuenf Tage danach, gleiche Ziele wie im Kalender
-    // view: die gezeigte Auswahl (calcms.viewOf); ohne Angabe nur auf der Programmseite, aus deren Adresse
+    // Tagesleiste ueber der Programmliste: die Tage vor und nach heute, waagerecht zu rollen; gleiche Ziele wie im
+    // Kalender. view: die gezeigte Auswahl (calcms.viewOf); ohne Angabe nur auf der Programmseite, aus deren Adresse
     calcms.initDayBar = function initDayBar(view) {
         const list = calcms.find('div.events-base');
         if (!list || (!view && !window.location.href.match(/programm/)) || calcms.find('nav.day-bar')) return;
@@ -287,42 +290,112 @@ var calcms_settings = new Array();
         const isRange = !!view.von;
         const selected = view.tag ? parseDate(view.tag) : today;
 
-        // liegt der gezeigte Tag ausserhalb der Woche, beginnt die Leiste bei ihm, "Heute" bleibt vorn
+        // liegt der gezeigte Tag weit weg, liegen die Tage um ihn; "Heute" bleibt am vorderen bzw. hinteren Ende
+        const near = selected >= addDays(today, -DAYS_BACK) && selected <= addDays(today, DAYS_AHEAD);
         const days = [];
-        const inWeek = selected >= today && selected <= addDays(today, 5);
-        if (!inWeek) days.push(today);
-        for (let i = 0; days.length < 6; i++) days.push(addDays(inWeek ? today : selected, i));
+        for (let i = -DAYS_BACK; i <= DAYS_AHEAD; i++) days.push(addDays(near ? today : selected, i));
+        if (!near) days[selected < today ? 'push' : 'unshift'](today);
 
         const bar = document.createElement('nav');
         bar.className = 'day-bar';
+        const strip = document.createElement('div');
+        strip.className = 'days';
+        let todayLink = null, current = null;
         for (const day of days) {
             const link = document.createElement('a');
             const isToday = day.getTime() === today.getTime();
             link.href = calcms.programUrl + 'sendungen/' + formatDate(day) + '.html';
             link.textContent = isToday ? todayName + ' (' + format.format(day) + ')' : format.format(day);
-            if (!isRange && day.getTime() === selected.getTime()) link.setAttribute('aria-current', 'date');
-            bar.append(link);
+            if (isToday) todayLink = link;
+            if (!isRange && day.getTime() === selected.getTime()) {
+                link.setAttribute('aria-current', 'date');
+                current = link;
+            }
+            strip.append(link);
         }
+
+        const button = (className, texts, path, click) => {
+            const element = document.createElement('button');
+            element.type = 'button';
+            element.className = className;
+            element.title = texts[lang] || texts.en;
+            element.setAttribute('aria-label', element.title);
+            element.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"'
+                + ' stroke-width="2" aria-hidden="true">' + path + '</svg>';
+            element.addEventListener('click', click);
+            return element;
+        };
+        const page = direction => () => strip.scrollBy({
+            left: direction * strip.clientWidth * 0.8,
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+        });
+        bar.append(
+            button('day-scroll back', { de: 'Frühere Tage', en: 'Earlier days', fr: 'Jours précédents', es: 'Días anteriores' },
+                '<path d="m15 6-6 6 6 6"/>', page(-1)),
+            strip,
+            button('day-scroll forward', { de: 'Spätere Tage', en: 'Later days', fr: 'Jours suivants', es: 'Días siguientes' },
+                '<path d="m9 6 6 6-6 6"/>', page(1)));
 
         // Kalendersymbol: springt zum Kalender, der am Handy weit unten steht
         const calendar = document.getElementById('calcms_calendar');
         if (calendar) {
-            const button = document.createElement('button');
-            const label = { de: 'Zum Kalender', en: 'Go to calendar', fr: 'Vers le calendrier', es: 'Ir al calendario' };
-            button.type = 'button';
-            button.title = label[lang] || label.en;
-            button.setAttribute('aria-label', button.title);
-            button.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'
-                + '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
-            button.addEventListener('click', () => calendar.scrollIntoView({ behavior: 'smooth', block: 'center' }));
-            bar.append(button);
+            bar.append(button('day-calendar', { de: 'Zum Kalender', en: 'Go to calendar', fr: 'Vers le calendrier', es: 'Ir al calendario' },
+                '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+                () => calendar.scrollIntoView({ behavior: 'smooth', block: 'center' })));
         }
         list.before(bar);
-        // den gezeigten Tag sichtbar machen, falls die Leiste schmaler ist als die Woche
-        const current = bar.querySelector('[aria-current]');
-        const hidden = current ? current.getBoundingClientRect().right - bar.getBoundingClientRect().right + 48 : 0;
-        if (hidden > 0) bar.scrollLeft = hidden;
+
+        // zu Beginn steht heute links; ist der gezeigte Tag dann nicht ganz zu sehen, steht er links
+        const position = () => {
+            const offset = link => link.getBoundingClientRect().left - strip.getBoundingClientRect().left + strip.scrollLeft;
+            let left = offset(todayLink);
+            if (current && (offset(current) < left || offset(current) + current.offsetWidth > left + strip.clientWidth)) {
+                left = offset(current);
+            }
+            strip.scrollLeft = left;
+        };
+        position();
+        // die Masse stimmen erst mit den Stylesheets der Kapsel; nach der ersten Bedienung nicht mehr eingreifen
+        const observer = new ResizeObserver(position);
+        observer.observe(strip);
+        observer.observe(todayLink);
+        for (const type of ['pointerdown', 'wheel', 'touchstart', 'keydown']) {
+            bar.addEventListener(type, () => observer.disconnect(), { once: true, passive: true });
+        }
     };
+
+    // Oberkante des Kalenders (mit seiner Ueberschrift) an den oberen Fensterrand, wenn er neben der Liste steht; sonst
+    // false. Ist die Seite dafuer zu kurz, wird sie verlaengert.
+    calcms.alignCalendar = function alignCalendar() {
+        const calendar = document.querySelector('calcms-calendar, #calcms_calendar');
+        const list = document.querySelector('calcms-schedule, #calcms_list');
+        if (!calendar || !list) return false;
+        let box = calendar.closest('.widget, section') || calendar;
+        if (box.contains(list)) box = calendar;
+        const a = box.getBoundingClientRect(), b = list.getBoundingClientRect();
+        if (!a.height || (a.left < b.right && b.left < a.right)) return false;
+        // WordPress rueckt die Seite fuer seine Adminleiste mit einem Rand am html-Element nach unten
+        const bar = parseFloat(getComputedStyle(document.documentElement).marginTop) || 0;
+        const top = Math.max(0, a.top + window.scrollY - bar);
+        document.body.style.minHeight = top + window.innerHeight + 'px';
+        window.scrollTo(0, top);
+        return true;
+    };
+
+    // Programmseite nach dem Laden ausrichten: Kalender oben, steht er nicht neben der Liste, die Liste
+    function positionPage() {
+        const position = () => {
+            if (!calcms.alignCalendar()) scrollTo(document.querySelector('calcms-header, calcms-schedule, #calcms_list'), -16);
+        };
+        position();
+        // mit allen Stylesheets stimmen die Masse; wer schon selbst rollt oder ein Ziel (#) hat, bleibt dort
+        if (document.readyState === 'complete' || window.location.hash) return;
+        let used = false;
+        for (const type of ['pointerdown', 'wheel', 'touchstart', 'keydown']) {
+            window.addEventListener(type, () => used = true, { once: true, passive: true });
+        }
+        window.addEventListener('load', () => used || position(), { once: true });
+    }
 
     calcms.initEventScroll = function initEventScroll(view) {
         if (!view && !window.location.href.match(/programm/)) return;
@@ -348,7 +421,7 @@ var calcms_settings = new Array();
             calcms.capsule(id);
         }
         initHeader();
-        if (window.location.href.startsWith(calcms.programUrl)) scrollTo(document.querySelector('calcms-header, calcms-schedule, #calcms_list'), -16);
+        if (window.location.href.startsWith(calcms.programUrl)) positionPage();
         // Bausteine aus calcms-widgets.js laden sich selbst
         const own = id => document.getElementById(id)?.tagName.startsWith('CALCMS-');
         if (!own('calcms_playlist')) calcms.showPlaylist();

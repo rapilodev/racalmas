@@ -136,6 +136,16 @@
         stylesheetUrl() { return agendaUrl + 'css/calendar.css'; }
         // welcher Tag heute ist, entscheidet der Server (Sendetag in der Zeitzone des Senders)
         path() { return 'calendar/?date=today'; }
+
+        // Links, die den Plan in dieser Seite laden, ruecken den Kalender wie ein Seitenaufruf an den oberen Rand
+        fill(content) {
+            content.addEventListener('click', event => {
+                if (!event.target.closest('a[href]')) return;
+                // erst nach allen Empfaengern steht fest, ob der Browser dem Link folgt
+                setTimeout(() => { if (event.defaultPrevented) window.calcms?.alignCalendar?.(); });
+            });
+            super.fill(content);
+        }
     }
 
     class Upcoming extends Fragment {

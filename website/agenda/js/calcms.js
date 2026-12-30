@@ -643,14 +643,15 @@ class CalcmsHeader extends HTMLElement {
 }
 customElements.define('calcms-header', CalcmsHeader);
 
-// "Kommende Sendungen": Leiste mit der Maus ziehen. Am Dokument angemeldet, damit es auch fuer nachgeladene
+// "Kommende Sendungen" und Tagesleiste: mit der Maus ziehen. Am Dokument angemeldet, damit es auch fuer nachgeladene
 // Leisten gilt (Skripte in per innerHTML eingesetztem HTML laufen nicht).
 (function () {
+    const DRAGGABLE = '#cs .lane, .day-bar .days';
     let lane = null, startX = 0, startScroll = 0, moved = false;
     document.addEventListener('mousedown', event => {
         moved = false;
         // composedPath: am Dokument waere event.target nur der Wirt der Kapsel
-        lane = event.button === 0 ? event.composedPath()[0].closest?.('#cs .lane') : null;
+        lane = event.button === 0 ? event.composedPath()[0].closest?.(DRAGGABLE) : null;
         if (!lane) return;
         startX = event.clientX;
         startScroll = lane.scrollLeft;
@@ -664,7 +665,7 @@ customElements.define('calcms-header', CalcmsHeader);
     document.addEventListener('mouseup', () => lane = null);
     // nach dem Ziehen nicht die Sendung oeffnen, ueber der die Maus losgelassen wird
     document.addEventListener('click', event => {
-        if (moved && event.composedPath()[0].closest?.('#cs .lane')) event.preventDefault();
+        if (moved && event.composedPath()[0].closest?.(DRAGGABLE)) event.preventDefault();
         moved = false;
     }, true);
 }());

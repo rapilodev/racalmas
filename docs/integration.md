@@ -62,8 +62,9 @@ Text or a link inside a tag stays visible until the component has loaded.
 
 **Schedule attributes**
 
-- `days`: day bar (today and five days) and buttons to load the days before (`davor…`) and after
-  (`danach…`).
+- `days`: day bar (30 days before to 60 days after today, scrolls sideways) and buttons to load the
+  days before (`davor…`) and after (`danach…`). On programme pages (`/programm/…`) a calendar beside
+  the list is scrolled to the top of the window after loading.
 - `dynamic`: everything stays on this page; the selection is kept in the address (`?sendung=`,
   `?tag=`, `?von=&bis=`, `&wochentag=`, `?suche=&archiv=`), so it can be shared and "back" works.
   Without it, links lead to the programme pages (`/programm/…`). On a foreign domain the schedule
