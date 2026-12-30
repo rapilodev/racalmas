@@ -19,6 +19,16 @@ use project();
 use log();
 
 # TODO:config
+# Antwort der Stellen, die ihre Daten selbst als JSON ausgeben (ohne Vorlage)
+sub json_response($;$) {
+    my ($data, $callback) = @_;
+    my $header = join("\n", (
+        "Content-type:application/json; charset=utf-8",
+        "Access-Control-Allow-Origin: *",
+    )) . "\n\n";
+    return $header . ($callback // '') . JSON->new->pretty(1)->canonical()->encode($data) . "\n";
+}
+
 sub process($$$) {
     my ($config, $filename, $params) = @_;
 
@@ -46,13 +56,7 @@ sub process($$$) {
     $params->{user} = $ENV{REMOTE_USER} unless defined $params->{user};
 
     if (($filename =~ /json\-p/) || (params::is_json)) {
-        my $header = join("\n", (
-            "Content-type:application/json; charset=utf-8",
-            "Access-Control-Allow-Origin: *",
-        )) . "\n\n";
-        my $json = JSON->new->pretty(1)->canonical()->encode($params);
-        $json = $header .($params->{json_callback}//'') . $json;
-        return $json. "\n";
+        return json_response($params, $params->{json_callback});
     }
 
     unless (-r $filename) {
@@ -190,6 +194,8 @@ sub check($;$$) {
         $template =~ s/\.{2,99}/\./g;
         return $template;
     }
+    # playlist/utc: die Ausgabe erzeugt events::render selbst, es gibt keine Vorlagendatei
+    return 'event_utc_time.json' if $template =~ m{(?:^|/)event_utc_time\.json$};
 
     if ($template eq '') {
         $template = $default;

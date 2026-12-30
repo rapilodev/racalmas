@@ -327,6 +327,26 @@ subtest 'the list of today includes the running event of an earlier day' => sub 
     sql('delete from calcms_events where id = 30');
 };
 
+subtest 'playlist/utc builds its JSON itself' => sub {
+    require JSON;
+    event(31, '2031-03-20 12:00', '2031-03-20 13:00', series_name => q{Rock 'n' Roll}, title => q{Teil "eins" \\ ü});
+    my $read = sub {
+        my (%url) = @_;
+        my ($results, $config, $request) = fetch({ template => 'event_utc_time.json', phase => 'all', %url });
+        my $out = events::render($config, $request, $results);
+        like($out, qr{^Content-type:application/json.*\nAccess-Control-Allow-Origin: \*\n\n}s, 'JSON header');
+        my ($body) = $out =~ /\n\n(.*)/s;
+        return JSON->new->decode($body);
+    };
+    # 20 March 2031 12:00 in Berlin (winter time) is 11:00 UTC
+    is_deeply($read->(event_id => 31),
+        { events => [ { start => '1931770800', end => '1931774400', series_name => q{Rock 'n' Roll},
+            title => q{Teil "eins" \ ü} } ] },
+        'UTC seconds; quotes, backslash and umlaut survive');
+    is_deeply($read->(series_name => 'gibt es nicht'), { events => [] }, 'no event: empty list');
+    sql('delete from calcms_events where id = 31');
+};
+
 subtest 'month and weekday views include their last day' => sub {
     my $params = aggregator::check_params(config(), { month => '2031-03' });
     my %range  = map { $_ => $params->{$_} } qw(from_date till_date);

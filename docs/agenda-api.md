@@ -149,8 +149,10 @@ default `default`). The default theme contains `event_list.html`, `event_details
 `event_running.html`, `event_menu.html`, `event_playlist*.html`, `event_redirect.html`,
 `event_dashboard*.html*`, `comments.html`, `comments_newest.html`, `calendar.html`, `event.atom.xml`, `event.rss.xml`,
 `event_media.rss.xml`, `event_freefm.xml`, `event.ics` and `comments.xml`. The routes also use
-`event_running_id.html`, `event_rds.txt`, `event_utc_time.json` and `event_frrapo.html`; these must
-exist in the theme of the installation.
+`event_running_id.html`, `event_rds.txt` and `event_frrapo.html`; these must exist in the theme of the
+installation. `template=event_utc_time.json` (`/playlist/utc/`) reads no template file:
+`events::render` builds `{"events":[{"start","end","series_name","title"}]}` itself, `start` and `end`
+as Unix time in seconds.
 
 All templates get `absolute_url` (`https://host`) and `absolute_render_url` (`https://host/programm`);
 other URLs lose their protocol. iCal texts come escaped in fields ending with `_ical`.

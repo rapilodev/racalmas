@@ -918,6 +918,17 @@ sub find_series_names($$) {
     return @$events ? [ map { $_->{series_name} } @$events ] : [$name];
 }
 
+# Sendung fuer playlist/utc: Beginn und Ende als Unix-Zeit (Sekunden seit 1970, UTC)
+sub utc_times($$) {
+    my ($config, $result) = @_;
+    my $time_zone = $config->{date}->{time_zone};
+    my %event = map { $_ => '' . time::datetime_to_epoch($result->{$_}, $time_zone) } qw(start end);
+    for my $name (qw(series_name title)) {
+        $event{$name} = $result->{$name} if ($result->{$name} // '') ne '';
+    }
+    return \%event;
+}
+
 sub render($$$;$) {
     my ($config, $request, $results, $root_params) = @_;
 
@@ -926,6 +937,10 @@ sub render($$$;$) {
         for my $param (keys %$root_params) {
             $params->{$param} = $root_params->{$param};
         }
+    }
+    if (($params->{template} // '') eq 'event_utc_time.json') {
+        return template::json_response(
+            { events => [ map { utc_times($config, $_) } grep { $_->{start} } @$results ] });
     }
     my %tparams = %$params;
     my $tparams = \%tparams;
