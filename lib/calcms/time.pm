@@ -154,7 +154,7 @@ my $NAMES = {
     },
 };
 
-# Sprache (de, en, es, fr) -> Locale fuer DateTime
+# Sprache (de, en, es, fr) -> Locale fuer Time::ToHash (ICU)
 sub get_locale($) {
     my ($language) = @_;
     return { de => 'de_DE', es => 'es_ES', fr => 'fr_FR' }->{ $language // '' } // 'en_US';
@@ -799,15 +799,13 @@ sub _date_object {
     TimeCalcError->throw(error => "invalid date\n") unless $tm;
     return $tm;
 }
-# Datum und Uhrzeit einer Sendung als Hash mit lokalisierten Teilen (Datetime::Hash, auf dem Server installiert)
+# Datum und Uhrzeit einer Sendung als Hash mit lokalisierten Teilen (Time::ToHash aus libdatetime-hash-perl/)
 sub format_datetime_parts {
     my ($datetime, $timezone, $locale) = @_;
-    require Datetime::Hash;    # externes Modul, nur für Sendungsdaten gebraucht (wie bisher über events.pm)
-    my $parts = Datetime::Hash::format_datetime_cached($datetime, $timezone, $locale);
-    # Das Modul liefert UTF-8-Bytes ("mi\xc3\xa9rcoles"): einmal in Zeichen umwandeln (der Hash liegt im Cache des Moduls)
-    for my $value (values %{ $parts // {} }) {
-        utf8::decode($value) unless utf8::is_utf8($value);
-    }
+    require Time::ToHash;    # XS-Modul (ICU), nur für Sendungsdaten gebraucht
+    my $parts = Time::ToHash::format_datetime_cached($datetime, $timezone, $locale);
+    # auch Zahlen als Text liefern, damit sie im JSON Zeichenketten bleiben (der Hash ist eine Kopie)
+    $_ = "$_" for values %{ $parts // {} };
     return $parts;
 }
 

@@ -71,6 +71,8 @@ apt-get install <deb-package>
 
     mariadb-server
     build-essential
+    libicu-dev              # to build Time::ToHash
+    pkg-config              # to build Time::ToHash
     imagemagick
     libapreq2-3
     libapache2-request-perl
@@ -82,7 +84,6 @@ apt-get install <deb-package>
     libcgi-session-perl
     libcgi-simple-perl
     libconfig-general-perl
-    libdatetime-perl
     libdatetime-timezone-perl
     libdbi-perl
     libdbd-mysql-perl
@@ -126,7 +127,6 @@ apt-get install <deb-package>
     CGI::Simple
     Config::General
     Data::Dumper
-    DateTime
     DateTime::TimeZone
     DBD::mysql
     DBI
@@ -152,11 +152,17 @@ apt-get install <deb-package>
     Time::Moment
     URI::Escape
 
-DateTime is not used by calcms itself (lib/calcms/time.pm uses Time::Moment and DateTime::TimeZone); it is kept for
-Datetime::Hash.
+DateTime is not used by calcms itself (lib/calcms/time.pm uses Time::Moment and DateTime::TimeZone); only the
+comparison script test/test.pl needs it.
 
-Datetime::Hash (used by lib/calcms/time.pm for event date formatting) is not available on CPAN
-and not part of this repository. It has to be installed separately into the Perl library path.
+#### Build Time::ToHash
+
+Time::ToHash (used by lib/calcms/time.pm for event date formatting) is an XS module based on ICU in
+libdatetime-hash-perl/. Build and install it, then restart Apache:
+
+    cd libdatetime-hash-perl
+    perl Makefile.PL && make && make test
+    sudo make install
 
 #### Configuration
 
