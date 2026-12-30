@@ -1010,3 +1010,12 @@ body.calcms-compact div#calcms_list > * {
 :where(#calcms_newest_comments) .created {
     display: none;
 }
+
+/* Ende beim Nachladen frueherer oder spaeterer Sendungen */
+:where(#calcms_list) .load-end {
+    display: block;
+    margin: 0.75rem 0;
+    text-align: center;
+    color: var(--plan-muted);
+    font-size: 0.85rem;
+}

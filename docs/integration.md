@@ -76,6 +76,9 @@ Text or a link inside a tag stays visible until the component has loaded.
 
 The running show is marked in the list and updated every minute.
 
+"Frühere Sendungen" and "Spätere Sendungen" load two days each. If these are empty, the following days are
+searched in the same click, seven days at most; if all are empty, a note replaces the button.
+
 **Search.** Results appear in the `<calcms-schedule>` of the page. Without one, the search opens the
 programme page. With `live` it searches while typing and offers past or upcoming shows; without a
 schedule on the page, the Enter key opens the programme page.

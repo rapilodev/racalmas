@@ -177,28 +177,60 @@ var calcms_settings = new Array();
         return link;
     }
 
-    // Zeitraum in der Seite nachladen; mit Zusatztaste oder mittlerer Maustaste folgt der Browser dem Link
+    const addDays = (date, n) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + n);
+    const rangeName = (from, till) => formatDate(from) + '_' + formatDate(till) + '.html';
+
+    // div.events-base der Antwort, null wenn sie keines enthaelt
+    async function fetchList(url) {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(response.status);
+        return new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('div.events-base');
+    }
+
+    // Zeitraum in der Seite nachladen; mit Zusatztaste oder mittlerer Maustaste folgt der Browser dem Link.
+    // from bis till (ausschliesslich); ist er leer, folgen die Tage dahinter, zusammen hoechstens SEARCH_DAYS
+    const SEARCH_DAYS = 7;
     function addSection(kind, first, from, till, text, insert) {
         const lists = calcms.findAll('div.events-base');
         const target = lists[first ? 0 : lists.length - 1];
         if (!target) return;
-        const range = formatDate(from) + '_' + formatDate(till) + '.html';
-        const link = addLink(target, kind, first, calcms.programUrl + 'kalender/' + range, text);
+        const link = addLink(target, kind, first, calcms.programUrl + 'kalender/' + rangeName(from, till), text);
+        let busy = false;
         link.addEventListener('click', async event => {
             if (event.button || event.ctrlKey || event.metaKey || event.shiftKey) return;
             event.preventDefault();
-            const response = await fetch(calcms.programUrl + 'events/' + range);
-            if (!response.ok) return window.location = link.href;
-            const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-            const loaded = page.querySelector('div.events-base');
-            if (loaded) insert(target, link, loaded);
+            if (busy) return;
+            busy = true;
+            try {
+                let start = from, end = till, days = 2;
+                let loaded = await fetchList(calcms.programUrl + 'events/' + rangeName(start, end));
+                while (!loaded?.querySelector('.event') && days < SEARCH_DAYS) {
+                    const step = Math.min(2, SEARCH_DAYS - days);
+                    [start, end] = first ? [addDays(start, -step), start] : [end, addDays(end, step)];
+                    days += step;
+                    loaded = await fetchList(calcms.programUrl + 'events/' + rangeName(start, end));
+                }
+                if (!loaded?.querySelector('.event')) return showEnd(link, first);
+                insert(target, link, loaded, start, end);
+            } catch (error) {
+                window.location = link.href;
+            } finally {
+                busy = false;
+            }
         });
     }
 
+    // so lange ist nichts eingetragen: hier endet das Nachladen
+    function showEnd(link, first) {
+        const note = document.createElement('span');
+        note.className = 'load-end';
+        note.setAttribute('role', 'status');
+        note.textContent = 'Keine Sendungen in den ' + SEARCH_DAYS + ' Tagen ' + (first ? 'davor' : 'danach');
+        link.replaceWith(note);
+    }
+
     function addPrevSection(till){
-        const from = new Date(till.getTime());
-        from.setDate(from.getDate() - 2);
-        addSection('load-prev', true, from, till, 'Frühere Sendungen', (target, link, loaded) => {
+        addSection('load-prev', true, addDays(till, -2), till, 'Frühere Sendungen', (target, link, loaded, from) => {
             const offset = link.getBoundingClientRect().top;
             target.before(loaded);
             addPrevSection(from);
@@ -207,14 +239,10 @@ var calcms_settings = new Array();
     }
 
     function addNextSection(last){
-        const from = new Date(last.getTime());
-        from.setDate(from.getDate() + 1);
-        const till = new Date(from.getTime());
-        till.setDate(till.getDate() + 2);
-        addSection('load-next', false, from, till, 'Spätere Sendungen', (target, link, loaded) => {
+        const from = addDays(last, 1);
+        addSection('load-next', false, from, addDays(from, 2), 'Spätere Sendungen', (target, link, loaded, start, end) => {
             target.after(loaded);
-            till.setDate(till.getDate() - 1);
-            addNextSection(till);
+            addNextSection(addDays(end, -1));
         });
     }
 
@@ -231,7 +259,6 @@ var calcms_settings = new Array();
         let todayName = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(0, 'day');
         todayName = todayName.charAt(0).toUpperCase() + todayName.slice(1);
 
-        const addDays = (date, n) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + n);
         // nur die Seite eines einzelnen Tages markiert ihn, Zeitraeume und Wochentage markieren keinen
         const isRange = !!view.von;
         const selected = view.tag ? parseDate(view.tag) : today;
