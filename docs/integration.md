@@ -47,7 +47,7 @@ Text or a link inside a tag stays visible until the component has loaded.
 | `<calcms-newest-comments>` | latest comments | `compact` |
 | `<calcms-now>` | the running show; invisible if there is none | `studio-id`, `project-id`, `label` (default `Jetzt:`) |
 | `<calcms-search>` | search field | `live`, `compact` |
-| `<calcms-audio-player>` | play button and stream link | `src`, `label`, `now-url` |
+| `<calcms-audio-player>` | play button and stream link, or a bar with the running show | `src`, `label`, `now-url`, `bar`, `float`, `live` |
 | `<calcms-recording>` | controls for one recording in the design of the page; wraps an `<audio controls src>` which stays usable without the script | none |
 
 ```html
@@ -56,7 +56,7 @@ Text or a link inside a tag stays visible until the component has loaded.
 <calcms-upcoming studio-id="1"></calcms-upcoming>
 <calcms-now><a href="/programm/">Programme</a></calcms-now>
 <calcms-audio-player src="https://example.org/stream.mp3" label="Listen live"
-                     now-url="/agenda/event/running/rds/">
+                     now-url="/agenda/event/running/json/">
   <a href="https://example.org/stream.mp3">Listen live</a>
 </calcms-audio-player>
 ```
@@ -87,9 +87,30 @@ programme page. With `live` it searches while typing and offers past or upcoming
 schedule on the page, the Enter key opens the programme page.
 
 **Player.** Works without calcms (leave out `now-url`). Several players may be on one page; starting
-one stops the others. `now-url` must return the name of the running show as plain text; it appears
-inside the button below the label. The width of the element decides how much of it is shown; below
-220 px only the label remains.
+one stops the others. `now-url` returns either the name of the running show as plain text, or JSON
+with `events` (`/agenda/event/running/json/` or `/agenda/playlist/utc/`, both
+usable from other domains). The show appears inside the button below the label. The width of the
+element decides how much of it is shown; below 220 px only the label remains.
+
+| Attribute | Effect |
+|---|---|
+| `bar` | a bar instead of the button: play button, "series - title: episode title #episode", start and end, elapsed time, progress, `label` at the end |
+| `float` | while the player is out of view, the bar slides in and floats at an edge: `bottom` (default), `top`, `bottom-left`, `bottom-right`, `top-left`, `top-right`; it can be closed until the next page load |
+| `live` | a "LIVE" badge in the bar; `live="ON AIR"` sets another text |
+
+Times and progress need JSON; with plain text the bar shows the name only. With JSON from
+`/agenda/event/running/json/` the times are those of the station, with `/agenda/playlist/utc/` those of the
+visitor. A click anywhere on the bar, except on the close button, starts or stops the stream.
+The bar grows with the title as far as there is room; then the title wraps, up to three lines.
+A narrow bar drops the label first, then the elapsed time, the LIVE badge, at last start and end. Style it
+with `--calcms-surface`, `--calcms-text`, `--calcms-muted`, `--calcms-line`, `--calcms-live` and
+`::part(bar|live|play|title|times|progress|end|close)`.
+
+```html
+<calcms-audio-player src="https://example.org/stream.mp3" label="FR-BB Berlin" live float="bottom"
+    now-url="/agenda/event/running/json/">
+</calcms-audio-player>
+```
 
 ### A broadcast day
 
@@ -173,7 +194,7 @@ one widget per component. Installation and settings: [README of the theme](../ca
 | calcms: Sendungssuche | `<calcms-search compact live>` | title | programme page |
 | calcms: Jetzt läuft | `<calcms-now>` | title, studio ID, project ID | every page |
 | calcms: Seitensuche | WordPress search (magnifier in a header area) | title | all but the programme page |
-| calcms: Audio-Stream-Player | `<calcms-audio-player>` | label, stream address, running show | every page |
+| calcms: Audio-Stream-Player | `<calcms-audio-player>` | label, stream address, running show, bar, floating position, LIVE | every page |
 
 Every calcms widget can be set to all pages, programme page only, all but the programme page or
 selected pages. The programme page is chosen in the Customizer (section `calcms`); without a choice it

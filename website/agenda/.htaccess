@@ -50,6 +50,8 @@ RewriteRule ^events/(.*)$                                               events.c
 
 RewriteRule ^event/(\d+)/[^&]*(&.*)?$        events.cgi?template=event_details.html&description=html&event_id=$1&$2 [L,QSA]
 RewriteRule ^event/running/id/(.*)$          events.cgi?template=event_running_id.html&phase=running&limit=1&$1 [L,QSA]
+# vor event/running/, sonst kaeme die HTML-Seite
+RewriteRule ^event/running/json/(.*)$        events.cgi?json=1&phase=running&limit=1&$1 [L,QSA]
 RewriteRule ^event/running/rds/(.*)$         events.cgi?template=event_rds.txt&phase=running&limit=1&description=none&excerpt=none&$1 [L,QSA]
 RewriteRule ^event/running/(.*)$             events.cgi?template=event_running.html&phase=running&limit=1&$1 [L,QSA]
 RewriteRule ^event/(.*)$                     events.cgi?$1 [L,QSA]

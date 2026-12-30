@@ -47,6 +47,7 @@ from it.
 | `/event/running/` | the running event (`event_running.html`) |
 | `/event/running/id/` | the running event (`event_running_id.html`) |
 | `/event/running/rds/` | the running event as RDS text (`event_rds.txt`) |
+| `/event/running/json/` | the running event as JSON |
 | `/event/…` | `events.cgi` with the given parameters |
 
 Event lists carry these values, as fields in JSON and as `data-` attributes of

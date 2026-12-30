@@ -1,8 +1,21 @@
-// <calcms-audio-player src="https://..." label="Radio" now-url="/agenda/event/running/rds/">
+// <calcms-audio-player src="https://..." label="Radio" now-url="/agenda/event/running/json/">
 // Eigenstaendig: braucht weder calcms.js noch CSS des Wirts und darf beliebig oft auf einer Seite stehen.
 // src: der Stream (ohne: nichts). label: Beschriftung. now-url (wahlweise): liefert die laufende Sendung als Text.
 // icon="circle": Abspielzeichen im Kreis. Gestaltung ueber --calcms-accent, --calcms-accent-text, --calcms-muted, --calcms-font, --calcms-radius und
 // ::part(button), ::part(link), ::part(now). Was angezeigt wird, bestimmt die Breite des Elements.
+//
+// Wahlweise, einzeln kombinierbar:
+//   bar            Leiste an Ort und Stelle: Abspielknopf, "Sendereihe - Titel #Folge", Beginn/Ende, Fortschritt,
+//                  label am Ende. Sie wird so breit, wie der Titel es braucht und der Platz reicht, sonst bis zu drei Zeilen.
+//                  Ein Klick irgendwo auf die Leiste startet oder stoppt.
+//   float="bottom" ist der Player aus dem Fenster gerollt, schwebt die Leiste am Rand
+//                  (bottom, top, bottom-left, bottom-right, top-left, top-right); sie schiebt sich vom Rand
+//                  herein und wieder hinaus
+//   live           Kennzeichen "LIVE" in der Leiste (live="ON AIR": eigener Text)
+// now-url liefert Text (nur der Name) oder JSON (/agenda/event/running/json/, /agenda/playlist/utc/);
+// Zeiten und Fortschritt gibt es nur mit JSON.
+// Leiste: --calcms-surface, --calcms-text, --calcms-muted, --calcms-line, --calcms-live und
+// ::part(bar), ::part(live), ::part(play), ::part(title), ::part(times), ::part(progress), ::part(end), ::part(close)
 //
 // <calcms-recording><audio controls src="..."></audio></calcms-recording>
 // Bedienung zu einer Aufnahme (abspielen, spulen, Lautstaerke) in der Gestaltung der Seite statt der des Browsers;
@@ -16,17 +29,67 @@
     const players = new Set();
     const requests = new Map(); // Player mit gleicher Adresse teilen sich eine Abfrage
 
+    // Antwort von now-url -> { title, start, end, from, to }; null, wenn nichts laeuft
+    function parse(body) {
+        // eine Fehlerseite ist kein Sendungsname
+        if (!body || body.startsWith('<')) return null;
+        if (!body.startsWith('{')) return { title: body };
+        try {
+            const now = Date.now() / 1000;
+            // /events/json liefert start_epoch, /playlist/utc die Unix-Zeit in start
+            const epoch = (event, key) => Number(event[key + '_epoch'] || event[key]) || 0;
+            const events = JSON.parse(body).events || [];
+            const event = events.find(e => !(epoch(e, 'start') > now || (epoch(e, 'end') && epoch(e, 'end') <= now)));
+            if (!event) return null;
+            const single = event.series_name === '_single_';
+            const series = single ? '' : event.series_name;
+            const title = [event.title, event.user_title].filter(Boolean).join(': ');
+            // /events/json bildet den Titel wie ueberall in calcms, mit Folge; /playlist/utc kennt nur Reihe und Titel
+            const full = single ? event.full_title_no_series : event.full_title;
+            const clock = seconds => seconds
+                ? new Date(seconds * 1000).toLocaleTimeString(document.documentElement.lang || [], { hour: '2-digit', minute: '2-digit' }) : '';
+            const start = epoch(event, 'start'), end = epoch(event, 'end');
+            return {
+                title: full || [series, title].filter(Boolean).join(' - '),
+                start,
+                end,
+                // Uhrzeiten des Senders, sonst die des Browsers
+                from: event.start_time_name || clock(start),
+                to: event.end_time_name || clock(end)
+            };
+        } catch (error) {
+            return null;
+        }
+    }
+
+    // Dauer in Stunden und Minuten: "42 min", "1 h", "1 h 05 min"
+    function duration(minutes) {
+        if (minutes < 60) return minutes + ' min';
+        const rest = minutes % 60;
+        return Math.floor(minutes / 60) + ' h' + (rest ? ' ' + String(rest).padStart(2, '0') + ' min' : '');
+    }
+
     function running(url) {
         const cached = requests.get(url);
-        if (cached && Date.now() - cached.time < INTERVAL - 5000) return cached.text;
-        const text = fetch(url)
+        if (cached && Date.now() - cached.time < INTERVAL - 5000) return cached.show;
+        const show = fetch(url)
             .then(response => response.ok ? response.text() : '')
-            .then(body => body.trim())
-            // eine Fehlerseite ist kein Sendungsname
-            .then(body => body.startsWith('<') ? '' : body)
-            .catch(() => '');
-        requests.set(url, { time: Date.now(), text });
-        return text;
+            .then(body => parse(body.trim()))
+            .catch(() => null);
+        requests.set(url, { time: Date.now(), show });
+        return show;
+    }
+
+    // schwebende Leisten am selben Rand (oben oder unten) stapeln
+    function arrange() {
+        const used = { top: 0, bottom: 0 };
+        players.forEach(player => {
+            const float = player.floating;
+            if (!float || float.hidden) return;
+            const edge = float.dataset.position.startsWith('top') ? 'top' : 'bottom';
+            float.style.setProperty('--offset', used[edge] + 'px');
+            used[edge] += float.offsetHeight + 8;
+        });
     }
 
     const template = document.createElement('template');
@@ -34,7 +97,9 @@
 :host { display: inline-block; max-width: 100%; vertical-align: top; }
 /* mit Sendungsanzeige richtet sich der Inhalt nach der Breite des Elements */
 :host([now-url]) { display: block; container-type: inline-size; contain-intrinsic-inline-size: 13rem; }
+:host([bar]) { display: block; }
 :host([hidden]), :host(:not([src])), :host([src=""]) { display: none; }
+.player[hidden] { display: none; }
 .player {
     all: initial;
     color-scheme: inherit;
@@ -47,7 +112,7 @@
     line-height: 1.5;
 }
 .controls { display: inline-flex; align-items: stretch; gap: 1px; max-width: 100%; }
-button, a {
+.player button, .player a {
     display: inline-flex;
     align-items: center;
     border: 0;
@@ -55,7 +120,7 @@ button, a {
     color: var(--calcms-accent-text, #fff);
     cursor: pointer;
 }
-button {
+.player button {
     gap: 0.5rem;
     min-width: 0;
     padding: 0.45rem 0.85rem;
@@ -63,10 +128,10 @@ button {
     font: inherit;
     font-weight: 600;
 }
-button::before { content: "▶"; font-size: 0.7rem; }
-button[aria-pressed="true"]::before { content: "❚❚"; }
+.player button::before { content: "▶"; font-size: 0.7rem; }
+.player button[aria-pressed="true"]::before { content: "❚❚"; }
 /* icon="circle": Abspielzeichen im gefuellten Kreis, gross genug, um auch umrandet als Player erkannt zu werden */
-:host([icon="circle"]) button:not([aria-busy="true"])::before {
+:host([icon="circle"]) .player button:not([aria-busy="true"])::before {
     content: "";
     width: 1.75rem;
     height: 1.75rem;
@@ -74,28 +139,97 @@ button[aria-pressed="true"]::before { content: "❚❚"; }
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22ZM9.5 7v10l8-5Z'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22ZM9.5 7v10l8-5Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-:host([icon="circle"]) button[aria-pressed="true"]:not([aria-busy="true"])::before {
+:host([icon="circle"]) .player button[aria-pressed="true"]:not([aria-busy="true"])::before {
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22ZM8.5 7.5h2.5v9H8.5ZM13 7.5h2.5v9H13Z'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22ZM8.5 7.5h2.5v9H8.5ZM13 7.5h2.5v9H13Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-button[aria-busy="true"]::before { content: "…"; }
+.player button[aria-busy="true"]::before { content: "…"; }
 /* im Knopf: Beschriftung, darunter die laufende Sendung */
 .text { display: flex; flex-direction: column; min-width: 0; text-align: left; line-height: 1.3; }
 .label, .now { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-a { padding: 0 0.5rem; border-radius: 0 var(--calcms-radius, 6px) var(--calcms-radius, 6px) 0; }
-button:hover, a:hover { filter: brightness(1.12); }
-button:active, a:active { filter: brightness(0.92); }
-button:focus-visible, a:focus-visible { outline: 2px solid var(--calcms-link, light-dark(#0068ad, #c4b5fd)); outline-offset: 2px; }
-@media (prefers-reduced-motion: no-preference) { button, a { transition: filter .15s; } }
+.player a { padding: 0 0.5rem; border-radius: 0 var(--calcms-radius, 6px) var(--calcms-radius, 6px) 0; }
+.player button:hover, .player a:hover { filter: brightness(1.12); }
+.player button:active, .player a:active { filter: brightness(0.92); }
+.player button:focus-visible, .player a:focus-visible { outline: 2px solid var(--calcms-link, light-dark(#0068ad, #c4b5fd)); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { .player button, .player a { transition: filter .15s; } }
 .now { display: none; font-weight: 400; font-size: 0.95em; letter-spacing: normal; text-transform: none; opacity: 0.8; }
 /* mit Sendungsanzeige fuellt der Knopf die Breite des Elements */
 :host([now-url]) .controls { display: flex; flex: 1; min-width: 0; }
-:host([now-url]) button { flex: 1; }
-button::before { flex: none; }
-button:has(.now:not(:empty)) { padding-block: 0.3rem; }
+:host([now-url]) .player button { flex: 1; }
+.player button::before { flex: none; }
+.player button:has(.now:not(:empty)) { padding-block: 0.3rem; }
 @container (min-width: 220px) {
     .now:not(:empty) { display: block; }
 }
+/* Leiste, an Ort und Stelle oder schwebend; ihr Inhalt richtet sich nach ihrer Breite */
+.frame { container-type: inline-size; }
+.bar {
+    all: initial;
+    color-scheme: inherit;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    box-sizing: border-box;
+    padding: 0.5rem 1rem 0.5rem 0.75rem;
+    border: 1px solid var(--calcms-line, light-dark(#ddd, #303036));
+    border-radius: 999px;
+    background: var(--calcms-surface, light-dark(#fff, #18181b));
+    color: var(--calcms-text, light-dark(#222, #e4e4e7));
+    font-family: var(--calcms-font, system-ui, sans-serif);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.bar [hidden] { display: none !important; }
+.badge { display: inline-flex; flex: none; align-items: center; gap: 0.3rem; padding: 0.1rem 0.55rem; border-radius: 999px;
+    background: var(--calcms-live, #d32f2f); color: #fff; font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
+.badge::before { content: ""; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: currentColor; }
+.play, .close { display: grid; flex: none; place-items: center; margin: 0; padding: 0; border: 0; border-radius: 50%; cursor: pointer; }
+.play { width: 2.25rem; height: 2.25rem; background: var(--calcms-text, light-dark(#222, #e4e4e7)); color: var(--calcms-surface, light-dark(#fff, #18181b)); }
+.play svg { width: 1.2rem; height: 1.2rem; fill: currentColor; }
+.play .pause, .play[aria-pressed="true"] .start { display: none; }
+.play[aria-pressed="true"] .pause { display: inline; }
+.play[aria-busy="true"] { opacity: 0.5; }
+.bar:hover .play { filter: brightness(1.3); }
+.close { width: 1.5rem; height: 1.5rem; margin-right: -0.4rem; background: none; color: var(--calcms-muted, light-dark(#666, #8e8e99)); font: inherit; font-size: 1.1rem; }
+.close:hover { background: rgba(128, 128, 128, 0.15); }
+.play:focus-visible, .close:focus-visible { outline: 2px solid var(--calcms-link, light-dark(#0068ad, #c4b5fd)); outline-offset: 2px; }
+.info { display: grid; flex: 1; grid-template-columns: auto minmax(2rem, 1fr) auto; align-items: center; column-gap: 0.75rem; min-width: 0; }
+.title { grid-column: 1 / 3; overflow: hidden; font-size: 0.9rem; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.title.wrap { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; overflow-wrap: anywhere; }
+.elapsed { grid-column: 3; justify-self: end; }
+.times { grid-column: 1; }
+.elapsed, .times, .end { color: var(--calcms-muted, light-dark(#666, #8e8e99)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.progress { grid-column: 2 / 4; height: 4px; overflow: hidden; border-radius: 2px; background: rgba(128, 128, 128, 0.3); }
+.progress span { display: block; width: var(--done, 0%); height: 100%; background: currentColor; }
+.end { flex: none; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 30rem) {
+    .bar { gap: 0.5rem; padding-inline: 0.5rem 0.75rem; }
+    .end { display: none; }
+}
+/* am Handy: Beginn, Ende und Fortschritt bleiben, die vergangene Zeit weicht dem Titel */
+@container (max-width: 26rem) {
+    .elapsed { display: none; }
+    .title { grid-column: 1 / 4; font-size: 0.82rem; }
+}
+@container (max-width: 22rem) {
+    .badge { display: none; }
+}
+@container (max-width: 17rem) {
+    .times { display: none; }
+    .progress { grid-column: 1 / 4; }
+}
+/* schwebend in der obersten Ebene (popover): unabhaengig von z-index, overflow und transform des Wirts */
+.float { position: fixed; z-index: 1000; inset: auto; width: min(40rem, calc(100vw - 1.5rem)); height: auto; margin: 0; padding: 0; overflow: visible; border: 0; background: none; }
+.float[hidden] { display: none; }
+.float .bar { box-shadow: 0 0.25rem 1.25rem rgba(0, 0, 0, 0.2); }
+.float[data-position^="bottom"] { bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px) + var(--offset, 0px)); }
+.float[data-position^="top"] { top: calc(0.75rem + env(safe-area-inset-top, 0px) + var(--offset, 0px)); }
+.float[data-position="bottom"], .float[data-position="top"] { left: 50%; transform: translateX(-50%); }
+.float[data-position$="left"] { left: 0.75rem; }
+.float[data-position$="right"] { right: 0.75rem; }
 </style>
 <div class="player">
     <span class="controls">
@@ -106,15 +240,41 @@ button:has(.now:not(:empty)) { padding-block: 0.3rem; }
     </span>
 </div>`;
 
+    const bar = document.createElement('template');
+    bar.innerHTML = `<div class="frame">
+    <div class="bar" part="bar" role="group">
+        <span class="badge" part="live" hidden></span>
+        <button type="button" class="play" part="play" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="start" d="M8 5v14l11-7Z"/><path class="pause" d="M7 5h3.5v14H7Zm6.5 0H17v14h-3.5Z"/></svg></button>
+        <span class="info">
+            <span class="title" part="title"></span>
+            <span class="elapsed" hidden></span>
+            <span class="times" part="times" hidden></span>
+            <span class="progress" part="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><span></span></span>
+        </span>
+        <span class="end" part="end"></span>
+    </div>
+</div>`;
+
+    const POSITIONS = ['bottom', 'top', 'bottom-left', 'bottom-right', 'top-left', 'top-right'];
+    const PLAYER_TEXTS = {
+        de: { play: 'Abspielen', stop: 'Anhalten', close: 'Schwebenden Player schlie\u00dfen', progress: 'Fortschritt der Sendung' },
+        en: { play: 'Play', stop: 'Stop', close: 'Close floating player', progress: 'Progress of the show' },
+        es: { play: 'Reproducir', stop: 'Detener', close: 'Cerrar el reproductor flotante', progress: 'Progreso de la emisi\u00f3n' },
+        fr: { play: '\u00c9couter', stop: 'Arr\u00eater', close: 'Fermer le lecteur flottant', progress: 'Progression de l\u2019\u00e9mission' }
+    };
+    const playerText = () => PLAYER_TEXTS[(document.documentElement.lang || 'de').slice(0, 2)] || PLAYER_TEXTS.en;
+
     class CalcmsAudioPlayer extends HTMLElement {
-        static get observedAttributes() { return ['src', 'label', 'now-url']; }
+        static get observedAttributes() { return ['src', 'label', 'now-url', 'bar', 'float', 'live']; }
 
         constructor() {
             super();
             this.attachShadow({ mode: 'open' }).append(template.content.cloneNode(true));
-            this.button = this.shadowRoot.querySelector('button');
-            this.button.addEventListener('click', () => this.audio ? this.stop() : this.play());
+            this.toggle = () => this.audio ? this.stop() : this.play();
+            this.shadowRoot.querySelector('.player button').addEventListener('click', this.toggle);
+            this.show = null;
             this.onVisibility = () => this.update();
+            this.onResize = () => { this.fit(); arrange(); };
         }
 
         connectedCallback() {
@@ -122,14 +282,26 @@ button:has(.now:not(:empty)) { padding-block: 0.3rem; }
             this.render();
             this.update();
             this.timer = setInterval(() => this.update(), INTERVAL);
+            this.ticker = setInterval(() => this.tick(), 1000);
             document.addEventListener('visibilitychange', this.onVisibility);
+            window.addEventListener('resize', this.onResize);
+            // mit der Schrift des Wirts ist der Titel anders breit
+            document.fonts?.ready.then(this.onResize);
         }
 
         disconnectedCallback() {
             this.stop();
             players.delete(this);
             clearInterval(this.timer);
+            clearInterval(this.ticker);
             document.removeEventListener('visibilitychange', this.onVisibility);
+            window.removeEventListener('resize', this.onResize);
+            this.observer?.disconnect();
+            this.observer = null;
+            this.away = false;
+            // aus der Seite genommen: sofort weg, ohne Bewegung
+            this.shown = false;
+            if (this.floating) this.closeFloating(this.floating);
         }
 
         attributeChangedCallback(name, before, after) {
@@ -142,23 +314,247 @@ button:has(.now:not(:empty)) { padding-block: 0.3rem; }
         render() {
             const src = this.getAttribute('src') || '';
             const label = this.getAttribute('label') || 'Livestream';
-            const link = this.shadowRoot.querySelector('a');
+            const link = this.shadowRoot.querySelector('.player a');
             this.shadowRoot.querySelector('.label').textContent = label;
             link.href = src;
             link.title = src;
             link.setAttribute('aria-label', 'Stream-Adresse: ' + label);
+            this.renderBar();
+            this.renderFloat();
+            this.fill();
+        }
+
+        createBar() {
+            const frame = bar.content.firstElementChild.cloneNode(true);
+            // die ganze Leiste schaltet; der Abspielknopf reicht seinen Klick hierher durch (auch per Tastatur)
+            frame.firstElementChild.addEventListener('click', event => {
+                if (!event.target.closest('.close')) this.toggle();
+            });
+            return frame;
+        }
+
+        renderBar() {
+            const wanted = this.hasAttribute('bar');
+            this.shadowRoot.querySelector('.player').hidden = wanted;
+            if (wanted && !this.inline) {
+                this.inline = this.createBar();
+                this.shadowRoot.append(this.inline);
+                if (this.audio) this.setState('aria-pressed', 'true');
+            } else if (!wanted && this.inline) {
+                this.inline.remove();
+                this.inline = null;
+            }
+        }
+
+        renderFloat() {
+            if (!this.hasAttribute('float')) {
+                this.observer?.disconnect();
+                this.observer = null;
+                this.motion?.cancel();
+                this.floating?.remove();
+                this.floating = null;
+                this.shown = false;
+                arrange();
+                return;
+            }
+            if (!this.floating) {
+                const float = this.floating = document.createElement('div');
+                float.className = 'float';
+                float.setAttribute('popover', 'manual');
+                float.hidden = true;
+                const frame = this.createBar();
+                const close = document.createElement('button');
+                close.type = 'button';
+                close.className = 'close';
+                close.setAttribute('part', 'close');
+                close.setAttribute('aria-label', playerText().close);
+                close.title = playerText().close;
+                close.textContent = '\u00d7';
+                // bleibt bis zum naechsten Laden der Seite geschlossen
+                close.addEventListener('click', () => { this.dismissed = true; this.setFloating(); });
+                frame.firstElementChild.append(close);
+                float.append(frame);
+                this.shadowRoot.append(float);
+            }
+            const position = this.getAttribute('float');
+            this.floating.dataset.position = POSITIONS.includes(position) ? position : 'bottom';
+            if (!this.observer) {
+                // nicht zu sehen; ein vom Wirt ausgeblendeter Player (ohne Breite) schwebt nicht
+                this.observer = new IntersectionObserver(entries => {
+                    const entry = entries[entries.length - 1];
+                    this.away = !entry.isIntersecting && entry.boundingClientRect.width > 0;
+                    this.setFloating();
+                });
+                this.observer.observe(this);
+            }
+            arrange();
+        }
+
+        setFloating() {
+            const float = this.floating;
+            if (!float) return;
+            const show = !!this.away && !this.dismissed && !!this.getAttribute('src');
+            // shown ist das Ziel; beim Hinausschieben ist die Leiste noch da
+            if (show === !!this.shown) return;
+            this.shown = show;
+            // mitten in der Bewegung geht es von dort weiter
+            const from = float.hidden ? null : getComputedStyle(float).translate;
+            this.motion?.cancel();
+            this.motion = null;
+            if (show) {
+                if (float.hidden) {
+                    float.hidden = false;
+                    float.showPopover?.();
+                }
+                this.fit();
+                arrange();
+                this.slide(float, from, true);
+                return;
+            }
+            if (!this.slide(float, from, false)) this.closeFloating(float);
+            else this.motion.finished.then(() => this.closeFloating(float), () => {});
+        }
+
+        closeFloating(float) {
+            // ein aus der Seite entfernter popover ist schon geschlossen
+            if (float.isConnected) float.hidePopover?.();
+            float.hidden = true;
+            this.motion?.cancel();
+            this.motion = null;
+            this.fit();
+            arrange();
+        }
+
+        // schiebt die schwebende Leiste von ihrem Rand herein oder dorthin hinaus; falsch, wenn ohne Bewegung
+        slide(float, from, enter) {
+            if (!float.isConnected || !float.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+            const box = float.getBoundingClientRect();
+            // bis ganz aus dem Fenster, samt Schatten
+            const away = float.dataset.position.startsWith('top')
+                ? '0px ' + -(box.bottom + 24) + 'px'
+                : '0px ' + (window.innerHeight - box.top + 24) + 'px';
+            const rest = '0px 0px';
+            const start = from && from !== 'none' ? from : (enter ? away : rest);
+            this.motion = float.animate([{ translate: start }, { translate: enter ? rest : away }],
+                { duration: 300, easing: enter ? 'ease-out' : 'ease-in', fill: enter ? 'none' : 'forwards' });
+            return true;
+        }
+
+        // Sendung und Zustand in Knopf und Leisten eintragen
+        fill() {
+            const show = this.show;
+            const now = Date.now() / 1000;
+            const current = show && !(show.end && now >= show.end) ? show : null;
+            const title = current ? current.title : '';
+            const timed = !!(current && current.start && current.end);
+            const label = this.getAttribute('label') || 'Livestream';
+            const text = playerText();
+            const line = this.shadowRoot.querySelector('.now');
+            line.textContent = title;
+            line.title = title;
+            const live = this.getAttribute('live');
+            const passed = timed ? Math.max(0, Math.floor(now - current.start)) : 0;
+            const total = timed ? current.end - current.start : 0;
+            const done = total > 0 ? Math.min(100, passed / total * 100) : 0;
+            const elapsed = timed ? duration(Math.floor(passed / 60)) + ' / ' + duration(Math.round(total / 60)) : '';
+            this.shadowRoot.querySelectorAll('.bar').forEach(element => {
+                const part = name => element.querySelector(name);
+                element.setAttribute('aria-label', label);
+                part('.badge').hidden = live === null;
+                part('.badge').textContent = live || 'LIVE';
+                // ohne Sendung steht die Beschriftung an ihrer Stelle, nicht doppelt
+                part('.title').textContent = title || label;
+                part('.title').title = title || label;
+                part('.end').textContent = label;
+                part('.end').hidden = !title;
+                part('.times').hidden = part('.elapsed').hidden = part('.progress').hidden = !timed;
+                if (!timed) return;
+                part('.times').textContent = current.from + ' - ' + current.to;
+                part('.elapsed').textContent = elapsed;
+                part('.progress').setAttribute('aria-label', text.progress);
+                part('.progress').setAttribute('aria-valuenow', Math.round(done));
+                part('.progress').style.setProperty('--done', done + '%');
+            });
+            this.shadowRoot.querySelectorAll('.play').forEach(button => {
+                button.setAttribute('aria-label', (this.audio ? text.stop : text.play) + ': ' + label);
+            });
+            // nur neu messen, wenn sich am Platz fuer den Titel etwas geaendert haben kann
+            const layout = [title, label, live, timed, elapsed.length, !!this.inline, !!this.floating].join('|');
+            if (layout !== this.layout) {
+                this.layout = layout;
+                this.fit();
+            }
+        }
+
+        // Leiste so breit, wie der Titel es braucht; reicht der Platz nicht, bricht er um (hoechstens drei Zeilen).
+        // An Ort und Stelle waechst das Element selbst (hoechstens bis 100 %), schwebend hoechstens bis zum Fensterrand.
+        fit() {
+            if (this.widened) {
+                this.style.width = this.style.maxWidth = '';
+                this.widened = false;
+            }
+            const widen = (box, title, apply) => {
+                title.classList.remove('wrap');
+                // zweimal nachmessen: eine breitere Leiste zeigt wieder mehr Angaben
+                for (let i = 0; i < 3; i++) {
+                    const missing = title.scrollWidth - title.clientWidth;
+                    if (missing <= 0) return;
+                    apply(Math.ceil(box.offsetWidth + missing + 1));
+                }
+                title.classList.toggle('wrap', title.scrollWidth > title.clientWidth);
+            };
+            if (this.inline && this.offsetWidth) {
+                widen(this, this.inline.querySelector('.title'), width => {
+                    // 100 % allein begrenzt nicht, wenn der Wirt sich nach dem Player richtet (Kopfzeile)
+                    this.style.width = Math.min(width, document.documentElement.clientWidth - 64) + 'px';
+                    this.style.maxWidth = '100%';
+                    this.widened = true;
+                    // steht links davon noch etwas (Logo, Menue), darf die Leiste nicht ueber den Fensterrand ragen
+                    const over = this.getBoundingClientRect().right - (document.documentElement.clientWidth - 16);
+                    if (over > 0) this.style.width = Math.floor(this.offsetWidth - over) + 'px';
+                });
+            }
+            const float = this.floating;
+            if (!float) return;
+            float.style.width = '';
+            if (!float.hidden) {
+                widen(float, float.querySelector('.title'), width => {
+                    float.style.width = `min(${width}px, calc(100vw - 1.5rem))`;
+                });
+            }
+        }
+
+        // jede Sekunde den Fortschritt; nach dem Ende gleich die naechste Sendung holen
+        tick() {
+            if (document.hidden || !this.show?.end) return;
+            const url = this.getAttribute('now-url');
+            const cached = requests.get(url);
+            if (Date.now() / 1000 >= this.show.end) {
+                // mehrere Player mit derselben Adresse teilen sich auch diese Abfrage
+                if (cached && Date.now() - cached.time > 10000) requests.delete(url);
+                this.update();
+            } else {
+                this.fill();
+            }
         }
 
         // die laufende Sendung, schon vor dem Abspielen; ein versteckter Tab fragt nicht
         async update() {
             const url = this.getAttribute('now-url');
-            const now = this.shadowRoot.querySelector('.now');
-            if (!url) { now.textContent = ''; return; }
+            if (!url) { this.show = null; this.fill(); return; }
             if (document.hidden) return;
-            const text = await running(url);
+            const show = await running(url);
             if (url !== this.getAttribute('now-url')) return;
-            now.textContent = text;
-            now.title = text;
+            this.show = show;
+            this.fill();
+            arrange();
+        }
+
+        setState(name, value) {
+            this.shadowRoot.querySelectorAll('.player button, .play').forEach(button => {
+                if (value === null) button.removeAttribute(name);
+                else button.setAttribute(name, value);
+            });
         }
 
         play() {
@@ -171,12 +567,12 @@ button:has(.now:not(:empty)) { padding-block: 0.3rem; }
             audio.addEventListener('error', fail);
             // Pause ueber Kopfhoerer oder Betriebssystem
             audio.addEventListener('pause', () => { if (this.audio === audio) this.stop(); });
-            this.button.setAttribute('aria-busy', 'true');
+            this.setState('aria-busy', 'true');
             document.dispatchEvent(new CustomEvent('calcms-player'));
             audio.play().then(() => {
                 if (this.audio !== audio) return;
-                this.button.removeAttribute('aria-busy');
-                this.button.setAttribute('aria-pressed', 'true');
+                this.setState('aria-busy', null);
+                this.setState('aria-pressed', 'true');
                 this.update();
             }, fail);
         }
@@ -189,8 +585,9 @@ button:has(.now:not(:empty)) { padding-block: 0.3rem; }
             audio.pause();
             audio.removeAttribute('src');
             audio.load();
-            this.button.removeAttribute('aria-busy');
-            this.button.setAttribute('aria-pressed', 'false');
+            this.setState('aria-busy', null);
+            this.setState('aria-pressed', 'false');
+            this.fill();
             document.dispatchEvent(new CustomEvent('calcms-player'));
         }
     }
