@@ -88,7 +88,7 @@ change data.
 | | **POST** `set_lock` | `event_id`, `comment_id`, `lock_status` (`blocked`, `show`) |
 | | **POST** `set_read` | `event_id`, `comment_id`, `read_status` (`received`, `unread`) |
 | `context.cgi` | – | the projects and studios of the user |
-| `create-events.cgi` | `show_events`, `get_events` | `series_id`, `duration` (days); each date of the answer that overlaps other open dates of the studio (also of other series) has `conflicts` = list of `series_name`, `title`, `has_single_events`, `start`, `end` |
+| `create-events.cgi` | `show_events`, `get_events` | `series_id`, `duration` (days) or `till` (last day); open dates starting on these calendar days, from today 00:00; each date of the answer that overlaps other open dates of the studio (also of other series) has `conflicts` = list of `series_name`, `title`, `has_single_events`, `start`, `end` |
 | | **POST** `create_events` | `dates` (`series_id@YYYY-MM-DD HH:MM:SS`, comma separated) |
 | `event-history.cgi` | `show`, `diff` | `series_id`, `event_id`, `v1`, `v2` |
 | `extend-schedules.cgi` | `end_dates`, `preview` | `kind` (`series`, `timeslots`), `end` |
@@ -109,7 +109,7 @@ change data.
 | `localization.cgi` | – | `usecase` |
 | `logout.cgi` | – | ends the session |
 | `my-overview.cgi` | – (page), `list` | start page of the user (replaces `index.html`): `user`, `project`, `studio`, `days` (7), `urgent_days` (3) and, per permission, `series` (`read_series`), `events` (`read_event`), `audio` (may upload audio: `upload_audio_recordings` and editorial team of the series or `update_event_of_others`, `series::upload_audio_scope`), `schedule` (`create_event_from_schedule`), `plans.series` (`update_schedule`), `plans.timeslots` (`update_studio_timeslot_schedule`), `plan_days` (28); data from `user_overview.pm` |
-| `notify-events.cgi` | `list` | `next_days` |
+| `notify-events.cgi` | `list` | `next_days`; shows starting from today 00:00 until the end of the calendar day `next_days` days ahead |
 | | **POST** `send` | `series_id`, `event_id`, `user_ids`, `subject`, `content`, `copy_me` |
 | `permissions.cgi` | – | permissions of the user in the context |
 | `playout.cgi` | **POST** `delete` | `start` |

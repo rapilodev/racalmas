@@ -312,7 +312,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const rows = m.all.filter(i => !i.hidden && i.kind !== 'grid' && inDay(i)).sort((a, b) => a.s - b.s || a.e - b.e);
         const slots = m.all.filter(i => i.kind === 'grid' && inDay(i)).sort((a, b) => a.s - b.s);
         return `<div class="ag-head"><h2>${esc(fmt({ dateStyle: 'full' }).format(new Date(d * 864e5)))}</h2><div class="ag-slots">`
-            + slots.map(i => `<button type="button" class="grid" id="${i.id}" data-iid="${i.id}" data-at="${dt(Math.max(i.s, cs))}" title="${esc(L('label_free_slot'))}"><sprite-icon name="add"></sprite-icon> ${hm(i.s)}–${hm(i.e)}</button>`).join('')
+            + slots.map(i => `<button type="button" class="grid" id="${i.id}" data-iid="${i.id}" data-at="${dt(i.s)}" title="${esc(L('label_free_slot'))}"><sprite-icon name="add"></sprite-icon> ${hm(i.s)}–${hm(i.e)}</button>`).join('')
             + `</div></div><div class="ag-list">${rows.map(card).join('') || `<div class="ag-empty">${esc(L('label_no_events'))}</div>`}</div>`;
     }
 

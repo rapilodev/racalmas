@@ -150,13 +150,15 @@ sub list_events {
     my $loc  = get_loc($config, $request);
     my $days = $p->{next_days} // 7;
 
+    # Kalendertage ab heute 00:00, auch die Nachtsendungen des ersten und letzten Tages
+    my $today  = time::time_to_date();
     my $events = series::get_events($config, {
         visible_only => 1,
-        project_id => $p->{project_id},
-        studio_id  => $p->{studio_id},
-        from_date  => time::time_to_date(),
-        till_date  => time::time_to_date(time() + $days * 24 * 60 * 60),
-        draft      => 0,
+        project_id   => $p->{project_id},
+        studio_id    => $p->{studio_id},
+        start_from   => $today,
+        start_before => time::add_days_to_date($today, $days + 1),
+        draft        => 0,
     }) // [];
     my $sent = sent_by_event($config, $request, [ map { $_->{event_id} } @$events ]);
 

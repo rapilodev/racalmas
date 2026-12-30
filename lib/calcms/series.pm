@@ -470,6 +470,15 @@ sub get_events ($$) {
         push @bind_values, $date;
         push @conditions,  'e.start_date <= ?';
     }
+    # Planung: absoluter Zeitraum nach dem Beginn, [start_from, start_before). from_date/till_date meinen Sendetage
+    if (defined $options->{start_from}) {
+        push @conditions,  'e.start >= ?';
+        push @bind_values, $options->{start_from};
+    }
+    if (defined $options->{start_before}) {
+        push @conditions,  'e.start < ?';
+        push @bind_values, $options->{start_before};
+    }
     if (defined $options->{location}) {
         push @conditions,  'e.location = ?';
         push @bind_values, $options->{location};

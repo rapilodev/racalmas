@@ -567,7 +567,7 @@ sub delete ($$) {
     db::put($dbh, $query, $bind_values);
 }
 
-# Plantermine im Zeitraum, für die noch keine Sendung angelegt ist. Ein Termin gilt als belegt, wenn im selben
+# Plantermine mit Beginn in [from, till), für die noch keine Sendung angelegt ist. Ein Termin gilt als belegt, wenn im selben
 # Projekt/Studio eine Sendung den Zeitraum überschneidet (e.start < sd.end und e.end > sd.start).
 # Zwei Abfragen statt NOT EXISTS: Die Überschneidung in einer korrelierten Unterabfrage kann MariaDB nicht über
 # einen Index begrenzen und prüft je Termin alle Sendungen des Studios (Minuten bei vielen Sendungen).
@@ -588,8 +588,8 @@ sub getDatesWithoutEvent ($$) {
         and sd.project_id = ?
         and sd.studio_id  = ?
         $cond
-        and sd.start      > ?
-        and sd.end        < ?
+        and sd.start     >= ?
+        and sd.start      < ?
         order by sd.start, sd.series_id, sd.id
     }, [
         $options->{project_id}, $options->{studio_id},
@@ -598,7 +598,8 @@ sub getDatesWithoutEvent ($$) {
     ]);
     return $dates unless @$dates;
 
-    # Sendungen, die den Zeitraum der Termine berühren
+    # Sendungen, die den Zeitraum der Termine berühren; der letzte Termin kann nach "till" enden
+    my ($last_end) = reverse sort map { $_->{end} } @$dates;
     my $events = db::get($dbh, q{
         select e.start, e.end
         from calcms_series_events se
@@ -608,7 +609,7 @@ sub getDatesWithoutEvent ($$) {
         and   e.start < ?
         and   e.end   > ?
         order by e.start
-    }, [ $options->{project_id}, $options->{studio_id}, $options->{till}, $options->{from} ]);
+    }, [ $options->{project_id}, $options->{studio_id}, $last_end, $options->{from} ]);
     return $dates unless @$events;
 
     # belegt, wenn das späteste Ende aller Sendungen, die vor dem Terminende beginnen, nach dem Terminbeginn liegt.
