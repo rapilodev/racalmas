@@ -133,8 +133,9 @@ sub check_params($$) {
     #filter for date
     my $date = time::check_date($params->{date});
 
-    $date = time::time_to_date(time())  if $date eq '';
-    $date = time::get_event_date($config) if $date eq 'today';
+    # ohne Angabe und bei "today" der laufende Sendetag: vor day_starting_hour ist es noch der Vortag
+    my $today = time::get_event_date($config);
+    $date = $today if $date eq '' or $date eq 'today';
 
     $date = $start_date if $date lt $start_date;
     $date = $end_date   if $date gt $end_date;
@@ -142,13 +143,13 @@ sub check_params($$) {
     #filter for date
     my $time = time::check_time($params->{time});
     if ((defined $params->{today}) && ($params->{today} eq '1')) { # TODO: date=today, month=current
-        $date = time::time_to_date(time());
+        $date = $today;
         $params->{date} = $date;
     }
 
     if (defined $params->{month}){
         if ($params->{month} eq 'this') { # TODO:CURRENT
-            ($params->{from_date}, $params->{till_date}) = time::month_range(time::find_month(time::time_to_date()));
+            ($params->{from_date}, $params->{till_date}) = time::month_range(time::find_month($today));
         } elsif (my ($y, $m) = time::is_month($params->{month})) {
             if ($m) {
                 ($params->{from_date}, $params->{till_date}) = time::month_range($y, $m);

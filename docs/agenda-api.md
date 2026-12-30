@@ -20,6 +20,8 @@ interface under `/agenda/planung/` is described in [planung-api.md](planung-api.
 
 A day starts at `date/day_starting_hour` of the configuration. `today` means the running broadcast
 day: before that hour it is still the previous calendar day. The calendar highlights this day.
+The calendar (`cal.cgi`) uses it without a date too, and counts `date=tomorrow` and `date=yesterday`
+from it.
 
 #### Events
 
@@ -28,7 +30,7 @@ day: before that hour it is still the previous calendar day. The calendar highli
 | `/events/today/` | today's events (`date=today`) |
 | `/events/{date}/` | events of a day |
 | `/events/{from_date}/{till_date}/` | events of a date range |
-| `/events/{from_date}/{till_date}/{weekday}/` | the same, one weekday (1 = Monday … 7 = Sunday) |
+| `/events/{from_date}/{till_date}/{weekday}/` | the same, only broadcast days of one weekday (1 = Monday … 7 = Sunday) |
 | `/events/json/` | events as JSON |
 | `/events/…` | `events.cgi` with the given parameters |
 | `/event/{event_id}/` | details of one event (`event_details.html`) |
@@ -129,7 +131,8 @@ The German routes are rewritten to the routes above: `sendungen/heute/`, `sendun
 | `event/previous_episode/{event_id}.html` | previous public event of the same series (`previous_series`); the event itself if there is none |
 | `events/{from_date}_{till_date}.html` | event list of a date range (`events.cgi`) |
 
-`aggregate.cgi` also accepts `today=1` (today's date) and `time`.
+`aggregate.cgi` also accepts `today=1` (the running broadcast day) and `time`. Without a date, and for
+`month=this`, it uses the running broadcast day as well.
 
 #### Playout status (`upload_playout.cgi`)
 

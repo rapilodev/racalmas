@@ -329,6 +329,12 @@ sub check_params($$) {
     #filter for date
     my $date = time::check_date($params->{date});
 
+    # ohne Angabe der laufende Sendetag; die Wortformen zaehlen von ihm aus
+    my %offset = ('' => 0, today => 0, tomorrow => 1, yesterday => -1);
+    if (exists $offset{$date}) {
+        $date = time::add_days_to_date(time::get_event_date($config), $offset{$date});
+    }
+
     $date = $start_date if ($date lt $start_date);
     $date = $end_date   if ($date gt $end_date);
     log::error($config, "no valid year-month format given!") if ($date eq "-1");

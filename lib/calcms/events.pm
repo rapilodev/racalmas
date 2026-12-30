@@ -646,7 +646,9 @@ sub getDateQueryConditions ($$$) {
         my $weekday = int($params->{weekday});
         $weekday += 1;
         $weekday -= 7 if $weekday > 7;
-        push @$date_conds,  ' (dayofweek(start)= ?) ';
+        # Wochentag des Sendetags: vor day_starting_hour zaehlt der Vortag
+        my $offset = int($day_starting_hour // 0);
+        push @$date_conds,  qq{ (dayofweek(date_sub(start, interval $offset hour))= ?) };
         push @$bind_values, $weekday;
     }
 
@@ -657,15 +659,11 @@ sub getDateQueryConditions ($$$) {
         my $d = int $params->{next_days};
         push @$date_conds,  qq{ (end between now() and date_add(now(),INTERVAL $d DAY)) };
     } elsif ($params->{phase} eq 'past') {
-        if ((my $date = time::get_event_date($config)) ne '') {
-            push @$date_conds,  ' (start < ?) ';
-            push @$bind_values, $date;
-        } else {die}
+        # beendet; now() in der Zeitzone der Verbindung wie bei 'ongoing'
+        push @$date_conds, ' (end <= now()) ';
     } elsif ($params->{phase} eq 'future') {
-        if ((my $date = time::get_event_date($config)) ne '') {
-            push @$date_conds,  ' (end >= ?) ';
-            push @$bind_values, $date;
-        } else {die}
+        # noch nicht beendet, also die laufende und alle kommenden
+        push @$date_conds, ' (end > now()) ';
     }
     return $date_conds;
 }

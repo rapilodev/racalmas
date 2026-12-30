@@ -15,12 +15,12 @@ Routes are described in [agenda-api.md](agenda-api.md).
 | `from_date`, `till_date` | `YYYY-MM-DD` | date range; a day overflowing its month (`2026-02-31`) is read as the last day of the month |
 | `from_time`, `till_time` | `HH:MM` | with `from_date`/`till_date`: start and end of the range at this time instead of the start of the broadcast day |
 | `date_range_include` | `0` (default), `1` | `0`: only events starting inside the range; `1`: also events that started before and end inside the range |
-| `phase` | `upcoming` (also `future`, default), `running` (also `ongoing`, `now`), `completed` (also `past`), `all` | upcoming, running, past or all events; default `upcoming`, with `from_date` and `till_date` `all` |
-| `time` | `now`, `future`, `HH:MM` | short form: `now` = `phase=running`, `future` = `phase=upcoming`, `HH:MM` = `running_at` at this time on `date` (default today); ignored if `phase` is set |
+| `phase` | `upcoming` (also `future`, default), `running` (also `ongoing`, `now`), `completed` (also `past`), `all` | `upcoming`: not yet ended (including the running one), `completed`: ended, `running` or all events; default `upcoming`, with `from_date` and `till_date` `all` |
+| `time` | `now`, `future`, `HH:MM` | short form: `now` = `phase=running`, `future` = `phase=upcoming`, `HH:MM` = `running_at` at this time on `date` (a calendar date, default the current one); ignored if `phase` is set |
 | `running_at` | `YYYY-MM-DD HH:MM` or `YYYY-MM-DDTHH:MM` | the event running at this moment (start ≤ time < end) |
 | `last_days` | number | events of the last N days |
 | `next_days` | number | events of the next N days |
-| `weekday` | `1` … `7` | only this weekday (1 = Monday) |
+| `weekday` | `1` … `7` | only broadcast days of this weekday (1 = Monday): an event before `day_starting_hour` counts for the day before |
 
 The end of a range: without `till_time` the range ends at the start of the broadcast day
 `till_date`, i.e. `till_date` itself is not included.

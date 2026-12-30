@@ -119,7 +119,10 @@
 
         async load(content) {
             try {
-                content.innerHTML = await fetchText(agendaUrl + this.path() + query(this));
+                const path = this.path();
+                const suffix = query(this);
+                // der Pfad kann selbst schon Parameter tragen
+                content.innerHTML = await fetchText(agendaUrl + path + (path.includes('?') ? suffix.replace('?', '&') : suffix));
                 absolute(content);
             } catch (error) {
                 content.textContent = '';
@@ -131,8 +134,8 @@
     class Calendar extends Fragment {
         static contentId = 'calcms_calendar';
         stylesheetUrl() { return agendaUrl + 'css/calendar.css'; }
-        // ohne Datum zeigt der Kalender den ersten Monat mit Sendungen (sv-SE: JJJJ-MM-TT)
-        path() { return 'calendar/' + new Date().toLocaleDateString('sv-SE') + '/'; }
+        // welcher Tag heute ist, entscheidet der Server (Sendetag in der Zeitzone des Senders)
+        path() { return 'calendar/?date=today'; }
     }
 
     class Upcoming extends Fragment {
