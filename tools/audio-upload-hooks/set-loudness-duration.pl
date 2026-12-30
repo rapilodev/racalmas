@@ -8,7 +8,8 @@ die "Usage: $0 <input.m4a>\n" unless $ARGV[0];
 
 my $filename = $ARGV[0];
 
-if (-T $filename) {
+# Perls -T haelt auch eine Audiodatei fuer Text, deren ID3-Angaben am Anfang viel UTF-8 enthalten: Audio nie als Liste lesen
+if ($filename !~ /\.(mp3|mp2|m4a|aac|ogg|oga|opus|flac|wav|aif|aiff)$/i && -T $filename) {
     my $duration;
     open(my $file, '<', $filename) or die qq{could not read "$filename"};
     while (<$file>) {
@@ -30,10 +31,10 @@ my $pid = open3(undef, undef, $err, "sh", "-c", $cmd);
 while (defined(my $line = <$err>)) {
     my @fields = split /\s+/, $line;
     if ($line =~ /^RMS lev dB/) {
-        print "calcms_audio_recordings.rmsLeft = "
-            . int($fields[3] - 0.5) . "\n";
-        print "calcms_audio_recordings.rmsRight = "
-            . int($fields[4] - 0.5) . "\n";
+        # Spalten: Overall, Left, Right; bei Mono nur ein Wert, er gilt dann fuer beide
+        my ($left, $right) = @fields > 4 ? @fields[4, 5] : @fields[3, 3];
+        print "calcms_audio_recordings.rmsLeft = " . level($left) . "\n";
+        print "calcms_audio_recordings.rmsRight = " . level($right) . "\n";
     } elsif ($line =~ /^Length\ss/) {
         print "calcms_audio_recordings.audioDuration = "
             . int($fields[2] + 0.5) . "\n";
@@ -42,3 +43,9 @@ while (defined(my $line = <$err>)) {
 
 waitpid($pid, 0);
 die "Command failed with exit code: $?\n" if $? != 0;
+
+# ganze dB; Stille meldet sox als -inf, das nimmt die Datenbank nicht an
+sub level {
+    my ($db) = @_;
+    return $db =~ /inf/i ? -99 : int($db - 0.5);
+}
