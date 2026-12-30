@@ -22,11 +22,7 @@ Access-Control-Allow-Origin: *
 <div id="calcms_details" class="event-base" data-prev-event="<TMPL_VAR prev_event_id>" data-next-event="<TMPL_VAR next_event_id>" data-event-id="<TMPL_VAR event_id>" data-start="<TMPL_VAR start_date>T<TMPL_VAR start_time>">
 <div class="vevent">
     <TMPL_IF series_name>
-    <div class="series-nav">
-        <TMPL_IF prev_series_event_id><a class="nav" href="<TMPL_VAR .widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR prev_series_event_id>.html" title="vorherige Sendung der Reihe">&laquo;</a><TMPL_ELSE><span class="nav">&laquo;</span></TMPL_IF>
-        <span class="series"><TMPL_VAR series_name></span>
-        <TMPL_IF next_series_event_id><a class="nav" href="<TMPL_VAR .widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR next_series_event_id>.html" title="n&auml;chste Sendung der Reihe">&raquo;</a><TMPL_ELSE><span class="nav">&raquo;</span></TMPL_IF>
-    </div>
+    <div class="series"><TMPL_VAR series_name></div>
     </TMPL_IF>
     <h1 class="title"><TMPL_VAR full_title_no_series></h1>
     <TMPL_IF is_running>
@@ -74,6 +70,9 @@ Access-Control-Allow-Origin: *
     </TMPL_IF>
     <TMPL_IF recurrence_date><a class="recurrence" href="<TMPL_VAR .widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR recurrence>.html">
         Wiederholung vom <TMPL_VAR recurrence_weekday_name>, <TMPL_VAR recurrence_date_long>, <TMPL_VAR recurrence_time_name> Uhr</a>
+    </TMPL_IF>
+    <TMPL_IF series_name>
+    <nav class="event-nav series-links"><TMPL_IF prev_series_event_id><a class="series-prev" href="<TMPL_VAR .widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR prev_series_event_id>.html" title="vorherige Sendung der Reihe">Vorherige der Reihe</a></TMPL_IF><TMPL_IF next_series_event_id><a class="series-next" href="<TMPL_VAR .widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR next_series_event_id>.html" title="n&auml;chste Sendung der Reihe">N&auml;chste der Reihe</a></TMPL_IF></nav>
     </TMPL_IF>
 </div>
 <div id="calcms_comments">

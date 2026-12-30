@@ -508,30 +508,47 @@ a#calcms_search_show_details #plus {
     overflow-wrap: break-word;
 }
 
-#calcms_list .vevent .series-nav {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
+#calcms_list .vevent .series {
     margin: 0 0 0.5rem;
     font-size: 1.1rem;
     font-weight: bold;
 }
 
-#calcms_list .vevent .series-nav .nav {
-    min-width: 2.5rem;
-    line-height: 2.5rem;
+/* Pfeilknoepfe der Sendungsseite: oben davor und danach im Programm, unter den Angaben die Sendungen der Reihe */
+#calcms_list .event-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    max-width: 60rem;
+    margin: 1rem auto;
+}
+
+#calcms_list .event-nav:empty {
+    display: none;
+}
+
+#calcms_list .event-nav a {
+    display: block;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-radius: var(--plan-radius);
+    background: var(--plan-soft);
+    color: var(--plan-link);
     text-align: center;
-    text-decoration: none;
-    font-size: 1.5rem;
-    border-radius: 2rem;
+    cursor: pointer;
 }
 
-#calcms_list .vevent .series-nav a.nav {
-    background: rgba(128, 128, 128, 0.15);
+/* "danach" und "naechste" stehen auch allein rechts */
+#calcms_list .event-nav a:is(.load-next, .series-next) {
+    margin-left: auto;
 }
 
-#calcms_list .vevent .series-nav span.nav {
-    opacity: 0.25;
+#calcms_list .event-nav a:is(.load-prev, .series-prev)::before {
+    content: "\2190\00a0";
+}
+
+#calcms_list .event-nav a:is(.load-next, .series-next)::after {
+    content: "\00a0\2192";
 }
 
 /* Ueberschriften aus dem Sendungstext: kleiner als der Titel, als Block, ohne Silbentrennung */

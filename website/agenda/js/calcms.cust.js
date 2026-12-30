@@ -408,8 +408,19 @@ var calcms_settings = new Array();
         if (list?.dataset.lastDate) addNextSection(parseDate(list.dataset.lastDate));
 
         const event = calcms.find('div.event-base');
-        if (event?.dataset.prevEvent) addLink(event, 'load-prev', true, calcms.programUrl + 'sendung/' + event.dataset.prevEvent + '.html', 'davor');
-        if (event?.dataset.nextEvent) addLink(event, 'load-next', false, calcms.programUrl + 'sendung/' + event.dataset.nextEvent + '.html', 'danach');
+        if (event) addPlanLinks(event);
+    }
+
+    // Seite einer Sendung: oben die Knoepfe zur Sendung davor und danach im Programm
+    function addPlanLinks(event) {
+        calcms.findAll('nav.plan-links').forEach(nav => nav.remove());
+        const { prevEvent, nextEvent } = event.dataset;
+        if (!prevEvent && !nextEvent) return;
+        const nav = document.createElement('nav');
+        nav.className = 'event-nav plan-links';
+        if (prevEvent) addLink(nav, 'load-prev', true, calcms.programUrl + 'sendung/' + prevEvent + '.html', 'davor');
+        if (nextEvent) addLink(nav, 'load-next', false, calcms.programUrl + 'sendung/' + nextEvent + '.html', 'danach');
+        event.prepend(nav);
     }
 
     document.addEventListener("DOMContentLoaded", function() {

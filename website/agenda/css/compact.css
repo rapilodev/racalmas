@@ -106,6 +106,13 @@
 :host > #calcms_list a.load-prev::before { content: "↑ "; }
 :host > #calcms_list a.load-next::before { content: "↓ "; }
 
+/* Seite einer Sendung: Pfeile nach links und rechts, oben im Programm, unten in der Reihe */
+:host > #calcms_list .event-nav { margin-block: .75rem; }
+:host > #calcms_list .event-nav a { display: block; width: max-content; margin: 0; padding: .35rem .8rem; background: none; border: 1px solid var(--plan-line); border-radius: var(--plan-radius); color: var(--plan-text); font-size: .82rem; font-weight: 600; }
+:host > #calcms_list .event-nav a:is(.load-next, .series-next) { margin-left: auto; }
+:host > #calcms_list .event-nav a:is(.load-prev, .series-prev)::before { content: "← "; }
+:host > #calcms_list .event-nav a.load-next::before { content: none; }
+
 @media (max-width: 800px) {
     :host > #calcms_list .event { --time-width: 5rem; column-gap: .6rem; }
     :host > #calcms_list .event.running { --time-width: 4.55rem; padding-inline: 4px .4rem; }
@@ -191,7 +198,7 @@
 :host > #calcms_list .events-base .event.running:focus-within,
 :host > #calcms_list .day-bar a:hover,
 :host > #calcms_list a:is(.load-prev, .load-next):hover,
-:host > #calcms_list .series-nav a.nav:hover,
+:host > #calcms_list .event-nav a:hover,
 :host > #calcms_playlist .event:hover,
 :host > #calcms_newest_comments .comments:hover,
 :host > #calcms_calendar table a:hover,
@@ -204,6 +211,7 @@
 :host > #calcms_list .events-base .event.running:active,
 :host > #calcms_list .day-bar a:active,
 :host > #calcms_list a:is(.load-prev, .load-next):active,
+:host > #calcms_list .event-nav a:active,
 :host > #calcms_playlist .event:active,
 :host > #calcms_newest_comments .comments:active,
 :host > #calcms_calendar table tbody td:not(.calcms_today) a:active,
