@@ -70,28 +70,31 @@ button[aria-pressed="true"]::before { content: "❚❚"; }
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 button[aria-busy="true"]::before { content: "…"; }
-.label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* im Knopf: Beschriftung, darunter die laufende Sendung */
+.text { display: flex; flex-direction: column; min-width: 0; text-align: left; line-height: 1.3; }
+.label, .now { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 a { padding: 0 0.5rem; border-radius: 0 var(--calcms-radius, 6px) var(--calcms-radius, 6px) 0; }
 button:hover, a:hover { filter: brightness(1.12); }
 button:active, a:active { filter: brightness(0.92); }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--calcms-link, light-dark(#0068ad, #c4b5fd)); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) { button, a { transition: filter .15s; } }
-.now { display: none; min-width: 0; color: var(--calcms-muted, light-dark(#666, #8e8e99)); }
+.now { display: none; font-weight: 400; font-size: 0.95em; letter-spacing: normal; text-transform: none; opacity: 0.8; }
+/* mit Sendungsanzeige fuellt der Knopf die Breite des Elements */
+:host([now-url]) .controls { display: flex; flex: 1; min-width: 0; }
+:host([now-url]) button { flex: 1; }
+button::before { flex: none; }
+button:has(.now:not(:empty)) { padding-block: 0.3rem; }
 @container (min-width: 220px) {
-    .now:not(:empty) { display: block; flex: 1 0 100%; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-}
-@container (min-width: 420px) {
-    .now:not(:empty) { display: -webkit-box; flex: 1 1 12rem; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .now:not(:empty) { display: block; }
 }
 </style>
 <div class="player">
     <span class="controls">
-        <button type="button" part="button" aria-pressed="false"><span class="label"></span></button>
+        <button type="button" part="button" aria-pressed="false"><span class="text"><span class="label"></span><span class="now" part="now"></span></span></button>
         <a part="link" target="_blank" rel="noopener">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>
         </a>
     </span>
-    <span class="now" part="now"></span>
 </div>`;
 
     class CalcmsAudioPlayer extends HTMLElement {

@@ -84,8 +84,9 @@ programme page. With `live` it searches while typing and offers past or upcoming
 schedule on the page, the Enter key opens the programme page.
 
 **Player.** Works without calcms (leave out `now-url`). Several players may be on one page; starting
-one stops the others. `now-url` must return the name of the running show as plain text; the width of
-the element decides how much of it is shown.
+one stops the others. `now-url` must return the name of the running show as plain text; it appears
+inside the button below the label. The width of the element decides how much of it is shown; below
+220 px only the label remains.
 
 ### A broadcast day
 
