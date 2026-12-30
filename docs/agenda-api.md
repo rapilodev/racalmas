@@ -16,6 +16,9 @@ interface under `/agenda/planung/` is described in [planung-api.md](planung-api.
 - `json=1` or the request header `Accept: application/json` returns the data of the page as JSON
   instead of the rendered template (also for errors).
 
+Series names, project names and search terms may contain spaces (`%20`). The rules for these routes
+use the `RewriteRule` flags `B= ?` and `BNP` and need Apache 2.4.26 or newer.
+
 #### Broadcast day
 
 A day starts at `date/day_starting_hour` of the configuration. `today` means the running broadcast

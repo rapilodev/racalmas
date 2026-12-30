@@ -129,7 +129,12 @@ sub modify_results ($$$$) {
     my $projects         = {};
     my $studios          = {};
     # je Anfrage nur einmal abfragen ($config wird je Anfrage neu gelesen)
-    my $running_event_id = @$results ? ($config->{request_cache}->{running_event_id} //= events::get_running_event_id($dbh)) : 0;
+    my $running_event_id = @$results ? ($config->{request_cache}->{running_event_id} //= events::get_running_event_id(
+        $dbh, $config,
+        {   exclude_projects  => $params->{exclude_projects},
+            # wer nach einem Ort fragt, bekommt auch einen sonst ausgeschlossenen
+            exclude_locations => ($params->{location} // '') eq '' ? $params->{exclude_locations} : 0,
+        })) : 0;
     if (@$results) {
         $results->[0]->{__first__} = 1;
         $results->[-1]->{__last__} = 1;
@@ -1028,18 +1033,25 @@ sub render($$$;$) {
     return template::process($config, $params->{template}, $tparams);
 }
 
-sub get_running_event_id($) {
-    my ($dbh) = @_;
+# die laufende Sendung, die im Programm erscheinen darf: keine Entwuerfe, nichts Unveroeffentlichtes
+sub get_running_event_id($$;$) {
+    my ($dbh, $config, $options) = @_;
+
+    my $conditions = [ 'end > now() and end < now() + interval 1 day and start <= now()',
+        'published = 1', 'draft = 0' ];
+    my $bind_values = [];
+    setDefaultEventConditions($config, $conditions, $bind_values, $options);
+    $conditions = join(' and ', @$conditions);
 
     my $query = qq{
         select id event_id, start, title
         from calcms_events
-        where end > now() and end < now() + interval 1 day and start <= now()
+        where $conditions
         order by start
         limit 1
     };
 
-    my $running_events = db::get($dbh, $query);
+    my $running_events = db::get($dbh, $query, $bind_values);
     my @running_events = @$running_events;
 
     return $running_events->[0]->{event_id} if (scalar @running_events > 0);
@@ -1191,11 +1203,12 @@ sub get_by_date_range ($$$$$) {
     my $day_starting_hour = $config->{date}->{day_starting_hour};
 
     my $start = time::day_start_plus_hours($start_date, $day_starting_hour);
-    my $end   = time::day_start_plus_hours($end_date,   $day_starting_hour);
+    # end_date zaehlt mit: bis zum Beginn des folgenden Sendetags
+    my $end   = time::day_start_plus_hours(time::add_days_to_date($end_date, 1), $day_starting_hour);
 
     my $conditions = [];
-    push @$conditions, 'published = 1';
-    push @$conditions, 'start between ? and ?';
+    push @$conditions, 'published = 1', 'draft = 0';
+    push @$conditions, 'start >= ?', 'start < ?';
     my $bind_values = [ $start, $end ];
 
     setDefaultEventConditions($config, $conditions, $bind_values, $options);

@@ -433,15 +433,19 @@ subtest 'neighbours and running event' => sub {
     is($results->[0]->{next_event_id}, 13, 'next event');
     is(events::get_next_event_of_series($dbh, config(), { event_id => 2 }), 3, 'next of the series');
     is(events::get_previous_event_of_series($dbh, config(), { event_id => 2 }), 1, 'previous of the series');
-    is(events::get_running_event_id($dbh), 3, 'running event');
+    is(events::get_running_event_id($dbh, config()), 3, 'running event');
     ($results) = fetch({%phase});
     is($results->[0]->{is_running}, 1, 'the running event is marked');
 
     event(30, \'now() - interval 50 minute', \'now() + interval 10 minute', draft => 1, series_name => 'Verdeckt');
-    {
-        local $TODO = 'drafts and unpublished events count as running';
-        is(events::get_running_event_id($dbh), 3, 'a draft does not hide the public running event');
-    }
+    is(events::get_running_event_id($dbh, config()), 3, 'a draft does not hide the public running event');
+    sql('update calcms_events set draft=0, published=0 where id=30');
+    is(events::get_running_event_id($dbh, config()), 3, 'an unpublished event neither');
+    sql(q{update calcms_events set published=1, location='zwei' where id=30});
+    my %filter = (filter => { locations_to_exclude => 'zwei' });
+    is(events::get_running_event_id($dbh, config(%filter), { exclude_locations => 1 }), 3,
+        'nor an event of an excluded location');
+    is(events::get_running_event_id($dbh, config(%filter)), 30, 'without the exclusion it counts');
     sql('delete from calcms_events where id=30');
 };
 
@@ -461,14 +465,12 @@ subtest 'get_by_date_range (calendar)' => sub {
         return join ' ', sort map { substr $_->{start_date}, 8 } @$used;
     };
     like($days->(), qr/^03 04 .*08/, 'broadcast days with events');
-    {
-        local $TODO = 'the last day of the range is missing';
-        like($days->(), qr/\b10\b/, 'last day');
-    }
-    {
-        local $TODO = 'drafts mark days in the public calendar';
-        unlike($days->(), qr/\b05\b/, 'a day with a draft only');
-    }
+    like($days->(), qr/\b10\b/, 'last day');
+    unlike($days->(), qr/\b05\b/, 'a day with a draft only');
+    # beginnt genau mit dem Sendetag nach dem Zeitraum
+    event(32, '2031-03-11 06:00', '2031-03-11 07:00', series_name => 'Danach');
+    unlike($days->(), qr/\b11\b/, 'the day after the range');
+    sql('delete from calcms_events where id=32');
 };
 
 # ---------- render ----------
