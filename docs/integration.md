@@ -29,7 +29,7 @@ elements at the end of the page work too. jQuery is not required.
 
 | You use | You need |
 |---|---|
-| `<calcms-audio-player>` | `calcms-player.js` |
+| `<calcms-audio-player>`, `<calcms-recording>` | `calcms-player.js` |
 | `<calcms-calendar>`, `-upcoming`, `-newest-comments`, `-menu`, `-now`, `-search` | `calcms-widgets.js` |
 | search results in the page | also the scripts for `<calcms-schedule>` |
 | `<calcms-schedule>` | `calcms-widgets.js`, `calcms.js`, `calcms.cust.js`, `calcms-schedule.js`; add `calcms-player.js` if it has a header with player |
@@ -48,6 +48,7 @@ Text or a link inside a tag stays visible until the component has loaded.
 | `<calcms-now>` | the running show; invisible if there is none | `studio-id`, `project-id`, `label` (default `Jetzt:`) |
 | `<calcms-search>` | search field | `live`, `compact` |
 | `<calcms-audio-player>` | play button and stream link | `src`, `label`, `now-url` |
+| `<calcms-recording>` | controls for one recording in the design of the page; wraps an `<audio controls src>` which stays usable without the script | none |
 
 ```html
 <calcms-schedule days>Loading …</calcms-schedule>
@@ -62,8 +63,9 @@ Text or a link inside a tag stays visible until the component has loaded.
 
 **Schedule attributes**
 
-- `days`: day bar (30 days before to 60 days after today, scrolls sideways) and buttons to load the
-  days before (`davor…`) and after (`danach…`). On programme pages (`/programm/…`) a calendar beside
+- `days`: day bar (30 days before to 60 days after today, scrolls sideways). The buttons to load
+  earlier and later shows below and above the list are switched off (`LOAD_BUTTONS` in
+  `js/calcms.cust.js`). On programme pages (`/programm/…`) a calendar beside
   the list is scrolled to the top of the window after loading.
 - `dynamic`: everything stays on this page; the selection is kept in the address (`?sendung=`,
   `?tag=`, `?von=&bis=`, `&wochentag=`, `?suche=&archiv=`), so it can be shared and "back" works.

@@ -159,6 +159,9 @@ var calcms_settings = new Array();
         if (elem) window.scrollTo(0, elem.getBoundingClientRect().top + window.scrollY + (offset || 0));
     }
 
+    // "Fruehere" und "Spaetere Sendungen" an der Liste: abgeschaltet, die Tagesleiste fuehrt zu den anderen Tagen
+    const LOAD_BUTTONS = false;
+
     // Tage der Tagesleiste vor und nach heute
     const DAYS_BACK = 30, DAYS_AHEAD = 60;
 
@@ -258,7 +261,9 @@ var calcms_settings = new Array();
             const offset = link.getBoundingClientRect().top;
             target.before(loaded);
             addPrevSection(from);
-            // erst die gewohnte Stelle halten, dann sichtbar nach oben zum Neuen
+            // wie ein Klick im Kalender: dessen Oberkante an den oberen Rand, wenn er neben der Liste steht
+            if (calcms.alignCalendar()) return;
+            // sonst erst die gewohnte Stelle halten, dann sichtbar nach oben zum Neuen
             scrollTo(target.querySelector('.date') || target, -offset);
             showSection(loaded);
         });
@@ -343,7 +348,9 @@ var calcms_settings = new Array();
                 '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
                 () => calendar.scrollIntoView({ behavior: 'smooth', block: 'center' })));
         }
-        list.before(bar);
+        // ohne Treffer steht vor der leeren Liste die Meldung mit den kommenden Sendungen; die Leiste bleibt obenan
+        // (nur die Meldung dieser Liste: auch das Menue bringt eine eigene mit)
+        (list.parentNode.querySelector(':scope > #empty_or_not') || list).before(bar);
 
         // zu Beginn steht heute links; ist der gezeigte Tag dann nicht ganz zu sehen, steht er links
         const position = () => {
@@ -404,8 +411,8 @@ var calcms_settings = new Array();
         // bei einem Wochentag wuerden die Nachbartage den Filter ignorieren
         const isWeekday = !!view.wochentag;
         const list = isWeekday ? null : calcms.find('div.events-base');
-        if (list?.dataset.firstDate) addPrevSection(parseDate(list.dataset.firstDate));
-        if (list?.dataset.lastDate) addNextSection(parseDate(list.dataset.lastDate));
+        if (LOAD_BUTTONS && list?.dataset.firstDate) addPrevSection(parseDate(list.dataset.firstDate));
+        if (LOAD_BUTTONS && list?.dataset.lastDate) addNextSection(parseDate(list.dataset.lastDate));
 
         const event = calcms.find('div.event-base');
         if (event) addPlanLinks(event);

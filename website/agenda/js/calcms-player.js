@@ -3,6 +3,11 @@
 // src: der Stream (ohne: nichts). label: Beschriftung. now-url (wahlweise): liefert die laufende Sendung als Text.
 // icon="circle": Abspielzeichen im Kreis. Gestaltung ueber --calcms-accent, --calcms-accent-text, --calcms-muted, --calcms-font, --calcms-radius und
 // ::part(button), ::part(link), ::part(now). Was angezeigt wird, bestimmt die Breite des Elements.
+//
+// <calcms-recording><audio controls src="..."></audio></calcms-recording>
+// Bedienung zu einer Aufnahme (abspielen, spulen, Lautstaerke) in der Gestaltung der Seite statt der des Browsers;
+// ohne dieses Skript bleibt der Player des Browsers. Gestaltung ueber --calcms-text, --calcms-surface, --calcms-muted,
+// --calcms-line, --calcms-accent, --calcms-font, --calcms-radius.
 (function () {
     'use strict';
     if (customElements.get('calcms-audio-player')) return;
@@ -191,4 +196,139 @@ button:has(.now:not(:empty)) { padding-block: 0.3rem; }
     }
 
     customElements.define('calcms-audio-player', CalcmsAudioPlayer);
+
+    const recording = document.createElement('template');
+    recording.innerHTML = `<style>
+:host { display: block; }
+:host([hidden]) { display: none; }
+.bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    box-sizing: border-box;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--calcms-line, light-dark(rgba(128, 128, 128, 0.4), #26262b));
+    border-radius: var(--calcms-radius, 6px);
+    color: var(--calcms-text, light-dark(#222, #e4e4e7));
+    font-family: var(--calcms-font, system-ui, sans-serif);
+    font-size: 0.82rem;
+    line-height: 1.5;
+    container-type: inline-size;
+}
+button { display: grid; flex: none; place-items: center; width: 2rem; height: 2rem; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.play { background: var(--calcms-text, light-dark(#222, #e4e4e7)); color: var(--calcms-surface, light-dark(#fff, #121214)); }
+.play:hover { filter: brightness(1.35); }
+.mute:hover { background: rgba(128, 128, 128, 0.15); }
+button:disabled { opacity: 0.4; cursor: default; }
+svg { width: 1.1rem; height: 1.1rem; fill: currentColor; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--calcms-link, light-dark(#0068ad, #c4b5fd)); outline-offset: 2px; }
+.time { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.duration { color: var(--calcms-muted, light-dark(#666, #8e8e99)); }
+/* Regler in allen Browsern gleich: duenne Spur, bis zur Stelle gefuellt, runder Griff */
+input { -webkit-appearance: none; appearance: none; min-width: 0; height: 1.5rem; margin: 0; padding: 0; background: none; cursor: pointer;
+    --fill: var(--calcms-accent, light-dark(#007acc, #7c3aed)); --rest: rgba(128, 128, 128, 0.3); }
+input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--fill) var(--done, 0%), var(--rest) var(--done, 0%)); }
+input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border: 0; border-radius: 50%; background: var(--fill); }
+input::-moz-range-track { height: 4px; border-radius: 2px; background: var(--rest); }
+input::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--fill); }
+input::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--fill); }
+input:disabled { cursor: default; }
+.seek { flex: 1; }
+.volume { flex: none; width: 4.5rem; }
+/* schmal oder mit dem Finger: die Lautstaerke regelt das Geraet */
+@container (max-width: 30rem) { .volume { display: none; } }
+@media (hover: none) and (pointer: coarse) { .volume { display: none; } }
+@container (max-width: 17rem) { .duration, .mute { display: none; } }
+</style>
+<div class="bar" part="bar" role="group">
+    <button type="button" class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg></button>
+    <span class="time current">0:00</span>
+    <input type="range" class="seek" min="0" max="0" step="any" value="0" disabled>
+    <span class="time duration">&ndash;:&ndash;&ndash;</span>
+    <button type="button" class="mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg></button>
+    <input type="range" class="volume" min="0" max="1" step="0.05" value="1">
+</div>`;
+
+    const ICONS = {
+        play: 'M8 5v14l11-7Z',
+        pause: 'M7 5h3.5v14H7Zm6.5 0H17v14h-3.5Z',
+        sound: 'M3 9v6h4l5 5V4L7 9Zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4ZM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6Z',
+        muted: 'M3 9v6h4l5 5V4L7 9Zm12-.4-1.4 1.4 2 2-2 2 1.4 1.4 2-2 2 2 1.4-1.4-2-2 2-2L19 8.6l-2 2Z'
+    };
+    const TEXTS = {
+        de: { group: 'Aufnahme', play: 'Abspielen', pause: 'Pause', seek: 'Stelle', mute: 'Ton aus', unmute: 'Ton an', volume: 'Lautstärke', of: 'von', error: 'nicht verfügbar' },
+        en: { group: 'Recording', play: 'Play', pause: 'Pause', seek: 'Position', mute: 'Mute', unmute: 'Unmute', volume: 'Volume', of: 'of', error: 'not available' }
+    };
+
+    function clock(seconds, hours) {
+        const s = Math.floor(seconds), two = n => String(n).padStart(2, '0');
+        return hours ? Math.floor(s / 3600) + ':' + two(Math.floor(s / 60) % 60) + ':' + two(s % 60)
+            : Math.floor(s / 60) + ':' + two(s % 60);
+    }
+
+    class CalcmsRecording extends HTMLElement {
+        connectedCallback() {
+            const audio = this.querySelector(':scope > audio');
+            if (!audio || this.shadowRoot) return;
+            // das audio-Element spielt weiter im Hellen DOM, ohne slot wird es nicht gezeigt
+            const root = this.attachShadow({ mode: 'open' });
+            root.append(recording.content.cloneNode(true));
+            const part = name => root.querySelector(name);
+            const play = part('.play'), seek = part('.seek'), mute = part('.mute'), volume = part('.volume');
+            const current = part('.current'), duration = part('.duration');
+            const text = TEXTS[(document.documentElement.lang || 'de').slice(0, 2)] || TEXTS.en;
+            const name = (element, label) => { element.setAttribute('aria-label', label); element.title = label; };
+            const icon = (button, key) => button.querySelector('path').setAttribute('d', ICONS[key]);
+            part('.bar').setAttribute('aria-label', text.group);
+            seek.setAttribute('aria-label', text.seek);
+            volume.setAttribute('aria-label', text.volume);
+            const fill = input => input.style.setProperty('--done', (input.max > 0 ? input.value / input.max * 100 : 0) + '%');
+            const length = () => Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+
+            const update = () => {
+                const total = length(), hours = total >= 3600;
+                icon(play, audio.paused ? 'play' : 'pause');
+                name(play, audio.paused ? text.play : text.pause);
+                const silent = audio.muted || audio.volume === 0;
+                icon(mute, silent ? 'muted' : 'sound');
+                name(mute, silent ? text.unmute : text.mute);
+                seek.max = total;
+                seek.disabled = !total;
+                seek.value = audio.currentTime;
+                fill(seek);
+                volume.value = audio.muted ? 0 : audio.volume;
+                fill(volume);
+                current.textContent = clock(audio.currentTime, hours);
+                duration.textContent = total ? clock(total, hours) : '–:––';
+                seek.setAttribute('aria-valuetext', current.textContent + ' ' + text.of + ' ' + duration.textContent);
+            };
+            const fail = () => {
+                play.disabled = seek.disabled = true;
+                duration.textContent = text.error;
+            };
+            const jump = seconds => { if (length()) audio.currentTime = Math.min(length(), Math.max(0, seconds)); };
+
+            play.addEventListener('click', () => audio.paused ? audio.play().catch(fail) : audio.pause());
+            seek.addEventListener('input', () => jump(Number(seek.value)));
+            seek.addEventListener('keydown', event => {
+                const step = { ArrowLeft: -10, ArrowDown: -10, ArrowRight: 10, ArrowUp: 10 }[event.key];
+                if (!step) return;
+                event.preventDefault();
+                jump(audio.currentTime + step);
+            });
+            mute.addEventListener('click', () => {
+                if (audio.volume === 0) audio.volume = 1, audio.muted = false;
+                else audio.muted = !audio.muted;
+            });
+            volume.addEventListener('input', () => { audio.volume = Number(volume.value); audio.muted = false; });
+            for (const type of ['play', 'pause', 'ended', 'timeupdate', 'loadedmetadata', 'durationchange', 'volumechange', 'seeked']) {
+                audio.addEventListener(type, update);
+            }
+            audio.addEventListener('error', fail);
+            update();
+            if (audio.error) fail();
+        }
+    }
+
+    customElements.define('calcms-recording', CalcmsRecording);
 }());

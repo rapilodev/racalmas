@@ -62,11 +62,12 @@ Access-Control-Allow-Origin: *
     </TMPL_IF>
     <TMPL_IF topic><TMPL_VAR topic escape=none></TMPL_IF>
     <TMPL_IF content><TMPL_VAR content escape=none></TMPL_IF>
-    <TMPL_IF listen_url><audio class="listen"
+    <TMPL_IF listen_url><calcms-recording><audio class="listen"
         controls
+        preload="metadata"
         src="<TMPL_VAR listen_url>"
         title="Sendung nachh&ouml;ren"
-        ></audio>
+        ></audio></calcms-recording>
     </TMPL_IF>
     <TMPL_IF recurrence_date><a class="recurrence" href="<TMPL_VAR .widget_render_url>/<TMPL_VAR .controllers.event>/<TMPL_VAR recurrence>.html">
         Wiederholung vom <TMPL_VAR recurrence_weekday_name>, <TMPL_VAR recurrence_date_long>, <TMPL_VAR recurrence_time_name> Uhr</a>
