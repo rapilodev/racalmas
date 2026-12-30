@@ -10,47 +10,67 @@
     <link rel="alternate" type="application/atom+xml" title="Sendekommentare" href="/agenda/comments/feed/">
     <link rel="stylesheet" href="/agenda/css/calcms.css">
     <link rel="stylesheet" href="/agenda/css/programm.css">
+    <link rel="preload" href="/agenda/css/programm-bausteine.css" as="style">
     <script src="/agenda/js/calcms-player.js" defer></script>
     <script src="/agenda/js/calcms-widgets.js" defer></script>
     <script src="/agenda/js/calcms.js" defer></script>
     <script src="/agenda/js/calcms.cust.js" defer></script>
     <script src="/agenda/js/calcms-schedule.js" defer></script>
+    <script src="/agenda/js/programm.js" defer></script>
 </head>
 <body class="calcms-page calcms-compact">
 
 <a class="skip-link" href="#inhalt">Zum Inhalt</a>
 
 <header class="page-header entry-header">
-    <h1>Programm</h1>
-    <nav aria-label="Seiten">
-        <a href="/">Start</a>
-        <a href="/agenda/programm.html" aria-current="page">Programm</a>
-        <a href="/agenda/planung/">Planung</a>
-    </nav>
+    <div class="page-width">
+        <div class="brand">
+            <h1><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg> Programm</h1>
+            <p>Radioprogramm</p>
+        </div>
+        <nav aria-label="Seiten">
+            <a href="/">Start</a>
+            <a href="/agenda/programm.html" aria-current="page">Programm</a>
+            <a href="/agenda/planung/">Planung</a>
+            <a href="#archiv">Archiv</a>
+        </nav>
+        <calcms-search></calcms-search>
+        <button type="button" class="button" data-live>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>
+            <span data-live-text>Live hören</span>
+        </button>
+    </div>
 </header>
 
-<div class="page-grid">
+<div class="page-grid page-width">
     <main id="inhalt">
-        <calcms-schedule compact days>Programm wird geladen &hellip;</calcms-schedule>
+        <section class="card live-card" aria-labelledby="live-title" hidden>
+            <div class="live-show">
+                <span class="live-badge">Jetzt live</span>
+                <h2 id="live-title"><a></a></h2>
+                <div class="progress" role="progressbar" aria-label="Fortschritt der Sendung" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+            </div>
+            <button type="button" class="button" data-live>
+                <svg viewBox="0 0 24 24" aria-hidden="true" class="filled"><path d="M7 5v14l12-7z"/></svg>
+                <span data-live-text>Jetzt einschalten</span>
+            </button>
+        </section>
+        <calcms-schedule compact days noheader>Programm wird geladen &hellip;</calcms-schedule>
     </main>
 
-    <aside class="page-side" aria-label="Suche, Kalender und kommende Sendungen">
-        <section>
-            <h2 class="hidden-title">Suche</h2>
-            <calcms-search compact live></calcms-search>
-        </section>
+    <aside class="page-side" aria-label="Kalender und Sendungen von heute">
         <section>
             <h2 class="hidden-title">Kalender</h2>
             <calcms-calendar compact>wird geladen &hellip;</calcms-calendar>
         </section>
-        <section>
-            <h2>Kommende Sendungen</h2>
-            <calcms-upcoming compact>wird geladen &hellip;</calcms-upcoming>
+        <section class="card today-card" aria-labelledby="today-title" hidden>
+            <h2 id="today-title">Heute</h2>
+            <ol class="timeline"></ol>
         </section>
     </aside>
 </div>
 
-<footer class="page-footer">calcms &middot; <a href="https://radiopiloten.de">radiopiloten.de</a></footer>
+<footer class="page-footer page-width">calcms &middot; <a href="https://radiopiloten.de">radiopiloten.de</a></footer>
 
 </body>
 </html>
