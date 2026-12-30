@@ -1,7 +1,7 @@
 // <calcms-audio-player src="https://..." label="Radio" now-url="/agenda/event/running/rds/">
 // Eigenstaendig: braucht weder calcms.js noch CSS des Wirts und darf beliebig oft auf einer Seite stehen.
 // src: der Stream (ohne: nichts). label: Beschriftung. now-url (wahlweise): liefert die laufende Sendung als Text.
-// Gestaltung ueber --calcms-accent, --calcms-accent-text, --calcms-muted, --calcms-font, --calcms-radius und
+// icon="broadcast": Sende-Symbol im Knopf. Gestaltung ueber --calcms-accent, --calcms-accent-text, --calcms-muted, --calcms-font, --calcms-radius und
 // ::part(button), ::part(link), ::part(now). Was angezeigt wird, bestimmt die Breite des Elements.
 (function () {
     'use strict';
@@ -60,6 +60,15 @@ button {
 }
 button::before { content: "▶"; font-size: 0.7rem; }
 button[aria-pressed="true"]::before { content: "❚❚"; }
+/* icon="broadcast": Sende-Symbol statt des Dreiecks */
+:host([icon="broadcast"]) button[aria-pressed="false"]:not([aria-busy="true"])::before {
+    content: "";
+    width: 1.3em;
+    height: 1.3em;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 button[aria-busy="true"]::before { content: "…"; }
 .label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 a { padding: 0 0.5rem; border-radius: 0 var(--calcms-radius, 6px) var(--calcms-radius, 6px) 0; }

@@ -168,6 +168,7 @@ one widget per component. Installation and settings: [README of the theme](../ca
 | calcms: Neue Kommentare | `<calcms-newest-comments compact>` | title | programme page |
 | calcms: Sendungssuche | `<calcms-search compact live>` | title | programme page |
 | calcms: Jetzt läuft | `<calcms-now>` | title, studio ID, project ID | every page |
+| calcms: Seitensuche | WordPress search (magnifier in a header area) | title | all but the programme page |
 | calcms: Audio-Stream-Player | `<calcms-audio-player>` | label, stream address, running show | every page |
 
 Every calcms widget can be set to all pages, programme page only, all but the programme page or
