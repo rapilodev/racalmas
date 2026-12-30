@@ -10,7 +10,8 @@
     <link rel="alternate" type="application/atom+xml" title="Sendekommentare" href="/agenda/comments/feed/">
     <link rel="stylesheet" href="/agenda/css/calcms.css">
     <link rel="stylesheet" href="/agenda/css/programm.css">
-    <link rel="preload" href="/agenda/css/programm-bausteine.css" as="style">
+    <script src="/agenda/designs/list.js"></script>
+    <script src="/agenda/js/designs.js"></script>
     <script src="/agenda/js/calcms-player.js" defer></script>
     <script src="/agenda/js/calcms-widgets.js" defer></script>
     <script src="/agenda/js/calcms.js" defer></script>
@@ -34,8 +35,8 @@
             <a href="/agenda/planung/">Planung</a>
             <a href="#archiv">Archiv</a>
         </nav>
-        <calcms-search></calcms-search>
-        <button type="button" class="button" data-live>
+        <calcms-search id="search-top" data-part="search-top"></calcms-search>
+        <button type="button" class="button" data-live data-part="live-button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>
             <span data-live-text>Live hören</span>
         </button>
@@ -44,7 +45,7 @@
 
 <div class="page-grid page-width">
     <main id="inhalt">
-        <section class="card live-card" aria-labelledby="live-title" hidden>
+        <section class="card live-card" data-part="live-card" aria-labelledby="live-title" hidden>
             <div class="live-show">
                 <span class="live-badge">Jetzt live</span>
                 <h2 id="live-title"><a></a></h2>
@@ -55,15 +56,24 @@
                 <span data-live-text>Jetzt einschalten</span>
             </button>
         </section>
+        <calcms-header data-part="now-line"></calcms-header>
         <calcms-schedule compact days noheader>Programm wird geladen &hellip;</calcms-schedule>
     </main>
 
-    <aside class="page-side" aria-label="Kalender und Sendungen von heute">
+    <aside class="page-side" aria-label="Suche, Kalender und Sendungen">
+        <section data-part="search-side">
+            <h2 class="hidden-title">Suche</h2>
+            <calcms-search id="search-side" compact live></calcms-search>
+        </section>
         <section>
             <h2 class="hidden-title">Kalender</h2>
             <calcms-calendar compact>wird geladen &hellip;</calcms-calendar>
         </section>
-        <section class="card today-card" aria-labelledby="today-title" hidden>
+        <section data-part="upcoming">
+            <h2>Kommende Sendungen</h2>
+            <calcms-upcoming compact>wird geladen &hellip;</calcms-upcoming>
+        </section>
+        <section class="card today-card" data-part="today" aria-labelledby="today-title" hidden>
             <h2 id="today-title">Heute</h2>
             <ol class="timeline"></ol>
         </section>

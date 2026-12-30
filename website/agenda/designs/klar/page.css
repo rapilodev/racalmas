@@ -1,0 +1,177 @@
+/* Demo-Design "Klar": luftig, zurueckhaltend.
+   Alles haengt an body.calcms-page, damit nichts auf andere Seiten wirkt. Die Bausteine sind gekapselt; sie bekommen
+   Farben, Rundung und Text von LIVE nur ueber die --calcms-*-Variablen, ihre flache Form ueber "compact". */
+
+/* Teile des Geruests, die dieses Design nicht zeigt */
+.calcms-page :is([data-part="search-top"], [data-part="live-button"], [data-part="live-card"], [data-part="today"]) {
+    display: none !important;
+}
+
+/* groessere Grundschrift: damit wachsen auch die rem-Masse in den Bausteinen */
+html:has(> body.calcms-page) {
+    font-size: 106.25%;
+}
+
+body.calcms-page {
+    /* der Plan folgt dem color-scheme der Seite */
+    color-scheme: light dark;
+
+    --calcms-text: light-dark(#14171c, #ececef);
+    --calcms-muted: light-dark(#6b7280, #9a9aa4);
+    --calcms-line: light-dark(#ebecef, #26262c);
+    --calcms-surface: light-dark(#fff, #101012);
+    --calcms-bg: transparent;
+    --calcms-soft: light-dark(#f5f6f8, #1a1a1f);
+    --calcms-hover: light-dark(#f5f6f8, #1a1a1f);
+    --calcms-accent: light-dark(#2f4fd6, #9daeff);
+    --calcms-accent-text: light-dark(#fff, #101012);
+    --calcms-link: light-dark(#2f4fd6, #9daeff);
+    --calcms-radius: 10px;
+    --calcms-live-label: "LIVE";
+
+    max-width: 68rem;
+    margin: 0 auto;
+    padding: 0 2rem;
+    font-family: 'calcms-inter', system-ui, sans-serif;
+    line-height: 1.6;
+    color: var(--calcms-text);
+    background: var(--calcms-surface);
+    -webkit-font-smoothing: antialiased;
+}
+
+.calcms-page .skip-link {
+    position: absolute;
+    left: -100rem;
+}
+
+.calcms-page .skip-link:focus {
+    left: 1rem;
+    top: 1rem;
+}
+
+.calcms-page .page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    padding: 3.5rem 0 2.5rem;
+}
+
+/* das gemeinsame Geruest hat mehr, als dieses Design zeigt: nur Name und Seitenwahl im Kopf */
+.calcms-page .page-header > div {
+    display: contents;
+}
+
+.calcms-page .brand p,
+.calcms-page h1 svg {
+    display: none;
+}
+
+.calcms-page h1 {
+    margin: 0;
+    font-size: 2.5rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+}
+
+.calcms-page .page-header nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.calcms-page .page-header nav a {
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    color: var(--calcms-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.calcms-page .page-header nav a:hover {
+    background: var(--calcms-hover);
+    color: var(--calcms-text);
+}
+
+.calcms-page .page-header nav a[aria-current="page"] {
+    background: var(--calcms-text);
+    color: var(--calcms-surface);
+}
+
+/* Programm links, daneben eine schmale Spalte mit Suche, Kalender und den kommenden Sendungen */
+.calcms-page .page-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    align-items: start;
+    gap: 4.5rem;
+    padding-bottom: 4rem;
+}
+
+.calcms-page .page-side {
+    display: grid;
+    gap: 3rem;
+}
+
+.calcms-page h2 {
+    margin: 0 0 0.75rem;
+    color: var(--calcms-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* nur fuer Vorleseprogramme: Suchfeld und Kalender erklaeren sich selbst */
+.calcms-page .hidden-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.calcms-page .page-footer {
+    padding: 2rem 0 3rem;
+    border-top: 1px solid var(--calcms-line);
+    color: var(--calcms-muted);
+    font-size: 0.8rem;
+}
+
+/* dieselbe Grenze wie in compact.css: darunter steht der Kalender unter der Liste */
+@media (max-width: 800px) {
+    body.calcms-page {
+        padding: 0 1.25rem;
+    }
+
+    .calcms-page .page-header {
+        padding: 2rem 0 1.5rem;
+    }
+
+    .calcms-page h1 {
+        font-size: 2rem;
+    }
+
+    /* vier Eintraege passen so auch auf schmale Handys in eine Zeile */
+    .calcms-page .page-header nav a {
+        padding-inline: 0.55rem;
+    }
+
+    .calcms-page .page-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 3rem;
+    }
+}
+
+/* ohne Wirt: Links der Seite selbst */
+:where(.calcms-page) a {
+    color: var(--calcms-link);
+    text-decoration: none;
+}
+
+.calcms-page :is(a):focus-visible {
+    outline: 2px solid var(--calcms-link);
+    outline-offset: 2px;
+}

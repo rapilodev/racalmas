@@ -1,0 +1,203 @@
+/* Nur fuer die eigenstaendige Programmseite: js/programm.js laedt diese Datei in die Kapseln von Programmliste,
+   Kalender und Suche, nach calcms.css und compact.css. WordPress und andere Wirte bekommen sie nicht. */
+
+/* ---------- Tagesleiste ---------- */
+:host > #calcms_list .day-bar {
+    align-items: center;
+    gap: .25rem;
+    margin: 0 0 .9rem;
+    padding: .55rem .5rem;
+    background: var(--calcms-surface);
+    border: 1px solid var(--calcms-line);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
+}
+:host > #calcms_list .day-bar .days { gap: .4rem; }
+:host > #calcms_list .day-bar a,
+:host > #calcms_list .day-bar a[aria-current] {
+    margin: 0;
+    padding: .35rem .65rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--calcms-soft);
+    color: var(--calcms-text);
+    font-size: .8rem;
+    font-weight: 400;
+    box-shadow: none !important;
+}
+:host > #calcms_list .day-bar a:not([aria-current]):hover { background: var(--calcms-line); box-shadow: none; }
+:host > #calcms_list .day-bar a[aria-current],
+:host > #calcms_list .day-bar a[aria-current]:hover { background: var(--calcms-accent); color: var(--calcms-accent-text); }
+/* Pfeile nur bei Bedarf; gerollt werden kann auch durch Ziehen */
+:host > #calcms_list .day-bar button.day-scroll { opacity: 0; width: 1rem; padding-inline: 0; }
+:host > #calcms_list .day-bar:is(:hover, :focus-within) button.day-scroll { opacity: 1; }
+:host > #calcms_list .day-bar button.day-calendar { display: grid; place-items: center; }
+
+/* ---------- Ueberschrift des Tages ---------- */
+:host > #calcms_list .date {
+    display: block;
+    margin: 1rem 0 .6rem;
+    color: var(--calcms-text);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+}
+:host > #calcms_list .date .weekday-short { display: inline; }
+:host > #calcms_list .date .weekday-long { display: none; }
+:host > #calcms_list .date .project { display: inline; }
+:host > #calcms_list .date .show-count {
+    float: right;
+    padding: .1rem .5rem;
+    border-radius: 6px;
+    background: var(--calcms-soft);
+    color: var(--calcms-muted);
+    font-size: .72rem;
+    font-weight: 400;
+}
+
+/* ---------- Karten: Bild, Zeit, Sendung, Knopf ---------- */
+:host > #calcms_list .events-base .event,
+:host > #calcms_list .events-base .event:hover,
+:host > #calcms_list .events-base .event.running,
+:host > #calcms_list .events-base .event.running:hover {
+    display: grid;
+    grid-template-columns: 4.25rem 4.25rem minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 1.1rem;
+    margin: 0 0 .7rem;
+    padding: .9rem;
+    background: var(--calcms-surface);
+    border: 1px solid var(--calcms-line);
+    border-radius: var(--card-radius) !important;
+    box-shadow: var(--card-shadow);
+}
+:host > #calcms_list .events-base .event:not(.running):hover,
+:host > #calcms_list .events-base .event:not(.running):focus-within { background: var(--calcms-hover); box-shadow: var(--card-shadow); }
+:host > #calcms_list .events-base .event.running,
+:host > #calcms_list .events-base .event.running:hover { border-color: var(--calcms-accent); }
+:host > #calcms_list .events-base .icon { grid-column: 1; grid-row: 1; width: 4.25rem; }
+:host > #calcms_list .events-base .icon img { width: 4.25rem; height: 4.25rem; border-radius: 6px; }
+:host > #calcms_list .events-base .time { grid-column: 2; grid-row: 1; align-self: center; color: var(--calcms-accent); font-size: 1rem; font-weight: 700; }
+:host > #calcms_list .events-base .event.running .time { color: var(--calcms-accent); }
+:host > #calcms_list .events-base .time .location,
+:host > #calcms_list .events-base .event.running .time .location { margin-top: .2rem; color: var(--calcms-muted); font-size: .72rem; }
+:host > #calcms_list .events-base .summary { grid-column: 3; grid-row: 1; }
+:host > #calcms_list .events-base .summary a { color: var(--calcms-text); }
+:host > #calcms_list .events-base .title,
+:host > #calcms_list .events-base .title a,
+:host > #calcms_list .events-base .subtitle { display: inline; font-size: .9rem; font-weight: 600; }
+:host > #calcms_list .events-base .separator { display: inline; }
+:host > #calcms_list .events-base .episode { color: var(--calcms-text); font-size: .9rem; font-weight: 600; }
+:host > #calcms_list .events-base .excerpt {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    width: 100%;
+    -webkit-line-clamp: 2;
+    margin-top: .25rem;
+    overflow: hidden;
+    white-space: normal;
+    color: var(--calcms-muted);
+    font-size: .76rem;
+    line-height: 1.5;
+}
+:host > #calcms_list .events-base .excerpt:not(:has(*)):empty { display: none; }
+:host > #calcms_list .events-base .chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+:host > #calcms_list .events-base .chips:not(:empty) { margin-top: .4rem; }
+:host > #calcms_list .events-base .chip { padding: .05rem .5rem; border-radius: 6px; background: var(--calcms-soft); color: var(--calcms-muted); font-size: .7rem; }
+:host > #calcms_list .events-base .event.running .summary::before { margin-bottom: .1rem; }
+/* den Knopf von <calcms-schedule> ersetzt "Anhoeren" */
+:host > #calcms_list button.play { display: none; }
+:host > #calcms_list button.listen {
+    position: relative;
+    z-index: 2;
+    grid-column: 4;
+    grid-row: 1;
+    padding: .4rem .85rem;
+    border: 0;
+    border-radius: var(--calcms-radius);
+    background: var(--calcms-accent);
+    color: var(--calcms-accent-text);
+    font: inherit;
+    font-size: .8rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+:host > #calcms_list button.listen::before { content: "▶"; margin-right: .45rem; font-size: .65rem; }
+:host > #calcms_list button.listen[aria-pressed="true"]::before { content: "❚❚"; }
+:host > #calcms_list button.listen:hover:enabled { filter: brightness(1.12); }
+:host > #calcms_list button.listen:disabled { opacity: .55; cursor: default; }
+:host > #calcms_list audio.recording { position: relative; z-index: 2; grid-column: 1 / -1; width: 100%; margin-top: .75rem; }
+
+:host > #calcms_list a.load-prev,
+:host > #calcms_list a.load-next,
+:host > #calcms_list .event-nav a { background: var(--calcms-surface); }
+
+/* ---------- Seite einer Sendung ---------- */
+:host > #calcms_list .event-base {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 1.25rem 1.5rem;
+    background: var(--calcms-surface);
+    border: 1px solid var(--calcms-line);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
+}
+
+/* schmaler Platz (Handy): Bild und Zeit links untereinander, der Knopf unter dem Text */
+@container (max-width: 34rem) {
+    :host > #calcms_list .events-base .event,
+    :host > #calcms_list .events-base .event.running {
+        grid-template-columns: 3.5rem minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        column-gap: .75rem;
+        align-items: start;
+        padding: .7rem;
+    }
+    :host > #calcms_list .events-base .icon { display: block; grid-column: 1; grid-row: 1; width: 3.5rem; }
+    :host > #calcms_list .events-base .icon img { width: 3.5rem; height: 3.5rem; }
+    :host > #calcms_list .events-base .time { grid-column: 1; grid-row: 2; align-self: start; margin-top: .35rem; font-size: .9rem; text-align: center; }
+    :host > #calcms_list .events-base .summary { grid-column: 2; grid-row: 1 / span 2; }
+    :host > #calcms_list button.listen { grid-column: 2; grid-row: 3; justify-self: start; margin-top: .5rem; }
+}
+
+/* ---------- Kalender ---------- */
+:host > #calcms_calendar {
+    padding: .75rem .6rem .6rem !important;
+    background: var(--calcms-surface) !important;
+    border: 1px solid var(--calcms-line);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
+}
+:host > #calcms_calendar table a { height: 1.75rem; font-size: .8rem; }
+:host > #calcms_calendar thead tr:first-child th:not(.first, .last) a { font-size: .8rem; }
+:host > #calcms_calendar thead tr:nth-child(2) a { color: var(--calcms-muted) !important; font-size: .72rem; }
+:host > #calcms_calendar tbody td.selected:not(.other_month):not(.calcms_today) a,
+:host > #calcms_calendar tbody td.calcms_today.selected:not(.other_month) { background: none; }
+:host > #calcms_calendar tbody td.selected:not(.other_month):not(.calcms_today) a:hover { background: var(--calcms-soft); }
+:host > #calcms_calendar tbody td.calcms_today.calcms_today a { width: 1.75rem; border-radius: 6px; background: var(--calcms-accent); color: var(--calcms-accent-text) !important; }
+
+/* ---------- Suche im Kopf ---------- */
+:host > #calcms_search { display: block; width: auto; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; font-family: inherit; text-align: left; }
+:host > #calcms_search form { display: block; margin: 0; padding: 0; }
+:host > #calcms_search input[type="search"] {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 1.9rem;
+    margin: 0;
+    padding: .2rem .5rem .2rem 1.9rem;
+    border: 1px solid var(--calcms-line);
+    border-radius: var(--calcms-radius);
+    background: var(--calcms-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808794' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") no-repeat .55rem center / .9rem;
+    color: var(--calcms-text);
+    font: inherit;
+    font-size: .82rem;
+}
+:host > #calcms_search label { display: flex; align-items: center; gap: .3rem; margin: .2rem 0 0; color: var(--calcms-muted); font-size: .72rem; white-space: nowrap; }
+:host > #calcms_search input[type="checkbox"] { width: .8rem; height: .8rem; margin: 0; }
+/* die Eingabetaste sucht; der Knopf wird dafuer nicht gebraucht */
+:host > #calcms_search button { display: none; }
+:host > #calcms_search :is(input):focus-visible { outline: 2px solid var(--calcms-link); outline-offset: 1px; }

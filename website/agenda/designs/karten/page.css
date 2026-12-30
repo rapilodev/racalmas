@@ -1,0 +1,370 @@
+/* Demo-Design "Karten": heller Grund, weisse Karten, blaue Akzente.
+   Alles haengt an body.calcms-page, damit nichts auf andere Seiten wirkt. Die Bausteine sind gekapselt; Farben
+   bekommen sie ueber die --calcms-*-Variablen, ihre Gestaltung aus components.css daneben (laedt js/programm.js). */
+
+/* Teile des Geruests, die dieses Design nicht zeigt */
+.calcms-page :is([data-part="search-side"], [data-part="now-line"], [data-part="upcoming"]) {
+    display: none !important;
+}
+
+/* groessere Grundschrift: damit wachsen auch die rem-Masse in den Bausteinen */
+html:has(> body.calcms-page) {
+    font-size: 100%;
+}
+
+body.calcms-page {
+    /* der Plan folgt dem color-scheme der Seite */
+    color-scheme: light dark;
+
+    --calcms-text: light-dark(#111827, #ececef);
+    --calcms-muted: light-dark(#6b7280, #9a9aa4);
+    --calcms-line: light-dark(#e5e7eb, #2a2a31);
+    --calcms-surface: light-dark(#fff, #17171b);
+    --calcms-bg: transparent;
+    --calcms-soft: light-dark(#f3f4f6, #222228);
+    --calcms-hover: light-dark(#f9fafb, #1e1e24);
+    --calcms-accent: light-dark(#2155d9, #7d9dff);
+    --calcms-accent-text: light-dark(#fff, #101012);
+    --calcms-link: light-dark(#2155d9, #9db4ff);
+    --calcms-live: light-dark(#dc2f3e, #ff6b7d);
+    --calcms-radius: 8px;
+    --calcms-live-label: "LIVE";
+
+    --card-radius: 12px;
+    --card-shadow: 0 1px 3px light-dark(rgb(17 24 39 / 0.07), rgb(0 0 0 / 0.4)), 0 1px 2px light-dark(rgb(17 24 39 / 0.04), rgb(0 0 0 / 0.3));
+
+    margin: 0;
+    padding: 0;
+    font-family: 'calcms-inter', system-ui, sans-serif;
+    line-height: 1.5;
+    color: var(--calcms-text);
+    background: light-dark(#f6f7fb, #0f0f12);
+    -webkit-font-smoothing: antialiased;
+}
+
+.calcms-page .page-width {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 65rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+}
+
+.calcms-page .skip-link {
+    position: absolute;
+    left: -100rem;
+}
+
+.calcms-page .skip-link:focus {
+    left: 1rem;
+    top: 1rem;
+    z-index: 10;
+    padding: 0.5rem 0.75rem;
+    background: var(--calcms-surface);
+}
+
+.calcms-page svg {
+    width: 1.1em;
+    height: 1.1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.calcms-page svg.filled {
+    fill: currentColor;
+}
+
+/* ---------- Kopf ---------- */
+.calcms-page .page-header {
+    background: var(--calcms-surface);
+    border-bottom: 1px solid var(--calcms-line);
+}
+
+.calcms-page .page-header > div {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    min-height: 4.75rem;
+    padding-block: 0.6rem;
+}
+
+.calcms-page h1 {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+}
+
+.calcms-page h1 svg {
+    color: var(--calcms-accent);
+}
+
+.calcms-page .brand p {
+    margin: 0;
+    color: var(--calcms-muted);
+    font-size: 0.75rem;
+}
+
+.calcms-page .page-header nav {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.2rem;
+    background: var(--calcms-soft);
+    border-radius: 999px;
+}
+
+.calcms-page .page-header nav a {
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    color: var(--calcms-text);
+    font-size: 0.82rem;
+}
+
+.calcms-page .page-header nav a:hover {
+    background: var(--calcms-surface);
+}
+
+.calcms-page .page-header nav a[aria-current="page"] {
+    background: var(--calcms-accent);
+    color: var(--calcms-accent-text);
+}
+
+.calcms-page .page-header calcms-search {
+    justify-self: end;
+    width: 100%;
+    max-width: 10rem;
+}
+
+.calcms-page .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.9rem;
+    border: 0;
+    border-radius: var(--calcms-radius);
+    background: var(--calcms-accent);
+    color: var(--calcms-accent-text);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.calcms-page .button:hover:enabled {
+    filter: brightness(1.12);
+}
+
+.calcms-page .button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+/* ---------- Inhalt und Seitenspalte ---------- */
+.calcms-page .page-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 16.75rem;
+    align-items: start;
+    gap: 1.25rem;
+    padding-block: 1.75rem 3rem;
+}
+
+.calcms-page main,
+.calcms-page .page-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.1rem;
+}
+
+.calcms-page .card {
+    background: var(--calcms-surface);
+    border: 1px solid var(--calcms-line);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
+}
+
+.calcms-page .live-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    padding: 1rem 1.1rem 1.1rem;
+}
+
+.calcms-page .live-show {
+    flex: 1;
+    min-width: 14rem;
+}
+
+.calcms-page .live-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: 4px;
+    background: var(--calcms-live);
+    color: light-dark(#fff, #101012);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.calcms-page .live-badge::before {
+    content: "";
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.calcms-page .live-card h2 {
+    margin: 0.4rem 0 0.7rem;
+    font-size: 1.2rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.calcms-page .live-card h2 a {
+    color: var(--calcms-text);
+}
+
+.calcms-page .progress {
+    height: 3px;
+    background: var(--calcms-line);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.calcms-page .progress span {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: var(--calcms-accent);
+}
+
+/* ---------- Heute ---------- */
+.calcms-page .today-card {
+    padding: 0.9rem 1rem 1rem;
+}
+
+.calcms-page .today-card h2 {
+    margin: 0 0 0.6rem;
+    font-size: 0.95rem;
+}
+
+.calcms-page .timeline {
+    position: relative;
+    max-height: 17rem;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.calcms-page .timeline li {
+    position: relative;
+}
+
+/* Punkte mit verbindender Linie */
+.calcms-page .timeline li::before {
+    content: "";
+    position: absolute;
+    left: 1px;
+    top: 50%;
+    width: 0.4rem;
+    height: 0.4rem;
+    margin-top: -0.2rem;
+    border-radius: 50%;
+    background: light-dark(#cbd0d8, #4a4a55);
+}
+
+.calcms-page .timeline li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 0.25rem;
+    top: calc(50% + 0.3rem);
+    height: calc(100% - 0.6rem);
+    border-left: 1px solid var(--calcms-line);
+}
+
+.calcms-page .timeline li.running::before {
+    background: var(--calcms-accent);
+}
+
+.calcms-page .timeline a {
+    display: grid;
+    grid-template-columns: 2.6rem minmax(0, 1fr);
+    gap: 0.4rem;
+    padding: 0.2rem 0 0.2rem 0.9rem;
+    color: var(--calcms-text);
+    font-size: 0.78rem;
+}
+
+.calcms-page .timeline time {
+    color: var(--calcms-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.calcms-page .timeline .running a,
+.calcms-page .timeline .running time {
+    color: var(--calcms-accent);
+    font-weight: 600;
+}
+
+.calcms-page .timeline a:hover span {
+    text-decoration: underline;
+}
+
+/* nur fuer Vorleseprogramme: der Kalender erklaert sich selbst */
+.calcms-page .hidden-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.calcms-page .page-footer {
+    padding-block: 1.5rem 3rem;
+    color: var(--calcms-muted);
+    font-size: 0.8rem;
+}
+
+/* Kopf in zwei Zeilen, solange er nicht in eine passt */
+@media (max-width: 800px) {
+    .calcms-page .page-header > div {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .calcms-page .page-header .brand { grid-area: 1 / 1; }
+    .calcms-page .page-header [data-live] { grid-area: 1 / 2; }
+    .calcms-page .page-header nav { grid-area: 2 / 1 / 3 / 3; justify-self: start; max-width: 100%; box-sizing: border-box; overflow-x: auto; }
+    .calcms-page .page-header calcms-search { grid-area: 3 / 1 / 4 / 3; max-width: none; }
+
+    .calcms-page .page-grid {
+        grid-template-columns: minmax(0, 1fr);
+        padding-block: 1rem 2rem;
+    }
+}
+
+/* ohne Wirt: Links der Seite selbst */
+:where(.calcms-page) a {
+    color: var(--calcms-link);
+    text-decoration: none;
+}
+
+.calcms-page :is(a, button):focus-visible {
+    outline: 2px solid var(--calcms-link);
+    outline-offset: 2px;
+}

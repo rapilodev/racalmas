@@ -1,6 +1,7 @@
 // Nur fuer die eigenstaendige Programmseite (index.html, programm.html), nicht fuer WordPress oder andere Wirte:
-// Karte "Jetzt live", Liste "Heute", Livestream, Archiv und die Zusaetze in den Karten der Programmliste.
-// Die Bausteine selbst bleiben unveraendert; ihre Kapseln bekommen css/programm-bausteine.css.
+// Was alle Demo-Designs teilen: Livestream, Archiv, Suche, die Karte "Jetzt live" und die Liste "Heute" (welche
+// Teile zu sehen sind, bestimmt das Design) sowie das Laden von components.css und design.js des Designs.
+// Die Bausteine selbst bleiben unveraendert. Umgeschaltet wird in js/designs.js.
 (function () {
     'use strict';
 
@@ -8,26 +9,16 @@
     const STREAM = '';
     const PLAY = 'M7 5v14l12-7z', PAUSE = 'M7 5h3v14H7zM14 5h3v14h-3z';
 
-    const styles = new URL('../css/programm-bausteine.css', document.currentScript.src).href;
-
-    // auch auf /programm/... bleibt der Kopf oben stehen, die Seite rollt nicht zum Kalender
-    calcms.alignCalendar = () => true;
+    // ein Design mit keepTop laesst auch auf /programm/... den Kopf oben, die Seite rollt nicht zum Kalender
+    const alignCalendar = calcms.alignCalendar;
+    calcms.alignCalendar = () => !!window.calcmsDesigns.current().keepTop || alignCalendar();
 
     document.addEventListener('DOMContentLoaded', () => {
         const schedule = document.querySelector('calcms-schedule');
-        const search = document.querySelector('calcms-search');
+        const search = document.querySelector('#search-top');
+        const sideSearch = document.querySelector('#search-side');
         const agenda = calcms.agendaUrl;
         const dayFormat = new Intl.DateTimeFormat('de', { weekday: 'short', day: 'numeric', month: 'short' });
-
-        document.querySelectorAll('calcms-schedule, calcms-calendar, calcms-search').forEach(addStyles);
-
-        function addStyles(host) {
-            if (!host.shadowRoot) return;
-            const link = document.createElement('link');
-            link.rel = 'stylesheet';
-            link.href = styles;
-            host.shadowRoot.append(link);
-        }
 
         // Angaben koennen Markup und Entitaeten enthalten; angezeigt wird nur der Text
         const plain = value => new DOMParser().parseFromString(value || '', 'text/html').body.textContent.trim();
@@ -71,10 +62,8 @@
             // die schwebende Leiste gibt es nur, solange gespielt wird
             if (playing) player.setAttribute('float', 'bottom');
             else player?.removeAttribute('float');
-            if (playing) stopRecordings();
             liveTexts.forEach((text, button) => button.querySelector('[data-live-text]').textContent = playing ? 'Stopp' : text);
             liveCard.querySelector('[data-live] path').setAttribute('d', playing ? PAUSE : PLAY);
-            decorate();
         });
 
         // ---------- Jetzt live ----------
@@ -143,149 +132,6 @@
             if (current) list.scrollTop = current.offsetTop - list.clientHeight / 3;
         }
 
-        // ---------- Programmliste ----------
-        // Anreisser, Kennzeichen und Mitschnitt je Sendung; die Liste selbst liefert diese Angaben nicht alle
-        const details = new Map();
-        let loadedRange = '';
-
-        async function loadDetails(list) {
-            const { firstDate, lastDate } = list.dataset;
-            if (!firstDate || !lastDate) return;
-            const day = (date, add) => {
-                const value = new Date(date + 'T12:00:00Z');
-                value.setUTCDate(value.getUTCDate() + add);
-                return value.toISOString().slice(0, 10);
-            };
-            let [from, till] = [firstDate, lastDate].sort();
-            // weit gestreute Treffer (Suche, Archiv): Mitschnitte gibt es nur aus den letzten Tagen
-            if (new Date(till) - new Date(from) > 31 * 86400000) {
-                till = new Date().toISOString().slice(0, 10);
-                from = day(till, -8);
-            }
-            const range = from + '/' + till;
-            if (range === loadedRange) return;
-            loadedRange = range;
-            try {
-                // till_date zaehlt selbst nicht mehr mit
-                const data = await json('events/json/?active_recording=1&from_date=' + from + '&till_date=' + day(till, 1));
-                (data.events || []).forEach(show => details.set('event_' + show.event_id, show));
-                decorate();
-            } catch (error) {
-                loadedRange = '';
-                console.error('Error:', error);
-            }
-        }
-
-        function element(tag, className, text) {
-            const node = document.createElement(tag);
-            node.className = className;
-            if (text) node.textContent = text;
-            return node;
-        }
-
-        function stopRecordings(except) {
-            schedule.content?.querySelectorAll('audio.recording').forEach(audio => {
-                if (audio !== except) audio.pause();
-            });
-        }
-
-        function listenButton(event, show) {
-            const live = event.classList.contains('running');
-            const url = !live && show?.listen_url;
-            let button = event.querySelector(':scope > button.listen');
-            if (!live && !url) {
-                button?.remove();
-                return;
-            }
-            if (!button) {
-                button = element('button', 'listen');
-                button.type = 'button';
-                button.addEventListener('click', () => {
-                    if (event.classList.contains('running')) return toggleLive();
-                    let audio = event.querySelector('audio.recording');
-                    if (audio && !audio.paused) return audio.pause();
-                    if (!audio) {
-                        audio = element('audio', 'recording');
-                        audio.controls = true;
-                        audio.src = details.get(event.id).listen_url;
-                        for (const type of ['play', 'pause']) audio.addEventListener(type, () => decorate());
-                        audio.addEventListener('play', () => {
-                            player?.stop();
-                            stopRecordings(audio);
-                        });
-                        event.append(audio);
-                    }
-                    audio.play().catch(error => console.error('Error:', error));
-                });
-                event.append(button);
-            }
-            const audio = event.querySelector('audio.recording');
-            const playing = live ? !!player?.audio : !!audio && !audio.paused;
-            const text = playing ? 'Stopp' : 'Anhören';
-            if (button.textContent !== text) button.textContent = text;
-            button.setAttribute('aria-pressed', String(playing));
-            button.disabled = live && !player;
-            button.title = button.disabled ? 'Noch keine Stream-Adresse' : '';
-        }
-
-        function decorate() {
-            const list = schedule.content?.querySelector('.events-base');
-            if (!list) return;
-            loadDetails(list);
-
-            // in der Tagesleiste steht auch beim heutigen Tag nur das Datum
-            schedule.content.querySelectorAll('.day-bar a').forEach(link => {
-                const match = link.textContent.match(/^(.+?) \((.+)\)$/);
-                if (!match) return;
-                link.setAttribute('aria-label', link.textContent);
-                link.title = match[1];
-                link.textContent = match[2];
-            });
-
-            list.querySelectorAll(':scope > .date').forEach(date => {
-                let count = 0;
-                for (let next = date.nextElementSibling; next && !next.matches('.date'); next = next.nextElementSibling) {
-                    if (next.matches('.event')) count++;
-                }
-                let badge = date.querySelector('.show-count');
-                // bei einer einzelnen Sendung (Suche) sagt die Zahl nichts
-                if (count < 2) return badge?.remove();
-                const text = count + ' Sendungen';
-                if (!badge) date.append(badge = element('span', 'show-count'));
-                if (badge.textContent !== text) badge.textContent = text;
-            });
-
-            list.querySelectorAll(':scope > .event').forEach(event => {
-                const show = details.get(event.id);
-                const summary = event.querySelector('.summary');
-                if (show && summary) {
-                    const excerpt = summary.querySelector('.excerpt');
-                    if (excerpt && !excerpt.textContent.trim()) {
-                        const text = plain(show.excerpt || show.user_excerpt);
-                        if (text) excerpt.textContent = text;
-                    }
-                    if (!summary.querySelector('.chips')) {
-                        const chips = element('div', 'chips');
-                        if (Number(show.live)) chips.append(element('span', 'chip', 'Live'));
-                        if (Number(show.recurrence)) chips.append(element('span', 'chip', 'Wiederholung'));
-                        summary.append(chips);
-                    }
-                }
-                listenButton(event, show);
-            });
-        }
-
-        // die Liste wird nachgeladen und die laufende Sendung umgesetzt: die Zusaetze jedes Mal nachfuehren
-        if (schedule.content) {
-            const observer = new MutationObserver(() => {
-                decorate();
-                // die eigenen Aenderungen nicht erneut melden
-                observer.takeRecords();
-            });
-            observer.observe(schedule.content, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-            decorate();
-        }
-
         // ---------- Suche: Treffer schon beim Tippen ----------
         let typing = null, searching = false;
         const find = () => {
@@ -319,15 +165,51 @@
                 return;
             }
             archive = wanted;
-            // im Archiv sucht auch das Suchfeld im Archiv
+            // im Archiv suchen auch die Suchfelder im Archiv
             const box = search.shadowRoot?.querySelector('#calcms_archive');
             if (box) box.checked = wanted;
+            const select = sideSearch.shadowRoot?.querySelector('#calcms_archive');
+            if (select) select.value = wanted ? '1' : '0';
             links.forEach(link => link.removeAttribute('aria-current'));
             (wanted ? links.find(link => link.hash === '#archiv') : current)?.setAttribute('aria-current', 'page');
         }
         window.addEventListener('hashchange', showPart);
         window.addEventListener('popstate', showPart);
         showPart();
+
+        // ---------- Design: Gestaltung der Bausteine und eigenes Verhalten ----------
+        const page = { schedule, player, toggleLive, json, plain };
+        const hosts = [...document.querySelectorAll('calcms-schedule, calcms-calendar, calcms-search, calcms-upcoming, calcms-header')]
+            .filter(host => host.shadowRoot);
+        const componentStyles = new Map();
+        let active = null;
+
+        async function useDesign() {
+            const design = window.calcmsDesigns.current();
+            hosts.forEach(host => {
+                let link = componentStyles.get(host);
+                if (!design.components) {
+                    link?.remove();
+                    componentStyles.delete(host);
+                    return;
+                }
+                if (!link) {
+                    link = document.createElement('link');
+                    link.rel = 'stylesheet';
+                    componentStyles.set(host, link);
+                    host.shadowRoot.append(link);
+                }
+                link.href = window.calcmsDesigns.url(design.name, 'components.css');
+            });
+            const module = await window.calcmsDesigns.load(design.name);
+            // inzwischen wurde erneut gewechselt
+            if (design !== window.calcmsDesigns.current() || module === active) return;
+            active?.deactivate?.(page);
+            active = module;
+            active?.activate?.(page);
+        }
+        document.addEventListener('calcms-design', useDesign);
+        useDesign();
 
         // ---------- auffrischen ----------
         const refresh = () => {
