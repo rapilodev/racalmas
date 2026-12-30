@@ -1,15 +1,37 @@
-/* Eigenstaendige Programmseite ohne Wirt (index.html, programm.html).
-   Alles haengt an body.calcms-page, damit nichts auf andere Seiten wirkt. */
+/* Eigenstaendige Programmseite ohne Wirt (index.html, programm.html): klar, luftig, zurueckhaltend.
+   Alles haengt an body.calcms-page, damit nichts auf andere Seiten wirkt. Die Bausteine sind gekapselt; sie bekommen
+   Farben, Rundung und Text von LIVE nur ueber die --calcms-*-Variablen, ihre flache Form ueber "compact". */
+
+/* groessere Grundschrift: damit wachsen auch die rem-Masse in den Bausteinen */
+html:has(> body.calcms-page) {
+    font-size: 106.25%;
+}
 
 body.calcms-page {
     /* der Plan folgt dem color-scheme der Seite */
     color-scheme: light dark;
-    max-width: 90rem;
+
+    --calcms-text: light-dark(#14171c, #ececef);
+    --calcms-muted: light-dark(#6b7280, #9a9aa4);
+    --calcms-line: light-dark(#ebecef, #26262c);
+    --calcms-surface: light-dark(#fff, #101012);
+    --calcms-bg: transparent;
+    --calcms-soft: light-dark(#f5f6f8, #1a1a1f);
+    --calcms-hover: light-dark(#f5f6f8, #1a1a1f);
+    --calcms-accent: light-dark(#2f4fd6, #9daeff);
+    --calcms-accent-text: light-dark(#fff, #101012);
+    --calcms-link: light-dark(#2f4fd6, #9daeff);
+    --calcms-radius: 10px;
+    --calcms-live-label: "LIVE";
+
+    max-width: 68rem;
     margin: 0 auto;
-    padding: 0 1rem;
+    padding: 0 2rem;
     font-family: 'calcms-inter', system-ui, sans-serif;
-    line-height: 1.5;
-    color: #222;
+    line-height: 1.6;
+    color: var(--calcms-text);
+    background: var(--calcms-surface);
+    -webkit-font-smoothing: antialiased;
 }
 
 .calcms-page .skip-link {
@@ -25,86 +47,111 @@ body.calcms-page {
 .calcms-page .page-header {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    padding: 1rem 0;
-    border-bottom: 1px solid rgba(128, 128, 128, 0.35);
+    gap: 1rem 2rem;
+    padding: 3.5rem 0 2.5rem;
 }
 
 .calcms-page h1 {
     margin: 0;
-    font-size: 1.75rem;
+    font-size: 2.5rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
 }
 
 .calcms-page .page-header nav {
     display: flex;
-    gap: 1.25rem;
+    flex-wrap: wrap;
+    gap: 0.25rem;
 }
 
-.calcms-page .page-header a[aria-current="page"] {
-    font-weight: 700;
+.calcms-page .page-header nav a {
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    color: var(--calcms-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
 }
 
+.calcms-page .page-header nav a:hover {
+    background: var(--calcms-hover);
+    color: var(--calcms-text);
+}
+
+.calcms-page .page-header nav a[aria-current="page"] {
+    background: var(--calcms-text);
+    color: var(--calcms-surface);
+}
+
+/* Programm links, daneben eine schmale Spalte mit Suche, Kalender und den kommenden Sendungen */
 .calcms-page .page-grid {
     display: grid;
-    grid-template-columns: 15rem minmax(0, 1fr) 18rem;
-    grid-template-areas: "day list tools";
+    grid-template-columns: minmax(0, 1fr) 17rem;
     align-items: start;
-    gap: 2rem;
-    padding: 1.5rem 0;
+    gap: 4.5rem;
+    padding-bottom: 4rem;
 }
 
-.calcms-page main { grid-area: list; }
-.calcms-page .page-day { grid-area: day; }
-.calcms-page .page-tools { grid-area: tools; }
-
-.calcms-page aside section {
-    margin-bottom: 2rem;
+.calcms-page .page-side {
+    display: grid;
+    gap: 3rem;
 }
 
 .calcms-page h2 {
     margin: 0 0 0.75rem;
-    font-size: 1rem;
+    color: var(--calcms-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* nur fuer Vorleseprogramme: Suchfeld und Kalender erklaeren sich selbst */
+.calcms-page .hidden-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .calcms-page .page-footer {
-    padding: 1rem 0 2rem;
-    border-top: 1px solid rgba(128, 128, 128, 0.35);
-    text-align: center;
-    font-size: 0.875rem;
+    padding: 2rem 0 3rem;
+    border-top: 1px solid var(--calcms-line);
+    color: var(--calcms-muted);
+    font-size: 0.8rem;
 }
 
-@media (max-width: 75rem) {
-    .calcms-page .page-grid {
-        grid-template-columns: minmax(0, 1fr) 18rem;
-        grid-template-areas: "list tools" "list day";
-        grid-template-rows: auto 1fr;
+/* dieselbe Grenze wie in compact.css: darunter steht der Kalender unter der Liste */
+@media (max-width: 800px) {
+    body.calcms-page {
+        padding: 0 1.25rem;
     }
-}
 
-@media (max-width: 50rem) {
+    .calcms-page .page-header {
+        padding: 2rem 0 1.5rem;
+    }
+
+    .calcms-page h1 {
+        font-size: 2rem;
+    }
+
     .calcms-page .page-grid {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "list" "tools" "day";
-        grid-template-rows: none;
+        gap: 3rem;
     }
 }
 
 /* ohne Wirt: Links der Seite selbst */
 :where(.calcms-page) a {
-    color: #0068ad;
+    color: var(--calcms-link);
     text-decoration: none;
 }
 
-/* Nachtfarben wie im Plan (calcms.css) */
-@media (prefers-color-scheme: dark) {
-    body.calcms-page {
-        color: #e4e4e7;
-        background: #000;
-    }
-
-    .calcms-page a {
-        color: #c4b5fd;
-    }
+.calcms-page :is(a):focus-visible {
+    outline: 2px solid var(--calcms-link);
+    outline-offset: 2px;
 }
