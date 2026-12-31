@@ -313,7 +313,8 @@ async function loadList() {
     if (token !== LE.token) return;            // neuere Anfrage läuft schon
     if (el) el.classList.remove('loading');
     LE.items = data?.items ?? [];
-    const now = formatDate(new Date()) + ' ' + new Date().toTimeString().slice(0, 8);
+    const today = appNow();
+    const now = `${formatDate(today)} ${formatTime(today)}:${pad2(today.getSeconds())}`;
     LE.rows = LE.items.map((e, i) => Object.assign(rowData(e, now), { idx: i }));
     renderTable();
 }

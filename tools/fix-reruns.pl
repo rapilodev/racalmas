@@ -18,11 +18,11 @@ no warnings 'redefine';
 use FindBin();
 use lib "$FindBin::Bin/../lib/calcms";
 use Getopt::Long();
-use POSIX qw(strftime);
 use Exception::Class('DatabaseError');
 
 use config();
 use db();
+use time();
 
 binmode $_, ':encoding(UTF-8)' for \*STDOUT, \*STDERR;
 
@@ -105,7 +105,10 @@ exit 0 unless @fixed;
 my %change = map { $_->[0]->{id} => $_->[1]->{recurrence} || $_->[1]->{id} } @fixed;
 my @ids = sort { $a <=> $b } keys %change;
 
-my $undo = strftime('rerun-undo-%Y%m%d-%H%M%S.sql', localtime);
+# Zeitstempel im Namen in der Zeitzone der Anwendung: JJJJMMTT-HHMMSS
+(my $stamp = time::time_to_datetime()) =~ s/[-:]//g;
+$stamp =~ s/ /-/;
+my $undo = "rerun-undo-$stamp.sql";
 open my $fh, '>', $undo or die "$undo: $!\n";
 printf $fh "update calcms_events set recurrence=0, modified_at=modified_at where id=%d;\n", $_ for @ids;
 close $fh or die "$undo: $!\n";

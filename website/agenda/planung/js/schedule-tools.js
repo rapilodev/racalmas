@@ -30,7 +30,7 @@ function _scheduleEnd(el) { return (el.dataset.end || '').slice(0, 10); }
 
 // vergangen: Ende vor jetzt. data-end ist ein Tag (Pläne: letzter Tag, vergangen ab dem Folgetag)
 // oder ein Zeitpunkt (Termine: "JJJJ-MM-TT HH:MM"); ohne Ende nie vergangen
-function isPastSchedule(el, now = new Date()) {
+function isPastSchedule(el, now = appNow()) {
     const end = (el.dataset.end || '').trim().replace('T', ' ');
     if (end === '') return false;
     if (end.length <= 10) return end < formatDate(now);
@@ -55,7 +55,7 @@ function applyScheduleFilter() {
     if (!boxes.future && !boxes.past) return null;
     const show = { future: boxes.future?.checked ?? true, past: boxes.past?.checked ?? false };
     const root = document.getElementById('content') ?? document.body;
-    const now = new Date();
+    const now = appNow();
     root.querySelectorAll('[data-end]').forEach(el => {
         const past = isPastSchedule(el, now);
         el.classList.toggle('is-past', past);

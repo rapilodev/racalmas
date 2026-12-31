@@ -171,11 +171,18 @@ var calcms_settings = new Array();
         window.scrollTo({ top: section.getBoundingClientRect().top + window.scrollY - 16, behavior: smooth ? 'smooth' : 'auto' });
     }
 
-    // der laufende Sendetag in der Zeitzone des Senders: er beginnt erst um data-day-start Uhr
+    // heutiger Tag "JJJJ-MM-TT" in der Zeitzone des Senders; er beginnt erst um dayStart Uhr
+    calcms.zoneDay = function zoneDay(zone, dayStart) {
+        const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone || undefined, hourCycle: 'h23',
+            year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric' })
+            .formatToParts(Date.now()).map(x => [x.type, Number(x.value)]));
+        const day = p.day - (p.hour < (Number(dayStart) || 0) ? 1 : 0);
+        return new Date(Date.UTC(p.year, p.month - 1, day)).toISOString().slice(0, 10);
+    };
+
+    // der laufende Sendetag des Senders: er beginnt erst um data-day-start Uhr
     function programDay(list) {
-        const start = new Date(Date.now() - (Number(list.dataset.dayStart) || 0) * 3600000);
-        const zone = list.dataset.timeZone || undefined;
-        return parseDate(new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(start));
+        return parseDate(calcms.zoneDay(list.dataset.timeZone, list.dataset.dayStart));
     }
 
     // Link vor (first) oder hinter die Liste setzen; vorhandenen derselben Art ersetzen

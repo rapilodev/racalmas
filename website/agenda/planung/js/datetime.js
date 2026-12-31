@@ -4,6 +4,46 @@ if (window.namespace_datetime_js) throw "stop"; window.namespace_datetime_js = t
 /* Zentrale Datums-/Zeitfunktionen für die Planung.
    Wird über templates/header-head.html auf allen Seiten geladen. */
 
+/* ============ Zeitzone ============ */
+
+/* Die Planung rechnet in der Zeitzone der Anwendung (config date.time_zone, <meta name="calcms-time-zone">), nie in der
+   des Browsers. Ein Date steht deshalb für eine Uhrzeit des Senders: getHours, getDate, ... liefern sie.
+   "Jetzt" und "heute" kommen aus appNow(), nie aus new Date(). */
+var _zoneFormat;
+
+// Uhrzeit des Senders zu einem Zeitpunkt, als wäre sie UTC (Millisekunden)
+function _wallTime(instant) {
+    _zoneFormat ??= new Intl.DateTimeFormat('en-US', {
+        timeZone: document.querySelector('meta[name="calcms-time-zone"]')?.content || undefined,
+        hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
+        hour: 'numeric', minute: 'numeric', second: 'numeric'
+    });
+    const p = Object.fromEntries(_zoneFormat.formatToParts(instant).map(x => [x.type, Number(x.value)]));
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+}
+
+// Zeitpunkt (Date oder Unix-Zeit in Millisekunden) -> Date mit der Uhrzeit des Senders
+function zoneDate(instant) {
+    const wall = new Date(_wallTime(instant));
+    return new Date(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate(),
+        wall.getUTCHours(), wall.getUTCMinutes(), wall.getUTCSeconds());
+}
+
+// jetzt, als Uhrzeit des Senders
+function appNow() {
+    return zoneDate(Date.now());
+}
+
+/* Zeitpunkt (Unix-Zeit in Millisekunden) zu einem Date mit der Uhrzeit des Senders, wie lib/calcms/time.pm: in der
+   doppelten Stunde der frühere, in der Lücke mit dem Versatz vor der Umstellung. */
+function _zoneInstant(date) {
+    const wall = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(),
+        date.getHours(), date.getMinutes(), date.getSeconds());
+    const offset = instant => _wallTime(instant) - instant;
+    const valid = [-864e5, 0, 864e5].map(shift => wall - offset(wall + shift)).filter(t => _wallTime(t) === wall);
+    return valid.length ? Math.min(...valid) : wall - offset(wall - 864e5);
+}
+
 /* ============ Picker ============ */
 
 function getPickerLocale() {
@@ -14,6 +54,7 @@ function getPickerLocale() {
 }
 
 function applyPickerOptions(defaults, options) {
+    defaults.now = appNow();                                               // "heute" im Kalender des Pickers
     if (!options) return defaults;
     if (options["onSelect"]) defaults["onChange"] = options["onSelect"];
     if (options["onChange"]) defaults["onChange"] = options["onChange"];
@@ -233,12 +274,13 @@ function formatDuration(seconds){
 }
 
 // Lokalisierte Anzeige mit Wochentag: DTF.datetime(), DTF.date(), DTF.time()
-// Akzeptiert Date-Objekte und Strings ("YYYY-MM-DD HH:MM:SS" oder ISO).
+// Akzeptiert Date-Objekte (Uhrzeit des Senders) und Strings ("YYYY-MM-DD HH:MM:SS" oder ISO).
 if (!window.DTF) {
     window.DTF = new (class {
         constructor() {
-            const b = { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' };
-            const t = { hour: '2-digit', minute: '2-digit', hour12: false };
+            // ausgegeben wird immer in UTC: _utc() legt die Uhrzeit des Senders so ab, die Zone des Browsers zählt nie
+            const b = { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', timeZone: 'UTC' };
+            const t = { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' };
             const lang = document.documentElement.lang || undefined;    // Sprache der Oberflaeche
             this.f = {
                 dt: new Intl.DateTimeFormat(lang, { ...b, ...t }),
@@ -247,10 +289,19 @@ if (!window.DTF) {
             };
         }
 
+        /* Uhrzeit des Senders als UTC (Millisekunden), sonst NaN. Uhrzeiten aus Strings bleiben, wie sie sind (auch
+           in einer Lücke der Browser-Zone); Zeitpunkte mit Versatz ("Z", "+01:00") werden in die Zeitzone der
+           Anwendung umgerechnet. */
+        _utc(v) {
+            if (v instanceof Date) return Date.UTC(v.getFullYear(), v.getMonth(), v.getDate(), v.getHours(), v.getMinutes());
+            const s = String(v ?? '').trim();
+            if (/\dT.*(Z|[+-]\d\d:?\d\d)$/.test(s)) return _wallTime(new Date(s).getTime());
+            const m = /^(\d{4})-(\d\d?)-(\d\d?)(?:[ T]+(\d\d?):(\d\d))?/.exec(s);
+            return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0)) : NaN;
+        }
+
         _fmt(s, k) {
-            // "YYYY-MM-DD HH:MM" ist kein Standardformat (Safari liefert Invalid Date) -> "T" einsetzen
-            const v = (typeof s === 'string') ? s.trim().replace(/^(\d{4}-\d\d-\d\d) (?=\d)/, '$1T') : s;
-            const d = new Date(v);
+            const d = this._utc(s);
             if (isNaN(d)) return s;
 
             // "Di., 04.03.2025, 18:00" -> "Di, 04.03.2025 18:00":
@@ -306,10 +357,11 @@ function toDate(datetime){
     return parseDateTime(datetime);
 }
 
+// verstrichene Zeit, in der Zeitzone der Anwendung (über eine Zeitumstellung hinweg wie auf dem Server)
 function addMinutes(datetime, minutes){
     const d = toDate(datetime);
     if (!d) return null;
-    return new Date(d.getTime() + Number(minutes) * 60 * 1000);
+    return zoneDate(_zoneInstant(d) + Number(minutes) * 60 * 1000);
 }
 
 function addHours(datetime, hours){
@@ -328,7 +380,7 @@ function addDays(datetime, days){
 function diffMinutes(from, till){
     const a = toDate(from), b = toDate(till);
     if (!a || !b) return null;
-    return Math.round((b - a) / 60000);
+    return Math.round((_zoneInstant(b) - _zoneInstant(a)) / 60000);
 }
 
 // Kalendertage von from bis till (nur das Datum zählt, sommerzeitsicher), null bei ungültigen Werten

@@ -23,6 +23,7 @@ use project();
 use studios();
 use series();
 use localization();
+use time();
 binmode STDOUT, ":utf8";
 
 my $r = shift;
@@ -133,9 +134,9 @@ sub remove_single_series {
 # Leer, wenn das Projekt seit mehr als einem Jahr beendet ist oder schon so lange laeuft.
 sub extend_to {
     my ($end) = @_;
-    my ($day, $month, $year) = (localtime)[ 3, 4, 5 ];
-    $year += 1900;
-    my $year_ago = sprintf('%04d-%02d-%02d', $year - 1, $month + 1, $day);
+    my $today    = time::time_to_date();    # heute in der Zeitzone der Anwendung
+    my $year     = substr($today, 0, 4);
+    my $year_ago = ($year - 1) . substr($today, 4);
     return '' unless ($end // '') =~ /^(\d{4})-\d\d-\d\d/;
     my $end_year = $1;
     return '' if substr($end, 0, 10) lt $year_ago;

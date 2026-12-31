@@ -785,7 +785,7 @@ function updateTabTitle(fallback = '') {
     const parts = [main?.dataset.tabTitle || fallback || _pageTitle];
     const date = main?.dataset.tabDate ? toDate(main.dataset.tabDate) : null;
     if (date) parts.push(new Intl.DateTimeFormat(window.loc?.locale || document.documentElement.lang || undefined, { day: 'numeric', month: 'numeric',
-        ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }).format(date));
+        ...(date.getFullYear() === appNow().getFullYear() ? {} : { year: 'numeric' }) }).format(date));
     rememberPageTitle(parts.map(s => String(s ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · '));     // für "Zurück" (history.js)
     if (main && 'tabStudio' in main.dataset) parts.push(document.getElementById('ctx-studio')?.textContent);
     document.title = parts.map(s => String(s ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · ') || 'calcms';

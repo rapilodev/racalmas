@@ -18,7 +18,8 @@
         const search = document.querySelector('#search-top');
         const sideSearch = document.querySelector('#search-side');
         const agenda = calcms.agendaUrl;
-        const dayFormat = new Intl.DateTimeFormat('de', { weekday: 'short', day: 'numeric', month: 'short' });
+        // für Kalendertage (ohne Uhrzeit): in UTC gelesen und ausgegeben, unabhängig von der Zone des Browsers
+        const dayFormat = new Intl.DateTimeFormat('de', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
         // Angaben koennen Markup und Entitaeten enthalten; angezeigt wird nur der Text
         const plain = value => new DOMParser().parseFromString(value || '', 'text/html').body.textContent.trim();
@@ -47,7 +48,7 @@
             let [from, till] = [firstDate, lastDate].sort();
             // weit gestreute Treffer (Suche, Archiv): Mitschnitte gibt es nur aus den letzten Tagen
             if (new Date(till) - new Date(from) > 31 * 86400000) {
-                till = new Date().toISOString().slice(0, 10);
+                till = calcms.zoneDay(list.dataset.timeZone);
                 from = day(till, -8);
             }
             const range = from + '/' + till;
@@ -144,7 +145,7 @@
             todayCard.hidden = !shows.length;
             if (!shows.length) return;
             // Sendetag: vor Tagesbeginn zaehlt noch der Vortag
-            const day = new Date(Date.now() - (Number(data.day_start) || 0) * 3600000);
+            const day = new Date(calcms.zoneDay(data.time_zone, data.day_start) + 'T12:00:00Z');
             todayCard.querySelector('h2').textContent = 'Heute \u2014 ' + dayFormat.format(day);
             const list = todayCard.querySelector('.timeline');
             const now = Date.now() / 1000;

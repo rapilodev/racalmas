@@ -19,7 +19,9 @@
     // ---------- Kopf ----------
     function clock() {
         const now = new Date();
+        // Uhr des Senders: erst, wenn seine Zeitzone bekannt ist
         const zone = list()?.dataset.timeZone;
+        if (!zone) return;
         const format = options => new Intl.DateTimeFormat('de-DE', { ...options, timeZone: zone }).format(now);
         const date = [format({ weekday: 'short' }), format({ day: 'numeric' }) + '.', format({ month: 'short' }),
             format({ year: 'numeric' })].join(' ').replace(/(\p{L})\./gu, '$1');
@@ -75,6 +77,7 @@
     }
 
     function decorate() {
+        clock();    // erst mit der Liste ist die Zone des Senders bekannt
         when();
         const events = list();
         if (!events) return;

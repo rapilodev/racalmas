@@ -945,8 +945,11 @@ sub render($$$;$) {
         }
     }
     if (($params->{template} // '') eq 'event_utc_time.json') {
-        return template::json_response(
-            { events => [ map { utc_times($config, $_) } grep { $_->{start} } @$results ] });
+        # time_zone: Zone des Senders, damit der Player die Uhrzeiten darin zeigt
+        return template::json_response({
+            time_zone => $config->{date}->{time_zone},
+            events    => [ map { utc_times($config, $_) } grep { $_->{start} } @$results ],
+        });
     }
     my %tparams = %$params;
     my $tparams = \%tparams;
@@ -954,6 +957,11 @@ sub render($$$;$) {
     # fuer die Tagesleiste, auch ohne Treffer
     $tparams->{day_start}    = $config->{date}->{day_starting_hour};
     $tparams->{time_zone}    = $config->{date}->{time_zone};
+    if (($params->{template} // '') =~ /\.ics$/) {
+        my @starts = sort grep { $_ } map { $_->{start} } @$results;
+        my @ends   = sort grep { $_ } map { $_->{end} } @$results;
+        $tparams->{vtimezone} = time::ical_vtimezone($starts[0], $ends[-1]);
+    }
 
     if (scalar @$results > 0) {
         my $result = $results->[0];

@@ -14,7 +14,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     const ymd = n => iso(n * 1440).slice(0, 10);
     const hm = min => iso(min).slice(11, 16);
     const dt = min => iso(min).slice(0, 16).replace('T', ' ') + ':00';
-    const nowMin = () => { const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes()) / 60000; };
+    const nowMin = () => { const n = appNow(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes()) / 60000; };
     const fmt = o => { try { return new Intl.DateTimeFormat(window.region || document.documentElement.lang || undefined, { timeZone: 'UTC', ...o }); } catch { return new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', ...o }); } };
     const ids = contextIds;
 

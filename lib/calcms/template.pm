@@ -58,6 +58,8 @@ sub process($$$) {
     if (($filename =~ /json\-p/) || (params::is_json)) {
         return json_response($params, $params->{json_callback});
     }
+    # für Seiten und Feeds (u. a. Planung): immer die Zeitzone der Anwendung
+    $params->{time_zone} = $config->{date}->{time_zone};
 
     unless (-r $filename) {
         log::error($config, qq{template "$filename" does not exist}) unless -e $filename;

@@ -114,7 +114,7 @@ sub _local_epoch {
 our @EXPORT_OK = qw(
   set_time_zone time_zone get_locale durations weekday_names weekday_names_short month_names month_names_short
   datetime_to_time datetime_to_rfc822 email_date datetime_to_epoch datetime_to_rfc5545 datetime_to_rfc3339
-  datetime_to_utc_datetime add_hours_to_datetime add_minutes_to_datetime add_days_to_datetime
+  datetime_to_utc_datetime ical_vtimezone add_hours_to_datetime add_minutes_to_datetime add_days_to_datetime
   add_days_to_date normalize_datetime add_seconds_wallclock time_to_datetime time_to_date datetime_to_date
   array_to_date array_to_time_hm days_between strip_seconds single_date parse_duration get_duration_min
   get_duration_sec date_cond time_cond datetime_cond check_date check_time check_datetime date_time_format
@@ -227,6 +227,44 @@ sub email_date {
 sub datetime_to_epoch($$) {
     my ($datetime, $timezone) = @_;
     return _datetime($datetime, $timezone)->epoch();
+}
+
+# VTIMEZONE (RFC 5545) der Zeitzone der Anwendung für Termine von $from bis $till ("JJJJ-MM-TT ...", ohne: laufendes
+# Jahr): der Versatz zu Jahresbeginn und jede Umstellung bis zum Ende des letzten Jahres
+sub ical_vtimezone(;$$) {
+    my ($from, $till) = @_;
+    my $first = ($from // '') =~ /^(\d{4})/ ? $1 : current_year();
+    my $last  = ($till // '') =~ /^(\d{4})/ ? $1 : $first;
+    my $zone  = time_zone();
+    my $start = Time::Moment->new(year => $first)->epoch;
+    my $end   = Time::Moment->new(year => $last + 1)->epoch;
+
+    my $offset_name = sub {
+        my ($offset) = @_;
+        return sprintf('%s%02d%02d', $offset < 0 ? '-' : '+', int(abs($offset) / 3600), int(abs($offset) % 3600 / 60));
+    };
+    my $component = sub {
+        my ($type, $dtstart, $old, $new) = @_;
+        return ("BEGIN:$type", 'TZOFFSETFROM:' . $offset_name->($old), 'TZOFFSETTO:' . $offset_name->($new),
+            "DTSTART:$dtstart", "END:$type");
+    };
+    my $current = _offset($start);
+    my @lines = ('BEGIN:VTIMEZONE', "TZID:$zone", "X-LIC-LOCATION:$zone",
+        $component->('STANDARD', "${first}0101T000000", $current, $current));
+    my $change = sub {
+        my ($epoch, $new) = @_;
+        return if $new == $current;
+        # DTSTART: Uhrzeit der Umstellung, gerechnet mit dem Versatz davor
+        push @lines, $component->($new > $current ? 'DAYLIGHT' : 'STANDARD',
+            Time::Moment->from_epoch($epoch + $current)->strftime('%Y%m%dT%H%M%S'), $current, $new);
+        $current = $new;
+    };
+    for (my $day = $start / 86400 ; $day * 86400 < $end ; $day++) {
+        my $entry = ($OFFSET_CACHE{$zone} //= {})->{$day} // _day_offsets($zone, $day);
+        $change->($day * 86400, $entry->[0]);
+        $change->($entry->[1],  $entry->[2]) if @$entry > 1;
+    }
+    return join "\n", @lines, 'END:VTIMEZONE';
 }
 
 # ICal spec RFC 5545, floating, like 20231225T093000

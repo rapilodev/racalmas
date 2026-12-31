@@ -5,6 +5,7 @@ use warnings;
 
 use Data::Dumper;
 use File::Basename;
+use config();
 use time();
 
 use Apache2::RequestRec ();
@@ -31,6 +32,8 @@ sub handler {
     }
 
     # use age from file name for public access
+    # the file name carries the local time of the application: config.cgi provides date.time_zone
+    config::get($ENV{CALCMS_CONFIG}) if $ENV{CALCMS_CONFIG};
     my $recorded = time::file_stamp_to_time(File::Basename::basename($file));
     return $FORBIDDEN unless defined $recorded;
 
@@ -49,6 +52,7 @@ __END__
 # <Directory ${archive_dir}/${domain}>
 #        PerlSetEnv PERL5LIB ${perl_lib}/calcms
 #        PerlSetEnv LISTENER_DIR ${archive_dir}/${domain}/
+#        PerlSetEnv CALCMS_CONFIG /path/to/agenda/config/config.cgi
 #        PerlAccessHandler ListenerAccess
 # </Directory>
 #

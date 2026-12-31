@@ -19,7 +19,7 @@ window.calcms ??= {};
 
     // "heute", "morgen", "in 3 Tagen"; laufende Sendung: "läuft"
     function relDay(start, end) {
-        const now = new Date();
+        const now = appNow();
         if (end && toDate(start) <= now && now < toDate(end)) return T('label_running');
         const d = diffDays(now, start);
         return d <= 0 ? T('label_today') : d === 1 ? T('label_tomorrow') : T('label_in_days', d);

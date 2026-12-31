@@ -156,7 +156,7 @@ if (window.Context) throw "stop";
                     [el('summary', {}, [this.logo(ctx, p.image), text(p.title || p.name)]), ...studios]);
                 d.dataset.id = str(p.project_id);
                 // beendet (Enddatum vor heute); das gerade gewählte Projekt bleibt immer sichtbar
-                if (p.end_date && str(p.end_date).slice(0, 10) < new Date().toLocaleDateString('sv') && str(p.project_id) !== str(open))
+                if (p.end_date && str(p.end_date).slice(0, 10) < formatDate(appNow()) && str(p.project_id) !== str(open))
                     d.dataset.ended = '1';
                 d.dataset.search = `${p.name || ''} ${p.title || ''} ${p.studios.map(s => s.name).join(' ')}`.toLowerCase();
                 d.setAttribute('name', 'ctx-project');          // native Akkordeon-Logik (neuere Browser)

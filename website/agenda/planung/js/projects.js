@@ -15,7 +15,7 @@ window.calcms ??= {};
     const esc = escapeHtml;
     const ids = contextIds;
     const imgCtx = () => S.data.image;
-    const today = () => formatDate(new Date());
+    const today = () => formatDate(appNow());
 
     const store = prefStore('projects');
     const loadPref = () => store.bool(`showPast.${getProjectId()}`);

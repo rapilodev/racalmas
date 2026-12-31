@@ -14,7 +14,7 @@ Access-Control-Allow-Origin: *
 </author>
 <link rel='alternate' type='text/html' href='<TMPL_VAR absolute_render_url>/'/>
 <generator version='0.1' >calcms</generator>
-<gCal:timezone value='Europe/Berlin'/>
+<gCal:timezone value='<TMPL_VAR time_zone escape=xml>'/>
 <gCal:timesCleaned value='0'/>
 <TMPL_LOOP comments>
 

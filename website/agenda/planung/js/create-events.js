@@ -187,7 +187,7 @@ window.calcms.init_create_events = async function($el) {
         : el.dataset.duration && el.dataset.duration !== '28' ? el.dataset.duration : (state.duration || el.dataset.duration);
     // gespeicherte Wahl, die es nicht mehr gibt: 4 Wochen
     duration.value = [...duration.options].some(o => o.value === String(wanted)) ? String(wanted) : '28';
-    const today = new Date();
+    const today = appNow();
     till.value = el.dataset.till || state.till || formatDate(addDays(today, 28));
     tillField.hidden = duration.value !== 'date';
     showDatePicker(till, {

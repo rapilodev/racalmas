@@ -38,7 +38,8 @@
             const now = Date.now() / 1000;
             // /events/json liefert start_epoch, /playlist/utc die Unix-Zeit in start
             const epoch = (event, key) => Number(event[key + '_epoch'] || event[key]) || 0;
-            const events = JSON.parse(body).events || [];
+            const data = JSON.parse(body);
+            const events = data.events || [];
             const event = events.find(e => !(epoch(e, 'start') > now || (epoch(e, 'end') && epoch(e, 'end') <= now)));
             if (!event) return null;
             const single = event.series_name === '_single_';
@@ -46,14 +47,15 @@
             const title = [event.title, event.user_title].filter(Boolean).join(': ');
             // /events/json bildet den Titel wie ueberall in calcms, mit Folge; /playlist/utc kennt nur Reihe und Titel
             const full = single ? event.full_title_no_series : event.full_title;
-            const clock = seconds => seconds
-                ? new Date(seconds * 1000).toLocaleTimeString(document.documentElement.lang || [], { hour: '2-digit', minute: '2-digit' }) : '';
+            // Uhrzeiten immer in der Zeitzone des Senders, nie in der des Browsers; ohne Angabe der Zone keine
+            const timeZone = event.time_zone || data.time_zone;
+            const clock = seconds => seconds && timeZone ? new Date(seconds * 1000).toLocaleTimeString(
+                document.documentElement.lang || [], { hour: '2-digit', minute: '2-digit', timeZone }) : '';
             const start = epoch(event, 'start'), end = epoch(event, 'end');
             return {
                 title: full || [series, title].filter(Boolean).join(' - '),
                 start,
                 end,
-                // Uhrzeiten des Senders, sonst die des Browsers
                 from: event.start_time_name || clock(start),
                 to: event.end_time_name || clock(end)
             };
@@ -469,7 +471,7 @@
                 part('.end').hidden = !title;
                 part('.times').hidden = part('.elapsed').hidden = part('.progress').hidden = !timed;
                 if (!timed) return;
-                part('.times').textContent = current.from + ' - ' + current.to;
+                part('.times').textContent = current.from ? current.from + ' - ' + current.to : '';
                 part('.elapsed').textContent = elapsed;
                 part('.progress').setAttribute('aria-label', text.progress);
                 part('.progress').setAttribute('aria-valuenow', Math.round(done));

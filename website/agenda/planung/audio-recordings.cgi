@@ -536,7 +536,6 @@ sub update_database {
         $entry->{rmsLeft}       = 0.0;
         $entry->{rmsRight}      = 0.0;
         $entry->{audioDuration} = 0.0;
-        $entry->{modified_at}   = time();
         $entry->{id} = audio_recordings::insert($config, $entry);
         $params->{id} = $entry->{id};
     }
