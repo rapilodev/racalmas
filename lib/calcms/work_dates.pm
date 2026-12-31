@@ -179,8 +179,8 @@ sub update($$) {
             exclude     => $work_date->{exclude}
         };
         if (studio_timeslot_dates::can_studio_edit_events($config, $entry) == 1) {    # by studio_id, start, end
-            $entry->{start_date} = time::add_hours_to_datetime($entry->{start}, -$day_start);
-            $entry->{end_date}   = time::add_hours_to_datetime($entry->{end},   -$day_start);
+            $entry->{start_date} = time::program_date($entry->{start}, $day_start);
+            $entry->{end_date}   = time::program_date($entry->{end},   $day_start);
             db::insert($dbh, 'calcms_work_dates', $entry);
             $i++;
         } else {

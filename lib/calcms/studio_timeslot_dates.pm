@@ -134,8 +134,7 @@ sub update {
             #calculate dates from start to end_date
             $dateList = get_dates($schedule->{start}, $schedule->{end}, $schedule->{end_date}, $schedule->{frequency});
         } elsif ($schedule->{period_type} eq 'week_of_month') {
-            my $timezone = $config->{date}->{time_zone};
-            $dateList = get_week_of_month_dates($timezone,
+            $dateList = get_week_of_month_dates(
                 $schedule->{start},   $schedule->{end},   $schedule->{end_date},
                 $schedule->{week_of_month}, $schedule->{weekday}, $schedule->{month},
                 $schedule->{nextDay}
@@ -172,8 +171,8 @@ sub update {
             start       => $timeslot_date->{start},
             end         => $timeslot_date->{end},
         };
-        $entry->{start_date} = time::add_hours_to_datetime($entry->{start}, -$day_start);
-        $entry->{end_date}   = time::add_hours_to_datetime($entry->{end},   -$day_start);
+        $entry->{start_date} = time::program_date($entry->{start}, $day_start);
+        $entry->{end_date}   = time::program_date($entry->{end},   $day_start);
         db::insert($dbh, 'calcms_studio_timeslot_dates', $entry);
         $i++;
     }
@@ -232,12 +231,11 @@ sub get_dates {
     return $dates;
 }
 
-# based on series_dates but with (timezone, start, end) instead of (start, duration)
-sub get_week_of_month_dates ($$$$$$$$) {
-    my ($timezone, $start, $end, $end_date, $week, $weekday, $frequency, $nextDay) = @_;
+# based on series_dates but with (start, end) instead of (start, duration)
+sub get_week_of_month_dates ($$$$$$$) {
+    my ($start, $end, $end_date, $week, $weekday, $frequency, $nextDay) = @_;
     #datetime, datetime, date, every nth week of month, weekday [1..7], every 1st,2nd,3th time, add 24 hours to start, (for night hours at last weekday of month)
 
-    return undef if $timezone eq '';
     return undef if $start eq '';
     return undef if $end eq '';
     return undef if $end_date eq '';
@@ -247,7 +245,7 @@ sub get_week_of_month_dates ($$$$$$$$) {
     return undef if $frequency == 0;
 
     return time::nth_weekday_dates($start, $end_date, $week, $weekday, $frequency, $nextDay,
-        time::get_duration_sec($start, $end, $timezone));
+        time::get_wallclock_duration_sec($start, $end));    # Länge nach der Uhr, auch bei Start am Umstellungstag
 }
 
 #remove all studio_timeslot_dates for studio_id and schedule_id

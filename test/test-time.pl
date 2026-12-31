@@ -472,6 +472,22 @@ subtest 'repeated and skipped hour' => sub {
         is($parts->{epoch},    $first,                'format_datetime_parts: earlier instant');
         is($parts->{datetime}, '2027-10-31 02:30:00', 'format_datetime_parts: same local time');
     }
+    my @night = ('2027-10-31 00:00:00', '2027-10-31 06:00:00');
+    is(time::get_duration_sec($night[0], $night[1]), 7 * 3600, 'get_duration_sec: elapsed, application zone by default');
+    is(time::get_wallclock_duration_sec($night[0], $night[1]), 6 * 3600, 'get_wallclock_duration_sec: as on the clock');
+    # letzter Samstag des Monats + 1 Tag: gleiche Uhrzeit auch über die Umstellung
+    for (['2027-10-30 04:00', '2027-10-31 04:00:00'], ['2027-03-27 04:00', '2027-03-28 04:00:00'],
+         ['2027-03-27 02:30', '2027-03-28 03:30:00']) {
+        my ($start, $expected) = @$_;
+        my $dates = time::nth_weekday_dates($start, substr($start, 0, 10) . ' 23:00', -1, 'Sa', 1, 1, 3600);
+        is($dates->[0]{start}, $expected, "nth_weekday_dates next day of $start");
+    }
+    # Sendetag ab 4 Uhr nach der Uhr
+    is(time::program_date('2027-03-28 04:00', 4), '2027-03-28', 'program_date: spring, at day start');
+    is(time::program_date('2027-10-31 03:30', 4), '2027-10-30', 'program_date: autumn, before day start');
+    for my $day ('2027-03-28', '2027-10-31') {
+        is(time::day_start_plus_hours($day, 4), "$day 04:00:00", "day_start_plus_hours: $day");
+    }
     for my $value ('2027-03-28 02:30:00', '', undef) {
         my $label = $value // 'undef';
         ok(!eval { time::datetime_to_epoch($value, $zone); 1 }, "datetime_to_epoch dies for '$label'");

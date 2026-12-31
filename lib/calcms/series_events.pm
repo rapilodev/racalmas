@@ -142,13 +142,13 @@ sub save_event_time($$) {
     push @$bind_values,   $event->{end};
 
     # add start date
-    my $start_date = time::add_hours_to_datetime($event->{start}, -$day_start);
+    my $start_date = time::program_date($event->{start}, $day_start);
     push @update_columns, 'start_date=?';
     push @$bind_values,   $start_date;
     $event->{start_date} = $start_date;
 
     # add end date
-    my $end_date = time::add_hours_to_datetime($event->{end}, -$day_start);
+    my $end_date = time::program_date($event->{end}, $day_start);
     push @update_columns, 'end_date=?';
     push @$bind_values,   $end_date;
     $event->{end_date} = $end_date;
@@ -477,8 +477,8 @@ sub add_event_dates($$$) {
 
     #set program days
     my $day_start = $config->{date}->{day_starting_hour};
-    $event->{start_date} = time::date_hours_before($event->{start}, $day_start);
-    $event->{end_date}   = time::date_hours_before($event->{end},   $day_start);
+    $event->{start_date} = time::program_date($event->{start}, $day_start);
+    $event->{end_date}   = time::program_date($event->{end},   $day_start);
     return $event;
 }
 

@@ -574,7 +574,7 @@ sub getDateQueryConditions ($$$) {
     } elsif ($date ne '') {
         # given date
         my $start = time::day_start_plus_hours($date, $day_starting_hour);
-        my $end   = time::add_hours_to_datetime($start, 24);
+        my $end   = time::add_days_to_datetime($start, 1);
         my $cond  = ($date_range_include eq '1' ? 'end > ?' : 'start >= ?') . ' and start < ?';
         # der heutige Tag mit seinem Datum angefragt: dieselbe Liste wie bei "today"
         $cond = "($cond) or $running" if $date eq time::get_event_date($config);

@@ -351,8 +351,8 @@ sub update ($$$$) {
     my $entry = $oldEntry;
     my $day_start = $config->{date}->{day_starting_hour};
     $entry->{end} = playout::get_end($entry->{start}, $entry->{duration});
-    $entry->{start_date} = time::add_hours_to_datetime($entry->{start}, -$day_start);
-    $entry->{end_date}   = time::add_hours_to_datetime($entry->{end},   -$day_start);
+    $entry->{start_date} = time::program_date($entry->{start}, $day_start);
+    $entry->{end_date}   = time::program_date($entry->{end},   $day_start);
 
     my $bind_values = [
         $entry->{end},            $entry->{duration},       $entry->{file},            $entry->{errors},
@@ -384,8 +384,8 @@ sub insert ($$$) {
 
     my $day_start = $config->{date}->{day_starting_hour};
     $entry->{end} = playout::get_end($entry->{start}, $entry->{duration});
-    $entry->{start_date} = time::add_hours_to_datetime($entry->{start}, -$day_start);
-    $entry->{end_date}   = time::add_hours_to_datetime($entry->{end},   -$day_start);
+    $entry->{start_date} = time::program_date($entry->{start}, $day_start);
+    $entry->{end_date}   = time::program_date($entry->{end},   $day_start);
 
     return db::insert(
         $dbh,

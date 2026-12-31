@@ -426,8 +426,8 @@ sub update($$;$) {
     my @columns = qw(start end start_date end_date exclude series_schedule_id);
     my %new;
     for my $date (grep { $_->{stored} } @{ $plan->{dates} }) {
-        $date->{start_date} = time::date_part(time::add_hours_to_datetime($date->{start}, -$day_start));
-        $date->{end_date}   = time::date_part(time::add_hours_to_datetime($date->{end},   -$day_start));
+        $date->{start_date} = time::program_date($date->{start}, $day_start);
+        $date->{end_date}   = time::program_date($date->{end},   $day_start);
         $new{ join '|', @{$date}{@columns} } = $date;
     }
 

@@ -134,13 +134,13 @@ our @EXPORT_OK = qw(
   datetime_to_utc_datetime ical_vtimezone add_hours_to_datetime add_minutes_to_datetime add_days_to_datetime
   add_days_to_date normalize_datetime add_seconds_wallclock time_to_datetime time_to_date datetime_to_date
   array_to_date array_to_time_hm days_between strip_seconds single_date parse_duration get_duration_min
-  get_duration_sec date_cond time_cond datetime_cond check_date check_time check_datetime date_time_format
+  get_duration_sec get_wallclock_duration_sec date_cond time_cond datetime_cond check_date check_time check_datetime date_time_format
   date_format time_format get_event_date program_date find_date date_prefix find_datetime_hm split_datetime
   date_part time_part is_date is_valid_date is_month find_month is_year current_year is_datetime
   is_datetime_hm is_time_hm datetime_hm_prefix valid_time_hm_prefix time_hm_prefix start_of_hour
   datetime_to_file_stamp file_stamp_to_time week_of_year split_date time_hm_parts today_in_zone
   normalize_date month_start month_end week_start add_months_to_date format_datetime_parts
-  find_datetime_minute datetime_in_days days_until date_hours_before day_start_plus_hours month_range
+  find_datetime_minute datetime_in_days days_until day_start_plus_hours month_range
   interval_dates nth_weekday_dates
 );
 
@@ -444,16 +444,27 @@ sub get_duration_min($$$) {
     return $duration / 60;
 }
 
-# Elapsed seconds between two timestamps (local time in $timezone; default UTC, then without clock changes), always
-# positive. Dies if one is missing, invalid or in the skipped hour.
+# Elapsed seconds between two timestamps (local time in $timezone; default: application time zone), always positive.
+# Dies if one is missing, invalid or in the skipped hour.
 sub get_duration_sec($$;$) {
     my ($start, $end, $timezone) = @_;
-    $timezone //= 'UTC';
+    $timezone //= time_zone();
 
     $start = time::_datetime($start, $timezone) or TimeCalcError->throw(error=>"time::get_duration_sec(): invalid start\n");
     $end   = time::_datetime($end,   $timezone) or TimeCalcError->throw(error=>"time::get_duration_sec(): invalid end\n");
     my $duration = abs($end->epoch() - $start->epoch());
     return $duration;
+}
+
+# Seconds between two timestamps as counted on the clock (ignoring clock changes), always positive; the counterpart of
+# add_seconds_wallclock, for lengths that are repeated on other days. Dies if one is missing or invalid.
+sub get_wallclock_duration_sec($$) {
+    my ($start, $end) = @_;
+    my ($from, $to) = map {
+        eval { _moment($_ // '') } // TimeCalcError->throw(
+            error => "time::get_wallclock_duration_sec: invalid date time (" . ($_ // 'undef') . ")\n")
+    } $start, $end;
+    return abs($from->delta_seconds($to));
 }
 
 # Date from a request -> "YYYY-MM-DD" (also within a text); "today" stays "today"; otherwise ''.
@@ -958,18 +969,13 @@ sub days_until {
     return days_between(time_to_date(), $datetime);
 }
 
-# Date $hours elapsed hours before the timestamp; dies without a date with time.
-sub date_hours_before {
-    my ($datetime, $hours) = @_;
-    return date_cond(add_hours_to_datetime($datetime, -$hours));
-}
-
-# Start of a day + $hours elapsed hours: "YYYY-MM-DD HH:MM:SS"; '' if no date is recognized.
+# Start of a broadcast day: the date at the hour $hours on the clock, also on days with a clock change:
+# "YYYY-MM-DD HH:MM:SS"; '' if no date is recognized.
 sub day_start_plus_hours {
     my ($date, $hours) = @_;
     my $start = datetime_cond($date . 'T00:00:00');
     return '' if $start eq '';
-    return add_hours_to_datetime($start, $hours);
+    return add_seconds_wallclock($start, 3600 * ($hours // 0));
 }
 
 # A month as a period: (first day, last day).
@@ -999,13 +1005,14 @@ sub interval_dates {
 }
 
 # Appointments on the $week-th weekday of the month from start to end (see _get_nth_weekday_in_month), every
-# $frequency-th of them; $next_day > 0: each 24 elapsed hours later; end after $duration seconds (on the clock):
-# [ { start, end } ].
+# $frequency-th of them; $next_day > 0: each one calendar day later at the same time of day (in the skipped hour: one
+# hour later); end after $duration seconds (on the clock): [ { start, end } ].
 sub nth_weekday_dates {
     my ($start, $end, $week, $weekday, $frequency, $next_day, $duration) = @_;
     my $start_dates = _get_nth_weekday_in_month($start, $end, $week, $weekday);
     if (defined $next_day && $next_day > 0) {
-        $_ = add_hours_to_datetime($_, 24) for @$start_dates;
+        # ein Kalendertag später, gleiche Uhrzeit; fällt sie in die Lücke im Frühjahr, eine Stunde später
+        $_ = time_to_datetime(datetime_to_time(add_days_to_datetime($_, 1))) for @$start_dates;
     }
     my $results = [];
     my $c       = -1;
