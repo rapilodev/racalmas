@@ -8,6 +8,12 @@ use Exception::Class ('TimeCalcError');
 use Time::Moment;          # Rechnen und Formatieren
 use DateTime::TimeZone;    # nur Versatz zu UTC je Zeitzone (Time::Moment kennt keine Zeitzonen-Datenbank)
 
+# Terms used in the function descriptions:
+#   instant (epoch): Unix time in seconds, independent of any time zone.
+#   timestamp: "YYYY-MM-DD HH:MM:SS", date: "YYYY-MM-DD"; both in local time of the application.
+#   repeated / skipped hour: the hour that occurs twice (autumn) / does not exist (spring) at a clock change.
+#   dies: the function throws (TimeCalcError or a message of Time::Moment) instead of returning a value.
+
 # ============ Zeitzone der Anwendung ============
 # Alle Umrechnungen zwischen Zeitpunkt (Epoch) und Ortszeit nutzen die Zeitzone der Anwendung (config date.time_zone),
 # nie die Zeitzone des Systems. config::get setzt sie beim Lesen der Konfiguration (time::set_time_zone).
@@ -16,6 +22,8 @@ my $TZ_OBJECT;       # DateTime::TimeZone
 my %TZ_OBJECTS;      # Name -> DateTime::TimeZone (auch für ausdrücklich übergebene Zeitzonen)
 my %OFFSET_CACHE;    # Name -> UTC-Tag -> [Versatz] oder [Versatz davor, Zeitpunkt der Umstellung, Versatz danach]
 
+# Sets the time zone of the application (name like "Europe/Berlin") and returns the name.
+# Dies if the name is missing or unknown.
 sub set_time_zone {
     my ($name) = @_;
     TimeCalcError->throw(error => "time::set_time_zone: missing time zone\n") unless defined $name && $name ne '';
@@ -25,22 +33,25 @@ sub set_time_zone {
     return $TIME_ZONE;
 }
 
-# Name der Zeitzone der Anwendung
+# Name of the application time zone; dies if none is set yet.
 sub time_zone {
     _tz();
     return $TIME_ZONE;
 }
 
+# DateTime::TimeZone of the application; dies if none is set yet.
 sub _tz {
     return $TZ_OBJECT // TimeCalcError->throw(error => "time zone not set (config date.time_zone)\n");
 }
 
+# DateTime::TimeZone for a zone name, created once per name; dies for an unknown name.
 sub _tz_object {
     my ($name) = @_;
     return $TZ_OBJECTS{$name} //= DateTime::TimeZone->new(name => $name);
 }
 
-# Versatz der Ortszeit zu UTC in Sekunden zum Zeitpunkt $epoch, in der Zeitzone der Anwendung oder der angegebenen
+# Offset of local time to UTC in seconds at the instant $epoch, in the zone $name or (without it) in the application
+# time zone.
 sub _offset {
     my ($epoch, $name) = @_;
     $name //= ($TZ_OBJECT ? $TIME_ZONE : do { _tz(); $TIME_ZONE });
@@ -51,8 +62,8 @@ sub _offset {
     return $entry->[2];
 }
 
-# Versatz am UTC-Tag; ändert er sich im Lauf des Tages (Zeitumstellung, höchstens eine je Tag), wird die Sekunde der
-# Umstellung gesucht
+# Offset on the UTC day $day (days since 1970-01-01) in the zone $name: [offset], or if the clock changes on that day
+# (at most once) [offset before, second of the change, offset after]. The result is cached.
 sub _day_offsets {
     my ($name, $day) = @_;
     my $tz    = _tz_object($name);
@@ -71,44 +82,50 @@ sub _day_offsets {
     return $cache->{$day} = [ $before, $hi, $after ];
 }
 
-# Datum und Uhrzeit aus Text als Time::Moment ohne Versatz (Ortszeit). Erkannt wird "YYYY-M-D[ H:M[:S]]" irgendwo im
-# Text (fehlende Uhrzeit: 00:00:00). undef, wenn nichts gefunden; ungültige Werte (z. B. 2024-02-30) brechen ab.
+# First "YYYY-M-D[ H:M[:S]]" anywhere in the text (separator space or T, missing time 00:00:00) as a Time::Moment
+# without offset, i.e. as local time. undef if nothing is found; dies for invalid values (February 30).
 sub _moment {
     my ($s) = @_;
     return undef unless ($s // '') =~ /(\d\d\d\d)\-(\d+)\-(\d+)(?:[T\s]+(\d+)\:(\d+)(?:\:(\d+))?)?/;
     return Time::Moment->new(year => $1, month => $2, day => $3, hour => $4 || 0, minute => $5 || 0, second => $6 || 0);
 }
 
-# nur das Datum "YYYY-M-D" irgendwo im Text als Time::Moment (00:00:00); sonst wie _moment
+# Like _moment, but reads only the date "YYYY-M-D" (00:00:00).
 sub _date_moment {
     my ($s) = @_;
     return undef unless ($s // '') =~ /(\d\d\d\d)\-(\d+)\-(\d+)/;
     return Time::Moment->new(year => $1, month => $2, day => $3);
 }
 
+# Dies (TimeCalcError) with the function name and the value in which no date was found.
 sub _invalid {
     my ($function, $value) = @_;
     TimeCalcError->throw(error => "time::$function: no valid date found (" . ($value // 'undef') . ")\n");
 }
 
-# Zeitpunkt als Time::Moment in Ortszeit (Zeitzone der Anwendung oder die angegebene)
+# Instant (epoch) as a Time::Moment in local time, in the zone $name or (without it) in the application time zone.
 sub _local {
     my ($epoch, $name) = @_;
     return Time::Moment->from_epoch($epoch)->with_offset_same_instant(_offset($epoch, $name) / 60);
 }
 
-# Zeitpunkt zu einer Ortszeit (Time::Moment ohne Versatz) in einer Zeitzone.
-# In der doppelten Stunde einer Zeitumstellung: $earlier ? früherer : späterer Zeitpunkt.
-# In der Lücke: $earlier ? mit dem Versatz vor der Umstellung gerechnet (02:30 -> 03:30 Sommerzeit) : undef.
-# $earlier entspricht Time::Local::timelocal, sonst DateTime->new(..., time_zone => ...) (gleich für Zeitzonen mit
-# einer Stunde Sommerzeit und Versatz ungleich 0, z. B. Europe/Berlin).
+# Instant (epoch) of a local time ($local: Time::Moment without offset) in the zone $name (undef: application).
+# In the repeated hour of a clock change: the earlier instant (summer time).
+# In the skipped hour: $shift_gap ? computed with the offset before the change (02:30 -> 03:30 summer time) : undef.
 sub _local_epoch {
-    my ($local, $name, $earlier) = @_;
+    my ($local, $name, $shift_gap) = @_;
+    my @valid = _valid_epochs($local, $name);
+    return $valid[0] if @valid;
+    return $shift_gap ? $local->epoch - _offset($local->epoch - 86400, $name) : undef;
+}
+
+# All instants showing the local time $local in the zone $name, earliest first: two in the repeated hour, none in the
+# skipped hour, otherwise one.
+sub _valid_epochs {
+    my ($local, $name) = @_;
     my $wall = $local->epoch;
     my %offsets = map { _offset($wall + $_, $name) => 1 } (-86400, 0, 86400);
-    my @valid = sort { $a <=> $b } grep { _offset($_, $name) == $wall - $_ } map { $wall - $_ } keys %offsets;
-    return $earlier ? $valid[0] : $valid[-1] if @valid;
-    return $earlier ? $wall - _offset($wall - 86400, $name) : undef;
+    return sort { $a <=> $b } grep { _offset($_, $name) == $wall - $_ } map { $wall - $_ } keys %offsets;
 }
 
 our @EXPORT_OK = qw(
@@ -154,40 +171,45 @@ my $NAMES = {
     },
 };
 
-# Sprache (de, en, es, fr) -> Locale fuer Time::ToHash (ICU)
+# Language (de, es, fr, otherwise en) -> locale for Time::ToHash (ICU), e.g. "de_DE".
 sub get_locale($) {
     my ($language) = @_;
     return { de => 'de_DE', es => 'es_ES', fr => 'fr_FR' }->{ $language // '' } // 'en_US';
 }
 
-# map starting with monday=0
+# wählbare Dauern in Minuten (durations)
 my $DURATIONS = [
     0,   5,   10,  15,  20,  30,  40,  45,  50,  60,  70,  75,  80,  90,  100, 105, 110, 115,
     120, 135, 150, 165, 180, 195, 210, 225, 240, 300, 360, 420, 480, 540, 600, 660, 720, 1440
 ];
 
+# Selectable durations of a show in minutes (reference to a list).
 sub durations() {
     return $DURATIONS;
 }
 
+# Weekday names starting with Monday in the given language (de, en, es, fr; default en); undef for other languages.
 sub weekday_names(;$) {
     my ($language) = @_;
     $language ||= 'en';
     return $NAMES->{$language}->{weekdays};
 }
 
+# Like weekday_names, abbreviated ("Mo", "Tu", ...).
 sub weekday_names_short(;$) {
     my ($language) = @_;
     $language ||= 'en';
     return $NAMES->{$language}->{weekdays_abbr};
 }
 
+# Month names starting with January in the given language (de, en, es, fr; default en); undef for other languages.
 sub month_names(;$) {
     my ($language) = @_;
     $language ||= 'en';
     return $NAMES->{$language}->{months};
 }
 
+# Like month_names, abbreviated ("Jan", "Feb", ...).
 sub month_names_short(;$) {
     my ($language) = @_;
     $language ||= 'en';
@@ -200,7 +222,8 @@ my %WEEKDAY_NUMBER = (
     Mo => 1, Tu => 2, Di => 2, We => 3, Mi => 3, Th => 4, Do => 4, Fr => 5, Sa => 6, Su => 7, So => 7,
 );
 
-# convert datetime to unix time
+# Timestamp "YYYY-MM-DD HH:MM[:SS]" (local time) -> instant (epoch). Dies without a date with time.
+# Repeated hour: the earlier instant. Skipped hour: one hour later.
 sub datetime_to_time ($) {
     my ($datetime) = @_;
     if ($datetime =~ /(\d{4})-(\d+)-(\d+)[T\s](\d+):(\d+)(?::(\d+))?/) {
@@ -211,26 +234,31 @@ sub datetime_to_time ($) {
         error => "datetime_to_time: no valid date time found! ($datetime)"
     );
 }
-#get rfc822 datetime string from datetime string
+
+# Timestamp (local time) -> "Thu, 31 Dec 2026 15:00:00 +0100" (RSS).
 sub datetime_to_rfc822($) {
     my ($datetime) = @_;
     return _local(datetime_to_time($datetime))->strftime('%a, %d %b %Y %H:%M:%S %z');
 }
-# Datum für die Kopfzeile Date einer Mail, Format wie Email::Date::Format::email_date ("Fri, 18 Dec 2026 15:24:32 +0100"),
-# in der Zeitzone der Anwendung; ohne Zeitpunkt: jetzt
+
+# Instant (default: now) for the Date header of a mail, in the format of Email::Date::Format::email_date
+# ("Fri, 18 Dec 2026 15:24:32 +0100"), in the application time zone.
 sub email_date {
     my ($time) = @_;
     my $tm = _local($time // time());
     return $tm->strftime('%a, ') . $tm->day_of_month . $tm->strftime(' %b %Y %H:%M:%S %z');
 }
-#get seconds from 1970-01-01
+
+# Timestamp (local time in $timezone) -> instant (epoch). Repeated hour: the earlier instant.
+# Dies (TimeCalcError) for an empty or invalid value and for a time in the skipped hour.
 sub datetime_to_epoch($$) {
     my ($datetime, $timezone) = @_;
-    return _datetime($datetime, $timezone)->epoch();
+    return _datetime_or_die('datetime_to_epoch', $datetime, $timezone)->epoch();
 }
 
-# VTIMEZONE (RFC 5545) der Zeitzone der Anwendung für Termine von $from bis $till ("JJJJ-MM-TT ...", ohne: laufendes
-# Jahr): der Versatz zu Jahresbeginn und jede Umstellung bis zum Ende des letzten Jahres
+# VTIMEZONE (RFC 5545) of the application time zone for events from $from to $till ("YYYY-MM-DD ...", default: the
+# current year): the offset at the start of the year and every change until the end of the last year. Returns the text
+# block with line breaks.
 sub ical_vtimezone(;$$) {
     my ($from, $till) = @_;
     my $first = ($from // '') =~ /^(\d{4})/ ? $1 : current_year();
@@ -267,88 +295,102 @@ sub ical_vtimezone(;$$) {
     return join "\n", @lines, 'END:VTIMEZONE';
 }
 
-# ICal spec RFC 5545, floating, like 20231225T093000
+# Timestamp -> "20261231T150000" (iCalendar, local time without zone); dies if not readable.
 sub datetime_to_rfc5545($) {
     my ($datetime) = @_;
     my $tm = _moment($datetime) // _invalid('datetime_to_rfc5545', $datetime);
     return $tm->strftime('%Y%m%dT%H%M%S');
 }
 
+# Timestamp (local time in $timezone) -> "2026-12-31T15:00:00+01:00" (Atom). Repeated hour: the earlier instant.
+# Dies (TimeCalcError) like datetime_to_epoch.
 sub datetime_to_rfc3339($$) {
     my ($datetime, $timezone) = @_;
-    return _datetime($datetime, $timezone)->strftime('%Y-%m-%dT%H:%M:%S%:z');
+    return _datetime_or_die('datetime_to_rfc3339', $datetime, $timezone)->strftime('%Y-%m-%dT%H:%M:%S%:z');
 }
-# get full utc datetime including timezone offset
+
+# Timestamp (local time in $timezone) -> UTC "2026-12-31T14:00:00Z". Repeated hour: the earlier instant.
+# Dies (TimeCalcError) like datetime_to_epoch.
 sub datetime_to_utc_datetime($$) {
     my ($datetime, $timezone) = @_;
     my $epoch = datetime_to_epoch($datetime, $timezone);
-    return undef unless defined $epoch;
     return Time::Moment->from_epoch(int $epoch)->strftime('%Y-%m-%dT%H:%M:%SZ');
 }
-#add hours to datetime string
+
+# Timestamp + $hours elapsed hours (may be negative) in the application time zone: across a clock change the time of
+# day shifts accordingly. Result "YYYY-MM-DD HH:MM:SS".
 sub add_hours_to_datetime($;$) {
     my ($datetime, $hours) = @_;
     $hours = 0 unless defined $hours;
     return time_to_datetime(datetime_to_time($datetime) + (3600 * $hours));
 }
 
-#add minutes to datetime string
+# Like add_hours_to_datetime, with elapsed minutes.
 sub add_minutes_to_datetime($;$) {
     my ($datetime, $minutes) = @_;
     $minutes = 0 unless defined $minutes;
     return time_to_datetime(datetime_to_time($datetime) + (60 * $minutes));
 }
 
-#add days to datetime string
+# Timestamp + $days calendar days at the same time of day (even if that falls into the skipped hour).
+# Result "YYYY-MM-DD HH:MM:SS"; dies if not readable.
 sub add_days_to_datetime($;$) {
     my ($datetime, $days) = @_;
     my $tm = _moment($datetime) // _invalid('add_days_to_datetime', $datetime);
     return $tm->plus_days(int($days // 0))->strftime('%Y-%m-%d %H:%M:%S');
 }
+
+# Date + $days days -> "YYYY-MM-DD" (a time is dropped); dies if not readable.
 sub add_days_to_date($;$) {
     my ($datetime, $days) = @_;
     my $tm = _date_moment($datetime) // _invalid('add_days_to_date', $datetime);
     return $tm->plus_days(int($days // 0))->strftime('%Y-%m-%d');
 }
 
-# Datum und Uhrzeit prüfen und als "YYYY-MM-DD HH:MM:SS" zurückgeben; ungültig: Abbruch
+# Checks date and time and returns them as "YYYY-MM-DD HH:MM:SS" (without a time 00:00:00); dies if invalid.
 sub normalize_datetime($) {
     my ($datetime) = @_;
     my $tm = _moment($datetime) // _invalid('normalize_datetime', $datetime);
     return $tm->strftime('%Y-%m-%d %H:%M:%S');
 }
 
-# Zeitpunkt + Sekunden, gerechnet auf der Uhr (ohne Zeitzone): "YYYY-MM-DD HH:MM:SS"; undef, wenn nicht lesbar
+# Timestamp + seconds, counted on the clock (ignoring clock changes): "YYYY-MM-DD HH:MM:SS". undef if no date is found;
+# dies for invalid values (February 30).
 sub add_seconds_wallclock($$) {
     my ($datetime, $seconds) = @_;
     my $tm = _moment($datetime) // return undef;
     return $tm->plus_seconds(int $seconds)->strftime('%Y-%m-%d %H:%M:%S');
 }
-# convert unix time to datetime format
+
+# Instant (epoch, default: now) -> "YYYY-MM-DD HH:MM:SS" in the application time zone.
 sub time_to_datetime(;$) {
     my ($time) = @_;
     $time = time() unless (defined $time) && ($time ne '');
     return _local($time)->strftime('%Y-%m-%d %H:%M:%S');
 }
-# convert unix time to date format
+
+# Instant (epoch, default: now) -> date "YYYY-MM-DD" in the application time zone.
 sub time_to_date(;$) {
     my ($time) = @_;
     $time = time() unless (defined $time) && ($time ne '');
     return _local($time)->strftime('%Y-%m-%d');
 }
-# convert datetime to date
+
+# Date at the start of the text as "YYYY-MM-DD" ("2027-1-5 ..." -> "2027-01-05"); undef if there is none; dies for
+# invalid values.
 sub datetime_to_date(;$) {
     my ($datetime) = @_;
     return undef unless ($datetime // '') =~ /^(\d{4})-(\d{1,2})-(\d{1,2})/;
     return Time::Moment->new(year => $1, month => $2, day => $3)->strftime('%Y-%m-%d');
 }
 
-#convert date array or single values to date string
+# (year, month, day) as list or array reference -> "YYYY-MM-DD"; dies if invalid.
 sub array_to_date {
     my ($year, $month, $day) = ref($_[0]) eq 'ARRAY' ? @{ $_[0] }[ 0 .. 2 ] : @_;
     return Time::Moment->new(year => int $year, month => int $month, day => int $day)->strftime('%Y-%m-%d');
 }
 
+# Time "HH:MM" from (hour, minute) or from an array reference [year, month, day, hour, minute].
 sub array_to_time_hm {
     my ($date, $minute) = @_;
     if (ref($date) eq 'ARRAY') {
@@ -358,15 +400,15 @@ sub array_to_time_hm {
     return sprintf("%02d:%02d", $date, $minute);
 }
 
-# Tage vom ersten bis zum zweiten Datum (Text, auch mit Uhrzeit; negativ, wenn das zweite davor liegt);
-# undef, wenn eines nicht lesbar ist
+# Days from the first to the second date (text, a time is allowed; negative if the second is earlier); undef if one of
+# them is not readable or invalid.
 sub days_between($$) {
     my ($from, $till) = @_;
     my $days = eval { (_date_moment($from) // die)->delta_days(_date_moment($till) // die) };
     return $days;
 }
-# get duration in seconds
-# Sekunden einer Zeitangabe abschneiden: "2027-01-05 20:00:00" -> "2027-01-05 20:00" (undef bleibt undef)
+
+# Cuts the seconds off: "2027-01-05 20:00:00" -> "2027-01-05 20:00"; undef stays undef.
 sub strip_seconds($) {
     my ($datetime) = @_;
     return $datetime unless defined $datetime;
@@ -374,12 +416,16 @@ sub strip_seconds($) {
     return $datetime;
 }
 
-# ein Termin aus Beginn und Dauer (Minuten): [ { start, end } ] (Sendepläne, Arbeitszeiten)
+# One appointment from start and duration in minutes (on the clock) as [ { start, end } ] (schedules, working times);
+# start is kept as given. Dies if the start is not readable.
 sub single_date($$) {
     my ($start_datetime, $duration) = @_;
     my $start = _moment($start_datetime) // _invalid('single_date', $start_datetime);
     return [ { start => $start_datetime, end => $start->plus_minutes(int $duration)->strftime('%Y-%m-%d %H:%M:%S') } ];
 }
+
+# Duration -> seconds: a number is returned as it is; "[-]H:MM:SS[.mmm]" is converted, ignoring a minus sign.
+# undef -> nothing; anything else dies.
 sub parse_duration($) {
     my ($s) = @_;
     return unless defined $s;
@@ -391,14 +437,15 @@ sub parse_duration($) {
     die "Invalid duration format: $s";
 }
 
-# get duration in minutes
+# Like get_duration_sec, in minutes (possibly with decimals).
 sub get_duration_min($$$) {
     my ($start, $end, $timezone) = @_;
     my $duration = get_duration_sec($start, $end, $timezone);
     return $duration / 60;
 }
 
-# get duration in seconds
+# Elapsed seconds between two timestamps (local time in $timezone; default UTC, then without clock changes), always
+# positive. Dies if one is missing, invalid or in the skipped hour.
 sub get_duration_sec($$;$) {
     my ($start, $end, $timezone) = @_;
     $timezone //= 'UTC';
@@ -409,8 +456,8 @@ sub get_duration_sec($$;$) {
     return $duration;
 }
 
-# parse date string and return date string
-# pass 'today', return '' on parse error
+# Date from a request -> "YYYY-MM-DD" (also within a text); "today" stays "today"; otherwise ''.
+# Dies for invalid values (February 30).
 sub date_cond($) {
     my ($date) = @_;
 
@@ -422,8 +469,8 @@ sub date_cond($) {
     return '';
 }
 
-#parse time and return time string hh:mm:ss
-#return hh:00 if time is 'now'
+# Time from a request -> "HH:MM:SS"; "now" -> the full hour two hours ago (not before "00:00") as "HH:00"; otherwise
+# ''.
 sub time_cond($) {
     my ($time) = @_;
 
@@ -443,7 +490,8 @@ sub time_cond($) {
     return '';
 }
 
-#parse date and time string and return yyyy-mm-ddThh:mm:ss
+# "date time" (separator space or T) -> "YYYY-MM-DDTHH:MM:SS" using date_cond and time_cond (so also "todayT...");
+# '' if a part is missing or does not match.
 sub datetime_cond($) {
     my ($datetime) = @_;
 
@@ -457,6 +505,8 @@ sub datetime_cond($) {
     return $date . 'T' . $time;
 }
 
+# Date from a request: "YYYY-M-D" (a day past the end of the month becomes the last one) or "D.M.YYYY" -> "YYYY-M-D",
+# without adding leading zeros; "today", "tomorrow", "yesterday" are kept; empty -> ''; otherwise -1.
 sub check_date($) {
     my ($date) = @_;
 
@@ -477,6 +527,9 @@ sub check_date($) {
 
     #error("no valid date format given!");
 }
+
+# Time from a request: the first "H:MM" in the text (ranges are not checked), "now" and "future" are kept; empty -> '';
+# otherwise dies.
 sub check_time($) {
     my ($time) = @_;
     return "" if (!defined $time) || ($time eq '');
@@ -487,6 +540,7 @@ sub check_time($) {
     TimeCalcError->throw(error=>"invalid time\n");
 }
 
+# Timestamp from a request -> "YYYY-MM-DDTHH:MM" (ranges are not checked); empty -> ''; otherwise dies.
 sub check_datetime($) {
     my ($date) = @_;
 
@@ -497,7 +551,8 @@ sub check_datetime($) {
     TimeCalcError->throw(error=>"invalid datetime\n");
 }
 
-#TODO: remove config dependency
+# Readable timestamp "05. Jan 2027 09:05" (language $language, else the one from $config, else en). Text that does not
+# match is returned unchanged.
 sub date_time_format($$;$) {
     my ($config, $datetime, $language) = @_;
     $language ||= $config->{date}->{language} || 'en';
@@ -513,8 +568,7 @@ sub date_time_format($$;$) {
     return $datetime;
 }
 
-#format datetime to date string
-#TODO: remove config dependency
+# Like date_time_format, date only: "05. Jan 2027".
 sub date_format($$;$) {
     my ($config, $datetime, $language) = @_;
     $language ||= $config->{date}->{language} || 'en';
@@ -529,7 +583,8 @@ sub date_format($$;$) {
     return $datetime;
 }
 
-# Datum zum Lesen: "31. Dezember", mit Jahr nur, wenn es nicht das laufende ist
+# Readable date like "31 December" (de, en, es, fr; otherwise en), with the year only if it is not the current one; ''
+# if not readable.
 sub date_long($;$) {
     my ($datetime, $language) = @_;
     return '' unless defined $datetime && $datetime =~ /^(\d{4})-(\d\d?)-(\d\d?)/;
@@ -543,7 +598,7 @@ sub date_long($;$) {
     return "$day $name" . ($other ? " $year" : '');
 }
 
-#format datetime to time string
+# The first time "HH:MM" in the text; without one the text is returned unchanged.
 sub time_format($) {
     my ($datetime) = @_;
     if (defined $datetime && $datetime =~ /(\d\d?\:\d\d?)/) {
@@ -552,22 +607,22 @@ sub time_format($) {
     return $datetime;
 }
 
-#get current date, related to starting day_starting_hour
-#TODO: remove config dependency
+# The current broadcast day "YYYY-MM-DD"; it starts at $config->{date}->{day_starting_hour}.
 sub get_event_date($) {
     my ($config) = @_;
     return program_date(time_to_datetime(time()), $config->{date}->{day_starting_hour});
 }
 
-# Sendetag eines Zeitpunkts: sein Datum, vor der Stunde $day_start_hour das des Vortags
+# Broadcast day of a timestamp: its date, before the hour $day_start_hour the previous day; dies if not readable.
 sub program_date($$) {
     my ($datetime, $day_start_hour) = @_;
     my $tm = _moment($datetime) // _invalid('program_date', $datetime);
     $tm = $tm->minus_days(1) if $tm->hour < ($day_start_hour // 0);
     return $tm->strftime('%Y-%m-%d');
 }
-# Ortszeit "YYYY-MM-DD HH:MM:SS" in der Zeitzone als Time::Moment mit Versatz; undef, wenn leer, ungültig oder in
-# der Lücke einer Zeitumstellung (doppelte Stunde: späterer Zeitpunkt)
+
+# Timestamp (local time in $timezone) as a Time::Moment with offset; undef if empty, invalid or in the skipped hour
+# (repeated hour: the earlier instant). Dies if the text contains no date.
 sub _datetime(;$$) {
     my ($datetime, $timezone) = @_;
     return unless defined $datetime;
@@ -579,9 +634,17 @@ sub _datetime(;$$) {
     my $epoch = _local_epoch($local, $timezone) // return undef;
     return _local($epoch, $timezone);
 }
-# Termine am n-ten Wochentag im Monat zur Uhrzeit des Beginns, von Beginn bis Ende einschließlich (Ortszeit):
-# ["YYYY-MM-DD HH:MM:00", ...]; nth 1..5 vom Monatsanfang, -1..-5 vom Monatsende, 0: Tag $weekday des Monats
-# (wie zuvor Date::Manip ParseRecur("0:1*nth:weekday:H:M:0")); Termine in der Lücke einer Zeitumstellung entfallen
+
+# Like _datetime, but dies (TimeCalcError, naming $function) instead of returning undef.
+sub _datetime_or_die {
+    my ($function, $datetime, $timezone) = @_;
+    return _datetime($datetime, $timezone) // TimeCalcError->throw(
+        error => "time::$function: no valid local time (" . ($datetime // 'undef') . " in $timezone)\n");
+}
+
+# Appointments on the nth weekday of the month at the time of the start, from start to end inclusive (local time):
+# ["YYYY-MM-DD HH:MM:00", ...]; nth 1..5 from the beginning of the month, -1..-5 from its end, 0: day $weekday of the
+# month. Appointments in the skipped hour are left out; missing or unsuitable arguments: empty list.
 sub _get_nth_weekday_in_month(;$$$$) {
     my ($start, $end, $nth, $weekday) = @_;
 
@@ -607,7 +670,9 @@ sub _get_nth_weekday_in_month(;$$$$) {
     }
     return $dates;
 }
-# Grenze einer Wiederholung "YYYY-MM-DD[ HH:MM[:SS]]" als Time::Moment ohne Versatz (ohne Uhrzeit 00:00:00), sonst undef
+
+# Bound of a recurrence "YYYY-MM-DD[ HH:MM[:SS]]" as a Time::Moment without offset (without a time 00:00:00);
+# otherwise undef.
 sub _recur_bound {
     my ($s) = @_;
     return undef unless ($s // '') =~ /^\s*(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d):(\d\d)(?::(\d\d))?)?\s*$/;
@@ -618,57 +683,59 @@ sub _recur_bound {
 # Datum, Uhrzeit und Zeitstempel werden nur hier per Regex, substr oder split zerlegt (CLAUDE.md).
 # Formate: Datum YYYY-MM-DD, Zeitstempel YYYY-MM-DD HH:MM[:SS] (Trenner Leerzeichen oder T).
 
-# erstes Datum YYYY-MM-DD irgendwo im Text, sonst undef ("2026-12-18 20:00" -> "2026-12-18")
+# First date YYYY-MM-DD anywhere in the text, else undef ("2026-12-18 20:00" -> "2026-12-18").
 sub find_date($) {
     my ($s) = @_;
     return ($s // '') =~ /(\d{4}-\d\d-\d\d)/ ? $1 : undef;
 }
 
-# Datum YYYY-MM-DD am Anfang des Texts, sonst undef
+# Date YYYY-MM-DD at the start of the text, else undef.
 sub date_prefix($) {
     my ($s) = @_;
     return ($s // '') =~ /^(\d{4}-\d\d-\d\d)/ ? $1 : undef;
 }
 
-# erster Zeitstempel YYYY-MM-DD[ T]HH:MM irgendwo im Text, wie gefunden (Trenner bleibt), sonst undef
+# First timestamp YYYY-MM-DD[ T]HH:MM anywhere in the text, as found (the separator is kept), else undef.
 sub find_datetime_hm($) {
     my ($s) = @_;
     return ($s // '') =~ /(\d{4}-\d\d-\d\d[ T]\d\d:\d\d)/ ? $1 : undef;
 }
 
-# Zeitstempel in (Datum, Uhrzeit) teilen, Trenner Leerzeichen oder T ("2026-12-18T20:00" -> ("2026-12-18", "20:00"))
+# Splits a timestamp into (date, time), separator space or T ("2026-12-18T20:00" -> ("2026-12-18", "20:00"));
+# undef -> empty list. No checks.
 sub split_datetime($) {
     my ($s) = @_;
     return () unless defined $s;
     return (split /[ T]/, $s, 3)[0, 1];    # wie my ($d, $t) = split ... (Grenze 3, leere Teile bleiben)
 }
 
-# Datumsteil eines Zeitstempels (die ersten 10 Zeichen); undef bleibt undef
+# Date part of a timestamp (the first 10 characters); undef stays undef.
 sub date_part($) {
     my ($s) = @_;
     return defined $s ? substr($s, 0, 10) : undef;
 }
 
-# Uhrzeit HH:MM eines Zeitstempels YYYY-MM-DD HH:MM[:SS]; '' ohne Uhrzeit, undef bleibt undef
+# Time HH:MM of a timestamp YYYY-MM-DD HH:MM[:SS]; '' without a time, undef stays undef.
 sub time_part($) {
     my ($s) = @_;
     return undef unless defined $s;
     return length($s) > 11 ? substr($s, 11, 5) : '';
 }
 
-# genau ein Datum YYYY-MM-DD (nur Format), sonst undef
+# The text is exactly a date YYYY-MM-DD (only the format is checked): that date, else undef.
 sub is_date($) {
     my ($s) = @_;
     return ($s // '') =~ /^(\d{4}-\d\d-\d\d)$/ ? $1 : undef;
 }
 
+# Like is_date, but only for dates that exist (not February 30).
 sub is_valid_date($) {
     my ($s) = @_;
     return undef unless ($s // '') =~ /^(\d{4}-\d\d-\d\d)$/;
     return eval { _date_moment($1) } ? $1 : undef;
 }
-# genau ein Monat YYYY-MM: (Jahr, Monat), sonst leere Liste
-# Datum aus einer Anfrage (JJJJ-MM-TT, JJJJ-M-T oder TT.MM.JJJJ) als "JJJJ-MM-TT"; sonst undef, auch beim 30.2.
+
+# Date from a request (YYYY-MM-DD, YYYY-M-D or D.M.YYYY) as "YYYY-MM-DD"; else undef, also for February 30.
 sub parse_date($) {
     my ($s) = @_;
     my ($year, $month, $day) = ($s // '') =~ /\A(\d{4})-(\d\d?)-(\d\d?)\z/;
@@ -677,84 +744,90 @@ sub parse_date($) {
     my $moment = eval { Time::Moment->new(year => $year, month => $month, day => $day) } // return undef;
     return $moment->strftime('%Y-%m-%d');
 }
-# Uhrzeit aus einer Anfrage (H:MM, auch mit Sekunden) als "HH:MM"; sonst undef
+
+# Time from a request (H:MM, seconds allowed, 0:00 to 23:59) as "HH:MM"; else undef.
 sub parse_time($) {
     my ($s) = @_;
     return undef unless ($s // '') =~ /\A([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\z/;
     return sprintf('%02d:%02d', $1, $2);
 }
+
+# The text is exactly a month YYYY-MM: (year, month), else empty list.
 sub is_month($) {
     my ($s) = @_;
     return ($s // '') =~ /^(\d{4})-(\d\d)$/ ? ($1, $2) : ();
 }
 
-# erster Monat YYYY-MM irgendwo im Text: in Listenkontext (Jahr, Monat), sonst "YYYY-MM"; nichts gefunden: () bzw. undef
+# First month YYYY-MM anywhere in the text: in list context (year, month), else "YYYY-MM"; nothing found: () or
+# undef.
 sub find_month($) {
     my ($s) = @_;
     return wantarray ? () : undef unless ($s // '') =~ /(\d{4})-(\d\d)/;
     return wantarray ? ($1, $2) : "$1-$2";
 }
 
-# genau ein Jahr YYYY, sonst undef
+# The text is exactly a year YYYY: that year, else undef.
 sub is_year($) {
     my ($s) = @_;
     return ($s // '') =~ /^(\d{4})$/ ? $1 : undef;
 }
 
-# aktuelles Jahr
+# Current year in the application time zone.
 sub current_year() {
     return _local(time())->year;
 }
-# genau ein Zeitstempel YYYY-MM-DD HH:MM:SS, sonst undef
+
+# The text is exactly a timestamp YYYY-MM-DD HH:MM:SS: that timestamp, else undef.
 sub is_datetime($) {
     my ($s) = @_;
     return ($s // '') =~ /^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)$/ ? $1 : undef;
 }
 
-# genau ein Zeitstempel YYYY-MM-DD[ T]HH:MM mit optionalen Sekunden: ohne Sekunden, wie eingegeben, sonst undef
+# The text is exactly a timestamp YYYY-MM-DD[ T]HH:MM with or without seconds: without seconds, otherwise as given;
+# else undef.
 sub is_datetime_hm($) {
     my ($s) = @_;
     return ($s // '') =~ /^(\d{4}-\d\d-\d\d[ T]\d\d:\d\d)(?::\d\d)?$/ ? $1 : undef;
 }
 
-# genau eine Uhrzeit H:MM oder HH:MM mit optionalen Sekunden: ohne Sekunden, wie eingegeben, sonst undef
+# The text is exactly a time H:MM or HH:MM with or without seconds: without seconds, else undef.
 sub is_time_hm($) {
     my ($s) = @_;
     return ($s // '') =~ /^(\d\d?:\d\d)(?::\d\d)?$/ ? $1 : undef;
 }
 
-# Zeitstempel YYYY-MM-DD[ T]HH:MM am Anfang des Texts: (Datum, Uhrzeit), sonst leere Liste
+# Timestamp YYYY-MM-DD[ T]HH:MM at the start of the text: (date, time), else empty list.
 sub datetime_hm_prefix($) {
     my ($s) = @_;
     return ($s // '') =~ /^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)/ ? ($1, $2) : ();
 }
 
-# gültige Uhrzeit 00:00 bis 23:59 am Anfang des Texts ("23:59:00" -> "23:59"), sonst undef
+# Valid time 00:00 to 23:59 at the start of the text ("23:59:00" -> "23:59"), else undef.
 sub valid_time_hm_prefix($) {
     my ($s) = @_;
     return ($s // '') =~ /^([01]\d|2[0-3]):([0-5]\d)/ ? "$1:$2" : undef;
 }
 
-# Uhrzeit HH:MM am Anfang des Texts ("20:00:00" -> "20:00"), sonst undef
+# Time HH:MM at the start of the text ("20:00:00" -> "20:00"), ranges are not checked; else undef.
 sub time_hm_prefix($) {
     my ($s) = @_;
     return ($s // '') =~ /^(\d\d:\d\d)/ ? $1 : undef;
 }
 
-# Zeitstempel auf die volle Stunde ("2026-12-18 20:37:12" -> "2026-12-18 20:00"); ohne Uhrzeit unverändert
+# Timestamp cut to the full hour ("2026-12-18 20:37:12" -> "2026-12-18 20:00"); unchanged without a time.
 sub start_of_hour($) {
     my ($s) = @_;
     return $s unless defined $s && $s =~ /(\d{4}-\d\d-\d\d \d\d)/;
     return "$1:00";
 }
 
-# Zeitstempel im Namen von Aufnahme-Dateien: "2026-12-18 20:00" -> "2026-12-18 20_00", sonst undef
+# Timestamp as used in names of recording files: "2026-12-18 20:00" -> "2026-12-18 20_00", else undef.
 sub datetime_to_file_stamp($) {
     my ($s) = @_;
     return ($s // '') =~ /(\d{4}-\d\d-\d\d)[ T](\d\d):(\d\d)/ ? "$1 $2_$3" : undef;
 }
 
-# Zeitpunkt (Epoch) aus "YYYY-MM-DD HH_MM" in einem Dateinamen, sonst undef
+# Instant (epoch) from "YYYY-MM-DD HH_MM" in a file name (local time), else undef.
 sub file_stamp_to_time($) {
     my ($s) = @_;
     return undef unless ($s // '') =~ /(\d{4})-(\d\d)-(\d\d) (\d\d)_(\d\d)/;
@@ -763,59 +836,60 @@ sub file_stamp_to_time($) {
 # ============ Kalenderrechnung ============
 # Daten als Text YYYY-MM-DD; intern Time::Moment ohne Versatz (Text lesen, rechnen, mit strftime ausgeben).
 
-# Kalenderwoche nach ISO 8601: (Woche, Jahr der Woche); skalar nur die Woche
+# Calendar week after ISO 8601: in list context (week, year of the week), else only the week.
 sub week_of_year {
     my ($date) = @_;
     my $tm = _date_object($date);
     return wantarray ? ($tm->week, $tm->strftime('%G') + 0) : $tm->week;
 }
 
-# Datum YYYY-MM-DD in (Jahr, Monat, Tag) teilen, wie my ($y, $m, $d) = split /-/, ...
+# Splits YYYY-MM-DD into (year, month, day) as text, without checks; undef -> empty list.
 sub split_date {
     my ($date) = @_;
     return () unless defined $date;
     return (split /-/, $date, 4)[0 .. 2];
 }
 
-# Uhrzeit HH:MM am Anfang des Texts: (Stunde, Minute) als Text, sonst leere Liste
+# Time HH:MM at the start of the text: (hour, minute) as text, else empty list.
 sub time_hm_parts {
     my ($s) = @_;
     return ($s // '') =~ /^(\d\d):(\d\d)/ ? ($1, $2) : ();
 }
 
-# heutiges Datum YYYY-MM-DD in der angegebenen Zeitzone
+# Today's date YYYY-MM-DD in the given time zone.
 sub today_in_zone {
     my ($timezone) = @_;
     _tz_object($timezone);
     return _local(time(), $timezone)->strftime('%Y-%m-%d');
 }
-# Datum prüfen und als YYYY-MM-DD zurückgeben (Zeitanteil wird verworfen); ungültig: TimeCalcError
+
+# Checks a date and returns it as "YYYY-MM-DD" (a time is dropped); dies (TimeCalcError) if invalid.
 sub normalize_date {
     my ($date) = @_;
     return _date_object($date)->strftime('%Y-%m-%d');
 }
 
-# erster Tag des Monats eines Datums
-# mit $months: erster Tag des Monats so viele Kalendermonate entfernt (-1: Vormonat, 1: Folgemonat)
+# First day of the month of a date; with $months the first day that many months away (-1: previous, 1: next month).
 sub month_start {
     my ($date, $months) = @_;
     return _date_object($date)->with_day_of_month(1)->plus_months(int($months // 0))->strftime('%Y-%m-%d');
 }
 
-# letzter Tag des Monats eines Datums
+# Last day of the month of a date.
 sub month_end {
     my ($date) = @_;
     return _date_object($date)->at_last_day_of_month->strftime('%Y-%m-%d');
 }
 
-# Montag der Woche eines Datums
+# Monday of the week of a date.
 sub week_start {
     my ($date) = @_;
     my $tm = _date_object($date);
     return $tm->minus_days($tm->day_of_week - 1)->strftime('%Y-%m-%d');
 }
 
-# Datum + Monate (negativ: zurück); ein Tag hinter dem Monatsende läuft in den nächsten Monat über (31.01. + 1 = 03.03.)
+# Date + months. Forward, a day past the end of the month runs into the following month (January 31 + 1 = March 3).
+# Backward (negative), the last day of a month stays the last day, otherwise the day is limited to the month's end.
 sub add_months_to_date {
     my ($date, $months) = @_;
     $months = int $months;
@@ -830,27 +904,41 @@ sub add_months_to_date {
     return $tm->with_day_of_month(1)->plus_months($months)->plus_days($tm->day_of_month - 1)->strftime('%Y-%m-%d');
 }
 
-# Datum als Time::Moment für die Rechnungen oben (nur intern); nicht lesbar oder ungültig: TimeCalcError
+# Date as a Time::Moment for calendar arithmetic; dies (TimeCalcError) if not readable or invalid.
 sub _date_object {
     my ($date) = @_;
     my $tm = eval { _date_moment($date) };
     TimeCalcError->throw(error => "invalid date\n") unless $tm;
     return $tm;
 }
-# Datum und Uhrzeit einer Sendung als Hash mit lokalisierten Teilen (Time::ToHash aus libdatetime-hash-perl/)
+
+# Date and time of a show as a hash of localized parts for the templates, in $timezone and $locale (Time::ToHash from
+# libdatetime-hash-perl/). All values are text so that numbers stay strings in JSON. Repeated hour: the earlier
+# instant.
 sub format_datetime_parts {
     my ($datetime, $timezone, $locale) = @_;
     require Time::ToHash;    # XS-Modul (ICU), nur für Sendungsdaten gebraucht
-    my $parts = Time::ToHash::format_datetime_cached($datetime, $timezone, $locale);
+    my $parts = Time::ToHash::format_datetime_cached(_pin_repeated_hour($datetime, $timezone), $timezone, $locale);
     # auch Zahlen als Text liefern, damit sie im JSON Zeichenketten bleiben (der Hash ist eine Kopie)
     $_ = "$_" for values %{ $parts // {} };
     return $parts;
 }
 
+# A local time in the repeated hour gets the offset of the earlier instant ("2027-10-31T02:30:00+02:00"), because ICU
+# would take the later one; anything else is returned unchanged.
+sub _pin_repeated_hour {
+    my ($datetime, $timezone) = @_;
+    return $datetime unless $timezone && ($datetime // '') =~ /\A\d{4}-\d\d?-\d\d?(?:[ T]\d\d?:\d\d(?::\d\d)?)?\z/;
+    my $local = eval { _moment($datetime) } // return $datetime;
+    my @valid = _valid_epochs($local, $timezone);
+    return $datetime if @valid < 2;
+    return _local($valid[0], $timezone)->strftime('%Y-%m-%dT%H:%M:%S%:z');
+}
+
 # ============ Funktionen für einzelne Anwendungsfälle ============
 # Aufrufer außerhalb von time.pm nutzen je Fall eine dieser Funktionen, statt mehrere time-Funktionen zu kombinieren.
 
-# erster Zeitpunkt "YYYY-MM-DD HH:MM" im Text als "YYYY-MM-DD HH:MM:00" (Trenner Leerzeichen oder T), sonst undef
+# First point in time "YYYY-MM-DD HH:MM" in the text as "YYYY-MM-DD HH:MM:00" (separator space or T), else undef.
 sub find_datetime_minute {
     my ($s) = @_;
     my $found = find_datetime_hm($s) // return undef;
@@ -858,24 +946,25 @@ sub find_datetime_minute {
     return "$date $time:00";
 }
 
-# Datum und Uhrzeit in n Tagen (Kalendertage, gleiche Uhrzeit)
+# Timestamp in $days calendar days, at the same time of day as now.
 sub datetime_in_days {
     my ($days) = @_;
     return add_days_to_datetime(time_to_datetime(), $days);
 }
 
-# Tage von heute bis zum Datum eines Zeitpunkts (negativ: vorbei); undef, wenn nicht lesbar
+# Days from today to the date of a timestamp (negative: passed); undef if not readable.
 sub days_until {
     my ($datetime) = @_;
     return days_between(time_to_date(), $datetime);
 }
-# Datum des Zeitpunkts minus n echte Stunden ('' wenn nicht lesbar)
+
+# Date $hours elapsed hours before the timestamp; dies without a date with time.
 sub date_hours_before {
     my ($datetime, $hours) = @_;
     return date_cond(add_hours_to_datetime($datetime, -$hours));
 }
 
-# Beginn eines Tages + n echte Stunden: "YYYY-MM-DD HH:MM:SS"; '' wenn das Datum nicht lesbar ist
+# Start of a day + $hours elapsed hours: "YYYY-MM-DD HH:MM:SS"; '' if no date is recognized.
 sub day_start_plus_hours {
     my ($date, $hours) = @_;
     my $start = datetime_cond($date . 'T00:00:00');
@@ -883,14 +972,15 @@ sub day_start_plus_hours {
     return add_hours_to_datetime($start, $hours);
 }
 
-# Monat als Zeitraum: (erster Tag, letzter Tag)
+# A month as a period: (first day, last day).
 sub month_range {
     my ($year, $month) = @_;
     my $first = Time::Moment->new(year => $year, month => $month, day => 1);
     return ($first->strftime('%Y-%m-%d'), $first->at_last_day_of_month->strftime('%Y-%m-%d'));
 }
-# Termine alle n Tage ab Beginn bis einschließlich Enddatum, je mit Dauer in Minuten (auf der Uhr):
-# [ { start, end } ], höchstens $limit; undef, wenn Beginn oder Ende nicht lesbar sind
+
+# Appointments every $frequency days from the start to the end date inclusive, duration in minutes (on the clock):
+# [ { start, end } ], at most $limit; [] without a valid interval, undef if start or end are not readable.
 sub interval_dates {
     my ($start_datetime, $end_date, $duration, $frequency, $limit) = @_;
     my $start = _moment($start_datetime) // return undef;
@@ -907,8 +997,10 @@ sub interval_dates {
     }
     return $dates;
 }
-# Termine am n-ten Wochentag im Monat ab Beginn bis Ende (Date::Manip), jeden frequency-ten; next_day: 24 echte
-# Stunden später; Ende nach Dauer in Sekunden (auf der Uhr): [ { start, end } ]
+
+# Appointments on the $week-th weekday of the month from start to end (see _get_nth_weekday_in_month), every
+# $frequency-th of them; $next_day > 0: each 24 elapsed hours later; end after $duration seconds (on the clock):
+# [ { start, end } ].
 sub nth_weekday_dates {
     my ($start, $end, $week, $weekday, $frequency, $next_day, $duration) = @_;
     my $start_dates = _get_nth_weekday_in_month($start, $end, $week, $weekday);

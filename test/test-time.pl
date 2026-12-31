@@ -457,4 +457,27 @@ subtest 'datetime_to_epoch' => sub {
     done_testing();
 };
 
+# 2027-10-31: 02:00 bis 03:00 gibt es in Berlin zweimal, 2027-03-28 gar nicht
+subtest 'repeated and skipped hour' => sub {
+    my $zone = 'Europe/Berlin';
+    time::set_time_zone($zone);
+    my $first = 1824942600;    # 02:30 Sommerzeit (UTC+2)
+    is(time::datetime_to_time('2027-10-31 02:30:00'),          $first, 'datetime_to_time: earlier instant');
+    is(time::datetime_to_epoch('2027-10-31 02:30:00', $zone),  $first, 'datetime_to_epoch: earlier instant');
+    is(time::datetime_to_rfc3339('2027-10-31 02:30:00', $zone), '2027-10-31T02:30:00+02:00', 'rfc3339: earlier');
+    is(time::datetime_to_utc_datetime('2027-10-31 02:30:00', $zone), '2027-10-31T00:30:00Z', 'utc: earlier');
+    SKIP: {
+        skip 'Time::ToHash not built', 2 unless eval { require Time::ToHash; 1 };
+        my $parts = time::format_datetime_parts('2027-10-31 02:30:00', $zone, 'de_DE');
+        is($parts->{epoch},    $first,                'format_datetime_parts: earlier instant');
+        is($parts->{datetime}, '2027-10-31 02:30:00', 'format_datetime_parts: same local time');
+    }
+    for my $value ('2027-03-28 02:30:00', '', undef) {
+        my $label = $value // 'undef';
+        ok(!eval { time::datetime_to_epoch($value, $zone); 1 }, "datetime_to_epoch dies for '$label'");
+        isa_ok($@, 'TimeCalcError', "exception for '$label'");
+    }
+    done_testing();
+};
+
 done_testing();
