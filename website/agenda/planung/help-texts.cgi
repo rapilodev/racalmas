@@ -14,6 +14,7 @@ use entry();
 use template();
 use auth();
 use uac();
+use db();
 use help_texts();
 use user_settings();
 use localization();
@@ -229,7 +230,7 @@ sub save_text {
 
     my $loc = get_loc($config, $request);
     uac::fail($loc, 'error_too_long', $MAX_LENGTH)
-        if length($text) > $MAX_LENGTH;
+        if db::char_length($text) > $MAX_LENGTH;
 
     local $config->{access}->{write} = 1;
     my $table = checked_table($request);

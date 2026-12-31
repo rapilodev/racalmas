@@ -174,21 +174,21 @@ sub check_params {
 
     $comment->{content} = $params->{'content'} || '';
     $comment->{content} = escape_text($comment->{content});
-    $comment->{content} = substr($comment->{content}, 0, 1000);
+    $comment->{content} = shorten($comment->{content}, 1000);
     log::error($config, 'add_comment.cgi: missing body') if $comment->{content} eq '';
 
     $comment->{author} = $params->{'author'} || '';
     $comment->{author} = escape_text($comment->{author});
-    $comment->{author} = substr($comment->{author}, 0, 40);
+    $comment->{author} = shorten($comment->{author}, 40);
     log::error($config, 'add_comment.cgi: missing name') if $comment->{author} eq '';
 
     $comment->{email} = $params->{'email'} || '';
     $comment->{email} = escape_text($comment->{email});
-    $comment->{email} = substr($comment->{email}, 0, 40);
+    $comment->{email} = shorten($comment->{email}, 40);
 
     $comment->{title} = $params->{'title'} || '';
     $comment->{title} = escape_text($comment->{title});
-    $comment->{title} = substr($comment->{title}, 0, 80);
+    $comment->{title} = shorten($comment->{title}, 80);
 
     $comment->{ip} = $ENV{REMOTE_ADDR} || '';
     log::error($config, 'missing ip') if $comment->{ip} eq '';
@@ -206,6 +206,14 @@ sub check_params {
         template => $template,
         comment  => $comment
     };
+}
+
+# auf $max Zeichen kuerzen; ein dabei angeschnittenes "&...;" oder "<br />" aus escape_text faellt ganz weg
+sub shorten {
+    my ($text, $max) = @_;
+    my $short = db::truncate_chars($text, $max);
+    $short =~ s/(?:&[#a-zA-Z0-9]*|<[^<>]*)\z// if length($short) < length($text);
+    return $short;
 }
 
 sub escape_text {

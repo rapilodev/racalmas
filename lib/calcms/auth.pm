@@ -14,12 +14,37 @@ use ldap_auth();
 
 my $defaultExpiration = 60;
 
+# Ziel nach dem Anmelden (Parameter uri): nur Adressen dieser Installation. Erlaubt sind Pfade und vollständige
+# Adressen mit dem eigenen Rechnernamen.
+sub is_own_uri($) {
+    my ($uri) = @_;
+    return 0 if $uri =~ /[\x00-\x20\x7f]/;                     # Browser entfernen Tabulator und Zeilenumbruch
+    return 0 if $uri =~ m{^[^?#]*\\};                          # und lesen im Pfad \ wie /
+    return 0 if $uri =~ /&(?:#|(?:amp|quot|lt|gt);)/i;         # redirect() wandelt HTML-Zeichenreferenzen um
+    return $uri !~ m{^//} unless $uri =~ /^[a-z][a-z0-9+.\-]*:/i;    # //rechner führt auch nach außen
+
+    my ($host) = $uri =~ m{^https?://(\[[^\]]*\]|[^/?#\@:\[\]\\]+)(?::\d*)?(?:[/?#]|$)}i;
+    my $own = $ENV{HTTP_HOST} || $ENV{SERVER_NAME} || '';
+    $own =~ s/:\d*$//;
+    return defined $host && lc $host eq lc $own;
+}
+
+# Fremdes Ziel: stattdessen die aufgerufene Seite ohne Parameter (keine offene Weiterleitung)
+sub login_target($) {
+    my ($uri) = @_;
+    return $uri if !defined $uri || $uri eq '' || is_own_uri($uri);
+    my $page = params::get_uri() // './';
+    $page =~ s/\?.*//;
+    $page =~ s{^/+}{/};
+    return $page;
+}
+
 sub get_session($$) {
     my ($config, $params) = @_;
     if (defined $params->{authAction}) {
         if ($params->{authAction} eq 'login') {
             my ($user, $password, $uri) = ($params->{user}, $params->{password}, $params->{uri});
-            print login($config, $user, $password) .  new CGI::Simple()->redirect($uri);
+            print login($config, $user, $password) .  new CGI::Simple()->redirect(login_target($uri));
             return;#exit;
         } elsif($params->{authAction} eq 'logout') {
             print logout($config);

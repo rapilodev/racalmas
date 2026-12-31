@@ -161,7 +161,7 @@ sub save_role {
     my $name = $p->{role} // '';
     $name =~ s/^\s+|\s+$//g;
     uac::fail($loc, 'error_name_missing') if $name eq '';
-    uac::fail($loc, 'error_too_long', $loc->{label_role} // 'role', 40) if length($name) > 40;
+    uac::fail($loc, 'error_too_long', $loc->{label_role} // 'role', 40) if db::char_length($name) > 40;
     for my $r (@$roles) {
         uac::fail($loc, 'error_name_exists', $name) if lc($r->{role}) eq lc($name) && (!$old || $r->{id} != $old->{id});
     }

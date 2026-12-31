@@ -21,6 +21,7 @@ use entry();
 use template();
 use auth();
 use uac();
+use db();
 use time();
 use work_schedule();
 use work_dates();
@@ -192,8 +193,8 @@ sub check_params {
     $checked->{exclude}     = ($params->{exclude} // '') eq '1' ? 1 : 0;
     $checked->{period_type} = entry::element_of($params->{period_type}, \@PERIOD_TYPES);
     entry::set_strings($checked, $params, ['type', 'title']);
-    $checked->{title} = substr($checked->{title}, 0, 200) if defined $checked->{title};
-    $checked->{type}  = substr($checked->{type}, 0, 32)   if defined $checked->{type};
+    $checked->{title} = db::truncate_chars($checked->{title}, 200) if defined $checked->{title};
+    $checked->{type}  = db::truncate_chars($checked->{type}, 32)   if defined $checked->{type};
 
     if (defined(my $start = time::find_datetime_minute($params->{start}))) {
         $checked->{start} = $start;

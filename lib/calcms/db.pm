@@ -17,7 +17,7 @@ our @EXPORT_OK = qw(
   next_id get_max_id
   shift_date_by_hours shift_datetime_by_minutes
   get_columns get_columns_hash
-  text_limits check_lengths
+  text_limits check_lengths char_length truncate_chars
   $write
   $read
 );
@@ -50,7 +50,7 @@ sub connect($;$) {
     }) or die "could not connect to database: $DBI::errstr";
     $dbh->{HandleError} = sub {
         print STDERR join(",",(caller($_))[0..3])."\n" for (1..2);
-        DatabaseError->throw(error => "could not connect to database: $DBI::errstr");
+        DatabaseError->throw(error => "database error: $DBI::errstr");
         return 0;
     };
     $connection->{$key} = {dbh => $dbh, expires => time + 60};
@@ -119,13 +119,24 @@ sub text_limits($$) {
     };
 }
 
-# Zeichenzahl eines Werts (Parameter kommen als UTF-8-Bytes oder als Zeichen)
-sub _char_length($) {
+# Zeichenzahl eines Werts (Parameter kommen als UTF-8-Bytes oder als Zeichen); fuer alle Laengengrenzen, nie length
+sub char_length($) {
     my ($value) = @_;
     return length $value if utf8::is_utf8($value);
     my $chars = $value;
     utf8::decode($chars);
     return length $chars;
+}
+
+# Text auf $max Zeichen kuerzen, nie mitten in einem Zeichen; Ergebnis wie die Eingabe (UTF-8-Bytes oder Zeichen)
+sub truncate_chars($$) {
+    my ($value, $max) = @_;
+    return substr($value, 0, $max) if utf8::is_utf8($value);
+    my $chars = $value;
+    return substr($value, 0, $max) unless utf8::decode($chars);    # kein UTF-8: nach Bytes
+    my $short = substr($chars, 0, $max);
+    utf8::encode($short);
+    return $short;
 }
 
 # Werte eines Eintrags gegen die Spaltenlängen prüfen; zu lang -> LengthError (uac::init macht daraus
@@ -139,7 +150,7 @@ sub check_lengths($$$;@) {
         my $value = $entry->{$column};
         next if !defined $value || ref $value;
         LengthError->throw(error => "$table.$column: more than $max characters", table => $table, column => $column, max => $max)
-            if _char_length($value) > $max;
+            if char_length($value) > $max;
     }
     return 1;
 }

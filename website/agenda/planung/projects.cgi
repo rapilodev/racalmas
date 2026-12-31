@@ -218,11 +218,11 @@ sub check_fields {
     my ($config, $loc, $entry) = @_;
     uac::fail($loc, 'error_name_missing') if $entry->{name} eq '';
     uac::fail($loc, 'error_title_missing') if $entry->{title} eq '';
-    uac::fail($loc, 'error_too_long', $loc->{label_name}, 32)      if length($entry->{name})     > 32;
-    uac::fail($loc, 'error_too_long', $loc->{label_title}, 100)    if length($entry->{title})    > 100;
-    uac::fail($loc, 'error_too_long', $loc->{label_subtitle}, 100) if length($entry->{subtitle}) > 100;
-    uac::fail($loc, 'error_too_long', $loc->{label_email}, 100)    if length($entry->{email})    > 100;
-    uac::fail($loc, 'error_too_long', $loc->{label_image}, 100)    if length($entry->{image})    > 100;
+    uac::fail($loc, 'error_too_long', $loc->{label_name}, 32)      if db::char_length($entry->{name})     > 32;
+    uac::fail($loc, 'error_too_long', $loc->{label_title}, 100)    if db::char_length($entry->{title})    > 100;
+    uac::fail($loc, 'error_too_long', $loc->{label_subtitle}, 100) if db::char_length($entry->{subtitle}) > 100;
+    uac::fail($loc, 'error_too_long', $loc->{label_email}, 100)    if db::char_length($entry->{email})    > 100;
+    uac::fail($loc, 'error_too_long', $loc->{label_image}, 100)    if db::char_length($entry->{image})    > 100;
     uac::fail($loc, 'error_email_invalid')
         if $entry->{email} ne '' && $entry->{email} !~ /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     for my $k ('start_date', 'end_date') {

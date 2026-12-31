@@ -58,6 +58,8 @@ Old names are still accepted and mapped in `check_params` (`entry::alias`, `entr
   method).
 - **POST:** actions that change data are accepted only per POST (`uac::init` option `post`);
   a GET answers `405`. Reading actions accept GET and POST.
+- **Login:** **POST** `authAction=login` with `user`, `password`, `uri`; redirects to `uri` if it is a path or
+  an address on this host, otherwise to the called script without parameters (`auth::login_target`).
 
 #### Scripts
 
@@ -107,7 +109,7 @@ change data.
 | | **POST** `upload`, `delete` | `upload` (file), `name` (required), `description`, `licence`; answer `filename`, `image_id`, `existing` (same file was already there, its details are kept) |
 | `list-events.cgi` | `list`, `search` | `series_id` or `search`; events carry `audio_missing` (rule in `event_status.pm`) |
 | `localization.cgi` | – | `usecase` |
-| `logout.cgi` | – | ends the session |
+| `logout.cgi` | – | redirects to `my-overview.cgi?authAction=logout`, which ends the session (for bookmarks and old links) |
 | `my-overview.cgi` | – (page), `list` | start page of the user (replaces `index.html`): `user`, `project`, `studio`, `days` (7), `urgent_days` (3) and, per permission, `series` (`read_series`), `events` (`read_event`), `audio` (may upload audio: `upload_audio_recordings` and editorial team of the series or `update_event_of_others`, `series::upload_audio_scope`), `schedule` (`create_event_from_schedule`), `plans.series` (`update_schedule`), `plans.timeslots` (`update_studio_timeslot_schedule`), `plan_days` (28); data from `user_overview.pm` |
 | `notify-events.cgi` | `list` | `next_days`; shows starting from today 00:00 until the end of the calendar day `next_days` days ahead |
 | | **POST** `send` | `series_id`, `event_id`, `user_ids`, `subject`, `content`, `copy_me` |

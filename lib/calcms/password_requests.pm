@@ -189,7 +189,7 @@ sub password_problem($) {
     my ($password) = @_;
     $password //= '';
     return 'error_password_empty' if $password eq '';
-    return 'error_password_short' if length($password) < 8;
+    return 'error_password_short' if db::char_length($password) < 8;
     return 'error_password_lower' unless $password =~ /[a-z]/;
     return 'error_password_upper' unless $password =~ /[A-Z]/;
     return 'error_password_digit' unless $password =~ /[0-9]/;

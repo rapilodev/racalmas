@@ -380,7 +380,7 @@ sub check_user_fields {
     for my $u (@{ uac::get_users($config, { email => $email }) }) {
         uac::fail($loc, 'error_email_exists') if !defined $user_id || $u->{id} != $user_id;
     }
-    uac::fail($loc, 'error_full_name_invalid') if length($p->{user_full_name} // '') > 30;
+    uac::fail($loc, 'error_full_name_invalid') if db::char_length($p->{user_full_name} // '') > 30;
 }
 
 sub save_user {

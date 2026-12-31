@@ -109,8 +109,11 @@ sub proposal {
     my ($config, $request, $loc, $event, $recipients) = @_;
     my $me    = uac::get_user($config, $request->{user});
     my $names = join(' ' . localization::text($loc, 'mail_and') . ' ', map { first_name($_->{name}) } @$recipients);
-    my $date  = time::date_format($config, $event->{start_date} // $event->{start},
-        user_settings::get_language($config, $request->{user}));
+    my $language = user_settings::get_language($config, $request->{user});
+    my $date  = time::date_format($config, $event->{start_date} // $event->{start}, $language);
+    # Wochentag in derselben Sprache; weekday_name aus events.pm folgt der Sprache der Konfiguration
+    my $weekday = time::format_datetime_parts($event->{start}, $config->{date}->{time_zone},
+        time::get_locale($language))->{weekday_long};
     my $time  = time::time_part($event->{start});
     my $url   = ($event->{source_base_url} // '') . ($event->{widget_render_url} // '')
               . '/' . ($config->{controllers}->{event} // 'sendung') . "/$event->{event_id}.html";
@@ -118,7 +121,7 @@ sub proposal {
     return {
         subject => "$date $time – $event->{full_title}",
         content => localization::text($loc, 'mail_greeting', $names || localization::text($loc, 'mail_all')) . "\n\n"
-            . localization::text($loc, 'mail_reminder', $event->{weekday_name} // '', $date, $time, $event->{series_name} // $event->{full_title}) . "\n\n"
+            . localization::text($loc, 'mail_reminder', $weekday, $date, $time, $event->{series_name} // $event->{full_title}) . "\n\n"
             . "$url\n\n"
             . localization::text($loc, 'mail_regards') . "\n"
             . ($me->{full_name} || $me->{name}) . "\n",
@@ -229,8 +232,8 @@ sub send_mail {
     $subject =~ s/^\s+|\s+$//g;
     my $content = ($p->{content} // '') =~ /\S/ ? $p->{content} : $proposal->{content};
     $content =~ s/\r\n?/\n/g;
-    uac::fail($loc, 'error_subject') if $subject eq '' || length($subject) > $MAX_SUBJECT;
-    uac::fail($loc, 'error_content') if $content !~ /\S/ || length($content) > $MAX_CONTENT;
+    uac::fail($loc, 'error_subject') if $subject eq '' || db::char_length($subject) > $MAX_SUBJECT;
+    uac::fail($loc, 'error_content') if $content !~ /\S/ || db::char_length($content) > $MAX_CONTENT;
 
     my $sender = $config->{locations}->{event_sender_email}
         or uac::fail($loc, 'error_no_sender');

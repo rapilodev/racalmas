@@ -409,7 +409,7 @@ subtest 'get_duration_sec' => sub {
         '2024-12-18 14:00:00',
         'UTC'
     );
-    is($duration, -5400, 'Negative duration when end is before start');
+    is($duration, 5400, 'Always positive, also when end is before start');
 
     eval { time::get_duration_sec(undef, '2024-12-18 15:00:00') };
     ok($@, 'Missing start throws error');

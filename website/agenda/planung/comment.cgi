@@ -103,7 +103,7 @@ sub show {
             $event->{widget_render_url} = $config->{locations}->{widget_render_url};
         }
     }
-    for my $param (%$comment) {
+    for my $param (keys %$comment) {
         $template_parameters->{$param} = $comment->{$param};
     }
 
@@ -240,7 +240,7 @@ sub check_params {
 
     my $search = $params->{search} || '';
     if ((defined $search) && ($search ne '')) {
-        $search = substr($search, 0, 100);
+        $search = db::truncate_chars($search, 100);
         $search =~ s/^\s+//gi;
         $search =~ s/\s+$//gi;
         $search =~ s/\-\-//gi;

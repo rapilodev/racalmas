@@ -44,11 +44,14 @@ sub process($$$) {
 
     # add current project
     unless (defined $params->{project_title}) {
-        my $projects = project::get_with_dates($config, { name => $config->{project} });
-        if (scalar @$projects == 1) {
-            my $project = $projects->[0];
+        # das in der config.cgi genannte Projekt (current); passt der Name zu keinem, das einzige vorhandene
+        my $projects = project::get_with_dates($config);
+        my @current  = grep { $_->{current} } @$projects;
+        @current = @$projects unless @current;
+        if (@current == 1) {
+            my $project = $current[0];
             foreach my $key (keys %$project) {
-                $params->{ 'project_' . $key } = $project->{$key};
+                $params->{ 'project_' . $key } //= $project->{$key};    # Angaben des Aufrufers haben Vorrang
             }
         }
     }

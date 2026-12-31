@@ -1,7 +1,8 @@
 #!/usr/bin/perl
 
-print qq{HTTP/1.0 401 Unauthorized
-Request Version: HTTP/1.0
-Response Code: 401
-WWW-Authenticate: Digest realm="radio agenda", algorithm=MD5, domain="/admin/ http://piradio.de/agenda/admin/", qop="auth"
-};
+use strict;
+use warnings;
+
+# Abmelden (docs/planung-api.md): Die Sitzung beendet authAction=logout (auth::logout); diese Adresse bleibt
+# fuer Lesezeichen und alte Links und leitet nur dorthin um.
+print "Status: 302 Found\nLocation: my-overview.cgi?authAction=logout\n\n";

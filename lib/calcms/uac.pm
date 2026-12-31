@@ -1058,7 +1058,12 @@ sub init{
                     $error = auth::show_login_form($config, '', $message);
                 }
             } else {
-                $error = blessed $_ ? ($_->message // $_->error) : "$_";
+                # technischer Fehler schon bei der Anmeldung (z. B. Datenbank nicht erreichbar): Ursache ins
+                # Server-Log; die Antwort braucht Kopfzeilen und nennt Unangemeldeten keine Einzelheiten
+                my $detail = blessed $_ && $_->can('error') ? $_->error // "$_" : "$_";
+                $detail =~ s/\s+\z//;
+                warn "error: $detail\n";
+                $error = "Status: 512\n" . uac::json({ error => 'server error, see the server log for details' });
             }
         };
         return '' if defined $error && $error eq ' ';

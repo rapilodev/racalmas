@@ -55,7 +55,6 @@ sub main {
         $params->{loc} = localization::get($config,
             {user => $params->{presets}->{user}, file => 'all,series,audio-recordings'});
         $out .= template::process($config, $params->{template}, $params);
-        print STDERR "$0 ERROR2: " . $params->{action} . "\n$out";
         return $out;
 
     } elsif ($params->{action} eq 'upload') {

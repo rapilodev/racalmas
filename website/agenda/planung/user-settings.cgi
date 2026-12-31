@@ -15,6 +15,7 @@ use entry();
 use template();
 use auth();
 use uac();
+use db();
 use params();
 use user_settings();
 use event_fields();
@@ -116,7 +117,7 @@ sub save_profile {
     my $name = $request->{params}->{checked}->{full_name} // '';
     $name =~ s/\s+/ /g;
     $name =~ s/^ | $//g;
-    uac::fail($loc, 'error_full_name') if length($name) > 30 || $name =~ /[<>]/;
+    uac::fail($loc, 'error_full_name') if db::char_length($name) > 30 || $name =~ /[<>]/;
     my $user = uac::get_user($config, $request->{user});
     local $config->{access}->{write} = 1;
     uac::update_user($config, { id => $user->{id}, full_name => $name });
