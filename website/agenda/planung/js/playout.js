@@ -123,7 +123,7 @@ window.calcms.playout = (() => {
          e: { live, playout, upload_status, audio_missing, start, end, event_id }, p: Playout-Eintrag oder null
        Ergebnis { level, icon, text, title } oder null, wenn es nichts zu sagen gibt; level: ok | warn | error | '' */
     function status(e, p) {
-        const live = on(e.live), seconds = +p?.event_duration || (parseDateTime(e.end) - parseDateTime(e.start)) / 1000;
+        const live = on(e.live), seconds = +p?.event_duration || diffMinutes(e.start, e.end) * 60;
         if (p) {
             const found = issues(p, seconds, e.event_id, live);
             const level = !found.length ? 'ok' : live || found[0].level < 2 ? 'warn' : 'error';      // Reserve: nie rot

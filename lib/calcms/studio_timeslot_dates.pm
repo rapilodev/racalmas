@@ -141,7 +141,8 @@ sub update {
             );
         }
 
-        for my $date (@$dateList) {
+        # eine Zeit in der fehlenden Stunde rückt an deren Ende, sonst läge die Nacht außerhalb der Studiozeit
+        for my $date (@{ time::existing_dates($dateList) }) {
             $date->{project_id}  = $schedule->{project_id};
             $date->{studio_id}   = $schedule->{studio_id};
             $date->{schedule_id} = $schedule->{schedule_id};
@@ -202,19 +203,19 @@ sub get_dates {
     if ($frequency < 1) {
 
         #start day
-        push @$dates, { start => $start, end => time::add_days_to_date($start_date, 1) . ' 00:00:00' };
+        push @$dates, { start => $start, end => time::join_datetime(time::add_days_to_date($start_date, 1)) };
         my $c = 0;
         for (my $i = 1 ; $i < $j ; $i++) {
             push @$dates, {
-                start => time::add_days_to_date($start_date, $i) . ' 00:00:00',
-                end   => time::add_days_to_date($start_date, $i + 1) . ' 00:00:00',
+                start => time::join_datetime(time::add_days_to_date($start_date, $i)),
+                end   => time::join_datetime(time::add_days_to_date($start_date, $i + 1)),
             };
             last if $c > 10000;
             $c++;
         }
 
         #end day
-        push @$dates, { start => $end_date . ' 00:00:00', end => $end } if $end_time ne '00:00:00';
+        push @$dates, { start => time::join_datetime($end_date), end => $end } if $end_time ne '00:00:00';
         return $dates;
     }
 
@@ -222,8 +223,8 @@ sub get_dates {
     my $c = 0;
     for (my $i = 0 ; $i <= $j ; $i += $frequency) {
         push @$dates, {
-            start => time::add_days_to_date($start_date, $i) . ' ' . $start_time,
-            end   => time::add_days_to_date($end_date,   $i) . ' ' . $end_time,
+            start => time::join_datetime(time::add_days_to_date($start_date, $i), $start_time),
+            end   => time::join_datetime(time::add_days_to_date($end_date,   $i), $end_time),
         };
         last if $c > 10000;
         $c++;
@@ -311,7 +312,7 @@ sub coverage {
                 if ($starts[$middle] le $start) { $low = $middle + 1 } else { $high = $middle }
             }
             return '' if $low > 0 && $max_end[$low - 1] ge $end;
-            my $midnight = time::date_part($end) . ' 00:00:00';
+            my $midnight = time::join_datetime(time::date_part($end));
             return '' if $start lt $midnight
                 && defined $ending{$midnight}   && $ending{$midnight}   le $start
                 && defined $starting{$midnight} && $starting{$midnight} ge $end;

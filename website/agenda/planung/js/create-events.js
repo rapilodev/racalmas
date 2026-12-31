@@ -107,7 +107,7 @@ function shownRows() {
 function afterTableChange() {
     let lastDay = '';
     shownRows().forEach(row => {
-        const day = row.querySelector('td.date')?.dataset.sort?.slice(0, 10) ?? '';
+        const day = datePart(row.querySelector('td.date')?.dataset.sort);
         row.classList.toggle('day-start', day !== lastDay);
         lastDay = day;
     });

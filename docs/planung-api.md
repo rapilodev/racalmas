@@ -31,6 +31,10 @@ HTTP method before the script runs. The public API is described in [agenda-api.m
 Record fields with a date only keep their column name (`start_date`, `end_date` of a project,
 `end` of a schedule).
 
+All times are wall time of the configured time zone. In the night the clocks go forward, a time of the skipped hour is
+read as the end of that hour (`02:30` -> `03:00`); a schedule omits the date that would start in it. In the night they
+go back, a time of the repeated hour means the first one.
+
 **Old names**
 
 Old names are still accepted and mapped in `check_params` (`entry::alias`, `entry::alias_action`):
@@ -82,14 +86,14 @@ change data.
 | | `list` | `from_date`, `till_date`, optional `from_time`, `till_time`, `details`; includes drafts (`draft` = 1); events carry `audio_missing` (rule in `event_status.pm`) |
 | | `download`, `download_audio` | `series_id`, `event_id` |
 | | **POST** `save` | `series_id`, `event_id`, event fields (`title`, `excerpt`, `content`, `topic`, `episode`, `image`, `series_image`, `user_title`, `user_excerpt`, `podcast_url`, `archive_url`, `content_format`, `live`, `published`, `archived`, `rerun`, `draft`; `playout` is set by the playout sync only), `start`, `duration`; `source_event_id` marks the event as rerun of that event (stores the original in `recurrence`, takes its episode) |
-| | **POST** `create_event`, `create_event_from_schedule` | as `save` |
+| | **POST** `create_event`, `create_event_from_schedule` | as `save`; `duration` (elapsed minutes) must be above 0, also for `save` if the user may change times |
 | | **POST** `delete` | `series_id`, `event_id` |
 | `calendar.cgi` | – | page; `date`, `from_date`, `till_date`, `range` (days or `month`) |
 | `calendar-content.cgi` | – | `part` (`schedule`, `grid`, `work`, `playout`), `from_date`, `till_date`; `schedule` entries of series with an image have `series_image` and `series_thumb_url`, `series_icon_url`, `series_image_url` |
 | `comment.cgi` | `show` | `event_id`, `comment_id`, `last_hours`, `search`, `fragment` |
 | | **POST** `set_lock` | `event_id`, `comment_id`, `lock_status` (`blocked`, `show`) |
 | | **POST** `set_read` | `event_id`, `comment_id`, `read_status` (`received`, `unread`) |
-| `context.cgi` | – | the projects and studios of the user |
+| `context.cgi` | – | the projects and studios of the user; `ended` = 1 on a project whose `end_date` is before today |
 | `create-events.cgi` | `show_events`, `get_events` | `series_id`, `duration` (days) or `till` (last day); open dates starting on these calendar days, from today 00:00; each date of the answer that overlaps other open dates of the studio (also of other series) has `conflicts` = list of `series_name`, `title`, `has_single_events`, `start`, `end` |
 | | **POST** `create_events` | `dates` (`series_id@YYYY-MM-DD HH:MM:SS`, comma separated) |
 | `event-history.cgi` | `show`, `diff` | `series_id`, `event_id`, `v1`, `v2` |

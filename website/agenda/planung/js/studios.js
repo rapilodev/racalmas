@@ -162,7 +162,7 @@ window.calcms ??= {};
         const href = e => 'broadcast.cgi?' + new URLSearchParams({
             action: 'edit', project_id: ids().project_id, studio_id: s.id, series_id: e.series_id, event_id: e.event_id });
         const items = events.map(e => `<li><a href="${esc(href(e))}" target="_blank" rel="noopener">`
-            + `${esc(String(e.start).slice(0, 16))} ${esc([e.series_name, e.title].filter(Boolean).join(' - '))}</a>`
+            + `${esc(stripSeconds(e.start))} ${esc([e.series_name, e.title].filter(Boolean).join(' - '))}</a>`
             + (field.name === 'title' ? '' : ` <span class="value">${esc(e.value)}</span>`) + `</li>`).join('');
         return (field.visible ? '' : `<p>${esc(tr('hint_field_hidden'))}</p>`) + `<ul>${items}</ul>`
             + (events.length < field.events && events.length >= 200 ? `<p>${esc(tr('hint_field_events_limit', events.length))}</p>` : '');

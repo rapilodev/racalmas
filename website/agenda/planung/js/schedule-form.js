@@ -103,7 +103,7 @@ function updateScheduleSummary(f) {
     if (duration) parts.push(duration);
     const endTime = v('end_time');
     if (endTime && start) {
-        const from = start.slice(11, 16);
+        const from = timePart(start);
         parts.push(`${from}–${endTime}` + (endTime <= from ? ` (${tr('label_next_day')})` : ''));
     }
 

@@ -131,7 +131,6 @@ sub save_event_time($$) {
     };
 
     my $day_start = $config->{date}->{day_starting_hour};
-    my $event_hour = int((split(/[\-\:\sT]/, $event->{start}))[3]);
 
     my @update_columns = ();
     my $bind_values    = [];

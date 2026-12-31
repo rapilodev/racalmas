@@ -34,14 +34,31 @@ function appNow() {
     return zoneDate(Date.now());
 }
 
-/* Zeitpunkt (Unix-Zeit in Millisekunden) zu einem Date mit der Uhrzeit des Senders, wie lib/calcms/time.pm: in der
-   doppelten Stunde der frühere, in der Lücke mit dem Versatz vor der Umstellung. */
-function _zoneInstant(date) {
-    const wall = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(),
-        date.getHours(), date.getMinutes(), date.getSeconds());
+/* Uhrzeit eines Date oder Textes, als wäre sie UTC (Millisekunden); NaN ohne Uhrzeit. Texte ohne Umweg über ein Date,
+   das eine Uhrzeit in der Lücke der Browser-Zone nicht halten kann. */
+function _wallClock(datetime) {
+    if (datetime instanceof Date) {
+        return Date.UTC(datetime.getFullYear(), datetime.getMonth(), datetime.getDate(),
+            datetime.getHours(), datetime.getMinutes(), datetime.getSeconds());
+    }
+    const p = _dateParts(datetime);
+    return p ? Date.UTC(p[0], p[1] - 1, p[2], p[3], p[4]) : NaN;
+}
+
+/* Zeitpunkt (Unix-Zeit in Millisekunden) zu einer Uhrzeit des Senders (_wallClock), wie lib/calcms/time.pm: in der
+   doppelten Stunde der frühere, in der Lücke deren Ende, der Zeitpunkt der Umstellung (02:30 -> 03:00). */
+function _zoneInstant(wall) {
     const offset = instant => _wallTime(instant) - instant;
     const valid = [-864e5, 0, 864e5].map(shift => wall - offset(wall + shift)).filter(t => _wallTime(t) === wall);
-    return valid.length ? Math.min(...valid) : wall - offset(wall - 864e5);
+    if (valid.length) return Math.min(...valid);
+    // Umstellung suchen, sekundengenau: davor gilt noch der alte Versatz
+    const before = offset(wall - 864e5);
+    let lo = wall - offset(wall + 864e5), hi = wall - before;
+    while (hi - lo > 1000) {
+        const mid = lo + Math.floor((hi - lo) / 2000) * 1000;
+        if (offset(mid) === before) lo = mid; else hi = mid;
+    }
+    return hi;
 }
 
 /* ============ Picker ============ */
@@ -222,8 +239,8 @@ function scheduleRhythm(s) {
 
 /* ============ Parsen ============ */
 
-// "YYYY-MM-DD[ T]HH:MM[:SS]" oder "YYYY-MM-DD" -> lokales Date (oder null)
-function parseDateTime(datetime){
+// "YYYY-MM-DD[ T]HH:MM[:SS]" oder "YYYY-MM-DD" -> [Jahr, Monat, Tag, Stunde, Minute] (oder null)
+function _dateParts(datetime){
     if (!datetime) return null;
 
     const [datePart, timePart] = String(datetime).split(/[ T]+/);
@@ -235,10 +252,21 @@ function parseDateTime(datetime){
         [h, min] = timePart.split(':').map(Number);
         if (h > 23 || min > 59) return null;
     }
+    return [y, m, d, h, min];
+}
 
-    const dt = new Date(y, m - 1, d, h, min, 0);
+// "YYYY-MM-DD[ T]HH:MM[:SS]" oder "YYYY-MM-DD" -> lokales Date (oder null)
+function parseDateTime(datetime){
+    const p = _dateParts(datetime);
+    if (!p) return null;
+    const dt = new Date(p[0], p[1] - 1, p[2], p[3], p[4], 0);
     return isNaN(dt) ? null : dt;
 }
+
+// Datum "YYYY-MM-DD", Uhrzeit "HH:MM" bzw. Zeitstempel ohne Sekunden aus "YYYY-MM-DD[ T]HH:MM[:SS]" (Text, ungeprüft)
+function datePart(stamp) { return String(stamp ?? '').slice(0, 10); }
+function timePart(stamp) { return String(stamp ?? '').slice(11, 16); }
+function stripSeconds(stamp) { return String(stamp ?? '').slice(0, 16); }
 
 // "2025-03-04 18:00:00" oder "2025-03-04T18:00" -> { date, time, doy, iso }
 // reine String-Zerlegung ohne Zeitzonen-Umrechnung
@@ -250,7 +278,57 @@ function parseStamp(s) {
     return { date: `${y}-${mo}-${d}`, time: `${h}:${mi}`, doy, iso: `${y}-${mo}-${d}T${h}:${mi}` };
 }
 
+/* ============ Auf der Uhr zählen (Raster des Kalenders) ============ */
+/* Uhrzeiten als Minuten und Tage als Nummern seit 1970, auf der Uhr gezählt: jeder Tag hat 1440 Minuten, keine
+   Zeitzone. Für Positionen und Vergleiche; Dauern (verstrichene Zeit) liefert diffMinutes. */
+
+// "YYYY-MM-DD[ T]HH:MM..." oder Date -> Uhr-Minuten, sonst NaN
+function clockMinutes(datetime) {
+    if (datetime instanceof Date) return Math.floor(_wallClock(datetime) / 60000);
+    const m = /(\d+)-(\d+)-(\d+)[ T](\d+):(\d+)/.exec(datetime || '');
+    return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) / 60000 : NaN;
+}
+
+// "YYYY-MM-DD..." -> Tagesnummer, sonst NaN
+function dayNumber(date) { return clockMinutes(`${datePart(date)} 00:00`) / 1440; }
+
+// Tagesnummer -> Date um 00:00 UTC, zur Ausgabe mit Intl und timeZone 'UTC'
+function dayDate(day) { return new Date(day * 864e5); }
+
+// Tagesnummer -> "YYYY-MM-DD"
+function dayString(day) { return dayDate(day).toISOString().slice(0, 10); }
+
+// Uhr-Minuten -> "HH:MM" bzw. "YYYY-MM-DD HH:MM:00"
+function clockTime(minutes) { return new Date(minutes * 60000).toISOString().slice(11, 16); }
+function clockStamp(minutes) { return new Date(minutes * 60000).toISOString().slice(0, 16).replace('T', ' ') + ':00'; }
+
+// Wochentag einer Tagesnummer: Montag = 0 ... Sonntag = 6 (01.01.1970 war ein Donnerstag)
+function weekdayIndex(day) { return (day + 3) % 7; }
+
+// Tag im Jahr einer Tagesnummer (1. Januar = 1)
+function dayOfYear(day) { return day - Date.UTC(dayDate(day).getUTCFullYear(), 0, 0) / 864e5; }
+
+// [erste, letzte] Tagesnummer des Monats von "YYYY-MM-DD", offset Monate entfernt
+function monthDays(date, offset = 0) {
+    const [y, m] = String(date).split('-').map(Number);
+    return [Date.UTC(y, m - 1 + offset, 1) / 864e5, Date.UTC(y, m + offset, 1) / 864e5 - 1];
+}
+
+// "2026-12-31" + 1 Jahr (29.02. -> 28.02.), sonst ''
+function addYearToDate(date) {
+    const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(date || '');
+    if (!m) return '';
+    const day = (m[2] === '02' && m[3] === '29') ? '28' : m[3];
+    return `${+m[1] + 1}-${m[2]}-${day}`;
+}
+
 /* ============ Formatieren ============ */
+
+// kurzes Datum in der Sprache der Oberfläche ("22.12."), mit Jahr nur, wenn es nicht das laufende ist
+function formatShortDate(date, locale) {
+    return new Intl.DateTimeFormat(locale || document.documentElement.lang || undefined, { day: 'numeric', month: 'numeric',
+        ...(date.getFullYear() === appNow().getFullYear() ? {} : { year: 'numeric' }) }).format(date);
+}
 
 var pad2 = n => String(n).padStart(2, '0');
 
@@ -359,13 +437,9 @@ function toDate(datetime){
 
 // verstrichene Zeit, in der Zeitzone der Anwendung (über eine Zeitumstellung hinweg wie auf dem Server)
 function addMinutes(datetime, minutes){
-    const d = toDate(datetime);
-    if (!d) return null;
-    return zoneDate(_zoneInstant(d) + Number(minutes) * 60 * 1000);
-}
-
-function addHours(datetime, hours){
-    return addMinutes(datetime, Number(hours) * 60);
+    const wall = _wallClock(datetime);
+    if (isNaN(wall)) return null;
+    return zoneDate(_zoneInstant(wall) + Number(minutes) * 60 * 1000);
 }
 
 // kalendertagbasiert (sommerzeitsicher)
@@ -376,10 +450,10 @@ function addDays(datetime, days){
     return d;
 }
 
-// Minuten von from bis till (Date oder String), null bei ungueltigen Werten
+// verstrichene Minuten von from bis till (Date oder String; negativ, wenn till früher ist), null bei ungueltigen Werten
 function diffMinutes(from, till){
-    const a = toDate(from), b = toDate(till);
-    if (!a || !b) return null;
+    const a = _wallClock(from), b = _wallClock(till);
+    if (isNaN(a) || isNaN(b)) return null;
     return Math.round((_zoneInstant(b) - _zoneInstant(a)) / 60000);
 }
 

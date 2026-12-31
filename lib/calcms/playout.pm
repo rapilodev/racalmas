@@ -107,7 +107,7 @@ sub get_scheduled($$) {
                 , p.rms_image
                 , p.modified_at
                 , p.updated_at
-                , TIMESTAMPDIFF(SECOND,e.start,e.end) "event_duration"
+                , e.end               event_end
         from    calcms_playout p, calcms_events e, calcms_series_events se
         where   p.start=e.start
         and     e.id=se.event_id
@@ -119,6 +119,11 @@ sub get_scheduled($$) {
     };
 
     my $entries = db::get($dbh, $query, \@bind_values);
+    # Länge der Sendung in Sekunden: verstrichene Zeit, auch am Umstellungstag
+    for my $entry (@$entries) {
+        my $end = delete $entry->{event_end};
+        $entry->{event_duration} = eval { time::get_duration_sec($entry->{start}, $end) };
+    }
     return $entries;
 }
 
@@ -437,7 +442,7 @@ sub delete($$$) {
 sub get_end ($$) {
     my ($start, $duration) = @_;
     # calculate end from start + duration
-    return time::add_seconds_wallclock($start, int($duration));
+    return time::add_seconds_to_datetime($start, $duration);
 }
 
 #do not delete last line!

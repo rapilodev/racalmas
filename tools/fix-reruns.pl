@@ -63,7 +63,7 @@ sub is_broken { my $e = shift; return $e->{rerun} && !$e->{recurrence} }
 sub describe {
     my ($e) = @_;
     my $name = join ' - ', grep { $_ ne '' } map { trim($e->{$_}) } qw(series_name title user_title);
-    return sprintf '%6d  %s  %s%s', $e->{id}, substr($e->{start}, 0, 16), $name, $e->{episode} ? " #$e->{episode}" : '';
+    return sprintf '%6d  %s  %s%s', $e->{id}, time::strip_seconds($e->{start}), $name, $e->{episode} ? " #$e->{episode}" : '';
 }
 
 # $events ist nach Beginn sortiert: die erste brauchbare Sendung je Schluessel ist die Erstsendung
@@ -106,9 +106,7 @@ my %change = map { $_->[0]->{id} => $_->[1]->{recurrence} || $_->[1]->{id} } @fi
 my @ids = sort { $a <=> $b } keys %change;
 
 # Zeitstempel im Namen in der Zeitzone der Anwendung: JJJJMMTT-HHMMSS
-(my $stamp = time::time_to_datetime()) =~ s/[-:]//g;
-$stamp =~ s/ /-/;
-my $undo = "rerun-undo-$stamp.sql";
+my $undo = 'rerun-undo-' . time::now_stamp() . '.sql';
 open my $fh, '>', $undo or die "$undo: $!\n";
 printf $fh "update calcms_events set recurrence=0, modified_at=modified_at where id=%d;\n", $_ for @ids;
 close $fh or die "$undo: $!\n";

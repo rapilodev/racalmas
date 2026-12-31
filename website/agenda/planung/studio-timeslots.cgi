@@ -99,8 +99,8 @@ sub save_schedule {
     assert_studio($config, $request, $old->{studio_id}) if $old;
 
     # Ende der ersten Studiozeit: Uhrzeit am Tag des Beginns, nicht nach dem Beginn -> nächster Tag
-    my $slot = { start => $params->{start}, end => time::date_part($params->{start}) . " $params->{end_time}:00" };
-    $slot->{end} = time::add_days_to_date(time::date_part($params->{start}), 1) . " $params->{end_time}:00"
+    my $slot = { start => $params->{start}, end => time::join_datetime(time::date_part($params->{start}), "$params->{end_time}:00") };
+    $slot->{end} = time::join_datetime(time::add_days_to_date(time::date_part($params->{start}), 1), "$params->{end_time}:00")
         if $slot->{end} le $slot->{start};
     uac::raise('ParamError', 'error_end_before_start')
         if $params->{end} lt time::date_part($slot->{end});

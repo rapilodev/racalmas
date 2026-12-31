@@ -8,6 +8,7 @@ use uac();
 use project();
 use studios();
 use user_settings();
+use time();
 
 # modes:
 #   strict     project and studio must be concrete and the user needs read_series (default)
@@ -73,7 +74,10 @@ sub get_user_context {
         $by_project{ $p->{project_id} } = { (map { $_ => $p->{$_} } qw(project_id name title start_date end_date image)), studios => [] };
     }
     my @projects = reverse sort { $a->{end_date} cmp $b->{end_date} } values %by_project;
+    # beendet = Enddatum vor heute in der Zeitzone der Anwendung; die Auswahl (js/context.js) blendet diese Projekte aus
+    my $today = time::time_to_date();
     for my $p (@projects) {
+        $p->{ended} = $p->{end_date} && $p->{end_date} lt $today ? 1 : 0;
         $p->{studios} = [ sort { lc($a->{name} // '') cmp lc($b->{name} // '') } @{ $p->{studios} } ];
     }
 

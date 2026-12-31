@@ -76,8 +76,8 @@ sub check_params {
     my $checked = {};
     $checked->{action} = entry::element_of($params->{action}, ['delete']);
     entry::set_numbers($checked, $params, [ 'project_id', 'studio_id' ]);
-    if (my ($date, $time) = time::datetime_hm_prefix($params->{start})) {
-        $checked->{start} = "$date $time:00";
+    if (defined(my $start = time::datetime_minute_prefix($params->{start}))) {
+        $checked->{start} = $start;
     }
     return $checked;
 }

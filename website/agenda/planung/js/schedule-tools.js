@@ -26,7 +26,7 @@ var scheduleToolsStore = prefStore('schedule-tools');
 
 /* ------------------------------------------------------------ Filter und Sortierung */
 
-function _scheduleEnd(el) { return (el.dataset.end || '').slice(0, 10); }
+function _scheduleEnd(el) { return datePart(el.dataset.end); }
 
 // vergangen: Ende vor jetzt. data-end ist ein Tag (Pläne: letzter Tag, vergangen ab dem Folgetag)
 // oder ein Zeitpunkt (Termine: "JJJJ-MM-TT HH:MM"); ohne Ende nie vergangen
@@ -34,7 +34,7 @@ function isPastSchedule(el, now = appNow()) {
     const end = (el.dataset.end || '').trim().replace('T', ' ');
     if (end === '') return false;
     if (end.length <= 10) return end < formatDate(now);
-    return end.slice(0, 16) < `${formatDate(now)} ${formatTime(now)}`;
+    return stripSeconds(end) < `${formatDate(now)} ${formatTime(now)}`;
 }
 
 function _filterBoxes() {
@@ -178,25 +178,17 @@ function keepScheduleMessage(message) {
 
 /* ------------------------------------------------------------ Dialog "Pläne verlängern" */
 
-// "2026-12-31" + 1 Jahr (29.02. -> 28.02.)
-function addYearToDate(date) {
-    const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(date || '');
-    if (!m) return '';
-    const day = (m[2] === '02' && m[3] === '29') ? '28' : m[3];
-    return `${+m[1] + 1}-${m[2]}-${day}`;
-}
-
 // Plan in Worten: "Di 20:00, wöchentlich" / "2. Di 20:00"; Studiozeiten mit Endzeit (Rhythmus: scheduleRhythm)
 function describeSchedule(s) {
     const start = String(s.start || '');
     const end = String(s.end || '');
-    const time = start.slice(11, 16) + (/\d\d:\d\d/.test(end.slice(11, 16)) ? '–' + end.slice(11, 16) : '');
+    const time = timePart(start) + (/\d\d:\d\d/.test(timePart(end)) ? '–' + timePart(end) : '');
     const freq = +s.frequency || 0;
     if (s.period_type === 'week_of_month') {
         const month = +s.month > 1 ? ', ' + tr('extend_label_every_nth_month', s.month) : '';
         return `${s.week_of_month}. ${weekdayName(+s.weekday)} ${time}${month}`;
     }
-    const day = DTF.date(start.slice(0, 10)).split(',')[0];
+    const day = DTF.date(datePart(start)).split(',')[0];
     return `${day} ${time}, ${scheduleRhythm({ period_type: 'days', frequency: freq })}`;      // datetime.js
 }
 

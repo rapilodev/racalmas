@@ -211,7 +211,8 @@ sub get_schedule_dates($$) {
     } else {
         print STDERR "unknown schedule period_type\n";
     }
-    return $dates;
+    # eine Zeit in der fehlenden Stunde rückt an deren Ende (Dienste entfallen nicht)
+    return time::existing_dates($dates);
 }
 
 sub get_week_of_month_dates($$$$$$) {

@@ -93,6 +93,13 @@ sub get($$) {
     my $dbh = db::connect($config, $request);
     (my $query, my $bind_values) = events::get_query($dbh, $config, $request);
     my $results = db::get($dbh, $$query, $bind_values);
+    # Dauer "HH:MM:SS" als verstrichene Zeit (wie im Editor), leer bei unbrauchbaren Zeiten
+    for my $result (@$results) {
+        my $seconds = eval {
+            time::get_duration_sec($result->{start}, $result->{end}, $config->{date}->{time_zone})
+        };
+        $result->{duration} = defined $seconds ? time::format_duration($seconds) : '';
+    }
     $results = events::add_recordings($dbh, $config, $request, $results) if $request->{params}->{checked}->{all_recordings};
     # Felder, die das Studio ausgeblendet hat, erscheinen nicht im Programm
     local $request->{hidden_by_event} = event_fields::strip_events($dbh, $results);
@@ -155,9 +162,8 @@ sub modify_results ($$$$) {
                 markup::plain_to_ical($result, qw(content title user_title excerpt user_excerpt series_name));
                 # Zeitstempel in UTC
                 for my $field (qw(modified_at created_at)) {
-                    my $utc = ($result->{$field} // '') =~ /[1-9]/
-                        ? time::datetime_to_utc_datetime($result->{$field}, $time_zone) : undef;
-                    ($result->{$field . '_ical'} = $utc // $result->{modified_at_ical} // '') =~ s/[:-]//g;
+                    $result->{$field . '_ical'} = time::datetime_to_rfc5545_utc($result->{$field}, $time_zone)
+                        // $result->{modified_at_ical} // '';
                 }
                 $result->{created_at} = time::datetime_to_rfc5545($result->{created_at});
                 $result->{modified_at} = time::datetime_to_rfc5545($result->{modified_at});
@@ -170,7 +176,7 @@ sub modify_results ($$$$) {
                 $result->{excerpt} ||= "lass dich ueberraschen";
                 $result->{modified_at} = time::datetime_to_rfc822($result->{modified_at});
                 $result->{created_at} =
-                  $result->{created_at} =~ /[1-9]/
+                  time::is_set_datetime($result->{created_at})
                   ? time::datetime_to_rfc822($result->{created_at})
                   : $result->{modified_at};
             }
@@ -584,7 +590,7 @@ sub getDateQueryConditions ($$$) {
         my $from_date = ($params->{from_date} ne '') ? time::date_cond($params->{from_date}) : '';
         my $from_time = ($params->{from_time} ne '') ? time::time_cond($params->{from_time}) : '';
         if ($from_date ne '' && $from_time ne '') {
-            if ((my $datetime = time::datetime_cond($from_date . 'T' . $from_time)) ne '') {
+            if ((my $datetime = time::datetime_cond(time::join_datetime($from_date, $from_time))) ne '') {
                 if ($date_range_include eq '1') {
                     push @$date_conds,  ' end > ? ';
                     push @$bind_values, $datetime;
@@ -614,7 +620,7 @@ sub getDateQueryConditions ($$$) {
         my $till_time = ($params->{till_time} ne '') ? time::time_cond($params->{till_time}) : '';
         #till_date and till_time is defined
         if ($till_date ne '' && $till_time ne '') {
-            if ((my $datetime = time::datetime_cond($till_date . 'T' . $till_time)) ne '') {
+            if ((my $datetime = time::datetime_cond(time::join_datetime($till_date, $till_time))) ne '') {
                 push @$date_conds,  ' start < ? ';
                 push @$bind_values, $datetime;
                 $till_date = '';
@@ -828,7 +834,6 @@ sub get_query($$$) {
             ,e.id                 event_id
             ,e.start
             ,e.end
-            ,TIMEDIFF(e.end,e.start)      duration
             ,e.program
             ,e.series_name
             ,e.title
@@ -1352,10 +1357,7 @@ sub validate_params($$) {
         $params->{$name} = time::parse_time($params->{$name}) // invalid_params("invalid $name");
     }
     if (defined $params->{running_at}) {
-        my ($day, $time) = $params->{running_at} =~ /\A([^T ]+)[T ]([^T ]+)\z/;
-        $day  = time::parse_date($day)  // invalid_params('invalid running_at');
-        $time = time::parse_time($time) // invalid_params('invalid running_at');
-        $params->{running_at} = $day . 'T' . $time;
+        $params->{running_at} = time::parse_datetime($params->{running_at}) // invalid_params('invalid running_at');
     }
     my $clock;
     if (defined $params->{time} && $params->{time} !~ /\A(?:now|future)\z/) {
@@ -1408,7 +1410,7 @@ sub validate_params($$) {
         if (defined $clock) {
             my $day = delete $params->{date} // 'today';
             $day = time::add_days_to_date(time::time_to_date(), $WORD_DAYS{$day}) if exists $WORD_DAYS{$day};
-            $params->{running_at} = $day . 'T' . $clock;
+            $params->{running_at} = time::join_datetime($day, $clock);
         } else {
             $params->{phase} = $params->{time} eq 'now' ? 'running' : 'upcoming';
         }
@@ -1430,10 +1432,10 @@ sub validate_params($$) {
     }
 
     if (defined $params->{from_date} && defined $params->{till_date}) {
-        my $start = sprintf('%02d:00', $config->{date}->{day_starting_hour} // 0);
+        my $start = time::array_to_time_hm($config->{date}->{day_starting_hour} // 0, 0);
         invalid_params('from_date is after till_date')
-          if "$params->{from_date} " . ($params->{from_time} // $start) gt
-          "$params->{till_date} " . ($params->{till_time} // $start);
+          if time::join_datetime($params->{from_date}, $params->{from_time} // $start) gt
+          time::join_datetime($params->{till_date}, $params->{till_time} // $start);
     }
     return $params;
 }

@@ -2,7 +2,6 @@ package audio;
 use warnings;
 
 use strict;
-use time ();
 
 sub badge {
     my ($class, $content, $title) = @_;
@@ -24,37 +23,6 @@ sub named_badge {
 sub class{
     my ($condition) = @_;
     return $condition ? 'ok' : 'error'
-}
-
-# get duration in seconds
-# Dauer "hh:mm:ss[.ms]" oder Sekunden -> Sekunden; Implementierung in time.pm
-sub parse_duration($) { return time::parse_duration($_[0]) }
-
-sub formatDuration($$$;$) {
-    my ($audioDuration, $eventDuration, $value, $mouseOver) = @_;
-    return '' unless $audioDuration && $eventDuration && $value;
-    $audioDuration = parse_duration($audioDuration);
-    $eventDuration = parse_duration($eventDuration);
-    my $class = "ok";
-    my $title = $mouseOver;
-    my $delta = 100 * $audioDuration / ($eventDuration+.00000000000001);
-    if ($delta > 101) {
-        $class = "warn";
-        $title = sprintf(
-            qq{file is too long! It should be %d minutes, but is %d},
-            ($eventDuration+30) / 60,
-            ($audioDuration+30) / 60
-        );
-    } elsif ($delta < 99.97) {
-        $class = "error";
-        $title = sprintf(
-            qq{file is too short! should be %d minutes, but is %d},
-            ($eventDuration+30) / 60,
-            ($audioDuration+30) / 60
-        );
-
-    }
-    return badge($class, $value, $title);
 }
 
 sub formatChannels($) {
@@ -112,5 +80,3 @@ sub formatFile {
 
 # do not delete this line
 1;
-
-

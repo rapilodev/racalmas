@@ -508,6 +508,9 @@ sub get_schedule_dates($$) {
         print STDERR "unknown schedule period_type\n";
     }
 
+    # Termine, die in der fehlenden Stunde der Zeitumstellung beginnen, entfallen
+    @$dates = grep { !time::is_skipped_datetime($_->{start}) } @{ $dates // [] };
+
     # set series schedule id
     for my $date (@$dates) {
         $date->{series_schedule_id} = $schedule->{schedule_id};
@@ -596,6 +599,8 @@ sub getDatesWithoutEvent ($$) {
         $options->{series_id} ? $options->{series_id} : (),
         $options->{from}, $options->{till}
     ]);
+    # auch früher gespeicherte Termine in der fehlenden Stunde nicht anbieten
+    @$dates = grep { !time::is_skipped_datetime($_->{start}) } @$dates;
     return $dates unless @$dates;
 
     # Sendungen, die den Zeitraum der Termine berühren; der letzte Termin kann nach "till" enden

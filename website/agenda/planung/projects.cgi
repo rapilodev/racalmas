@@ -135,13 +135,11 @@ sub remove_single_series {
 sub extend_to {
     my ($end) = @_;
     my $today    = time::time_to_date();    # heute in der Zeitzone der Anwendung
-    my $year     = substr($today, 0, 4);
-    my $year_ago = ($year - 1) . substr($today, 4);
-    return '' unless ($end // '') =~ /^(\d{4})-\d\d-\d\d/;
-    my $end_year = $1;
-    return '' if substr($end, 0, 10) lt $year_ago;
-    return '' if $end_year > $year;          # laeuft schon bis Ende des Folgejahres oder laenger
-    return sprintf('%04d-12-31', $year + 1);
+    my $year     = time::current_year();
+    my $end_date = time::date_prefix($end) // return '';
+    return '' if time::add_months_to_date($end_date, 12) lt $today;       # seit mehr als einem Jahr beendet
+    return '' if $end_date gt time::array_to_date($year, 12, 31);         # laeuft schon bis ins Folgejahr
+    return time::array_to_date($year + 1, 12, 31);
 }
 
 # ---------------------------------------------------------------- list

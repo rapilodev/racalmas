@@ -15,7 +15,6 @@ our @EXPORT_OK = qw(
   connect
   get insert put
   next_id get_max_id
-  shift_date_by_hours shift_datetime_by_minutes
   get_columns get_columns_hash
   text_limits check_lengths char_length truncate_chars
   $write
@@ -196,26 +195,6 @@ sub quote($$) {
 
     $sql =~ s/\_/\\\_/g;
     return $dbh->quote($sql);
-}
-
-#subtract hours, deprecated(!)
-sub shift_date_by_hours($$$) {
-    my ($dbh, $date, $offset) = @_;
-
-    my $query       = 'select date(? - INTERVAL ? HOUR) date';
-    my $bind_values = [ $date, $offset ];
-    my $results     = db::get($dbh, $query, $bind_values);
-    return $results->[0]->{date};
-}
-
-#add minutes, deprecated(!)
-sub shift_datetime_by_minutes($$$) {
-    my ($dbh, $datetime, $offset) = @_;
-
-    my $query       = "select ? + INTERVAL ? MINUTE date";
-    my $bind_values = [ $datetime, $offset ];
-    my $results     = db::get($dbh, $query, $bind_values);
-    return $results->[0]->{date};
 }
 
 # get next free id of a database table

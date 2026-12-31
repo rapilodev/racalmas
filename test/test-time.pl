@@ -63,11 +63,14 @@ subtest 'days_between' => sub {
     done_testing();
 };
 
-# Test add_seconds_wallclock
-subtest 'add_seconds_wallclock' => sub {
-    is(time::add_seconds_wallclock('2024-12-31 23:30:00', 1800), '2025-01-01 00:00:00', 'Crosses year');
-    is(time::add_seconds_wallclock('2024-03-31 01:30:00', 3600), '2024-03-31 02:30:00', 'Wall clock, no time zone');
-    is(time::add_seconds_wallclock('invalid', 60), undef, 'Unreadable returns undef');
+# Test _add_seconds_wallclock / add_seconds_to_datetime
+subtest 'seconds: on the clock and elapsed' => sub {
+    is(time::_add_seconds_wallclock('2024-12-31 23:30:00', 1800), '2025-01-01 00:00:00', 'Crosses year');
+    is(time::_add_seconds_wallclock('2024-03-31 01:30:00', 3600), '2024-03-31 02:30:00', 'Wall clock, no time zone');
+    is(time::_add_seconds_wallclock('invalid', 60), undef, 'Unreadable returns undef');
+    is(time::add_seconds_to_datetime('2024-03-31 01:30:00', 3600), '2024-03-31 03:30:00', 'Elapsed across spring');
+    is(time::add_seconds_to_datetime('2024-12-31 23:59:00', 119.9), '2025-01-01 00:00:59', 'Fractions dropped');
+    dies_ok { time::add_seconds_to_datetime('invalid', 60) } 'Unreadable start dies';
 
     done_testing();
 };
@@ -113,20 +116,6 @@ subtest 'array_to_time_hm' => sub {
 
     $result = time::array_to_time_hm(9, 5);
     is($result, '09:05', 'Convert individual values with padding');
-
-    done_testing();
-};
-
-# Test datetime_to_date
-subtest 'datetime_to_date' => sub {
-    my $result = time::datetime_to_date('2024-12-18 14:30:45');
-    is($result, '2024-12-18', 'Extract date from datetime');
-
-    $result = time::datetime_to_date('2024-1-5 9:5:3');
-    is($result, '2024-01-05', 'Extract and format date with single digits');
-
-    $result = time::datetime_to_date('');
-    is($result, undef, 'Empty string returns undef');
 
     done_testing();
 };
@@ -184,20 +173,6 @@ subtest 'add_days_to_datetime' => sub {
     # Test month rollover
     $result = time::add_days_to_datetime('2024-12-30 14:30:45', 5);
     is($result, '2025-01-04 14:30:45', 'Add days across year boundary');
-
-    done_testing();
-};
-
-# Test add_hours_to_datetime
-subtest 'add_hours_to_datetime' => sub {
-    my $result = time::add_hours_to_datetime('2024-12-18 14:30:45', 3);
-    is($result, '2024-12-18 17:30:45', 'Add 3 hours');
-
-    $result = time::add_hours_to_datetime('2024-12-18 22:30:45', 5);
-    is($result, '2024-12-19 03:30:45', 'Add hours across day boundary');
-
-    $result = time::add_hours_to_datetime('2024-12-18 14:30:45', -2);
-    is($result, '2024-12-18 12:30:45', 'Subtract hours');
 
     done_testing();
 };
@@ -304,23 +279,6 @@ subtest 'check_time' => sub {
     done_testing();
 };
 
-# Test check_datetime
-subtest 'check_datetime' => sub {
-    my $result = time::check_datetime('2024-12-18 14:30');
-    is($result, '2024-12-18T14:30', 'Space separator converted to T');
-
-    $result = time::check_datetime('2024-12-18T14:30');
-    is($result, '2024-12-18T14:30', 'T separator preserved');
-
-    $result = time::check_datetime('2024-1-5 9:5');
-    is($result, '2024-01-05T09:05', 'Single digits formatted');
-
-    eval { time::check_datetime('invalid') };
-    ok($@, 'Invalid datetime throws error');
-
-    done_testing();
-};
-
 # Test datetime_to_utc_datetime
 subtest 'datetime_to_utc_datetime' => sub {
     my $result = time::datetime_to_utc_datetime('2023-12-19 16:33:20', 'Europe/Berlin');
@@ -336,7 +294,7 @@ subtest 'getDurations' => sub {
     my $durations = time::durations();
     is(ref($durations), 'ARRAY', 'Returns array reference');
     ok(scalar(@$durations) > 0, 'Array is not empty');
-    is($durations->[0], 0, 'First duration is 0');
+    is($durations->[0], 5, 'First duration is 5 (0 is not selectable)');
     is($durations->[-1], 1440, 'Last duration is 1440 (24 hours)');
 
     done_testing();
@@ -409,7 +367,7 @@ subtest 'get_duration_sec' => sub {
         '2024-12-18 14:00:00',
         'UTC'
     );
-    is($duration, 5400, 'Always positive, also when end is before start');
+    is($duration, -5400, 'Negative when end is before start');
 
     eval { time::get_duration_sec(undef, '2024-12-18 15:00:00') };
     ok($@, 'Missing start throws error');
@@ -475,9 +433,11 @@ subtest 'repeated and skipped hour' => sub {
     my @night = ('2027-10-31 00:00:00', '2027-10-31 06:00:00');
     is(time::get_duration_sec($night[0], $night[1]), 7 * 3600, 'get_duration_sec: elapsed, application zone by default');
     is(time::get_wallclock_duration_sec($night[0], $night[1]), 6 * 3600, 'get_wallclock_duration_sec: as on the clock');
+    is(time::get_duration_sec($night[1], $night[0]), -7 * 3600, 'get_duration_sec: signed');
+    is(time::get_wallclock_duration_sec($night[1], $night[0]), -6 * 3600, 'get_wallclock_duration_sec: signed');
     # letzter Samstag des Monats + 1 Tag: gleiche Uhrzeit auch über die Umstellung
     for (['2027-10-30 04:00', '2027-10-31 04:00:00'], ['2027-03-27 04:00', '2027-03-28 04:00:00'],
-         ['2027-03-27 02:30', '2027-03-28 03:30:00']) {
+         ['2027-03-27 02:30', '2027-03-28 02:30:00']) {    # fehlende Stunde: die Aufrufer entscheiden
         my ($start, $expected) = @$_;
         my $dates = time::nth_weekday_dates($start, substr($start, 0, 10) . ' 23:00', -1, 'Sa', 1, 1, 3600);
         is($dates->[0]{start}, $expected, "nth_weekday_dates next day of $start");
@@ -488,11 +448,96 @@ subtest 'repeated and skipped hour' => sub {
     for my $day ('2027-03-28', '2027-10-31') {
         is(time::day_start_plus_hours($day, 4), "$day 04:00:00", "day_start_plus_hours: $day");
     }
-    for my $value ('2027-03-28 02:30:00', '', undef) {
+    for my $value ('', undef) {
         my $label = $value // 'undef';
         ok(!eval { time::datetime_to_epoch($value, $zone); 1 }, "datetime_to_epoch dies for '$label'");
         isa_ok($@, 'TimeCalcError', "exception for '$label'");
     }
+    done_testing();
+};
+
+# fehlende Stunde: jede Umrechnung liest sie als deren Ende (03:00), nichts bricht ab
+subtest 'skipped hour is read as its end' => sub {
+    my $zone = 'Europe/Berlin';
+    time::set_time_zone($zone);
+    my $change = time::datetime_to_epoch('2027-03-28 03:00:00', $zone);
+    for my $value ('2027-03-28 02:00:00', '2027-03-28 02:30:00', '2027-03-28 02:59:59') {
+        is(time::datetime_to_epoch($value, $zone), $change, "datetime_to_epoch $value");
+        is(time::datetime_to_time($value), $change, "datetime_to_time $value");
+        ok(time::is_skipped_datetime($value), "is_skipped_datetime $value");
+        is(time::existing_datetime($value), '2027-03-28 03:00:00', "existing_datetime $value");
+    }
+    for my $value ('2027-03-28 01:59:59', '2027-03-28 03:00:00', '2027-10-31 02:30:00', '2027-02-30 02:30', '', undef) {
+        my $label = $value // 'undef';
+        ok(!time::is_skipped_datetime($value), "not skipped: '$label'");
+        is(time::existing_datetime($value), $value, "unchanged: '$label'");
+    }
+    is(time::datetime_to_utc_datetime('2027-03-28 02:30:00', $zone), '2027-03-28T01:00:00Z', 'utc');
+    is(time::datetime_to_rfc3339('2027-03-28 02:30:00', $zone), '2027-03-28T03:00:00+02:00', 'rfc3339');
+    SKIP: {
+        skip 'Time::ToHash not built', 2 unless eval { require Time::ToHash; 1 };
+        my $parts = time::format_datetime_parts('2027-03-28 02:30:00', $zone, 'de_DE');
+        is($parts->{epoch},    $change,               'format_datetime_parts: instant');
+        is($parts->{datetime}, '2027-03-28 03:00:00', 'format_datetime_parts: local time');
+    }
+    is(time::get_duration_sec('2027-03-28 01:00:00', '2027-03-28 02:00:00'), 3600, 'end in the gap');
+    is(time::get_duration_sec('2027-03-28 02:00:00', '2027-03-28 02:30:00'), 0, 'start and end in the gap');
+    is(time::add_minutes_to_datetime('2027-03-28 02:30:00', 30), '2027-03-28 03:30:00', 'add_minutes from the gap');
+
+    # Termine: Ende in der Lücke wird 03:00; Beginn bleibt stehen, die Aufrufer entscheiden
+    is_deeply(time::single_date('2027-03-28 01:00:00', 60),
+        [ { start => '2027-03-28 01:00:00', end => '2027-03-28 03:00:00' } ], 'single_date: end');
+    is_deeply(time::interval_dates('2027-03-27 01:30:00', '2027-03-28', 60, 1, 10), [
+        { start => '2027-03-27 01:30:00', end => '2027-03-27 02:30:00' },
+        { start => '2027-03-28 01:30:00', end => '2027-03-28 03:00:00' } ], 'interval_dates: end');
+    # jeder zweite Sonntag zählt auch den Termin in der Lücke mit
+    my $all    = time::nth_weekday_dates('2027-02-28 02:30', '2027-06-01 00:00', -1, 'So', 1, 0, 3600);
+    my $second = time::nth_weekday_dates('2027-02-28 02:30', '2027-06-01 00:00', -1, 'So', 2, 0, 3600);
+    is_deeply([ map { $_->{start} } @$all ], [ '2027-02-28 02:30:00', '2027-03-28 02:30:00', '2027-04-25 02:30:00',
+        '2027-05-30 02:30:00' ], 'nth_weekday_dates keeps the start in the gap');
+    is_deeply([ map { $_->{start} } @$second ], [ '2027-02-28 02:30:00', '2027-04-25 02:30:00' ], 'every second one');
+
+    # Studio- und Dienstzeiten: nichts entfällt, außer es bliebe nichts übrig
+    is_deeply(time::existing_dates([
+        { start => '2027-03-28 02:00:00', end => '2027-03-28 06:00:00' },
+        { start => '2027-03-27 22:00:00', end => '2027-03-28 02:30:00' },
+        { start => '2027-03-28 02:00:00', end => '2027-03-28 03:00:00' },
+        { start => '2027-03-29 04:00:00', end => '2027-03-29 05:00:00' },
+    ]), [
+        { start => '2027-03-28 03:00:00', end => '2027-03-28 06:00:00' },
+        { start => '2027-03-27 22:00:00', end => '2027-03-28 03:00:00' },
+        { start => '2027-03-29 04:00:00', end => '2027-03-29 05:00:00' },
+    ], 'existing_dates');
+    is_deeply(time::existing_dates(undef), [], 'existing_dates: undef');
+
+    # andere Zonen: Lücke um Mitternacht bzw. nur eine halbe Stunde
+    time::set_time_zone('America/Santiago');
+    is(time::existing_datetime('2027-09-05 00:30:00'), '2027-09-05 01:00:00', 'gap at midnight');
+    time::set_time_zone('Australia/Lord_Howe');
+    is(time::existing_datetime('2027-10-03 02:15:00'), '2027-10-03 02:30:00', 'gap of half an hour');
+    time::set_time_zone($zone);
+    done_testing();
+};
+
+subtest 'parsing and formatting' => sub {
+    time::set_time_zone('Europe/Berlin');
+    is(time::format_duration(5400), '01:30:00', 'format_duration');
+    is(time::format_duration(-61), '-00:01:01', 'format_duration: negative');
+    is(time::format_duration(100 * 3600), '100:00:00', 'format_duration: long');
+    is(time::join_datetime('2027-01-05'), '2027-01-05 00:00:00', 'join_datetime: date only');
+    is(time::join_datetime('2027-01-05', '20:00'), '2027-01-05 20:00', 'join_datetime: parts unchanged');
+    is(time::parse_datetime('2027-1-5T9:05'), '2027-01-05 09:05', 'parse_datetime');
+    is(time::parse_datetime('5.1.2027 09:05:00'), '2027-01-05 09:05', 'parse_datetime: D.M.YYYY');
+    for my $value ('2027-02-30 10:00', '2027-01-05 24:00', '2027-01-05', '2027-01-05 10:00 x', '', undef) {
+        is(time::parse_datetime($value), undef, 'parse_datetime rejects ' . ($value // 'undef'));
+    }
+    is(time::datetime_minute_prefix('2027-01-05T20:00:59'), '2027-01-05 20:00:00', 'datetime_minute_prefix');
+    is(time::datetime_minute_prefix('x 2027-01-05 20:00'), undef, 'datetime_minute_prefix: only at the start');
+    ok(!time::is_set_datetime($_), 'not set: ' . ($_ // 'undef')) for '0000-00-00 00:00:00', '', undef;
+    ok(time::is_set_datetime('2027-01-05 00:00:00'), 'set');
+    is(time::datetime_to_rfc5545_utc('2027-01-05 20:00:00', 'Europe/Berlin'), '20270105T190000Z', 'rfc5545 utc');
+    is(time::datetime_to_rfc5545_utc('0000-00-00 00:00:00', 'Europe/Berlin'), undef, 'rfc5545 utc: zero date');
+    like(time::now_stamp(), qr/^\d{8}-\d{6}$/, 'now_stamp');
     done_testing();
 };
 

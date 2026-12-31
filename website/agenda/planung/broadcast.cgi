@@ -86,16 +86,6 @@ sub show_event {
     # nur fuer das Template; die Rechte des Requests nicht veraendern
     $permissions = { %$permissions, update_event => $can_update };
 
-    #TODO: move to JS
-    my @durations = ();
-    for my $duration (@{ time::durations() }) {
-        my $entry = {
-            name  => sprintf("%02d:%02d", $duration / 60, $duration % 60),
-            value => $duration
-        };
-        push @durations, $entry;
-    }
-
     my $event = series::get_event(
         $config,
         { uac::set($params, 'project_id', 'studio_id', 'series_id', 'event_id') }
@@ -151,12 +141,7 @@ sub show_event {
     $params->{audio_json} = JSON->new->canonical->utf8(0)->encode(get_audio($config, $params, $event));
     $params->{first_event} = get_first_event($config, $event);
     $event->{duration} = events::get_duration_min($config, $event);
-    $event->{durations} = \@durations;
-    if (defined $event->{duration}) {
-        for my $duration (@{ $event->{durations} }) {
-            $duration->{selected} = 1 if ($event->{duration} eq $duration->{value});
-        }
-    }
+    $event->{durations} = duration_options($event->{duration});
     $event->{start} = time::strip_seconds($event->{start});
     $event->{end}   = time::strip_seconds($event->{end});
 
@@ -452,21 +437,7 @@ sub show_new_event {
     $params->{"hide_$_"} = 1 for keys %$hidden;
 
     #add duration selectbox
-    #TODO: move to javascript
-    my @durations = ();
-    for my $duration (@{ time::durations() }) {
-        my $entry = {
-            name  => sprintf("%02d:%02d", $duration / 60, $duration % 60),
-            value => $duration
-        };
-        push @durations, $entry;
-    }
-    $params->{durations} = \@durations;
-
-    #set duration preset
-    for my $duration (@{ $params->{durations} }) {
-        $duration->{selected} = 1 if ($event->{duration} eq $duration->{value});
-    }
+    $params->{durations} = duration_options($event->{duration});
 
     #check user permissions and then:
     # nur fuer das Template; die Rechte des Requests nicht veraendern
@@ -533,6 +504,9 @@ sub save_event {
         ParamError->throw(error => "missing " . $attr . " to show event")
             unless defined $params->{$attr};
     }
+
+    # vor jeder Aenderung; ohne Recht auf die Zeit wird die Dauer nicht gespeichert
+    assert_duration($params) if uac::allowed($request, 'update_event_time');
 
     my $start = $params->{start_date};
     my $end = time::add_minutes_to_datetime($params->{start_date}, $params->{duration});
@@ -703,10 +677,31 @@ sub attach_source_audio {
     return $copied ? 1 : 0;
 }
 
+# Auswahl der Dauern; eine abweichende Dauer der Sendung (z. B. 25 Stunden über die Zeitumstellung) bleibt waehlbar,
+# sonst naehme das Formular beim Speichern still die erste
+sub duration_options {
+    my ($duration) = @_;
+    my $current = defined $duration ? sprintf('%.0f', $duration) : undef;
+    my %values = map { $_ => 1 } @{ time::durations() }, grep { defined } $current;
+    return [ map { {
+        value    => $_,
+        name     => ($_ < 0 ? '-' : '') . time::array_to_time_hm(int(abs($_) / 60), abs($_) % 60),
+        selected => defined $current && $_ == $current,
+    } } sort { $a <=> $b } keys %values ];
+}
+
+# Eine Sendung dauert mindestens eine Minute
+sub assert_duration {
+    my ($params) = @_;
+    uac::raise('ParamError', 'error_duration_range', 1, 1440)
+        unless ($params->{duration} // '') =~ /\A\d+\z/ && $params->{duration} > 0;
+}
+
 sub create_event {
     my ($config, $request) = @_;
 
     my $params = $request->{params}->{checked};
+    assert_duration($params);
     my $event  = $request->{params}->{checked};
     my $action = $params->{action};
     my $event_id = eventOps::createEvent($request, $event, $action);
@@ -857,8 +852,9 @@ sub check_params {
     ]);
 
     # Startzeitpunkt, intern weiter start_date ("YYYY-MM-DD HH:MM:00")
-    if (my ($date, $time) = time::datetime_hm_prefix($params->{start})) {
-        $checked->{start_date} = "$date $time:00";
+    # eine Uhrzeit in der fehlenden Stunde der Zeitumstellung rückt an deren Ende (02:30 -> 03:00)
+    if (defined(my $start = time::datetime_minute_prefix($params->{start}))) {
+        $checked->{start_date} = time::existing_datetime($start);
     }
 
     # Zeitraum der Liste

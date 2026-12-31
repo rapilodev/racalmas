@@ -79,7 +79,7 @@ function scheduleDatesSummary(dates, timeslotEnd) {
         const all = outside.length === real.length;
         warn.push(tr(all ? 'dates_all_outside' : 'dates_some_outside', outside.length));
         if (outside.every(d => d.outside === 'end'))
-            warn.push(timeslotEnd ? tr('dates_timeslots_end', DTF.datetime(timeslotEnd.slice(0, 16))) : tr('dates_no_timeslots'));
+            warn.push(timeslotEnd ? tr('dates_timeslots_end', DTF.datetime(stripSeconds(timeslotEnd))) : tr('dates_no_timeslots'));
         if (all) warn.push(tr('dates_not_saveable'));
     }
     const unused = upcoming.filter(d => d.status === 'exclude_unused').length;
@@ -130,7 +130,7 @@ function confirmOutside(json, form, save) {
     clearToasts('danger', 'warn');               // Meldung eines früheren Versuchs
     form.querySelector('.schedule-confirm')?.remove();
     const reason = json.after_end === json.outside && json.timeslot_end
-        ? ' ' + tr('dates_timeslots_end', DTF.datetime(json.timeslot_end.slice(0, 16))) : '';
+        ? ' ' + tr('dates_timeslots_end', DTF.datetime(stripSeconds(json.timeslot_end))) : '';
     const box = document.createElement('div');
     box.className = 'schedule-confirm hint-warn';
     box.setAttribute('role', 'alert');

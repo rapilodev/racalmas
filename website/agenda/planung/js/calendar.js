@@ -3,23 +3,17 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
 
 (() => {
     /* ============ Hilfsfunktionen ============
-       Alle Zeiten sind "naive" Minuten (Date.UTC-Arithmetik):
-       keine Zeitzonen-/Sommerzeitfehler im Browser. */
+       Das Raster zählt Uhr-Minuten und Tagesnummern (datetime.js "Auf der Uhr zählen"),
+       Dauern sind verstrichene Zeit (diffMinutes). */
     const esc = escapeHtml;
     const on = v => String(v) === '1';
     const L = (k, ...a) => calText(k, ...a);          // Texte nur aus Textdateien (calendar-tools.js)
-    const toMin = s => { const m = /(\d+)-(\d+)-(\d+)[ T](\d+):(\d+)/.exec(s || ''); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) / 60000 : NaN; };
-    const iso = min => new Date(min * 60000).toISOString();
-    const dayNo = d => toMin(d + ' 00:00') / 1440;
-    const ymd = n => iso(n * 1440).slice(0, 10);
-    const hm = min => iso(min).slice(11, 16);
-    const dt = min => iso(min).slice(0, 16).replace('T', ' ') + ':00';
-    const nowMin = () => { const n = appNow(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes()) / 60000; };
     const fmt = o => { try { return new Intl.DateTimeFormat(window.region || document.documentElement.lang || undefined, { timeZone: 'UTC', ...o }); } catch { return new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', ...o }); } };
     const ids = contextIds;
 
     const S = { date: '', range: '28', dayStart: 6, gen: 0, cache: new Map(), data: {}, first: true, view: null, pointAt: null, byId: new Map(), q: '' };
     const DAY = () => S.range === '1';
+    const nowMin = () => clockMinutes(appNow());
     const todayNo = () => Math.floor((nowMin() - S.dayStart * 60) / 1440);
     const nowOfDay = () => nowMin() - S.dayStart * 60 - todayNo() * 1440;      // Minuten seit Beginn des Sendetags
     const FILTERS = [['event', 'e', 'show_events', 'label_events', 1], ['schedule', 's', 'show_schedule', 'label_schedule', 1],
@@ -32,7 +26,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         // Zeitraum: Link > im Browser gemerkt (je Projekt/Studio) > Handy: 1 Tag > 28 Tage
         S.range = p.get('range') || window.cal_range || loadRange() || (innerWidth < 960 ? '1' : '28');
         const d = p.get('date') || '';
-        S.date = /^\d{4}-\d\d-\d\d/.test(d) ? d.slice(0, 10) : ymd(todayNo());
+        S.date = /^\d{4}-\d\d-\d\d/.test(d) ? datePart(d) : dayString(todayNo());
     }
     function makeUrl(o = {}) {
         const u = new URL(location.href);
@@ -48,13 +42,13 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     }
     // [erster Tag, letzter Tag] als Tagesnummern
     function span(date = S.date) {
-        if (S.range === 'month') { const [y, m] = date.split('-').map(Number); return [Date.UTC(y, m - 1, 1) / 864e5, Date.UTC(y, m, 1) / 864e5 - 1]; }
-        const n = +S.range || 7, d = dayNo(date), f = n === 28 ? d - (d + 3) % 7 : d;   // 28 Tage: ab Montag
+        if (S.range === 'month') return monthDays(date);
+        const n = +S.range || 7, d = dayNumber(date), f = n === 28 ? d - weekdayIndex(d) : d;   // 28 Tage: ab Montag
         return [f, f + n - 1];
     }
     function shift(dir) {
-        if (S.range === 'month') { const [y, m] = S.date.split('-').map(Number); return ymd(Date.UTC(y, m - 1 + dir, 1) / 864e5); }
-        return ymd(dayNo(S.date) + dir * (+S.range || 7));
+        if (S.range === 'month') return dayString(monthDays(S.date, dir)[0]);
+        return dayString(dayNumber(S.date) + dir * (+S.range || 7));
     }
     function go(o = {}) {
         if (o.date) S.date = o.date;
@@ -77,12 +71,12 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const end = l + 2, details = DAY() ? 1 : 0, parts = [], seen = new Map();
         for (let a = f; a < end; a += 7) parts.push([a, Math.min(a + 7, end)]);
         const res = await Promise.all(parts.map(([a, b]) => cached(key('ev', a, b, details),
-            () => getJson('broadcast.cgi', { ...ids(), action: 'list', details, from_date: ymd(a), till_date: ymd(b) }))));
+            () => getJson('broadcast.cgi', { ...ids(), action: 'list', details, from_date: dayString(a), till_date: dayString(b) }))));
         res.forEach(r => (r?.items || []).forEach(i => seen.set(i.event_id, i)));
         return [...seen.values()];
     }
     async function loadPart(part, f, l) {   // ±1 Tag Rand: start_date in der DB ist um day_starting_hour verschoben
-        const r = await cached(key(part, f, l), () => getJson('calendar-content.cgi', { ...ids(), part, from_date: ymd(f - 1), till_date: ymd(l + 1) }));
+        const r = await cached(key(part, f, l), () => getJson('calendar-content.cgi', { ...ids(), part, from_date: dayString(f - 1), till_date: dayString(l + 1) }));
         return r ? r.items || [] : null;      // null = Fehler/unbekannt (nicht "leer")
     }
     function prefetch() {
@@ -119,9 +113,9 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     /* ============ Modell: normalisieren, Konflikte ============ */
     let seq = 0;
     function norm(kind, r) {
-        const s = toMin(r.start);
+        const s = clockMinutes(r.start);
         if (isNaN(s)) return null;
-        let e = toMin(r.end); if (!(e > s)) e = s + 1;
+        let e = clockMinutes(r.end); if (!(e > s)) e = s + 1;
         const n = ++seq, p = r.project_id ?? getProjectId(), st = r.studio_id ?? getStudioId(), series = r.series_id ? +r.series_id : -1;
         // gleiche id-Schemata wie bisher, calendar-tools.js zerlegt sie unverändert
         const id = { event: `event_${p}_${st}_${series}_${r.event_id}`, schedule: `event_${p}_${st}_${series}_s${n}`,
@@ -160,6 +154,9 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         return chip && `<span class="audio-status">${chip}</span>`;
     };
     /* ============ Darstellung einzelner Einträge ============ */
+    const dayFmt = (d, o) => fmt(o).format(dayDate(d));
+    // Länge in Minuten als verstrichene Zeit (auch über die Zeitumstellung), wie im Editor
+    const minutes = it => diffMinutes(it.r.start, it.r.end);
     // Rhythmus des Sendeplans in der Sprache des Nutzers, wie in der Liste der Pläne (datetime.js scheduleRhythm)
     const freq = r => scheduleRhythm({ period_type: r.period_type, frequency: r.frequency, week_of_month: r.week_of_month,
                                        weekday: r.schedule_weekday, month: r.schedule_month });
@@ -167,7 +164,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     const title = it => it.kind === 'event' ? (it.r.full_title_no_series || it.r.title || '') : it.kind === 'schedule' ? schedTitle(it.r) : (it.r.title || it.r.type || '');
     // Browser-Tooltip für Plantermine, Studiozeiten und Dienste; Sendungen haben keinen, nur ihr Audio-Badge das Infofeld
     const titleAttr = it => it.kind === 'event' ? '' : ` title="${esc(tip(it))}"`;
-    const tip = it => `${hm(it.s)}–${hm(it.e)} ${it.kind === 'event' && on(it.r.draft) ? L('label_draft') + ': ' : ''}${it.kind === 'event' ? [it.r.series_name, title(it)].filter(Boolean).join(' – ') : title(it)}`
+    const tip = it => `${clockTime(it.s)}–${clockTime(it.e)} ${it.kind === 'event' && on(it.r.draft) ? L('label_draft') + ': ' : ''}${it.kind === 'event' ? [it.r.series_name, title(it)].filter(Boolean).join(' – ') : title(it)}`
         + ({ event: L('label_edit_show'), schedule: L('label_create_show'), grid: L('label_free_slot') }[it.kind] ? '\n' + L(it.covered ? 'label_edit_show' : { event: 'label_edit_show', schedule: 'label_create_show', grid: 'label_free_slot' }[it.kind]) : '');
 
     function cls(it) {
@@ -251,11 +248,10 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         S.view = { top, bot, hh, first: d0, last }; S.shown = [cols[0].d, cols[cols.length - 1].d];
         sc.style.setProperty('--hh', hh + 'px');
 
-        const wd = d => fmt({ weekday: 'short' }).format(new Date(d * 864e5)), dm = d => fmt({ day: '2-digit', month: '2-digit' }).format(new Date(d * 864e5));
+        const wd = d => dayFmt(d, { weekday: 'short' }), dm = d => dayFmt(d, { day: '2-digit', month: '2-digit' });
         // Tag im Jahr über dem Datum nur, wenn in der Sendungsliste als Spalte gewählt (Einstellung event_list)
-        const doy = d => { const y = new Date(d * 864e5).getUTCFullYear(); return d - Date.UTC(y, 0, 0) / 864e5; };
-        const doyHtml = d => S.showDoy ? `<small class="doy" title="${esc(L('label_day_of_year'))}">${doy(d)}</small>` : '';
-        const dayHead = (d, i) => `<div class="cal-dayhead${d === tn ? ' today' : i === next ? ' today next' : ''}" data-date="${ymd(d)}" title="${esc(fmt({ dateStyle: 'full' }).format(new Date(d * 864e5)))}">${doyHtml(d)}<b>${wd(d)}</b><span>${dm(d)}</span></div>`;
+        const doyHtml = d => S.showDoy ? `<small class="doy" title="${esc(L('label_day_of_year'))}">${dayOfYear(d)}</small>` : '';
+        const dayHead = (d, i) => `<div class="cal-dayhead${d === tn ? ' today' : i === next ? ' today next' : ''}" data-date="${dayString(d)}" title="${esc(dayFmt(d, { dateStyle: 'full' }))}">${doyHtml(d)}<b>${wd(d)}</b><span>${dm(d)}</span></div>`;
         const colHtml = c => {
             const seg = s => {
                 const it = s.it, y = (s.from - c.cs - top * 60) * hh / 60, h = Math.max((s.to - s.from) * hh / 60, 12);
@@ -272,7 +268,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const hours = Array.from({ length: bot - top }, (_, i) => `<span style="top:${i * hh}px">${pad2((S.dayStart + top + i) % 24)}:00</span>`).join('');
         const body = [`<div class="cal-times">${hours}</div>`];
         cols.forEach((c, i) => {
-            if (i && Math.floor((c.d + 3) / 7) !== Math.floor((cols[i - 1].d + 3) / 7)) { tpl.push('.4rem'); head.push('<i class="cal-gap"></i>'); body.push('<i class="cal-gap"></i>'); }   // Wochentrenner
+            if (i && c.d - weekdayIndex(c.d) !== cols[i - 1].d - weekdayIndex(cols[i - 1].d)) { tpl.push('.4rem'); head.push('<i class="cal-gap"></i>'); body.push('<i class="cal-gap"></i>'); }   // Wochentrenner
             tpl.push('minmax(3.4rem,1fr)'); head.push(dayHead(c.d, i)); body.push(colHtml(c));
         });
         sc.style.setProperty('--gaps', tpl.length - 1 - cols.length);
@@ -293,7 +289,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
 
     /* ============ Tagesansicht: Agenda mit mehr Details ============ */
     function card(it) {
-        const r = it.r, dur = Math.round(it.e - it.s);
+        const r = it.r, dur = minutes(it);
         let main = '';
         if (it.kind === 'event') {
             const ex = [r.excerpt, r.user_excerpt].filter(Boolean).join(' ');
@@ -303,7 +299,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         } else if (it.kind === 'schedule') { const f = freq(r); main = `<div class="c-title">${esc(title(it))}</div>${f ? `<div class="c-meta">(${f})</div>` : ''}`; }
         else main = `<div class="c-title">${esc(title(it))}</div><div class="c-series">${esc(r.type)}</div>`;
         return `<div class="${cls(it)} ag-card" id="${it.id}" data-iid="${it.id}" data-key="${esc(entryKey(it))}" tabindex="-1"${coveredBy(it)} start="${esc(r.start)}"${titleAttr(it)}>`
-            + `<div class="c-time"><b>${hm(it.s)}</b><span>${hm(it.e)}</span><small>${dur} min</small></div>`
+            + `<div class="c-time"><b>${clockTime(it.s)}</b><span>${clockTime(it.e)}</span><small>${dur} min</small></div>`
             + iconImg(r, 'c-icon') + `<div class="c-main">${main}</div></div>`;
     }
     function renderDay(m) {
@@ -311,15 +307,14 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const d = m.days[0], cs = d * 1440 + S.dayStart * 60, ce = cs + 1440, inDay = i => i.e > cs && i.s < ce;
         const rows = m.all.filter(i => !i.hidden && i.kind !== 'grid' && inDay(i)).sort((a, b) => a.s - b.s || a.e - b.e);
         const slots = m.all.filter(i => i.kind === 'grid' && inDay(i)).sort((a, b) => a.s - b.s);
-        return `<div class="ag-head"><h2>${esc(fmt({ dateStyle: 'full' }).format(new Date(d * 864e5)))}</h2><div class="ag-slots">`
-            + slots.map(i => `<button type="button" class="grid" id="${i.id}" data-iid="${i.id}" data-at="${dt(i.s)}" title="${esc(L('label_free_slot'))}"><sprite-icon name="add"></sprite-icon> ${hm(i.s)}–${hm(i.e)}</button>`).join('')
+        return `<div class="ag-head"><h2>${esc(dayFmt(d, { dateStyle: 'full' }))}</h2><div class="ag-slots">`
+            + slots.map(i => `<button type="button" class="grid" id="${i.id}" data-iid="${i.id}" data-at="${clockStamp(i.s)}" title="${esc(L('label_free_slot'))}"><sprite-icon name="add"></sprite-icon> ${clockTime(i.s)}–${clockTime(i.e)}</button>`).join('')
             + `</div></div><div class="ag-list">${rows.map(card).join('') || `<div class="ag-empty">${esc(L('label_no_events'))}</div>`}</div>`;
     }
 
     /* ============ Render ============ */
     // Anzeige: erster/letzter Tag mit Studiozeit/Eintrag der aktuellen Ansicht (nicht der rechnerische Zeitraum)
     const RANGE_KEYS = { month: 'label_month', 28: 'label_4_weeks', 14: 'label_2_weeks', 7: 'label_1_week', 1: 'label_day' };
-    const dayFmt = (d, o) => fmt(o).format(new Date(d * 864e5));
     function rangeLabel(m) {
         const [a, b] = S.shown || [m.days[0], m.days[m.days.length - 1]], r = L(RANGE_KEYS[S.range]);
         const full = a === b ? dayFmt(a, { weekday: 'short', day: 'numeric', month: 'short' })
@@ -376,16 +371,16 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const a = e.target.closest?.('[data-at]'); if (a) return a.dataset.at;
         const col = e.target.closest?.('.cal-col'); if (!col || !S.view) return null;
         const y = e.clientY - col.getBoundingClientRect().top;
-        return dt(+col.dataset.cs + Math.floor((S.view.top * 60 + y * 60 / S.view.hh) / 15) * 15);
+        return clockStamp(+col.dataset.cs + Math.floor((S.view.top * 60 + y * 60 / S.view.hh) / 15) * 15);
     }
     // Anzeige in der Ecke links oben: zwei kurze Zeilen wie im Tageskopf (Wochentag und Datum, darunter die Uhrzeit)
     function pointerHtml(t) {
-        const d = new Date(dayNo(t.slice(0, 10)) * 864e5);
-        const day = `${fmt({ weekday: 'short' }).format(d).replace(/\.$/, '')} ${fmt({ day: '2-digit', month: '2-digit' }).format(d)}`;
-        return `<span><b>${esc(day)}</b><span>${esc(t.slice(11, 16))}</span></span>`;
+        const d = dayNumber(t);
+        const day = `${dayFmt(d, { weekday: 'short' }).replace(/\.$/, '')} ${dayFmt(d, { day: '2-digit', month: '2-digit' })}`;
+        return `<span><b>${esc(day)}</b><span>${esc(timePart(t))}</span></span>`;
     }
-    window.getNearestDatetime = () => S.pointAt || dt(nowMin());     // wird von calendar-tools.js::handleGrid benutzt
-    window.getGridSlot = iid => { const it = S.byId.get(iid); return it ? { start: dt(it.s), end: dt(it.e) } : null; };   // Studiozeit unter dem Klick (handleGrid)
+    window.getNearestDatetime = () => S.pointAt || clockStamp(nowMin());     // wird von calendar-tools.js::handleGrid benutzt
+    window.getGridSlot = iid => { const it = S.byId.get(iid); return it ? { start: clockStamp(it.s), end: clockStamp(it.e) } : null; };   // Studiozeit unter dem Klick (handleGrid)
 
     /* ---- Infofeld am Audio-Badge (js/playout.js infoBox); Tastatur: "i" für die ausgewählte Sendung ---- */
     const { infoBox } = calcms.playout;
@@ -393,7 +388,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
     function infoHtml(el) {
         const it = eventItem(el);
         return it ? calcms.playout.infoHtml({
-            when: `${DTF.datetime(it.r.start)}–${hm(it.e)} · ${Math.round(it.e - it.s)} min`,
+            when: `${DTF.datetime(it.r.start)}–${clockTime(it.e)} · ${minutes(it)} min`,
             title: [it.r.series_name, title(it)].filter(Boolean).join(' – '),
             chips: chips(it), e: it.plPending || on(it.r.draft) ? null : it.r, play: it.pl, removable: true,
         }) : '';
@@ -464,7 +459,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         if (checkStudio() == 0) return;
         const start = it ? it.e : Math.ceil(nowMin() / 60) * 60;
         const slot = [...S.byId.values()].find(i => i.kind === 'grid' && i.s <= start && start < i.e);
-        show_free_slot_dialog(getProjectId(), getStudioId(), dt(start), slot ? dt(slot.e) : null, Context.can('create_event'), Context.can('update_schedule'));
+        show_free_slot_dialog(getProjectId(), getStudioId(), clockStamp(start), slot ? clockStamp(slot.e) : null, Context.can('create_event'), Context.can('update_schedule'));
     }
 
     /* ============ Sidebar ============ */
@@ -501,7 +496,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const alt = (fn, e) => e.which === 2 ? openNewTab(makeUrl(fn())) : 0;
         $('#previous').on({ click: () => go2(-1), auxclick: e => alt(() => ({ date: shift(-1) }), e) });
         $('#next').on({ click: () => go2(1), auxclick: e => alt(() => ({ date: shift(1) }), e) });
-        $('#setToday').on({ click: () => go({ date: ymd(todayNo()) }), auxclick: e => alt(() => ({ date: null }), e) });
+        $('#setToday').on({ click: () => go({ date: dayString(todayNo()) }), auxclick: e => alt(() => ({ date: null }), e) });
         // Datumsauswahl: #start_date ist nur Datenhalter und nie sichtbar, die angezeigte Spanne ist der Auslöser
         S.fp?.destroy();
         S.fp = showDatePicker('#start_date', { eager: true, config: { altInput: false, clickOpens: false, disableMobile: true, positionElement: document.getElementById('selectDate'),
@@ -515,7 +510,7 @@ if (window.namespace_calendar_js) throw "stop"; window.namespace_calendar_js = t
         const scrollPage = dir => { const sc = document.querySelector('#calendar .cal-scroll'); sc?.scrollBy({ top: dir * sc.clientHeight * .8, behavior: motionBehavior() }); };
         registerShortcut('PageUp', uiText('key_scroll'), () => scrollPage(-1));
         registerShortcut('PageDown', uiText('key_scroll'), () => scrollPage(1));
-        registerShortcut('t', L('button_today'), () => go({ date: ymd(todayNo()) }));
+        registerShortcut('t', L('button_today'), () => go({ date: dayString(todayNo()) }));
         [['1', '1'], ['2', '7'], ['3', '14'], ['4', '28'], ['5', 'month']].forEach(([key, range]) =>
             registerShortcut(key, L(RANGE_KEYS[range]), () => { saveRange(range); go({ range }); }));
         registerShortcut('i', L('audio_info'), toggleInfoBox);
