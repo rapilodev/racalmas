@@ -140,7 +140,7 @@ sub show_event {
 
     $params->{audio_json} = JSON->new->canonical->utf8(0)->encode(get_audio($config, $params, $event));
     $params->{first_event} = get_first_event($config, $event);
-    $event->{duration} = events::get_duration_min($config, $event);
+    $event->{duration} = events::get_duration_min($event);
     $event->{durations} = duration_options($event->{duration});
     $event->{start} = time::strip_seconds($event->{start});
     $event->{end}   = time::strip_seconds($event->{end});
@@ -231,7 +231,7 @@ sub get_audio {
         event => {
             uac::set($event, qw(live playout upload_status start end)),
             event_id      => $params->{event_id},
-            duration      => 60 * (events::get_duration_min($config, $event) // 0),
+            duration      => 60 * (events::get_duration_min($event) // 0),
             over          => ($event->{end} // '') lt $now ? 1 : 0,
             audio_missing => event_status::audio_missing($event, $now),
         },
@@ -387,7 +387,7 @@ sub get_json {
         }
     }
 
-    $event->{duration} = events::get_duration_min($config, $event);
+    $event->{duration} = events::get_duration_min($event);
 
     # for rerun
     if ($params->{get_rerun} == 1) {
@@ -853,17 +853,14 @@ sub check_params {
 
     # Startzeitpunkt, intern weiter start_date ("YYYY-MM-DD HH:MM:00")
     # eine Uhrzeit in der fehlenden Stunde der Zeitumstellung rückt an deren Ende (02:30 -> 03:00)
-    if (defined(my $start = time::datetime_minute_prefix($params->{start}))) {
+    entry::set_datetimes($checked, $params, ['start']);
+    if (defined(my $start = delete $checked->{start})) {
         $checked->{start_date} = time::existing_datetime($start);
     }
 
     # Zeitraum der Liste
-    for my $attr ('from_date', 'till_date') {
-        $checked->{$attr} = time::is_date($params->{$attr});
-    }
-    for my $attr ('from_time', 'till_time') {
-        $checked->{$attr} = time::time_hm_prefix($params->{$attr});
-    }
+    entry::set_dates($checked, $params, [ 'from_date', 'till_date' ]);
+    entry::set_times($checked, $params, [ 'from_time', 'till_time' ]);
 
     $checked->{action} = entry::element_of($params->{action},
         [ 'save', 'delete', 'download', 'download_audio', 'show_new_event',

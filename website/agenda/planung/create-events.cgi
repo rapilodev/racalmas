@@ -192,14 +192,14 @@ sub check_params {
     # 1 Tag .. 1 Jahr, Standard 4 Wochen
     $checked->{duration} = 28 unless ($checked->{duration} // 0) >= 1 && $checked->{duration} <= 366;
     # Enddatum (letzter Tag): heute .. heute + 1 Jahr, sonst ignoriert
-    if (defined(my $till = time::is_valid_date($params->{till}))) {
+    entry::set_dates($checked, $params, ['till']);
+    if (defined(my $till = delete $checked->{till})) {
         my $today = time::time_to_date();
         $checked->{till} = $till if $till ge $today && $till le time::add_days_to_date($today, 366);
     }
 
     # "series_id@YYYY-MM-DD HH:MM:SS" durch Komma getrennt
-    $checked->{dates} = join ',', grep { /^\d+\@(.*)$/ && defined time::is_datetime($1) }
-        split /,/, $params->{dates} // '';
+    $checked->{dates} = entry::date_keys($params->{dates});
 
     $checked->{template} = template::check($config, $params->{template}, 'create-events');
 

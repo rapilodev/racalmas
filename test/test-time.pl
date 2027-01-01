@@ -202,90 +202,13 @@ subtest 'add_days_to_date' => sub {
     done_testing();
 };
 
-# Test date_cond
-subtest 'date_cond' => sub {
-    my $result = time::date_cond('2024-12-18');
-    is($result, '2024-12-18', 'Valid date unchanged');
-
-    $result = time::date_cond('2024-1-5');
-    is($result, '2024-01-05', 'Single digit month/day formatted');
-
-    $result = time::date_cond('today');
-    is($result, 'today', 'Special keyword "today" preserved');
-
-    $result = time::date_cond('');
-    is($result, '', 'Empty string returns empty');
-
-    $result = time::date_cond('invalid');
-    is($result, '', 'Invalid date returns empty');
-
-    done_testing();
-};
-
-# Test time_cond
-subtest 'time_cond' => sub {
-    my $result = time::time_cond('14:30:45');
-    is($result, '14:30:45', 'Valid time with seconds');
-
-    $result = time::time_cond('9:5');
-    is($result, '09:05:00', 'Single digit hour/minute formatted, seconds added');
-
-    $result = time::time_cond('');
-    is($result, '', 'Empty string returns empty');
-
-    $result = time::time_cond('now');
-    like($result, qr/^\d{2}:00$/, 'Special keyword "now" returns current hour');
-
-    done_testing();
-};
-
-# Test check_date
-subtest 'check_date' => sub {
-    my $result = time::check_date('2024-12-18');
-    is($result, '2024-12-18', 'ISO format date');
-
-    $result = time::check_date('18.12.2024');
-    is($result, '2024-12-18', 'German format converted to ISO');
-
-    $result = time::check_date('today');
-    is($result, 'today', 'Special keyword preserved');
-
-    $result = time::check_date('tomorrow');
-    is($result, 'tomorrow', 'Special keyword preserved');
-
-    $result = time::check_date('');
-    is($result, '', 'Empty string returns empty');
-
-    $result = time::check_date('invalid');
-    is($result, -1, 'Invalid date returns -1');
-
-    done_testing();
-};
-
-# Test check_time
-subtest 'check_time' => sub {
-    my $result = time::check_time('14:30');
-    is($result, '14:30', 'Valid time');
-
-    $result = time::check_time('now');
-    is($result, 'now', 'Special keyword preserved');
-
-    $result = time::check_time('');
-    is($result, '', 'Empty string returns empty');
-
-    eval { time::check_time('invalid') };
-    ok($@, 'Invalid time throws error');
-
-    done_testing();
-};
-
 # Test datetime_to_utc_datetime
 subtest 'datetime_to_utc_datetime' => sub {
-    my $result = time::datetime_to_utc_datetime('2023-12-19 16:33:20', 'Europe/Berlin');
+    my $result = time::datetime_to_utc_datetime('2023-12-19 16:33:20');
     like($result, qr/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/, 'UTC datetime format');
     is($result, '2023-12-19T15:33:20Z', 'Berlin winter time converts to UTC');
 
-    is(time::datetime_to_utc_datetime('2024-07-01 12:00:00', 'Europe/Berlin'), '2024-07-01T10:00:00Z', 'Summer time');
+    is(time::datetime_to_utc_datetime('2024-07-01 12:00:00'), '2024-07-01T10:00:00Z', 'Summer time');
 
     done_testing();
 };
@@ -357,15 +280,13 @@ subtest 'time_format' => sub {
 subtest 'get_duration_sec' => sub {
     my $duration = time::get_duration_sec(
         '2024-12-18 14:00:00',
-        '2024-12-18 15:30:00',
-        'UTC'
+        '2024-12-18 15:30:00'
     );
     is($duration, 5400, 'Duration is 5400 seconds (1.5 hours)');
 
     $duration = time::get_duration_sec(
         '2024-12-18 15:30:00',
-        '2024-12-18 14:00:00',
-        'UTC'
+        '2024-12-18 14:00:00'
     );
     is($duration, -5400, 'Negative when end is before start');
 
@@ -388,7 +309,7 @@ subtest 'datetime_to_rfc822' => sub {
 
 # Test _datetime
 subtest '_datetime' => sub {
-    my $dt = time::_datetime('2024-12-18 14:30:45', 'UTC');
+    my $dt = time::_datetime('2024-12-18 14:30:45');
     ok(defined $dt, 'Returns Time::Moment object');
     isa_ok($dt, 'Time::Moment');
     is($dt->year, 2024, 'Year is correct');
@@ -397,10 +318,10 @@ subtest '_datetime' => sub {
     is($dt->hour, 14, 'Hour is correct');
     is($dt->minute, 30, 'Minute is correct');
 
-    $dt = time::_datetime('', 'UTC');
+    $dt = time::_datetime('');
     is($dt, undef, 'Empty string returns undef');
 
-    $dt = time::_datetime(undef, 'UTC');
+    $dt = time::_datetime(undef);
     is($dt, undef, 'undef returns undef');
 
     done_testing();
@@ -408,28 +329,28 @@ subtest '_datetime' => sub {
 
 # Test datetime_to_epoch
 subtest 'datetime_to_epoch' => sub {
-    my $epoch = time::datetime_to_epoch('2024-01-01 00:00:00', 'UTC');
+    my $epoch = time::datetime_to_epoch('2024-01-01 00:00:00');
     ok($epoch > 0, 'Returns positive epoch');
-    is($epoch, 1704067200, 'Correct epoch for 2024-01-01 00:00:00 UTC');
+    is($epoch, 1704063600, 'midnight in the application time zone (Europe/Berlin)');
+    is(time::datetime_to_epoch('2024-01-01'), 1704063600, 'date only: 00:00');
+    time::set_time_zone('UTC');
+    is(time::datetime_to_epoch('2024-01-01 00:00:00'), 1704067200, 'follows the application time zone');
+    time::set_time_zone('Europe/Berlin');
 
     done_testing();
 };
 
 # 2027-10-31: 02:00 bis 03:00 gibt es in Berlin zweimal, 2027-03-28 gar nicht
 subtest 'repeated and skipped hour' => sub {
-    my $zone = 'Europe/Berlin';
-    time::set_time_zone($zone);
+    time::set_time_zone('Europe/Berlin');
     my $first = 1824942600;    # 02:30 Sommerzeit (UTC+2)
     is(time::datetime_to_time('2027-10-31 02:30:00'),          $first, 'datetime_to_time: earlier instant');
-    is(time::datetime_to_epoch('2027-10-31 02:30:00', $zone),  $first, 'datetime_to_epoch: earlier instant');
-    is(time::datetime_to_rfc3339('2027-10-31 02:30:00', $zone), '2027-10-31T02:30:00+02:00', 'rfc3339: earlier');
-    is(time::datetime_to_utc_datetime('2027-10-31 02:30:00', $zone), '2027-10-31T00:30:00Z', 'utc: earlier');
-    SKIP: {
-        skip 'Time::ToHash not built', 2 unless eval { require Time::ToHash; 1 };
-        my $parts = time::format_datetime_parts('2027-10-31 02:30:00', $zone, 'de_DE');
-        is($parts->{epoch},    $first,                'format_datetime_parts: earlier instant');
-        is($parts->{datetime}, '2027-10-31 02:30:00', 'format_datetime_parts: same local time');
-    }
+    is(time::datetime_to_epoch('2027-10-31 02:30:00'),  $first, 'datetime_to_epoch: earlier instant');
+    is(time::datetime_to_rfc3339('2027-10-31 02:30:00'), '2027-10-31T02:30:00+02:00', 'rfc3339: earlier');
+    is(time::datetime_to_utc_datetime('2027-10-31 02:30:00'), '2027-10-31T00:30:00Z', 'utc: earlier');
+    my $parts = time::format_datetime_parts('2027-10-31 02:30:00', 'de_DE');
+    is($parts->{epoch},    $first,                'format_datetime_parts: earlier instant');
+    is($parts->{datetime}, '2027-10-31 02:30:00', 'format_datetime_parts: same local time');
     my @night = ('2027-10-31 00:00:00', '2027-10-31 06:00:00');
     is(time::get_duration_sec($night[0], $night[1]), 7 * 3600, 'get_duration_sec: elapsed, application zone by default');
     is(time::get_wallclock_duration_sec($night[0], $night[1]), 6 * 3600, 'get_wallclock_duration_sec: as on the clock');
@@ -448,9 +369,12 @@ subtest 'repeated and skipped hour' => sub {
     for my $day ('2027-03-28', '2027-10-31') {
         is(time::day_start_plus_hours($day, 4), "$day 04:00:00", "day_start_plus_hours: $day");
     }
+    is(time::day_start_plus_hours('2027-01-05', undef), '2027-01-05 00:00:00', 'day_start_plus_hours: no hours');
+    is(time::day_start_plus_hours('x', 4), '', 'day_start_plus_hours: no date');
+    ok(!eval { time::day_start_plus_hours('2027-02-30', 4); 1 }, 'day_start_plus_hours: invalid date dies');
     for my $value ('', undef) {
         my $label = $value // 'undef';
-        ok(!eval { time::datetime_to_epoch($value, $zone); 1 }, "datetime_to_epoch dies for '$label'");
+        ok(!eval { time::datetime_to_epoch($value); 1 }, "datetime_to_epoch dies for '$label'");
         isa_ok($@, 'TimeCalcError', "exception for '$label'");
     }
     done_testing();
@@ -458,11 +382,10 @@ subtest 'repeated and skipped hour' => sub {
 
 # fehlende Stunde: jede Umrechnung liest sie als deren Ende (03:00), nichts bricht ab
 subtest 'skipped hour is read as its end' => sub {
-    my $zone = 'Europe/Berlin';
-    time::set_time_zone($zone);
-    my $change = time::datetime_to_epoch('2027-03-28 03:00:00', $zone);
+    time::set_time_zone('Europe/Berlin');
+    my $change = time::datetime_to_epoch('2027-03-28 03:00:00');
     for my $value ('2027-03-28 02:00:00', '2027-03-28 02:30:00', '2027-03-28 02:59:59') {
-        is(time::datetime_to_epoch($value, $zone), $change, "datetime_to_epoch $value");
+        is(time::datetime_to_epoch($value), $change, "datetime_to_epoch $value");
         is(time::datetime_to_time($value), $change, "datetime_to_time $value");
         ok(time::is_skipped_datetime($value), "is_skipped_datetime $value");
         is(time::existing_datetime($value), '2027-03-28 03:00:00', "existing_datetime $value");
@@ -472,14 +395,11 @@ subtest 'skipped hour is read as its end' => sub {
         ok(!time::is_skipped_datetime($value), "not skipped: '$label'");
         is(time::existing_datetime($value), $value, "unchanged: '$label'");
     }
-    is(time::datetime_to_utc_datetime('2027-03-28 02:30:00', $zone), '2027-03-28T01:00:00Z', 'utc');
-    is(time::datetime_to_rfc3339('2027-03-28 02:30:00', $zone), '2027-03-28T03:00:00+02:00', 'rfc3339');
-    SKIP: {
-        skip 'Time::ToHash not built', 2 unless eval { require Time::ToHash; 1 };
-        my $parts = time::format_datetime_parts('2027-03-28 02:30:00', $zone, 'de_DE');
-        is($parts->{epoch},    $change,               'format_datetime_parts: instant');
-        is($parts->{datetime}, '2027-03-28 03:00:00', 'format_datetime_parts: local time');
-    }
+    is(time::datetime_to_utc_datetime('2027-03-28 02:30:00'), '2027-03-28T01:00:00Z', 'utc');
+    is(time::datetime_to_rfc3339('2027-03-28 02:30:00'), '2027-03-28T03:00:00+02:00', 'rfc3339');
+    my $parts = time::format_datetime_parts('2027-03-28 02:30:00', 'de_DE');
+    is($parts->{epoch},    $change,               'format_datetime_parts: instant');
+    is($parts->{datetime}, '2027-03-28 03:00:00', 'format_datetime_parts: local time');
     is(time::get_duration_sec('2027-03-28 01:00:00', '2027-03-28 02:00:00'), 3600, 'end in the gap');
     is(time::get_duration_sec('2027-03-28 02:00:00', '2027-03-28 02:30:00'), 0, 'start and end in the gap');
     is(time::add_minutes_to_datetime('2027-03-28 02:30:00', 30), '2027-03-28 03:30:00', 'add_minutes from the gap');
@@ -515,7 +435,7 @@ subtest 'skipped hour is read as its end' => sub {
     is(time::existing_datetime('2027-09-05 00:30:00'), '2027-09-05 01:00:00', 'gap at midnight');
     time::set_time_zone('Australia/Lord_Howe');
     is(time::existing_datetime('2027-10-03 02:15:00'), '2027-10-03 02:30:00', 'gap of half an hour');
-    time::set_time_zone($zone);
+    time::set_time_zone('Europe/Berlin');
     done_testing();
 };
 
@@ -526,18 +446,269 @@ subtest 'parsing and formatting' => sub {
     is(time::format_duration(100 * 3600), '100:00:00', 'format_duration: long');
     is(time::join_datetime('2027-01-05'), '2027-01-05 00:00:00', 'join_datetime: date only');
     is(time::join_datetime('2027-01-05', '20:00'), '2027-01-05 20:00', 'join_datetime: parts unchanged');
-    is(time::parse_datetime('2027-1-5T9:05'), '2027-01-05 09:05', 'parse_datetime');
-    is(time::parse_datetime('5.1.2027 09:05:00'), '2027-01-05 09:05', 'parse_datetime: D.M.YYYY');
+    is(time::parse_datetime('2027-1-5T9:05'), '2027-01-05 09:05:00', 'parse_datetime');
+    is(time::parse_datetime('5.1.2027 09:05:59'), '2027-01-05 09:05:00', 'parse_datetime: D.M.YYYY, seconds dropped');
     for my $value ('2027-02-30 10:00', '2027-01-05 24:00', '2027-01-05', '2027-01-05 10:00 x', '', undef) {
         is(time::parse_datetime($value), undef, 'parse_datetime rejects ' . ($value // 'undef'));
     }
-    is(time::datetime_minute_prefix('2027-01-05T20:00:59'), '2027-01-05 20:00:00', 'datetime_minute_prefix');
-    is(time::datetime_minute_prefix('x 2027-01-05 20:00'), undef, 'datetime_minute_prefix: only at the start');
+    ok(time::is_empty_date($_), 'empty date: ' . ($_ // 'undef'))
+        for undef, '', '  ', '0000-00-00', '0000-00-00 00:00', '0000-00-00T00:00:00';
+    ok(!time::is_empty_date($_), "not an empty date: $_")
+        for '2027-01-05', 'abc', '0', '0000-00-00 12:00', '0000-00-00x';
     ok(!time::is_set_datetime($_), 'not set: ' . ($_ // 'undef')) for '0000-00-00 00:00:00', '', undef;
     ok(time::is_set_datetime('2027-01-05 00:00:00'), 'set');
-    is(time::datetime_to_rfc5545_utc('2027-01-05 20:00:00', 'Europe/Berlin'), '20270105T190000Z', 'rfc5545 utc');
-    is(time::datetime_to_rfc5545_utc('0000-00-00 00:00:00', 'Europe/Berlin'), undef, 'rfc5545 utc: zero date');
+    is(time::datetime_to_rfc5545_utc('2027-01-05 20:00:00'), '20270105T190000Z', 'rfc5545 utc');
+    is(time::datetime_to_rfc5545_utc('0000-00-00 00:00:00'), undef, 'rfc5545 utc: zero date');
     like(time::now_stamp(), qr/^\d{8}-\d{6}$/, 'now_stamp');
+    done_testing();
+};
+
+# ---------- Namen und lesbare Darstellung ----------
+subtest 'locale and month names' => sub {
+    is(time::get_locale($_->[0]), $_->[1], 'get_locale ' . ($_->[0] // 'undef'))
+        for [ 'de', 'de_DE' ], [ 'es', 'es_ES' ], [ 'fr', 'fr_FR' ], [ 'en', 'en_US' ], [ 'it', 'en_US' ],
+        [ undef, 'en_US' ];
+    is(scalar @{ time::month_names('de') }, 12, 'month_names: 12 names');
+    is(time::month_names('de')->[2], 'März', 'month_names de');
+    is(time::month_names()->[0], 'January', 'month_names: default is English');
+    is(time::month_names('xx'), undef, 'month_names: unknown language');
+    done_testing();
+};
+
+subtest 'date_time_format, date_format, date_long' => sub {
+    my $config = { date => { language => 'de' } };
+    is(time::date_time_format($config, '2027-03-05 09:05:00'), '05. Mär 2027 09:05', 'language of the configuration');
+    is(time::date_time_format($config, '2027-03-05T09:05', 'en'), '05. Mar 2027 09:05', 'given language, T separator');
+    is(time::date_time_format({}, '2027-03-05 09:05'), '05. Mar 2027 09:05', 'default English');
+    is(time::date_time_format($config, '2027-03-05'), '2027-03-05', 'without time: unchanged');
+    is(time::date_format($config, '2027-03-05 09:05:00'), '05. Mär 2027', 'date_format');
+    is(time::date_format($config, '2027-03-05', 'fr'), '05. mars 2027', 'date_format: given language');
+    is(time::date_format($config, 'x'), 'x', 'date_format: not a date');
+    is(time::date_format($config, undef), undef, 'date_format: undef');
+
+    my $year  = time::current_year();
+    my $other = $year + 1;
+    is(time::date_long("$year-12-31", 'de'), '31. Dezember', 'date_long: current year omitted');
+    is(time::date_long("$other-01-01", 'de'), "1. Januar $other", 'date_long de');
+    is(time::date_long("$other-01-01 10:00", 'en'), "1 January $other", 'date_long en');
+    is(time::date_long("$other-01-01", 'es'), "1 de enero de $other", 'date_long es');
+    is(time::date_long("$other-01-01", 'fr'), "1er janvier $other", 'date_long fr: first of the month');
+    is(time::date_long("$other-01-02", 'fr'), "2 janvier $other", 'date_long fr');
+    is(time::date_long("$other-05-01", 'it'), "1 May $other", 'date_long: unknown language is English');
+    is(time::date_long($_), '', 'date_long: not readable ' . ($_ // 'undef')) for 'x', undef, "$year-13-01";
+    done_testing();
+};
+
+# ---------- Umrechnung ----------
+subtest 'email_date' => sub {
+    is(time::email_date(1824942600), 'Sun, 31 Oct 2027 02:30:00 +0200', 'repeated hour, summer time');
+    is(time::email_date(1824942600 + 3600), 'Sun, 31 Oct 2027 02:30:00 +0100', 'repeated hour, winter time');
+    is(time::email_date(time::datetime_to_time('2027-01-05 09:05:00')), 'Tue, 5 Jan 2027 09:05:00 +0100',
+        'day of month without leading zero');
+    like(time::email_date(), qr/^\w{3}, \d\d? \w{3} \d{4} \d\d:\d\d:\d\d [+-]\d{4}$/, 'now');
+    done_testing();
+};
+
+subtest 'ical_vtimezone' => sub {
+    my $component = sub { join "\n", "BEGIN:$_[0]", "TZOFFSETFROM:$_[2]", "TZOFFSETTO:$_[3]", "DTSTART:$_[1]",
+        "END:$_[0]" };
+    is(time::ical_vtimezone('2027-05-01 10:00', '2027-06-01 10:00'),
+        join("\n", 'BEGIN:VTIMEZONE', 'TZID:Europe/Berlin', 'X-LIC-LOCATION:Europe/Berlin',
+            $component->('STANDARD', '20270101T000000', '+0100', '+0100'),
+            $component->('DAYLIGHT', '20270328T020000', '+0100', '+0200'),
+            $component->('STANDARD', '20271031T030000', '+0200', '+0100'),
+            'END:VTIMEZONE'),
+        'one year: start offset and both changes');
+    my $two = time::ical_vtimezone('2027-12-31 23:00', '2028-01-01 01:00');
+    is_deeply([ $two =~ /DTSTART:(\d{8})/g ], [qw(20270101 20270328 20271031 20280326 20281029)],
+        'all years from the first to the last event');
+    my $year = time::current_year();
+    like(time::ical_vtimezone(), qr/DTSTART:${year}0101T000000/, 'without arguments: current year');
+    done_testing();
+};
+
+subtest 'instant -> local time -> instant' => sub {
+    time::set_time_zone('Europe/Berlin');
+    my $differences = 0;
+    for my $day ('2027-03-27', '2027-10-30') {
+        my $start = time::datetime_to_epoch($day);
+        for (my $epoch = $start ; $epoch < $start + 3 * 86400 ; $epoch += 300) {
+            my $local = time::time_to_datetime($epoch);
+            $differences++ if time::datetime_to_epoch($local) != $epoch;
+        }
+    }
+    # nur die zweite 02:xx-Stunde im Herbst meint beim Zurücklesen die erste
+    is($differences, 12, 'only the repeated hour differs');
+    is(time::time_to_datetime(1800000000.9), time::time_to_datetime(1800000000), 'fractions of a second');
+    is(time::time_to_datetime('1800000000'), time::time_to_datetime(1800000000), 'instant as text');
+    done_testing();
+};
+
+subtest 'get_duration_min' => sub {
+    is(time::get_duration_min('2027-01-05 10:00', '2027-01-05 11:30'), 90, 'minutes');
+    is(time::get_duration_min('2027-01-05 10:00:00', '2027-01-05 10:00:30'), 0.5, 'with decimals');
+    is(time::get_duration_min('2027-03-28 01:00', '2027-03-28 04:00'), 120, 'across spring');
+    is(time::get_duration_min('2027-01-05 11:00', '2027-01-05 10:00'), -60, 'signed');
+    done_testing();
+};
+
+subtest 'strip_seconds, start_of_hour' => sub {
+    is(time::strip_seconds('2027-01-05 20:00:59'), '2027-01-05 20:00', 'strip_seconds');
+    is(time::strip_seconds('2027-01-05 20:00'), '2027-01-05 20:00', 'strip_seconds: none there');
+    is(time::strip_seconds('20:00:00 - 21:00:00'), '20:00 - 21:00:00', 'strip_seconds: only the first time');
+    is(time::strip_seconds(undef), undef, 'strip_seconds: undef');
+    is(time::start_of_hour('2027-01-05 20:37:12'), '2027-01-05 20:00', 'start_of_hour');
+    is(time::start_of_hour('2027-01-05T20:37'), '2027-01-05T20:37', 'start_of_hour: T separator unchanged');
+    is(time::start_of_hour('2027-01-05'), '2027-01-05', 'start_of_hour: no time');
+    is(time::start_of_hour(undef), undef, 'start_of_hour: undef');
+    done_testing();
+};
+
+# ---------- heute und jetzt ----------
+# die Erwartung vor und nach dem Aufruf bilden: dazwischen kann Mitternacht liegen
+sub is_now {
+    my ($got, $expected, $name) = @_;
+    my $before = $expected->();
+    my $value  = $got->();
+    my $after  = $expected->();
+    local $Test::Builder::Level = $Test::Builder::Level + 1;
+    return is($value, $value eq $before ? $before : $after, $name);
+}
+
+subtest 'today and now' => sub {
+    my $today = sub { time::time_to_date() };
+    is_now(sub { time::get_event_date({ date => { day_starting_hour => 0 } }) }, $today,
+        'get_event_date: day starting at 0 is the calendar day');
+    is_now(sub { time::get_event_date({ date => { day_starting_hour => 24 } }) },
+        sub { time::add_days_to_date($today->(), -1) }, 'get_event_date: before the day start: yesterday');
+    is_now(sub { time::current_year() }, sub { substr($today->(), 0, 4) }, 'current_year');
+    # 26 Stunden Unterschied: nie derselbe Tag
+    time::set_time_zone('Pacific/Kiritimati');
+    my $east = time::time_to_date();
+    time::set_time_zone('Etc/GMT+12');
+    isnt(time::time_to_date(), $east, 'time_to_date uses the application time zone');
+    ok(!eval { time::set_time_zone('No/Where'); 1 }, 'set_time_zone: unknown zone dies');
+    isa_ok($@, 'TimeCalcError', 'set_time_zone: unknown zone');
+    is(time::time_to_datetime(0), '1969-12-31 12:00:00', 'the zone set before stays');
+    time::set_time_zone('Europe/Berlin');
+    is_now(sub { substr(time::datetime_in_days(3), 0, 10) }, sub { time::add_days_to_date($today->(), 3) },
+        'datetime_in_days: date');
+    like(time::datetime_in_days(0), qr/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/, 'datetime_in_days: format');
+    is(time::days_until(time::add_days_to_date($today->(), 2) . ' 00:00:00'), 2, 'days_until: future');
+    is(time::days_until(time::add_days_to_date($today->(), -2)), -2, 'days_until: past');
+    is(time::days_until('x'), undef, 'days_until: not readable');
+    done_testing();
+};
+
+subtest 'resolve_day' => sub {
+    is(time::resolve_day('today',     '2027-01-01'), '2027-01-01', 'today');
+    is(time::resolve_day('tomorrow',  '2027-12-31'), '2028-01-01', 'tomorrow');
+    is(time::resolve_day('yesterday', '2027-01-01'), '2026-12-31', 'yesterday');
+    is(time::resolve_day($_, '2027-01-01'), $_, 'unchanged: ' . ($_ // 'undef'))
+        for '2027-03-05', '', 'Tomorrow', -1, undef;
+    done_testing();
+};
+
+# ---------- Zerlegen und Prüfen ----------
+subtest 'cut dates' => sub {
+    is_deeply([ time::split_datetime('2027-01-05T20:00') ], [ '2027-01-05', '20:00' ], 'split_datetime');
+    is_deeply([ time::split_datetime(undef) ], [], 'split_datetime: undef');
+    is(time::date_part('2027-01-05 20:00'), '2027-01-05', 'date_part');
+    is(time::date_part(undef), undef, 'date_part: undef');
+    is(time::month_part('2027-01-05T20:00'), '2027-01', 'month_part');
+    is(time::month_part(undef), undef, 'month_part: undef');
+    is(time::time_part('2027-01-05 20:15:30'), '20:15', 'time_part');
+    is(time::time_part('2027-01-05'), '', 'time_part: no time');
+    is(time::time_part(undef), undef, 'time_part: undef');
+    is_deeply([ time::split_date('2027-01-05') ], [ '2027', '01', '05' ], 'split_date');
+    is_deeply([ time::split_date(undef) ], [], 'split_date: undef');
+    done_testing();
+};
+
+# Werte aus Anfragen: vereinheitlicht oder undef, nie ein Abbruch
+subtest 'values from requests' => sub {
+    is(time::parse_date($_->[0]), $_->[1], "parse_date $_->[0]")
+        for [ '2027-1-5', '2027-01-05' ], [ '5.1.2027', '2027-01-05' ], [ '2028-02-29', '2028-02-29' ];
+    is(time::parse_date($_), undef, 'parse_date rejects ' . ($_ // 'undef'))
+        for '2027-02-29', '2027-13-01', '2027-01-05 10:00', 'x 2027-01-05', 'today', '', undef;
+    is(time::parse_time($_->[0]), $_->[1], "parse_time $_->[0]")
+        for [ '9:05', '09:05' ], [ '23:59:59', '23:59' ], [ '00:00', '00:00' ];
+    is(time::parse_time($_), undef, 'parse_time rejects ' . ($_ // 'undef'))
+        for '24:00', '20:60', '20', '20.00', 'now', '', undef;
+    is(time::parse_month($_->[0]), $_->[1], "parse_month $_->[0]")
+        for [ '2027-01', '2027-01' ], [ '2027-1', '2027-01' ];
+    is(time::parse_month($_), undef, 'parse_month rejects ' . ($_ // 'undef'))
+        for '2027-00', '2027-13', '2027-01-05', 'this', 'x', '', undef;
+    is(time::is_year('2027'), '2027', 'is_year');
+    is(time::is_year($_), undef, 'is_year: no ' . ($_ // 'undef')) for '27', '2027-01', undef;
+    ok(time::is_day_word($_), "day word: $_") for qw(today tomorrow yesterday);
+    ok(!time::is_day_word($_), 'no day word: ' . ($_ // 'undef')) for 'Today', 'now', '', undef;
+    done_testing();
+};
+
+subtest 'time_hm_parts' => sub {
+    is_deeply([ time::time_hm_parts('20:05:00') ], [ '20', '05' ], 'time_hm_parts');
+    is_deeply([ time::time_hm_parts(undef) ], [], 'time_hm_parts: undef');
+    done_testing();
+};
+
+subtest 'file names' => sub {
+    is(time::datetime_to_file_stamp('2027-01-05T20:00:00'), '2027-01-05 20_00', 'datetime_to_file_stamp');
+    is(time::datetime_to_file_stamp('2027-01-05'), undef, 'datetime_to_file_stamp: no time');
+    is(time::file_stamp_to_time('2027-01-05 20_00.mp3'), time::datetime_to_time('2027-01-05 20:00'),
+        'file_stamp_to_time: local time');
+    is(time::file_stamp_to_time('sendung.mp3'), undef, 'file_stamp_to_time: no stamp');
+    dies_ok { time::file_stamp_to_time('2027-02-30 20_00') } 'file_stamp_to_time: invalid date dies';
+    done_testing();
+};
+
+# ---------- Kalenderrechnung ----------
+subtest 'weeks and months' => sub {
+    is_deeply([ time::week_of_year('2027-01-01') ], [ 53, 2026 ], 'week_of_year: belongs to the year before');
+    is(scalar time::week_of_year('2027-01-04'), 1, 'week_of_year: scalar');
+    is(time::week_start('2027-01-01'), '2026-12-28', 'week_start: Monday');
+    is(time::week_start('2027-01-04'), '2027-01-04', 'week_start of a Monday');
+    is(time::month_start('2027-03-15'), '2027-03-01', 'month_start');
+    is(time::month_start('2027-01-15', -1), '2026-12-01', 'month_start: previous month');
+    is(time::month_start('2027-12-31', 1), '2028-01-01', 'month_start: next month');
+    is(time::month_end('2028-02-10'), '2028-02-29', 'month_end: leap year');
+    is_deeply([ time::month_range(2027, 2) ], [ '2027-02-01', '2027-02-28' ], 'month_range');
+    is(time::normalize_date('2027-1-5 10:00'), '2027-01-05', 'normalize_date');
+    for my $function (qw(normalize_date week_of_year week_start month_start month_end)) {
+        no strict 'refs';
+        dies_ok { &{"time::$function"}('2027-02-30') } "$function: invalid date dies";
+    }
+    dies_ok { time::month_range(2027, 13) } 'month_range: invalid month dies';
+    done_testing();
+};
+
+subtest 'add_months_to_date' => sub {
+    for my $case (
+        [ '2027-01-15', 1,  '2027-02-15' ],
+        [ '2027-01-31', 1,  '2027-03-03', 'forward: runs into the following month' ],
+        [ '2027-12-15', 1,  '2028-01-15' ],
+        [ '2027-03-31', -1, '2027-02-28', 'back: limited to the end of the month' ],
+        [ '2027-02-28', -1, '2027-01-31', 'back: last day stays last day' ],
+        [ '2027-03-30', -1, '2027-02-28' ],
+        [ '2027-05-15', 0,  '2027-05-15' ],
+    ) {
+        my ($date, $months, $expected, $name) = @$case;
+        is(time::add_months_to_date($date, $months), $expected, $name // "$date $months");
+    }
+    done_testing();
+};
+
+# offene Fehler: schlagen als TODO fehl, ohne den Lauf abzubrechen; wer einen behebt, entfernt die Markierung
+subtest 'known defects' => sub {
+    local $TODO = 'an unknown language changes the table of names';
+    time::month_names('yy');
+    is(time::date_long('2000-05-01', 'yy'), '1 May 2000', 'date_long still falls back to English');
+
+    $TODO = 'date_format and date_time_format die for an unknown language';
+    ok(eval { time::date_format({}, '2027-01-05', 'zz'); 1 }, 'date_format: unknown language');
+
+    $TODO = 'month 00 is read as December';
+    is(time::date_long('0000-00-00'), '', 'date_long: zero date');
     done_testing();
 };
 

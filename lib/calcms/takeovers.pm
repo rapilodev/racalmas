@@ -316,7 +316,7 @@ sub copy_audio($$$$$) {
     }
     my $event = get_full_event($config, $event_id) // {};
     my $duration = ($event->{start} && $event->{end})
-        ? time::get_duration_min($event->{start}, $event->{end}, $config->{date}->{time_zone}) * 60
+        ? time::get_duration_min($event->{start}, $event->{end}) * 60
         : $source_rec->{eventDuration};
     audio_recordings::insert($config, {
         project_id    => $c->{project_id},

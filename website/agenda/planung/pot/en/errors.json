@@ -40,5 +40,8 @@
     "error_pool_file_missing": "The file is no longer in the pool.",
     "error_pool_file_busy": "The file is still being copied, please try again shortly.",
     "error_pool_file_here": "The file is already on this broadcast.",
-    "error_pool_link_failed": "The file could not be taken over, please inform your technical staff."
+    "error_pool_link_failed": "The file could not be taken over, please inform your technical staff.",
+    "error_invalid_date": "Invalid date: “{0}”",
+    "error_invalid_time": "Invalid time: “{0}”",
+    "error_invalid_datetime": "Invalid date and time: “{0}”"
 }

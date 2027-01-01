@@ -93,17 +93,16 @@ sub get($$) {
     my $dbh = db::connect($config, $request);
     (my $query, my $bind_values) = events::get_query($dbh, $config, $request);
     my $results = db::get($dbh, $$query, $bind_values);
-    # Dauer "HH:MM:SS" als verstrichene Zeit (wie im Editor), leer bei unbrauchbaren Zeiten
-    for my $result (@$results) {
-        my $seconds = eval {
-            time::get_duration_sec($result->{start}, $result->{end}, $config->{date}->{time_zone})
-        };
-        $result->{duration} = defined $seconds ? time::format_duration($seconds) : '';
-    }
     $results = events::add_recordings($dbh, $config, $request, $results) if $request->{params}->{checked}->{all_recordings};
     # Felder, die das Studio ausgeblendet hat, erscheinen nicht im Programm
     local $request->{hidden_by_event} = event_fields::strip_events($dbh, $results);
     $results = events::modify_results($dbh, $config, $request, $results);
+
+    # Dauer "HH:MM:SS" als verstrichene Zeit (wie im Editor), leer bei unbrauchbaren Zeiten
+    for my $result (@$results) {
+        my ($start, $end) = @$result{qw(start_epoch end_epoch)};    # aus calc_dates
+        $result->{duration} = defined $start && defined $end ? time::format_duration($end - $start) : '';
+    }
 
     # get prev and next event
     if (@$results==1
@@ -154,7 +153,6 @@ sub modify_results ($$$$) {
     my $is_ics = $params->{template} =~ /\.ics$/;
     my $is_atom = $params->{template} =~ /\.atom\.xml/;
     my $is_rss_xml = $params->{template} =~ /\.rss\.xml/;
-    my $time_zone = $config->{date}->{time_zone};
 
     for my $result (@$results) {
         if (defined $params->{template}) {
@@ -162,7 +160,7 @@ sub modify_results ($$$$) {
                 markup::plain_to_ical($result, qw(content title user_title excerpt user_excerpt series_name));
                 # Zeitstempel in UTC
                 for my $field (qw(modified_at created_at)) {
-                    $result->{$field . '_ical'} = time::datetime_to_rfc5545_utc($result->{$field}, $time_zone)
+                    $result->{$field . '_ical'} = time::datetime_to_rfc5545_utc($result->{$field})
                         // $result->{modified_at_ical} // '';
                 }
                 $result->{created_at} = time::datetime_to_rfc5545($result->{created_at});
@@ -170,8 +168,8 @@ sub modify_results ($$$$) {
 
             } elsif ($is_atom) {
                 $result->{excerpt} ||= "lass dich ueberraschen";
-                $result->{created_at} = time::datetime_to_utc_datetime($result->{created_at}, $time_zone);
-                $result->{modified_at} = time::datetime_to_utc_datetime($result->{modified_at}, $time_zone);
+                $result->{created_at} = time::datetime_to_utc_datetime($result->{created_at});
+                $result->{modified_at} = time::datetime_to_utc_datetime($result->{modified_at});
             } elsif ($is_rss_xml) {
                 $result->{excerpt} ||= "lass dich ueberraschen";
                 $result->{modified_at} = time::datetime_to_rfc822($result->{modified_at});
@@ -401,11 +399,10 @@ sub add_recurrence_dates {
         next unless defined $result->{recurrence};
         next if $result->{recurrence} == 0;
         my $rdate = $recurrence_dates->{ $result->{recurrence} };
-        my $time_zone = $config->{date}->{time_zone};
         my $locale = time::get_locale($config->{date}->{language} || 'en');
-        $result->{time_zone} = $time_zone;
+        $result->{time_zone} = $config->{date}->{time_zone};
         if ($rdate) {
-            my $dt = time::format_datetime_parts($rdate, $time_zone, $locale);
+            my $dt = time::format_datetime_parts($rdate, $locale);
             $result->{recurrence_date} = $dt->{datetime};
             $result->{recurrence_date_name} = $dt->{date_name};
             $result->{recurrence_date_long} = time::date_long($rdate, $config->{date}->{language});
@@ -420,16 +417,15 @@ sub calc_dates {
     my ($config, $result, $params) = @_;
 
     $params ||= {};
-    my $time_zone = $config->{date}->{time_zone};
     my $locale = time::get_locale($config->{date}->{language} || 'en');
-    $result->{time_zone} = $time_zone;
-    my $start = time::format_datetime_parts($result->{start}, $time_zone, $locale);
+    $result->{time_zone} = $config->{date}->{time_zone};
+    my $start = time::format_datetime_parts($result->{start}, $locale);
     $result->{start_datetime} = $start->{datetime};
     $result->{start_epoch} = $start->{epoch};
     $result->{start_datetime_utc} = $start->{rfc3339};
     $result->{dtstart} = $start->{iso8601_basic};
 
-    my $end = time::format_datetime_parts($result->{end}, $time_zone, $locale);
+    my $end = time::format_datetime_parts($result->{end}, $locale);
     $result->{end_datetime} = $end->{datetime};
     $result->{end_epoch} = $end->{epoch};
     $result->{end_datetime_utc} = $end->{rfc3339};
@@ -442,7 +438,7 @@ sub calc_dates {
     $result->{start_minute} = $start->{minute};
     $result->{start_second} = $start->{second};
 
-    $result->{day} = time::program_date($result->{start}, 6);
+    $result->{day} = time::program_date($result->{start}, $config->{date}->{day_starting_hour});
 
     $result->{start_date} = $start->{date};
     $result->{start_date_name} = $start->{date_name};
@@ -472,8 +468,8 @@ sub add_first_last_of_day($$){
 sub get_listen_key($$){
     my ($config, $event) =@_;
 
-    my $time_zone = $config->{date}->{time_zone};
-    my $over_since = time() - time::datetime_to_epoch($event->{start_datetime}, $time_zone);
+    my $start = $event->{start_epoch} // return;    # aus calc_dates; fehlt ohne lesbaren Beginn
+    my $over_since = time() - $start;
 
     return if $over_since < 0;
     return if $over_since > 7*24*60*60;
@@ -571,7 +567,8 @@ sub getDateQueryConditions ($$$) {
     my $date_range_include = $params->{date_range_include};
     my $day_starting_hour  = $config->{date}->{day_starting_hour};
 
-    my $date = ($params->{date} ne '') ? time::date_cond($params->{date}) : '';
+    # Datum und Uhrzeit sind von check_params geprüft: YYYY-MM-DD (date auch "today") und HH:MM
+    my $date = $params->{date} // '';
     # zur heutigen Liste gehoert auch die Sendung, die vor day_starting_hour begann und noch laeuft
     my $running = '(start <= now() and end > now())';
     if ($date eq 'today') {
@@ -587,20 +584,12 @@ sub getDateQueryConditions ($$$) {
         push @$date_conds,  " ($cond) ";
         push @$bind_values, $start, $end;
     } else {
-        my $from_date = ($params->{from_date} ne '') ? time::date_cond($params->{from_date}) : '';
-        my $from_time = ($params->{from_time} ne '') ? time::time_cond($params->{from_time}) : '';
+        my $from_date = $params->{from_date} // '';
+        my $from_time = $params->{from_time} // '';
         if ($from_date ne '' && $from_time ne '') {
-            if ((my $datetime = time::datetime_cond(time::join_datetime($from_date, $from_time))) ne '') {
-                if ($date_range_include eq '1') {
-                    push @$date_conds,  ' end > ? ';
-                    push @$bind_values, $datetime;
-                    $from_date = '';
-                } else {
-                    push @$date_conds,  ' start >= ? ';
-                    push @$bind_values, $datetime;
-                    $from_date = '';
-                }
-            }
+            push @$date_conds,  $date_range_include eq '1' ? ' end > ? ' : ' start >= ? ';
+            push @$bind_values, time::join_datetime($from_date, $from_time);
+            $from_date = '';
         }
 
         # after start of daily broadcast
@@ -616,15 +605,13 @@ sub getDateQueryConditions ($$$) {
             }
         }
 
-        my $till_date = ($params->{till_date} ne '') ? time::date_cond($params->{till_date}) : '';
-        my $till_time = ($params->{till_time} ne '') ? time::time_cond($params->{till_time}) : '';
+        my $till_date = $params->{till_date} // '';
+        my $till_time = $params->{till_time} // '';
         #till_date and till_time is defined
         if ($till_date ne '' && $till_time ne '') {
-            if ((my $datetime = time::datetime_cond(time::join_datetime($till_date, $till_time))) ne '') {
-                push @$date_conds,  ' start < ? ';
-                push @$bind_values, $datetime;
-                $till_date = '';
-            }
+            push @$date_conds,  ' start < ? ';
+            push @$bind_values, time::join_datetime($till_date, $till_time);
+            $till_date = '';
         }
 
         # before end of daily broadcast
@@ -930,10 +917,9 @@ sub find_series_names($$) {
 }
 
 # Sendung fuer playlist/utc: Beginn und Ende als Unix-Zeit (Sekunden seit 1970, UTC)
-sub utc_times($$) {
-    my ($config, $result) = @_;
-    my $time_zone = $config->{date}->{time_zone};
-    my %event = map { $_ => '' . time::datetime_to_epoch($result->{$_}, $time_zone) } qw(start end);
+sub utc_times($) {
+    my ($result) = @_;
+    my %event = map { $_ => '' . time::datetime_to_epoch($result->{$_}) } qw(start end);
     for my $name (qw(series_name title)) {
         $event{$name} = $result->{$name} if ($result->{$name} // '') ne '';
     }
@@ -953,7 +939,7 @@ sub render($$$;$) {
         # time_zone: Zone des Senders, damit der Player die Uhrzeiten darin zeigt
         return template::json_response({
             time_zone => $config->{date}->{time_zone},
-            events    => [ map { utc_times($config, $_) } grep { $_->{start} } @$results ],
+            events    => [ map { utc_times($_) } grep { $_->{start} } @$results ],
         });
     }
     my %tparams = %$params;
@@ -995,7 +981,7 @@ sub render($$$;$) {
         && ($params->{template} =~ /(\.xml)/))
     {
         $tparams->{modified_at_datetime_utc} =
-          time::datetime_to_utc_datetime($tparams->{modified_at}, $config->{date}->{time_zone});
+          time::datetime_to_utc_datetime($tparams->{modified_at});
     }
 
     #$tparams->{tags}        = $tags;
@@ -1014,18 +1000,16 @@ sub render($$$;$) {
             $tparams->{first_of_list} = $results->[0]->{event_id};
         }
         my $start = $results->[0]->{start_datetime} || '';
-        my $month = time::find_month($start);
-        $tparams->{month} = $month if defined $month;
+        $tparams->{month} = time::month_part($start) if $start ne '';
     }
 
-    my $timezone = $config->{date}->{time_zone};
-    $tparams->{time_zone}  = $timezone;
+    $tparams->{time_zone}  = $config->{date}->{time_zone};
     if ($params->{template} =~ /\.atom\.xml/) {
-        $tparams->{modified_at} = time::datetime_to_rfc3339($tparams->{modified_at}, $timezone);
+        $tparams->{modified_at} = time::datetime_to_rfc3339($tparams->{modified_at});
     } elsif ($params->{template} =~ /\.rss\.xml/) {
         $tparams->{modified_at} = time::datetime_to_rfc822($tparams->{modified_at});
     } elsif ($params->{template} =~ /\.txt/) {
-        $tparams->{modified_at_utc} = time::datetime_to_epoch($tparams->{modified_at}, $timezone);
+        $tparams->{modified_at_utc} = time::datetime_to_epoch($tparams->{modified_at});
     }
 
     my $project = $params->{default_project};
@@ -1282,10 +1266,9 @@ sub delete ($$$) {
     db::put($dbh, $query, [$event_id]);
 }
 
-sub get_duration_min ($$) {
-    my ($config, $event) = @_;
-    my $timezone = $config->{date}->{time_zone};
-    my $d = time::get_duration_sec($event->{start}, $event->{end}, $timezone);
+sub get_duration_min ($) {
+    my ($event) = @_;
+    my $d = time::get_duration_sec($event->{start}, $event->{end});
     return defined $d ? $d/60 : undef;
 }
 
@@ -1297,7 +1280,6 @@ my %PHASES = (
     future => 'future', upcoming => 'future', ongoing => 'ongoing', running => 'ongoing', now => 'ongoing',
     all    => 'all',    past     => 'past',   completed => 'past'
 );
-my %WORD_DAYS = (today => 0, tomorrow => 1, yesterday => -1);
 my %FLAGS = map { $_ => 1 } qw(date_range_include exclude_locations exclude_projects extern ro json all_recordings
     active_recording only_active_recording);
 my %PATTERNS = (
@@ -1349,7 +1331,7 @@ sub validate_params($$) {
 
     for my $name (qw(date from_date till_date)) {
         next unless defined $params->{$name};
-        next if exists $WORD_DAYS{ $params->{$name} };
+        next if time::is_day_word($params->{$name});
         $params->{$name} = time::parse_date($params->{$name}) // invalid_params("invalid $name");
     }
     for my $name (qw(from_time till_time)) {
@@ -1365,10 +1347,9 @@ sub validate_params($$) {
     }
     my ($year, $month);
     if (defined $params->{month}) {
-        ($year, $month) = $params->{month} eq 'this'
-          ? time::find_month(time::get_event_date($config))
-          : time::is_month($params->{month});
-        invalid_params('invalid month') unless $month && $month >= 1 && $month <= 12;
+        ($year, $month) = time::split_date($params->{month} eq 'this'
+            ? time::month_part(time::get_event_date($config))
+            : time::parse_month($params->{month}) // invalid_params('invalid month'));
     }
 
     # Widersprüche
@@ -1409,7 +1390,7 @@ sub validate_params($$) {
     if (defined $params->{time}) {
         if (defined $clock) {
             my $day = delete $params->{date} // 'today';
-            $day = time::add_days_to_date(time::time_to_date(), $WORD_DAYS{$day}) if exists $WORD_DAYS{$day};
+            $day = time::resolve_day($day, time::time_to_date());
             $params->{running_at} = time::join_datetime($day, $clock);
         } else {
             $params->{phase} = $params->{time} eq 'now' ? 'running' : 'upcoming';
@@ -1420,9 +1401,9 @@ sub validate_params($$) {
     # die Wortformen zählen vom laufenden Sendetag aus; date=today bleibt (mit der noch laufenden Sendung)
     for my $name (qw(date from_date till_date)) {
         my $word = $params->{$name} // next;
-        next unless exists $WORD_DAYS{$word};
+        next unless time::is_day_word($word);
         next if $name eq 'date' && $word eq 'today';
-        $params->{$name} = time::add_days_to_date(time::get_event_date($config), $WORD_DAYS{$word});
+        $params->{$name} = time::resolve_day($word, time::get_event_date($config));
     }
 
     # Monat als Zeitraum; till_date zählt nicht mit, daher der Folgetag des Monatsletzten

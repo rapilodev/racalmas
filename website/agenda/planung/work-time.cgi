@@ -196,10 +196,8 @@ sub check_params {
     $checked->{title} = db::truncate_chars($checked->{title}, 200) if defined $checked->{title};
     $checked->{type}  = db::truncate_chars($checked->{type}, 32)   if defined $checked->{type};
 
-    if (defined(my $start = time::find_datetime_minute($params->{start}))) {
-        $checked->{start} = $start;
-    }
-    $checked->{end} = time::find_date($params->{end}) if defined time::find_date($params->{end});
+    entry::set_datetimes($checked, $params, ['start']);
+    entry::set_dates($checked, $params, ['end']);
 
     $checked->{template} = template::check($config, $params->{template}, 'edit-work-time');
     return $checked;

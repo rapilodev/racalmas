@@ -40,5 +40,8 @@
     "error_pool_file_missing": "El archivo ya no está en el depósito.",
     "error_pool_file_busy": "El archivo aún se está copiando, vuelve a intentarlo en un momento.",
     "error_pool_file_here": "El archivo ya está en esta emisión.",
-    "error_pool_link_failed": "No se pudo incorporar el archivo, avisa al equipo técnico."
+    "error_pool_link_failed": "No se pudo incorporar el archivo, avisa al equipo técnico.",
+    "error_invalid_date": "Fecha no válida: «{0}»",
+    "error_invalid_time": "Hora no válida: «{0}»",
+    "error_invalid_datetime": "Fecha y hora no válidas: «{0}»"
 }

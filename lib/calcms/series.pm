@@ -462,12 +462,13 @@ sub get_events ($$) {
         push @conditions,  'e.id = ?';
     }
 
-    if (defined(my $date = time::find_date($options->{from_date}))) {
-        push @bind_values, $date;
+    # from_date, till_date: YYYY-MM-DD, von den Aufrufern geprüft; leer = ohne Grenze
+    if (($options->{from_date} // '') ne '') {
+        push @bind_values, $options->{from_date};
         push @conditions,  'e.start_date >= ?';
     }
-    if (defined(my $date = time::find_date($options->{till_date}))) {
-        push @bind_values, $date;
+    if (($options->{till_date} // '') ne '') {
+        push @bind_values, $options->{till_date};
         push @conditions,  'e.start_date <= ?';
     }
     # Planung: absoluter Zeitraum nach dem Beginn, [start_from, start_before). from_date/till_date meinen Sendetage

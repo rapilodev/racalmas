@@ -359,15 +359,22 @@ subtest 'today is the running broadcast day' => sub {
     for my $case (['no date', {}], ['date=today', { date => 'today' }], ['today=1', { today => '1' }]) {
         is(aggregator::check_params(config(%late), { %{ $case->[1] } })->{date}, $day, "aggregator: $case->[0]");
     }
-    my ($first, $last) = time::month_range(time::find_month($day));
+    my ($first, $last) = time::month_range(time::split_date($day));
     my @month = ($first, time::add_days_to_date($last, 1));
     my $month = aggregator::check_params(config(%late), { month => 'this' });
     is_deeply([ @$month{qw(from_date till_date)} ], \@month, 'aggregator: month=this');
     for my $case (['no date', {}], ['date=today', { date => 'today' }]) {
         is(calendar::check_params(config(%late), { %{ $case->[1] } })->{date}, $day, "calendar: $case->[0]");
     }
-    is(calendar::check_params(config(%late), { date => 'tomorrow' })->{date}, time::add_days_to_date($day, 1),
-        'calendar: date=tomorrow');
+    for my $case ([ 'tomorrow', 1 ], [ 'yesterday', -1 ]) {
+        my ($word, $offset) = @$case;
+        my $expected = time::add_days_to_date($day, $offset);
+        is(calendar::check_params(config(%late), { date => $word })->{date}, $expected, "calendar: date=$word");
+        for my $name (qw(date from_date till_date)) {
+            is(aggregator::check_params(config(%late), { $name => $word })->{$name}, $expected,
+                "aggregator: $name=$word");
+        }
+    }
     is(calendar::check_params(config(%late), { date => '2031-03-03' })->{date}, '2031-03-03', 'calendar: a given date');
     my $config  = config(%late);
     my $request = { config => $config, params => { checked => calendar::check_params($config, {}) } };
@@ -475,7 +482,6 @@ subtest 'result fields' => sub {
     is($results->[0]->{series_name}, '', '_single_ is no series name');
     ($results) = fetch({ event_id => 13 });
     is($results->[0]->{day}, '2031-03-03', 'night event: broadcast day');
-    local $TODO = 'day ignores day_starting_hour and always uses 6';
     ($results) = fetch({ event_id => 10 }, config => { date => { day_starting_hour => 4 } });
     is($results->[0]->{day}, '2031-03-03', 'day with day_starting_hour 4');
 };

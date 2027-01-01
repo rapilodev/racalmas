@@ -76,8 +76,7 @@ sub setAttributesFromSchedule ($$$){
         $event->{$attr} = $schedule->{$attr};
     }
 
-    my $timezone = $config->{date}->{time_zone};
-    $event->{duration} = time::get_duration_min($event->{start}, $event->{end}, $timezone);
+    $event->{duration} = time::get_duration_min($event->{start}, $event->{end});
     return $event;
 }
 

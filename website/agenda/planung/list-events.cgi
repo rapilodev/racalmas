@@ -222,8 +222,8 @@ sub add_playout {
 
     my @starts = sort grep { defined && $_ ne '' } map { $_->{start} } @$events;
     return unless @starts;
-    my $from = time::date_prefix($starts[0]);
-    my $till = time::date_prefix($starts[-1]);
+    my $from = time::date_part($starts[0]);
+    my $till = time::date_part($starts[-1]);
     return unless $from && $till;
 
     my $entries = playout::get_scheduled($config, {

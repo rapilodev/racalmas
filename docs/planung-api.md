@@ -31,6 +31,11 @@ HTTP method before the script runs. The public API is described in [agenda-api.m
 Record fields with a date only keep their column name (`start_date`, `end_date` of a project,
 `end` of a schedule).
 
+Reading of dates and times in a request: a date may also be `D.M.YYYY`, month, day and hour may have one digit, a time
+may have seconds. An empty value or a zero date (`0000-00-00`) counts as not given. Any other text which is not a date
+or time, also a day that does not exist (30 February), is answered with an error; so is such an entry in a list of
+`id@YYYY-MM-DD HH:MM:SS` (`dates`, `keys`).
+
 All times are wall time of the configured time zone. In the night the clocks go forward, a time of the skipped hour is
 read as the end of that hour (`02:30` -> `03:00`); a schedule omits the date that would start in it. In the night they
 go back, a time of the repeated hour means the first one.

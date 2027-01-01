@@ -85,7 +85,7 @@ sub get($$) {
     #get today
     my $start_date = '';
     my $end_date   = '';
-    if (my ($year, $month) = time::find_month($date)) {
+    if (my ($year, $month) = time::split_date($date)) {
         ($start_date, $end_date) = time::month_range($year, $month);
     } else {
         $start_date = $params->{start_date};
@@ -93,7 +93,7 @@ sub get($$) {
     }
 
     my $previous_month = $start_date;
-    if (my ($year, $month) = time::find_month($previous_month)) {
+    if (my ($year, $month) = time::split_date($previous_month)) {
         $month = $month - 1;
         $month = '0' . $month if (length($month) < 2);
         if ($month lt '01') {
@@ -105,7 +105,7 @@ sub get($$) {
     }
 
     my $next_month = $end_date;
-    if (my ($year, $month) = time::find_month($next_month)) {
+    if (my ($year, $month) = time::split_date($next_month)) {
         $month = $month + 1;
         $month = '0' . $month if (length($month) < 2);
         if ($month gt '12') {
@@ -118,7 +118,7 @@ sub get($$) {
 
     my $start_year  = undef;
     my $start_month = undef;
-    ($start_year, $start_month) = time::find_month($start_date);
+    ($start_year, $start_month) = time::split_date($start_date);
     my $monthNames       = time::month_names_short($language);
     my $start_month_name = $monthNames->[ $start_month - 1 ];
     my $start_month_name_long = time::month_names($language)->[ $start_month - 1 ];
@@ -318,10 +318,13 @@ sub check_params($$) {
     my $start_date = $range->{start_date};
     my $end_date   = $range->{end_date};
 
+    # Daten als YYYY-MM-DD oder Wortform, '' = nicht angegeben
+    my %given;
     for my $name (qw(date from_date till_date)) {
         my $value = $params->{$name} // '';
-        events::invalid_params("invalid $name")
-          unless $value =~ /\A(?:today|tomorrow|yesterday)?\z/ || time::parse_date($value);
+        $value = time::parse_date($value) // events::invalid_params("invalid $name")
+          unless $value eq '' || time::is_day_word($value);
+        $given{$name} = $value;
     }
     events::invalid_params('invalid time')
       unless ($params->{time} // '') =~ /\A(?:now|future)?\z/ || time::parse_time($params->{time});
@@ -335,28 +338,14 @@ sub check_params($$) {
 
     my $month_only = $params->{month_only} || '';
 
-    #filter for date
-    my $date = time::check_date($params->{date});
-
     # ohne Angabe der laufende Sendetag; die Wortformen zaehlen von ihm aus
-    my %offset = ('' => 0, today => 0, tomorrow => 1, yesterday => -1);
-    if (exists $offset{$date}) {
-        $date = time::add_days_to_date(time::get_event_date($config), $offset{$date});
-    }
+    my $today = time::get_event_date($config);
+    my $date = time::resolve_day($given{date} eq '' ? 'today' : $given{date}, $today);
 
     $date = $start_date if ($date lt $start_date);
     $date = $end_date   if ($date gt $end_date);
 
-    my %range;
-    for my $name (qw(from_date till_date)) {
-        my $value = $params->{$name} // '';
-        if (($value ne '') && exists $offset{$value}) {
-            $value = time::add_days_to_date(time::get_event_date($config), $offset{$value});
-        }
-        $value = time::parse_date($value) // '';
-        $range{$name} = $value;
-    }
-    my ($from_date, $till_date) = @range{qw(from_date till_date)};
+    my ($from_date, $till_date) = map { time::resolve_day($given{$_}, $today) } qw(from_date till_date);
     events::invalid_params('from_date is after till_date') if $from_date ne '' && $till_date ne '' && $from_date gt $till_date;
 
     # auf den Zeitraum der Projekte begrenzen; ohne Angabe bleibt es beim Beginn

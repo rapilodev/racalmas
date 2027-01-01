@@ -94,9 +94,7 @@ sub check_params {
     $checked->{action} = entry::element_of($params->{action}, ['end_dates', 'preview', 'extend']);
     $checked->{kind}   = entry::element_of($params->{kind}, ['timeslots', 'series']);
     entry::set_numbers($checked, $params, [ 'project_id', 'studio_id', ]);
-    for my $key ('end', 'new_end') {
-        $checked->{$key} = time::is_date($params->{$key}) if defined time::is_date($params->{$key});
-    }
+    entry::set_dates($checked, $params, [ 'end', 'new_end' ]);
     $checked->{schedule_ids} = [ grep { /^\d+$/ } split /,/, ($params->{schedule_ids} // '') ];
     return $checked;
 }

@@ -22,11 +22,13 @@ my $r = shift;
 my ($params, $error) = params::get($r);
 
 my $config = config::getFromScriptLocation();
+my $checked;
+params::or_bad_request(sub { $checked = check_params($config, $params) }) or exit 0;
 my $request = {
     url    => $ENV{QUERY_STRING},
     params => {
         original => $params,
-        checked  => check_params($config, $params),
+        checked  => $checked,
     },
     config => $config,
 };
@@ -151,12 +153,8 @@ sub check_params {
 
     my $comment = {};
 
-    my $event_start = $params->{'event_start'} || '';
-    if (defined(my $start = time::is_datetime_hm($event_start))) {
-        $comment->{event_start} = $start;
-    } else {
-        log::error($config, 'add_comment.cgi: invalid date "' . $event_start . '"');
-    }
+    $comment->{event_start} = time::parse_datetime($params->{'event_start'})
+      // ParamError->throw(error => "invalid event_start\n");
 
     my $event_id = $params->{'event_id'} || '';
     if ($event_id =~ /^(\d+)$/) {

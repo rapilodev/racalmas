@@ -149,9 +149,9 @@ sub check_params {
     $checked->{day_start} = $config->{date}->{day_starting_hour};
     $checked->{day_start} %= 24;
 
-    for my $param ('date', 'from_date', 'till_date') {
-        $checked->{$param} = time::check_date($params->{$param});
-    }
+    # '' = nicht angegeben (calendar_table); Wortformen wie "today" kennt der Planungskalender nicht
+    $checked->{$_} = '' for qw(date from_date till_date);
+    entry::set_dates($checked, $params, [ 'date', 'from_date', 'till_date' ]);
 
     # Zeitraum: Tage (1..365) oder "month"; wird in ein Script eingesetzt, daher streng pruefen
     $checked->{range} = $1 if ($params->{range} // '') =~ /^(month|[1-9]\d{0,2})$/;

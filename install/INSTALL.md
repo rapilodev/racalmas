@@ -127,7 +127,6 @@ apt-get install <deb-package>
     CGI::Simple
     Config::General
     Data::Dumper
-    DateTime::TimeZone
     DBD::mysql
     DBI
     Digest::MD5
@@ -152,13 +151,14 @@ apt-get install <deb-package>
     Time::Moment
     URI::Escape
 
-DateTime is not used by calcms itself (lib/calcms/time.pm uses Time::Moment and DateTime::TimeZone); only the
-comparison script test/test.pl needs it.
+DateTime and DateTime::TimeZone are not used by calcms itself (lib/calcms/time.pm uses Time::Moment and
+Time::ToHash); only the comparison script test/test.pl needs them.
 
 #### Build Time::ToHash
 
-Time::ToHash (used by lib/calcms/time.pm for event date formatting) is an XS module based on ICU in
-libdatetime-hash-perl/. Build and install it, then restart Apache:
+Time::ToHash (used by lib/calcms/time.pm for time zones and event date formatting) is an XS module based on ICU in
+libdatetime-hash-perl/. calcms needs version 1.300 or later. Build and install it, then restart Apache. When updating
+an older installation, do this before copying the new calcms code: without it Apache does not start.
 
     cd libdatetime-hash-perl
     perl Makefile.PL && make && make test

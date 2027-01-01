@@ -278,12 +278,11 @@ sub check_params {
     ]);
     $checked->{period_type} = entry::element_of($params->{period_type}, \@PERIOD_TYPES);
 
-    $checked->{year} = time::is_year($params->{year}) // time::current_year();
+    $checked->{year} = ($params->{year} // '') eq '' ? time::current_year()
+        : time::is_year($params->{year}) // uac::raise('ParamError', 'error_invalid_date', $params->{year});
 
-    if (defined(my $start = time::find_datetime_minute($params->{start}))) {
-        $checked->{start} = $start;
-    }
-    $checked->{end_time} = time::valid_time_hm_prefix($params->{end_time}) if defined time::valid_time_hm_prefix($params->{end_time});
-    $checked->{end} = time::find_date($params->{end}) if defined time::find_date($params->{end});
+    entry::set_datetimes($checked, $params, ['start']);
+    entry::set_times($checked, $params, ['end_time']);
+    entry::set_dates($checked, $params, ['end']);
     return $checked;
 }

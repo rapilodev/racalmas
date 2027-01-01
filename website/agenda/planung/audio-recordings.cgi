@@ -382,9 +382,8 @@ sub get_event {
         event_id   => $params->{event_id}
     });
     uac::raise('AppError', 'error_event_not_found') unless defined $event;
-    my $timeZone = $config->{date}->{time_zone};
-    my $start    = time::datetime_to_epoch($event->{start}, $timeZone);
-    my $end      = time::datetime_to_epoch($event->{end}, $timeZone);
+    my $start = time::datetime_to_epoch($event->{start});
+    my $end   = time::datetime_to_epoch($event->{end});
     return ($event, $start, $end);
 }
 
@@ -604,8 +603,7 @@ sub get_event_duration {
             "events::get: no event found with event_id=$eventId\n")
         if scalar @$events == 0;
     my $event = $events->[0];
-    my $duration = time::get_duration_sec($event->{start}, $event->{end},
-        $config->{date}->{time_zone});
+    my $duration = time::get_duration_sec($event->{start}, $event->{end});
     return $duration;
 }
 

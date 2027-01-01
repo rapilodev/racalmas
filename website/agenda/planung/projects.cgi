@@ -136,7 +136,7 @@ sub extend_to {
     my ($end) = @_;
     my $today    = time::time_to_date();    # heute in der Zeitzone der Anwendung
     my $year     = time::current_year();
-    my $end_date = time::date_prefix($end) // return '';
+    my $end_date = time::parse_date(time::date_part($end)) // return '';
     return '' if time::add_months_to_date($end_date, 12) lt $today;       # seit mehr als einem Jahr beendet
     return '' if $end_date gt time::array_to_date($year, 12, 31);         # laeuft schon bis ins Folgejahr
     return time::array_to_date($year + 1, 12, 31);
@@ -224,7 +224,8 @@ sub check_fields {
     uac::fail($loc, 'error_email_invalid')
         if $entry->{email} ne '' && $entry->{email} !~ /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     for my $k ('start_date', 'end_date') {
-        uac::fail($loc, 'error_date_invalid', $loc->{"label_$k"}) unless defined time::is_date($entry->{$k});
+        $entry->{$k} = time::parse_date($entry->{$k})
+            // uac::fail($loc, 'error_date_invalid', $loc->{"label_$k"});
     }
     uac::fail($loc, 'error_date_order') if $entry->{end_date} lt $entry->{start_date};
 

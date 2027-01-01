@@ -164,18 +164,16 @@ sub check_params($$) {
     my $start_date = $range->{start_date};
     my $end_date   = $range->{end_date};
 
-    #filter for date
-    my $date = time::check_date($params->{date});
-
-    # ohne Angabe und bei "today" der laufende Sendetag: vor day_starting_hour ist es noch der Vortag
+    # ohne Angabe und bei "today" der laufende Sendetag: vor day_starting_hour ist es noch der Vortag;
+    # "tomorrow" und "yesterday" zählen von ihm aus
     my $today = time::get_event_date($config);
-    $date = $today if $date eq '' or $date eq 'today';
+    # events::check_params hat die Werte oben geprüft; leer = nicht angegeben
+    my $read_date = sub { return time::parse_date(time::resolve_day($_[0] // '', $today)) // '' };
+    my $date = $read_date->($params->{date}) || $today;
 
     $date = $start_date if $date lt $start_date;
     $date = $end_date   if $date gt $end_date;
 
-    #filter for date
-    my $time = time::check_time($params->{time});
     if ((defined $params->{today}) && ($params->{today} eq '1')) { # TODO: date=today, month=current
         $date = $today;
         $params->{date} = $date;
@@ -187,8 +185,8 @@ sub check_params($$) {
         delete $params->{month};
     }
 
-    my $from_date = time::check_date($params->{from_date});
-    my $till_date = time::check_date($params->{till_date});
+    my $from_date = $read_date->($params->{from_date});
+    my $till_date = $read_date->($params->{till_date});
 
     my $previous_series = $params->{previous_series} || '';
     if (($previous_series) && ($previous_series =~ /(\d+)/)) {
@@ -235,7 +233,6 @@ sub check_params($$) {
 
     return {
         date      => $date,
-        time      => $time,
         from_date => $from_date,
         till_date => $till_date,
         event_id  => $event_id,

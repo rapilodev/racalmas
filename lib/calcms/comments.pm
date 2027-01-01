@@ -4,6 +4,7 @@ use strict;
 use warnings;
 no warnings 'redefine';
 use Data::Dumper;
+use Exception::Class ('ParamError');
 
 use db();
 use config();
@@ -145,7 +146,6 @@ sub modify_results($$$) {
     my $request = $_[2];
 
     my $params = $request->{params}->{checked};
-    my $time_zone = $config->{date}->{time_zone};
     my $language = $config->{date}->{language} || 'en';
     my $locale = time::get_locale($language);
 
@@ -166,8 +166,8 @@ sub modify_results($$$) {
 	            $result->{$w} =~ s/<[^>]+>//g;
 			}
             $result->{excerpt} = "lass dich ueberraschen" if ($result->{excerpt}//'') eq '';
-            $result->{created_at} = time::datetime_to_rfc3339($result->{created_at}, $time_zone);
-            $result->{modified_at} = time::datetime_to_rfc3339($result->{modified_at} // $result->{created_at}, $time_zone);
+            $result->{created_at} = time::datetime_to_rfc3339($result->{created_at});
+            $result->{modified_at} = time::datetime_to_rfc3339($result->{modified_at} // $result->{created_at});
         }
     }
     return $results;
@@ -176,7 +176,6 @@ sub modify_results($$$) {
 sub render($$$) {
     my ($config, $request, $results) = @_;
 
-    my $time_zone = $config->{date}->{time_zone};
     my $language = $config->{date}->{language} || 'en';
     my $locale = time::get_locale($language);
 
@@ -191,7 +190,7 @@ sub render($$$) {
 
     $template_parameters->{event_id}    = $params->{event_id};
     $template_parameters->{event_start} = $params->{event_start};
-    $template_parameters->{modified_at} = time::datetime_to_rfc3339(time::time_to_datetime(), $time_zone);
+    $template_parameters->{modified_at} = time::datetime_to_rfc3339(time::time_to_datetime());
     return template::process($config, $params->{template}, $template_parameters);
 }
 
@@ -516,8 +515,9 @@ sub check_params ($$) {
     my $comment = {};
 
     $comment->{event_start} = '';
-    if (defined(my $start = time::find_datetime_hm($params->{event_start}))) {
-        $comment->{event_start} = $start;
+    if (($params->{event_start} // '') ne '') {
+        $comment->{event_start} = time::parse_datetime($params->{event_start})
+          // ParamError->throw(error => "invalid event_start\n");
     }
 
     $comment->{sort_order} = 'desc';
@@ -552,8 +552,6 @@ sub check_params ($$) {
 
     log::error($config, 'comments: missing parameter a') if (defined $params->{limit})    && ($comment->{limit} eq '');
     log::error($config, 'comments: missing parameter b') if (defined $params->{event_id}) && ($comment->{event_id} eq '');
-    log::error($config, 'comments: missing parameter c')
-      if (defined $params->{event_start}) && ($comment->{event_start} eq '');
 
     my $delta_days = 1;
     if ($comment->{event_start} ne '') {

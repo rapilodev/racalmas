@@ -51,11 +51,13 @@ sub main {
 sub check_params {
     my ($config, $params) = @_;
     my $checked = {};
-    entry::alias($params, from => 'from_date', till => 'till_date');
+    # frueher from/till, auch mit Uhrzeit: nur das Datum zaehlt
+    for my $old ('from', 'till') {
+        my ($date) = time::split_datetime(delete $params->{$old} // next);
+        $params->{"${old}_date"} //= $date;
+    }
     entry::set_numbers($checked, $params, ['project_id', 'studio_id']);
     $checked->{part} = entry::element_of($params->{part}, [qw(schedule grid work playout)]);
-    for my $attr ('from_date', 'till_date') {
-        $checked->{$attr} = time::date_prefix($params->{$attr});
-    }
+    entry::set_dates($checked, $params, [ 'from_date', 'till_date' ]);
     return $checked;
 }

@@ -88,7 +88,7 @@ The end of a range: without `till_time` the range ends at the start of the broad
 
 | Parameter | Meaning |
 |---|---|
-| `event_id`, `event_start` | the event (`event_start` as `YYYY-MM-DDTHH:MM`) |
+| `event_id`, `event_start` | the event (`event_start` as `YYYY-MM-DDTHH:MM`; a space instead of `T` and seconds are accepted too). Any other value, also a day which does not exist, is answered with status `400`; `add_comment.cgi` also needs it |
 | `type` | `list` or `tree` (default) |
 | `limit`, `show_max` | number of comments, comments shown per event |
 | `sort_order` | `asc` or `desc` (default) |

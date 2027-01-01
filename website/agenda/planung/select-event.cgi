@@ -118,9 +118,7 @@ sub check_params {
     entry::set_bools($checked, $params, [ 'select_project_studio', 'select_series', 'ignore_preset' ]);
     # immer 0 oder 1: sonst faende die Auswahl "diese Sendereihe" auch die gemerkte Auswahl von "andere Sendung"
     $checked->{$_} //= 0 for 'select_project_studio', 'select_series';
-    for my $param ('from_date', 'till_date') {
-        $checked->{$param} = time::find_date($params->{$param}) if defined time::find_date($params->{$param});
-    }
+    entry::set_dates($checked, $params, [ 'from_date', 'till_date' ]);
     $checked->{sid} //= $params->{studio_id}  or die "missing sid or studio_id";
     $checked->{pid} //= $params->{project_id} or die "missing pid or project_id";
     $checked->{template} = template::check($config, $params->{template}, 'select-event');

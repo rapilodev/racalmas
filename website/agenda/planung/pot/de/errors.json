@@ -40,5 +40,8 @@
     "error_pool_file_missing": "Die Datei liegt nicht mehr im Pool.",
     "error_pool_file_busy": "Die Datei wird noch kopiert, bitte gleich erneut versuchen.",
     "error_pool_file_here": "Die Datei ist schon bei dieser Sendung.",
-    "error_pool_link_failed": "Die Datei konnte nicht übernommen werden, bitte die Technik informieren."
+    "error_pool_link_failed": "Die Datei konnte nicht übernommen werden, bitte die Technik informieren.",
+    "error_invalid_date": "Ungültiges Datum: „{0}“",
+    "error_invalid_time": "Ungültige Uhrzeit: „{0}“",
+    "error_invalid_datetime": "Ungültiger Zeitpunkt: „{0}“"
 }

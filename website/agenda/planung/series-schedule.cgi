@@ -363,11 +363,9 @@ sub check_params {
         'source_project_id', 'source_studio_id', 'source_series_id', 'source_max_days', 'next_days', 'force'
     ]);
     # Auswahl im Abgleich: "schedule_id@YYYY-MM-DD HH:MM:SS", durch Komma getrennt
-    $checked->{keys} = join ',', grep { /^\d+\@(.*)$/ && defined time::is_datetime($1) } split /,/, $params->{keys} // '';
+    $checked->{keys} = entry::date_keys($params->{keys});
     $checked->{period_type} = entry::element_of($params->{period_type}, [ 'single', 'days', 'week_of_month' ]);
-    if (defined(my $start = time::find_datetime_minute($params->{start}))) {
-        $checked->{start} = $start;
-    }
-    $checked->{end} = time::find_date($params->{end}) if defined time::find_date($params->{end});
+    entry::set_datetimes($checked, $params, ['start']);
+    entry::set_dates($checked, $params, ['end']);
     return $checked;
 }

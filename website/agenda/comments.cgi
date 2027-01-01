@@ -20,15 +20,17 @@ binmode STDOUT, ":encoding(UTF-8)";
 
 if ($0 =~ /comments.*?\.cgi$/) {
     my $config = config::get('config/config.cgi');
-    my $request = {
-        url    => $ENV{QUERY_STRING},
-        params => {
-            original => $params,
-            checked  => comments::check_params($config, $params),
-        },
-    };
-
-    print comments::get_cached_or_render($config, $request, 'filter_locked');
+    my $checked;
+    if (params::or_bad_request(sub { $checked = comments::check_params($config, $params) })) {
+        my $request = {
+            url    => $ENV{QUERY_STRING},
+            params => {
+                original => $params,
+                checked  => $checked,
+            },
+        };
+        print comments::get_cached_or_render($config, $request, 'filter_locked');
+    }
 }
 
 #do not delete last line

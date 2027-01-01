@@ -130,6 +130,8 @@ subtest 'invalid and contradictory input is answered with status 400' => sub {
     like(get('/agenda/events/json/?date=abc')->{content}, qr/"error"/, 'JSON requests get the message as JSON');
     is(get('/agenda/calendar/?date=abc')->{status},           400, 'calendar');
     is(get('/programm/sendungen/2026-13.html')->{status},     400, 'programme page');
+    is(get('/agenda/comments.cgi?event_id=1&event_start=2026-02-30T10:00')->{status}, 400, 'comments');
+    is(get('/agenda/add_comment.cgi?event_id=1&event_start=x')->{status},             400, 'add comment');
     is(get('/agenda/events.cgi?tag=x&active_recording=1')->{status}, 200, 'tag with active_recording');
     local $TODO = 'an empty result of all_recordings ends in an SQL error';
     cmp_ok(get('/agenda/events.cgi?all_recordings=1&date=1999-01-01')->{status}, '<', 500, 'all_recordings');

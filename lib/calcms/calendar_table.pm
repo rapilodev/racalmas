@@ -46,7 +46,7 @@ sub getFromDate {
         return $params->{from_date};
     }
     my $date = $params->{date};
-    $date = time::today_in_zone($config->{date}->{time_zone}) if $date eq '';
+    $date = time::time_to_date() if $date eq '';
 
     # Beginn eines 4-Wochen-Zeitraums: Montag der Woche
     $date = time::week_start($date) if $params->{range} eq '28';
@@ -64,7 +64,7 @@ sub getTillDate {
         return $params->{till_date};
     }
     my $date = $params->{date} || '';
-    $date = time::today_in_zone($config->{date}->{time_zone}) if $date eq '';
+    $date = time::time_to_date() if $date eq '';
     $date = time::week_start($date) if $params->{range} eq '28';
 
     # letzter Tag des Monats

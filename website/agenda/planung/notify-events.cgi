@@ -112,8 +112,7 @@ sub proposal {
     my $language = user_settings::get_language($config, $request->{user});
     my $date  = time::date_format($config, $event->{start_date} // $event->{start}, $language);
     # Wochentag in derselben Sprache; weekday_name aus events.pm folgt der Sprache der Konfiguration
-    my $weekday = time::format_datetime_parts($event->{start}, $config->{date}->{time_zone},
-        time::get_locale($language))->{weekday_long};
+    my $weekday = time::format_datetime_parts($event->{start}, time::get_locale($language))->{weekday_long};
     my $time  = time::time_part($event->{start});
     my $url   = ($event->{source_base_url} // '') . ($event->{widget_render_url} // '')
               . '/' . ($config->{controllers}->{event} // 'sendung') . "/$event->{event_id}.html";

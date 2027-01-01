@@ -40,5 +40,8 @@
     "error_pool_file_missing": "Le fichier n'est plus dans la réserve.",
     "error_pool_file_busy": "Le fichier est encore en cours de copie, réessaie dans un instant.",
     "error_pool_file_here": "Le fichier est déjà dans cette émission.",
-    "error_pool_link_failed": "Le fichier n'a pas pu être repris, préviens l'équipe technique."
+    "error_pool_link_failed": "Le fichier n'a pas pu être repris, préviens l'équipe technique.",
+    "error_invalid_date": "Date non valide : « {0} »",
+    "error_invalid_time": "Heure non valide : « {0} »",
+    "error_invalid_datetime": "Date et heure non valides : « {0} »"
 }

@@ -3,6 +3,8 @@ package entry;
 use warnings;
 use strict;
 
+use time();
+
 sub from_valid($$) {
     my ($params, $attrs) = @_;
     return { map { defined $params->{$_} ? ( $_ => $params->{$_} ) : () } @$attrs };
@@ -41,6 +43,55 @@ sub set_strings($$$) {
         $entry->{$field} =~ s/^\s+//g;
         $entry->{$field} =~ s/\s+$//g;
     }
+}
+
+# ---- Datum und Uhrzeit aus der Anfrage
+# set_dates / set_times / set_datetimes($checked, $params, \@fields): vereinheitlicht übernehmen (YYYY-MM-DD, HH:MM,
+# YYYY-MM-DD HH:MM:00; gelesen wie time::parse_date, parse_time, parse_datetime). Fehlt der Wert, ist er leer oder
+# (bei Datum und Zeitpunkt) ein Null-Datum, bleibt das Feld weg; alles andere Unlesbare meldet einen Fehler.
+
+sub set_dates($$$) {
+    my ($entry, $params, $fields) = @_;
+    _set_parsed($entry, $params, $fields, \&time::parse_date, \&time::is_empty_date, 'error_invalid_date');
+}
+
+sub set_times($$$) {
+    my ($entry, $params, $fields) = @_;
+    _set_parsed($entry, $params, $fields, \&time::parse_time, sub { $_[0] !~ /\S/ }, 'error_invalid_time');
+}
+
+sub set_datetimes($$$) {
+    my ($entry, $params, $fields) = @_;
+    _set_parsed($entry, $params, $fields, \&time::parse_datetime, \&time::is_empty_date, 'error_invalid_datetime');
+}
+
+sub _set_parsed {
+    my ($entry, $params, $fields, $parse, $is_empty, $error) = @_;
+    for my $field (@$fields) {
+        my $value = $params->{$field} // next;
+        next if $is_empty->($value);
+        $value =~ s/^\s+|\s+$//g;
+        $entry->{$field} = $parse->($value) // _param_error($error, $value);
+    }
+}
+
+# Meldung an den Nutzer (uac::raise, Texte in errors.json); uac erst hier laden, auch öffentliche Seiten nutzen entry
+sub _param_error {
+    my ($key, $value) = @_;
+    require uac;
+    uac::raise('ParamError', $key, $value);    # einzeln: der Prototyp von raise faltet ein @_ zu dessen Anzahl
+}
+
+# Auswahl "id@YYYY-MM-DD HH:MM:SS", durch Komma getrennt (Schlüssel aus der Seite, sie werden als Text verglichen):
+# unverändert zurück, leere Einträge entfallen, ein unlesbarer Eintrag meldet einen Fehler.
+sub date_keys($) {
+    my ($value) = @_;
+    my @keys = grep { /\S/ } split /,/, $value // '';
+    for my $key (@keys) {
+        _param_error('error_invalid_datetime', $key)
+            unless $key =~ /\A\d+\@([^\@]+)\z/ && time::parse_datetime($1);
+    }
+    return join ',', @keys;
 }
 
 # alte Parameternamen weiter annehmen: alias($params, alt => neu, ...)
