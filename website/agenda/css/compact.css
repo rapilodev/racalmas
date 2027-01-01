@@ -93,8 +93,8 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: var(--calcms-text, light-dark(#141a26, #e4e4e7));
-    color: var(--calcms-surface, light-dark(#fff, #121214));
+    background: var(--calcms-accent, var(--calcms-text, light-dark(#141a26, #e4e4e7)));
+    color: var(--calcms-accent-text, var(--calcms-surface, light-dark(#fff, #121214)));
     cursor: pointer;
 }
 :host > #calcms_list button.play::before { content: "▶"; padding-left: .1rem; font-size: .7rem; }
@@ -147,7 +147,7 @@
 :host > #calcms_calendar .month-long { display: inline; }
 :host > #calcms_calendar tbody td.other_month a { color: var(--calcms-muted, light-dark(#666, #8e8e99)) !important; opacity: .65; }
 :host > #calcms_calendar tbody td.selected:not(.other_month):not(.calcms_today) a { background: color-mix(in srgb, var(--calcms-text, light-dark(#141a26, #e4e4e7)) 10%, transparent); }
-:host > #calcms_calendar tbody td.calcms_today.calcms_today a { width: 1.625rem; margin-inline: auto; border-radius: 50%; background: var(--calcms-text, light-dark(#141a26, #e4e4e7)); color: var(--calcms-surface, light-dark(#fff, #121214)) !important; font-weight: 700; opacity: 1; }
+:host > #calcms_calendar tbody td.calcms_today.calcms_today a { width: 1.625rem; margin-inline: auto; border-radius: 50%; background: var(--calcms-accent, var(--calcms-text, light-dark(#141a26, #e4e4e7))); color: var(--calcms-accent-text, var(--calcms-surface, light-dark(#fff, #121214))) !important; font-weight: 700; opacity: 1; }
 /* heute mit Programm: das graue Feld bleibt unter dem Kreis */
 :host > #calcms_calendar tbody td.calcms_today.selected:not(.other_month) { background: color-mix(in srgb, var(--calcms-text, light-dark(#141a26, #e4e4e7)) 10%, transparent); }
 /* schmale Winkel statt « und »; der Text bleibt für Vorleseprogramme */

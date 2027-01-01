@@ -189,7 +189,7 @@
     background: var(--calcms-live, #d32f2f); color: #fff; font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
 .badge::before { content: ""; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: currentColor; }
 .play, .close { display: grid; flex: none; place-items: center; margin: 0; padding: 0; border: 0; border-radius: 50%; cursor: pointer; }
-.play { width: 2.25rem; height: 2.25rem; background: var(--calcms-text, light-dark(#222, #e4e4e7)); color: var(--calcms-surface, light-dark(#fff, #18181b)); }
+.play { width: 2.25rem; height: 2.25rem; background: var(--calcms-accent, var(--calcms-text, light-dark(#222, #e4e4e7))); color: var(--calcms-accent-text, var(--calcms-surface, light-dark(#fff, #18181b))); }
 .play svg { width: 1.2rem; height: 1.2rem; fill: currentColor; }
 .play .pause, .play[aria-pressed="true"] .start { display: none; }
 .play[aria-pressed="true"] .pause { display: inline; }
