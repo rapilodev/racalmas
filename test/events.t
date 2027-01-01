@@ -406,10 +406,11 @@ subtest 'playlist/utc builds its JSON itself' => sub {
     };
     # 20 March 2031 12:00 in Berlin (winter time) is 11:00 UTC
     is_deeply($read->(event_id => 31),
-        { events => [ { start => '1931770800', end => '1931774400', series_name => q{Rock 'n' Roll},
-            title => q{Teil "eins" \ ü} } ] },
+        { time_zone => 'Europe/Berlin', events => [ { start => '1931770800', end => '1931774400',
+            series_name => q{Rock 'n' Roll}, title => q{Teil "eins" \ ü} } ] },
         'UTC seconds; quotes, backslash and umlaut survive');
-    is_deeply($read->(series_name => 'gibt es nicht'), { events => [] }, 'no event: empty list');
+    is_deeply($read->(series_name => 'gibt es nicht'), { time_zone => 'Europe/Berlin', events => [] },
+        'no event: empty list');
     sql('delete from calcms_events where id = 31');
 };
 
