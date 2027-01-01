@@ -668,4 +668,20 @@ customElements.define('calcms-header', CalcmsHeader);
         if (moved && event.composedPath()[0].closest?.(DRAGGABLE)) event.preventDefault();
         moved = false;
     }, true);
+
+    // "Kommende Sendungen" laeuft alle 10 Sekunden um einen Eintrag weiter, am Ende wieder von vorn
+    setInterval(() => {
+        // calcms.content findet die Leiste auch in einer Kapsel
+        const shows = calcms.content('coming_shows')?.querySelector('#cs .lane');
+        // nicht, waehrend jemand darauf zeigt, zieht oder mit der Tastatur darin ist
+        if (!shows || document.hidden || lane || shows.matches(':hover, :focus-within')) return;
+        const [first, second] = shows.children;
+        if (!second || shows.scrollWidth <= shows.clientWidth) return;
+        const step = second.offsetLeft - first.offsetLeft;
+        const atEnd = shows.scrollLeft + shows.clientWidth >= shows.scrollWidth - 1;
+        shows.scrollTo({
+            left: atEnd ? 0 : (Math.round(shows.scrollLeft / step) + 1) * step,
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+        });
+    }, 10000);
 }());
